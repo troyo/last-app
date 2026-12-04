@@ -54,17 +54,17 @@ const S = {
   hesperianDoctor: {
     by: 'Hesperian Health Guides',
     title: 'Where There Is No Doctor',
-    url: 'https://hesperian.org/books-and-resources/',
+    url: 'https://en.hesperian.org/hhg/Where_There_Is_No_Doctor_Series',
   },
   hesperianDentist: {
     by: 'Hesperian Health Guides',
     title: 'Where There Is No Dentist',
-    url: 'https://hesperian.org/books-and-resources/',
+    url: 'https://en.hesperian.org/hhg/Where_There_Is_No_Dentist',
   },
   hesperianMidwives: {
     by: 'Hesperian Health Guides',
     title: 'A Book for Midwives',
-    url: 'https://hesperian.org/books-and-resources/',
+    url: 'https://en.hesperian.org/hhg/A_Book_for_Midwives',
   },
   medFirstAid: {
     by: 'MedlinePlus, US National Library of Medicine',
@@ -149,7 +149,7 @@ const S = {
   cdcHeat: {
     by: 'Centers for Disease Control and Prevention (CDC)',
     title: 'Heat and your health',
-    url: 'https://www.cdc.gov/heat-health/',
+    url: 'https://www.cdc.gov/heat-health/about/index.html',
   },
   cdcWinter: {
     by: 'Centers for Disease Control and Prevention (CDC)',
