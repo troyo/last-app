@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { sourceNames, SourcesCard } from '../../components/SourcesCard';
 import { minutesIn, StepTimer } from '../../components/StepTimer';
 import { Bullets, Card, IconName, IconTile, Steps, Text, TitleBar } from '../../components/ui';
 import { DiagramId, DIAGRAMS } from '../../lib/diagrams';
@@ -40,6 +41,7 @@ export default function QuickHelpScreen() {
     if (id && findQuickHelp(id)) noteOpened(id);
   }, [id]);
   const dark = useDark();
+  const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const { version } = useLibrary();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const after = useMemo(() => readNext(id ?? ''), [id, version]);
@@ -74,7 +76,7 @@ export default function QuickHelpScreen() {
           ),
         }}
       />
-      <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
+      <ScrollView ref={scroller} style={{ backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
         {/* The top of the card: how to know it's the right one, and the picture walk-through. */}
         {show ? (
           <Pressable
@@ -116,6 +118,22 @@ export default function QuickHelpScreen() {
           <Text style={[s.when, { color: t.text }]}>{h.when}</Text>
         )}
 
+        {/* Where the advice comes from, easy to find: one line here, the full list with links below. */}
+        <Pressable
+          onPress={() => scroller.current?.scrollToEnd({ animated: true })}
+          accessibilityRole="button"
+          accessibilityLabel={`Sources: ${sourceNames(h.id)}. Show the full list with links.`}
+          hitSlop={6}
+          style={({ pressed }) => [s.sourceLine, pressed && { opacity: 0.7 }]}
+        >
+          <Ionicons name="book-outline" size={18} color={t.accent} />
+          <Text style={{ color: t.text, fontSize: 15, lineHeight: 20, flex: 1 }} numberOfLines={2}>
+            <Text style={{ color: t.accent, fontSize: 15, fontWeight: '800' }}>Sources: </Text>
+            {sourceNames(h.id)}
+          </Text>
+          <Ionicons name="chevron-down" size={18} color={t.accent} />
+        </Pressable>
+
         {h.level && (
           <View style={s.levelRow}>
             <View style={[s.levelPill, { borderColor: t.border, backgroundColor: t.card }]}>
@@ -132,7 +150,12 @@ export default function QuickHelpScreen() {
         )}
         {h.risky && (
           <Card
-            style={{ backgroundColor: t.dangerTint, flexDirection: 'row', gap: 10, marginTop: 6 }}
+            style={{
+              backgroundColor: t.dangerTint,
+              flexDirection: 'row',
+              gap: 10,
+              marginTop: 6,
+            }}
           >
             <Ionicons name="warning" size={22} color={t.bad} />
             <Text style={{ color: t.text, fontSize: 16, lineHeight: 23, flex: 1 }}>{h.risky}</Text>
@@ -168,7 +191,14 @@ export default function QuickHelpScreen() {
         {h.danger && (
           <Card style={{ backgroundColor: t.dangerTint, paddingBottom: 6 }}>
             <Text style={[s.label, { color: t.bad }]}>This needs more than home care</Text>
-            <Text style={{ color: t.text, fontSize: 16, lineHeight: 23, marginTop: 6 }}>
+            <Text
+              style={{
+                color: t.text,
+                fontSize: 16,
+                lineHeight: 23,
+                marginTop: 6,
+              }}
+            >
               Do everything you can to reach trained help (a neighbor with medical training, a
               clinic, a radio, or travel to find signal) if you see:
             </Text>
@@ -223,6 +253,8 @@ export default function QuickHelpScreen() {
           </Card>
         )}
 
+        <SourcesCard id={h.id} />
+
         <Text
           style={{
             color: t.muted,
@@ -242,6 +274,12 @@ export default function QuickHelpScreen() {
 
 const s = StyleSheet.create({
   wrap: { paddingHorizontal: 18, paddingTop: 4, gap: 10, paddingBottom: 40 },
+  sourceLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 2,
+  },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   title: { fontSize: 26, fontWeight: '800', lineHeight: 31, flex: 1 },
   when: { fontSize: 17, lineHeight: 24 },
@@ -276,7 +314,13 @@ const s = StyleSheet.create({
     backgroundColor: '#E9EFEC',
   },
   thumbPic: { width: '100%', height: '100%' },
-  play: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  play: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   step: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   num: {
     width: 36,
@@ -293,14 +337,24 @@ const s = StyleSheet.create({
     letterSpacing: 0.5,
   },
   body: { fontSize: 16, lineHeight: 24 },
-  levelRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 2 },
+  levelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 2,
+  },
   levelPill: {
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: 999,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  nextRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
+  nextRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 8,
+  },
   nextTitle: { flex: 1, fontSize: 17, fontWeight: '700', lineHeight: 22 },
   bullet: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   dot: { width: 7, height: 7, borderRadius: 4, marginTop: 9 },

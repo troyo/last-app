@@ -1,0 +1,402 @@
+// Where the built-in cards get their advice from.
+//
+// Every card, situation and disaster page shows its sources with links, and
+// More > Sources lists them all. Apple requires this for any app with health
+// or medical information (App Review guideline 1.4.1), and people deserve to
+// be able to check what they are told.
+//
+// When a card's advice changes, update its sources here too.
+
+export type Source = {
+  /** Who publishes it. */
+  by: string;
+  /** The page, book or manual. */
+  title: string;
+  url: string;
+};
+
+const S = {
+  redcrossFirstAid: {
+    by: 'American Red Cross',
+    title: 'First aid steps',
+    url: 'https://www.redcross.org/take-a-class/first-aid/performing-first-aid/first-aid-steps',
+  },
+  redcrossPrepare: {
+    by: 'American Red Cross',
+    title: 'How to prepare for emergencies',
+    url: 'https://www.redcross.org/get-help/how-to-prepare-for-emergencies.html',
+  },
+  stopTheBleed: {
+    by: 'American College of Surgeons',
+    title: 'Stop the Bleed',
+    url: 'https://www.stopthebleed.org/',
+  },
+  ahaCpr: {
+    by: 'American Heart Association',
+    title: 'What is CPR',
+    url: 'https://cpr.heart.org/en/resources/what-is-cpr',
+  },
+  whoBasicCare: {
+    by: 'World Health Organization and Red Cross (ICRC)',
+    title: 'Basic emergency care: approach to the acutely ill and injured',
+    url: 'https://www.who.int/publications/i/item/9789241513081',
+  },
+  armyFirstAid: {
+    by: 'US Army',
+    title: 'First Aid (TC 4-02.1)',
+    url: 'https://armypubs.army.mil/',
+  },
+  armySurvival: {
+    by: 'US Army',
+    title: 'Survival (FM 3-05.70)',
+    url: 'https://armypubs.army.mil/',
+  },
+  hesperianDoctor: {
+    by: 'Hesperian Health Guides',
+    title: 'Where There Is No Doctor',
+    url: 'https://hesperian.org/books-and-resources/',
+  },
+  hesperianDentist: {
+    by: 'Hesperian Health Guides',
+    title: 'Where There Is No Dentist',
+    url: 'https://hesperian.org/books-and-resources/',
+  },
+  hesperianMidwives: {
+    by: 'Hesperian Health Guides',
+    title: 'A Book for Midwives',
+    url: 'https://hesperian.org/books-and-resources/',
+  },
+  medFirstAid: {
+    by: 'MedlinePlus, US National Library of Medicine',
+    title: 'First aid',
+    url: 'https://medlineplus.gov/firstaid.html',
+  },
+  medBleeding: {
+    by: 'MedlinePlus, US National Library of Medicine',
+    title: 'Bleeding',
+    url: 'https://medlineplus.gov/bleeding.html',
+  },
+  medCpr: {
+    by: 'MedlinePlus, US National Library of Medicine',
+    title: 'CPR',
+    url: 'https://medlineplus.gov/cpr.html',
+  },
+  medChoking: {
+    by: 'MedlinePlus, US National Library of Medicine',
+    title: 'Choking',
+    url: 'https://medlineplus.gov/choking.html',
+  },
+  medBurns: {
+    by: 'MedlinePlus, US National Library of Medicine',
+    title: 'Burns',
+    url: 'https://medlineplus.gov/burns.html',
+  },
+  medFractures: {
+    by: 'MedlinePlus, US National Library of Medicine',
+    title: 'Fractures',
+    url: 'https://medlineplus.gov/fractures.html',
+  },
+  medHeat: {
+    by: 'MedlinePlus, US National Library of Medicine',
+    title: 'Heat illness',
+    url: 'https://medlineplus.gov/heatillness.html',
+  },
+  medHypothermia: {
+    by: 'MedlinePlus, US National Library of Medicine',
+    title: 'Hypothermia',
+    url: 'https://medlineplus.gov/hypothermia.html',
+  },
+  medBites: {
+    by: 'MedlinePlus, US National Library of Medicine',
+    title: 'Animal bites',
+    url: 'https://medlineplus.gov/animalbites.html',
+  },
+  medSeizures: {
+    by: 'MedlinePlus, US National Library of Medicine',
+    title: 'Seizures',
+    url: 'https://medlineplus.gov/seizures.html',
+  },
+  medDehydration: {
+    by: 'MedlinePlus, US National Library of Medicine',
+    title: 'Dehydration',
+    url: 'https://medlineplus.gov/dehydration.html',
+  },
+  medWounds: {
+    by: 'MedlinePlus, US National Library of Medicine',
+    title: 'Wounds and injuries',
+    url: 'https://medlineplus.gov/woundsandinjuries.html',
+  },
+  medAnaphylaxis: {
+    by: 'MedlinePlus, US National Library of Medicine',
+    title: 'Anaphylaxis',
+    url: 'https://medlineplus.gov/anaphylaxis.html',
+  },
+  medTeeth: {
+    by: 'MedlinePlus, US National Library of Medicine',
+    title: 'Tooth disorders',
+    url: 'https://medlineplus.gov/toothdisorders.html',
+  },
+  medChildbirth: {
+    by: 'MedlinePlus, US National Library of Medicine',
+    title: 'Childbirth',
+    url: 'https://medlineplus.gov/childbirth.html',
+  },
+  medHerbal: {
+    by: 'MedlinePlus, US National Library of Medicine',
+    title: 'Herbal medicine',
+    url: 'https://medlineplus.gov/herbalmedicine.html',
+  },
+  cdcHeat: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Heat and your health',
+    url: 'https://www.cdc.gov/heat-health/',
+  },
+  cdcWinter: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Winter weather: staying safe and warm',
+    url: 'https://www.cdc.gov/winter-weather/',
+  },
+  cdcWater: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Making water safe in an emergency',
+    url: 'https://www.cdc.gov/water-emergency/',
+  },
+  cdcSnakes: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Venomous snakes',
+    url: 'https://www.cdc.gov/niosh/outdoor-workers/about/venomous-snakes.html',
+  },
+  cdcSeizures: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'First aid for seizures',
+    url: 'https://www.cdc.gov/epilepsy/first-aid-for-seizures/',
+  },
+  cdcFood: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Food safety',
+    url: 'https://www.cdc.gov/food-safety/',
+  },
+  cdcCarbonMonoxide: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Carbon monoxide poisoning',
+    url: 'https://www.cdc.gov/carbon-monoxide/',
+  },
+  cdcHands: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Clean hands',
+    url: 'https://www.cdc.gov/clean-hands/',
+  },
+  cdcDisasters: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Natural disasters and severe weather',
+    url: 'https://www.cdc.gov/natural-disasters/',
+  },
+  epaWater: {
+    by: 'US Environmental Protection Agency (EPA)',
+    title: 'Emergency disinfection of drinking water',
+    url: 'https://www.epa.gov/ground-water-and-drinking-water/emergency-disinfection-drinking-water',
+  },
+  readyKit: {
+    by: 'Ready.gov (FEMA)',
+    title: 'Build a kit',
+    url: 'https://www.ready.gov/kit',
+  },
+  readyPower: {
+    by: 'Ready.gov (FEMA)',
+    title: 'Power outages',
+    url: 'https://www.ready.gov/power-outages',
+  },
+  readyWater: {
+    by: 'Ready.gov (FEMA)',
+    title: 'Water',
+    url: 'https://www.ready.gov/water',
+  },
+  readyFood: {
+    by: 'Ready.gov (FEMA)',
+    title: 'Food',
+    url: 'https://www.ready.gov/food',
+  },
+  readyFire: {
+    by: 'Ready.gov (FEMA)',
+    title: 'Home fires',
+    url: 'https://www.ready.gov/home-fires',
+  },
+  readyShelter: {
+    by: 'Ready.gov (FEMA)',
+    title: 'Shelter',
+    url: 'https://www.ready.gov/shelter',
+  },
+  readyEvacuation: {
+    by: 'Ready.gov (FEMA)',
+    title: 'Evacuation',
+    url: 'https://www.ready.gov/evacuation',
+  },
+  readyHurricanes: {
+    by: 'Ready.gov (FEMA)',
+    title: 'Hurricanes',
+    url: 'https://www.ready.gov/hurricanes',
+  },
+  readyTornadoes: {
+    by: 'Ready.gov (FEMA)',
+    title: 'Tornadoes',
+    url: 'https://www.ready.gov/tornadoes',
+  },
+  readyEarthquakes: {
+    by: 'Ready.gov (FEMA)',
+    title: 'Earthquakes',
+    url: 'https://www.ready.gov/earthquakes',
+  },
+  readyWildfires: {
+    by: 'Ready.gov (FEMA)',
+    title: 'Wildfires',
+    url: 'https://www.ready.gov/wildfires',
+  },
+  readyFloods: {
+    by: 'Ready.gov (FEMA)',
+    title: 'Floods',
+    url: 'https://www.ready.gov/floods',
+  },
+  readyWinter: {
+    by: 'Ready.gov (FEMA)',
+    title: 'Winter weather',
+    url: 'https://www.ready.gov/winter-weather',
+  },
+  readyHeat: {
+    by: 'Ready.gov (FEMA)',
+    title: 'Extreme heat',
+    url: 'https://www.ready.gov/heat',
+  },
+  nwsCold: {
+    by: 'US National Weather Service',
+    title: 'Cold weather safety',
+    url: 'https://www.weather.gov/safety/cold',
+  },
+  nwsHeat: {
+    by: 'US National Weather Service',
+    title: 'Heat safety',
+    url: 'https://www.weather.gov/safety/heat',
+  },
+  forestLost: {
+    by: 'US Forest Service',
+    title: 'If you get lost',
+    url: 'https://www.fs.usda.gov/visit/know-before-you-go/if-you-get-lost',
+  },
+  usdaFoodSafety: {
+    by: 'US Department of Agriculture (USDA)',
+    title: 'Food safety',
+    url: 'https://www.fsis.usda.gov/food-safety',
+  },
+  homeFoodPreservation: {
+    by: 'National Center for Home Food Preservation',
+    title: 'How to preserve food at home',
+    url: 'https://nchfp.uga.edu/',
+  },
+  usda: {
+    by: 'US Department of Agriculture (USDA)',
+    title: 'Farming, gardening and livestock guides',
+    url: 'https://www.usda.gov/',
+  },
+  fao: {
+    by: 'Food and Agriculture Organization of the United Nations (FAO)',
+    title: 'Small-scale farming and food guides',
+    url: 'https://www.fao.org/',
+  },
+} satisfies Record<string, Source>;
+
+type Key = keyof typeof S;
+
+/** Sources for each built-in card, most useful first. */
+const CARDS: Record<string, Key[]> = {
+  // Someone's hurt
+  bleeding: ['stopTheBleed', 'redcrossFirstAid', 'medBleeding', 'armyFirstAid'],
+  cpr: ['ahaCpr', 'redcrossFirstAid', 'medCpr'],
+  choking: ['redcrossFirstAid', 'medChoking', 'armyFirstAid'],
+  burn: ['redcrossFirstAid', 'medBurns', 'whoBasicCare'],
+  'broken-bone': ['medFractures', 'armyFirstAid', 'hesperianDoctor'],
+  heat: ['cdcHeat', 'nwsHeat', 'medHeat'],
+  cold: ['cdcWinter', 'nwsCold', 'medHypothermia'],
+  'snake-bite': ['cdcSnakes', 'medBites', 'armyFirstAid'],
+  seizure: ['cdcSeizures', 'medSeizures'],
+  dehydration: ['medDehydration', 'hesperianDoctor', 'whoBasicCare'],
+  wound: ['medWounds', 'hesperianDoctor', 'armyFirstAid'],
+  allergy: ['medAnaphylaxis', 'redcrossFirstAid'],
+  // Staying alive outdoors
+  water: ['cdcWater', 'epaWater', 'readyWater'],
+  'find-water': ['armySurvival', 'cdcWater', 'epaWater'],
+  lost: ['forestLost', 'armySurvival'],
+  fire: ['armySurvival', 'readyFire'],
+  shelter: ['armySurvival', 'readyShelter'],
+  signal: ['armySurvival', 'forestLost'],
+  // When the power is out
+  power: ['readyPower', 'cdcCarbonMonoxide', 'redcrossPrepare'],
+  warm: ['cdcWinter', 'readyWinter', 'cdcCarbonMonoxide'],
+  light: ['readyPower', 'readyFire'],
+  cook: ['cdcCarbonMonoxide', 'readyFood', 'usdaFoodSafety'],
+  toilet: ['cdcHands', 'hesperianDoctor', 'redcrossPrepare'],
+  'food-cold': ['usdaFoodSafety', 'cdcFood', 'readyFood'],
+  cool: ['cdcHeat', 'readyHeat', 'nwsHeat'],
+  phone: ['readyPower', 'readyKit'],
+  'store-water': ['readyWater', 'cdcWater', 'epaWater'],
+  // For the long haul
+  latrine: ['hesperianDoctor', 'cdcHands', 'armySurvival'],
+  ration: ['readyFood', 'usdaFoodSafety', 'armySurvival'],
+  sick: ['hesperianDoctor', 'whoBasicCare', 'cdcHands'],
+  garden: ['usda', 'fao'],
+  birth: ['hesperianMidwives', 'medChildbirth', 'hesperianDoctor'],
+  tooth: ['hesperianDentist', 'medTeeth'],
+  soap: ['cdcHands', 'hesperianDoctor'],
+  'keep-food': ['homeFoodPreservation', 'usdaFoodSafety'],
+  firewood: ['armySurvival', 'cdcCarbonMonoxide'],
+  watch: ['armySurvival', 'redcrossPrepare'],
+  forage: ['armySurvival', 'usda'],
+  trap: ['armySurvival', 'usdaFoodSafety'],
+  chickens: ['usda', 'fao'],
+  mend: ['armySurvival'],
+  'find-way': ['armySurvival', 'forestLost'],
+  death: ['hesperianDoctor', 'whoBasicCare', 'cdcDisasters'],
+  // Rebuild
+  germs: ['cdcHands', 'hesperianDoctor'],
+  remedies: ['medHerbal', 'hesperianDoctor'],
+  meat: ['usdaFoodSafety', 'homeFoodPreservation'],
+  well: ['cdcWater', 'epaWater', 'hesperianDoctor'],
+  staples: ['homeFoodPreservation', 'usda'],
+  // What's happening?
+  'situation:hurt': ['redcrossFirstAid', 'medFirstAid', 'whoBasicCare'],
+  'situation:power': ['readyPower', 'cdcCarbonMonoxide', 'usdaFoodSafety'],
+  'situation:water': ['cdcWater', 'epaWater', 'readyWater'],
+  'situation:storm': ['cdcDisasters', 'readyShelter', 'redcrossPrepare'],
+  'situation:temp': ['cdcHeat', 'cdcWinter', 'nwsHeat', 'nwsCold'],
+  'situation:leave': ['readyEvacuation', 'readyKit', 'redcrossPrepare'],
+  // Disasters
+  'hazard:hurricane': ['readyHurricanes', 'cdcDisasters', 'redcrossPrepare'],
+  'hazard:tornado': ['readyTornadoes', 'cdcDisasters', 'redcrossPrepare'],
+  'hazard:earthquake': ['readyEarthquakes', 'cdcDisasters', 'redcrossPrepare'],
+  'hazard:wildfire': ['readyWildfires', 'cdcDisasters', 'redcrossPrepare'],
+  'hazard:flood': ['readyFloods', 'cdcDisasters', 'redcrossPrepare'],
+  'hazard:winter': ['readyWinter', 'cdcWinter', 'nwsCold'],
+  'hazard:heat': ['readyHeat', 'cdcHeat', 'nwsHeat'],
+};
+
+/** Farming, craft and community skills that have no closer match. */
+const SKILLS: Key[] = ['usda', 'fao', 'armySurvival'];
+
+/**
+ * The sources behind one card. Use the card's id, or 'situation:<id>' and
+ * 'hazard:<id>' for the other built-in pages. Never empty.
+ */
+export function sourcesFor(id: string): Source[] {
+  return (CARDS[id] ?? SKILLS).map((k) => S[k]);
+}
+
+/** Every source the built-in cards use, grouped by publisher, for More > Sources. */
+export function allCardSources(): { by: string; items: Source[] }[] {
+  const groups = new Map<string, Source[]>();
+  for (const src of Object.values(S) as Source[]) {
+    const list = groups.get(src.by) ?? [];
+    if (!list.some((x) => x.title === src.title)) list.push(src);
+    groups.set(src.by, list);
+  }
+  return [...groups.entries()]
+    .map(([by, items]) => ({ by, items }))
+    .sort((a, b) => a.by.localeCompare(b.by));
+}
