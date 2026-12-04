@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SourcesCard } from '../../components/SourcesCard';
 import { Bullets, Card, IconName, IconTile, Steps, Text, TitleBar } from '../../components/ui';
 import { findHazard } from '../../lib/hazards';
 import { SHOW_ME } from '../../lib/show-me';
@@ -110,6 +111,8 @@ export default function HazardScreen() {
           </Text>
           <Ionicons name="chevron-forward" size={18} color={t.muted} />
         </Card>
+
+        <SourcesCard id={`hazard:${h.id}`} />
 
         <Text style={{ color: t.muted, fontSize: 15, lineHeight: 21, textAlign: 'center' }}>
           Steps for when you’re on your own. If officials tell you to leave, leave. General

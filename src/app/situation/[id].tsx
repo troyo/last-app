@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SourcesCard } from '../../components/SourcesCard';
 import { Card, IconName, IconTile, Steps, Text, TitleBar } from '../../components/ui';
 import { findChecklist } from '../../lib/checklists';
 import { DIAGRAMS } from '../../lib/diagrams';
@@ -243,6 +244,8 @@ export default function SituationScreen() {
             </Text>
           </Pressable>
         )}
+
+        <SourcesCard id={`situation:${sit.id}`} />
       </ScrollView>
     </>
   );

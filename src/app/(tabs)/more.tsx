@@ -70,8 +70,8 @@ export default function More() {
     {
       icon: 'bookshelf',
       hue: 'teal',
-      title: 'Where the guides come from',
-      sub: 'Every source and its license',
+      title: 'Sources',
+      sub: 'Where the first aid cards and guides come from',
       to: '/sources',
     },
     {

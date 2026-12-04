@@ -49,6 +49,12 @@ export default function Emergency() {
         <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
           Step-by-step help for when no one is coming.
         </Text>
+        <Pressable onPress={() => router.push('/sources')} accessibilityRole="link" hitSlop={6}>
+          <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
+            Based on Red Cross, CDC and FEMA guidance. Every card lists its sources.{' '}
+            <Text style={{ color: t.accent, fontSize: 15, fontWeight: '800' }}>See sources</Text>
+          </Text>
+        </Pressable>
         <View style={[s.box, { backgroundColor: t.card, borderColor: t.border }]}>
           <Ionicons name="search" size={20} color={t.text} />
           <TextInput

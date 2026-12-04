@@ -361,6 +361,18 @@ export default function Home() {
               </View>
             ))}
           </View>
+          {/* Health and safety advice must show where it comes from, right where it is offered. */}
+          <Pressable
+            onPress={() => router.push('/sources')}
+            accessibilityRole="link"
+            hitSlop={6}
+            style={({ pressed }) => [s.sourcesLink, pressed && { opacity: 0.7 }]}
+          >
+            <Text style={{ color: t.text, fontSize: 15, lineHeight: 21, textAlign: 'center' }}>
+              First aid steps follow Red Cross, CDC and FEMA guidance.{' '}
+              <Text style={{ color: t.accent, fontSize: 15, fontWeight: '800' }}>See sources</Text>
+            </Text>
+          </Pressable>
 
           <Section
             title={profile ? `For ${profile.place}` : 'For your area'}
@@ -615,6 +627,7 @@ export default function Home() {
 
 // Everything on Home sits on one grid: 20pt side margins, 10pt gutters.
 const s = StyleSheet.create({
+  sourcesLink: { marginTop: 10, paddingHorizontal: 8 },
   header: {
     paddingHorizontal: 20,
     paddingBottom: 22,
