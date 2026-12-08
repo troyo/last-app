@@ -1,8 +1,7 @@
 import { MapsScreen } from '../../components/MapsScreen';
 import { TabPage } from '../../components/ui';
 
-// The Maps tab. The real work lives in components/MapsScreen (the browser
-// preview gets a simple stand-in, because maps need the phone's map engine).
+// The Maps tab: the downloaded-maps page (components/MapsScreen) on the colored wash.
 export default function Maps() {
   return (
     <TabPage>

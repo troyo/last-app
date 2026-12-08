@@ -13,7 +13,16 @@ import { hasSeenWelcome } from '../lib/welcome';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 // Full-screen pages with no back arrow and title at the top.
-const NO_TITLE_BAR = new Set(['(tabs)', 'welcome', 'agree', 'place', 'first-pack', 'show/[id]']);
+const NO_TITLE_BAR = new Set([
+  '(tabs)',
+  'welcome',
+  'agree',
+  'place',
+  'first-pack',
+  'show/[id]',
+  'map-download',
+  'map-view',
+]);
 
 export default function RootLayout() {
   const t = useTheme();
@@ -75,6 +84,8 @@ export default function RootLayout() {
         <Stack.Screen name="help/[id]" options={{ title: '' }} />
         <Stack.Screen name="situation/[id]" options={{ title: '' }} />
         <Stack.Screen name="show/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="map-download" options={{ headerShown: false }} />
+        <Stack.Screen name="map-view" options={{ headerShown: false }} />
       </Stack>
       {opening && (
         <LaunchAnimation

@@ -11,3 +11,6 @@ export function locate(timeoutMs = 20000): Promise<Fix | null> {
     );
   });
 }
+
+/** The browser always asks, so never locate without a tap. */
+export const canLocateQuietly = () => false;
