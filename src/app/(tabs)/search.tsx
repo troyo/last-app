@@ -129,7 +129,11 @@ export default function Search() {
         </View>
 
         {!typing ? (
-          <ScrollView contentContainerStyle={s.idle} keyboardShouldPersistTaps="handled">
+          <ScrollView
+            contentContainerStyle={s.idle}
+            keyboardShouldPersistTaps="handled"
+            contentInsetAdjustmentBehavior="always"
+          >
             {/* Search finds guides by a word. Ask answers a whole question. Offer both here. */}
             <Pressable
               onPress={() => router.push('/ask')}
@@ -202,6 +206,7 @@ export default function Search() {
           </ScrollView>
         ) : (
           <FlatList
+            contentInsetAdjustmentBehavior="always"
             data={rows}
             keyExtractor={(r) =>
               r.kind === 'help'
