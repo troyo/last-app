@@ -24,7 +24,7 @@ const STEPS = [
 const PROMISES = [
   {
     icon: 'lock-closed-outline',
-    text: 'Private. No account, no tracking, and nothing you read ever leaves your phone.',
+    text: 'Private. No account, and nothing you read, save or set up ever leaves your phone.',
   },
   {
     icon: 'library-outline',

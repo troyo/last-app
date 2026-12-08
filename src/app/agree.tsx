@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card, Text } from '../components/ui';
 import { hasAgreed, recordAgreement } from '../lib/agreement';
+import { askTrackingPermission } from '../lib/meta-ads';
 import { useTheme } from '../lib/theme';
 
 const POINTS = [
@@ -18,9 +19,17 @@ const POINTS = [
 export default function Agree() {
   const t = useTheme();
   const [checked, setChecked] = useState(hasAgreed);
+  const going = useRef(false);
 
-  const go = () => {
+  const go = async () => {
+    if (going.current) return; // a second tap while the tracking question is up
+    going.current = true;
     recordAgreement();
+    // The iPhone's one-time "allow tracking?" question goes here: the app is open and calm, and
+    // the person has just chosen to use it. Meta's SDK starts once it's answered (see meta-ads.ts).
+    // If iOS never comes back with an answer, nobody stays trapped on this page: after a
+    // minute we move on anyway, and logging still starts whenever the answer does arrive.
+    await Promise.race([askTrackingPermission(), new Promise((r) => setTimeout(r, 60_000))]);
     router.replace('/');
   };
 

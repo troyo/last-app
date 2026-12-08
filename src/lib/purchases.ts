@@ -20,6 +20,7 @@ import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import { PackId } from './catalog';
 import { File, Paths } from './fs';
+import { logCheckoutStarted, logPurchase } from './meta-ads';
 import * as Store from './store-iap';
 
 /** Test mode: nothing is charged and buttons just flip the switch. Only the web preview. */
@@ -46,7 +47,10 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
 let owned = new Set<string>(readSaved());
-let prices: Partial<Record<ProductKey, string>> = {};
+// What the store told us about each product: the price as shown ("$14.99") and, for the ads
+// measurement, the amount and currency behind it.
+type Price = { display: string; amount: number | null; currency: string | null };
+let prices: Partial<Record<ProductKey, Price>> = {};
 
 function readSaved(): string[] {
   try {
@@ -98,14 +102,17 @@ export function productFor(pack: PackId): ProductKey | null {
 
 /** The store's local price, like "$14.99" or "14,99 €". */
 export function priceOf(key: ProductKey): string {
-  return prices[key] ?? FALLBACK_PRICE[key];
+  return prices[key]?.display ?? FALLBACK_PRICE[key];
 }
 
 // ---------------------------------------------------------------------------
 // Talking to the store
 
 let ready: Promise<boolean> | null = null;
-let waiting: { key: ProductKey; done: (r: BuyResult) => void } | null = null;
+let waiting: { key: ProductKey; since: number; done: (r: BuyResult) => void } | null = null;
+// A sale waiting for approval ("Ask to Buy"): counted for the ads measurement if the store
+// says it went through while the app is still running. Approvals after a restart aren't counted.
+let awaitingApproval: string | null = null;
 
 /**
  * Connect to the store once, early (the app calls this at launch). Apple and
@@ -124,16 +131,32 @@ export function initPurchases(): Promise<boolean> {
     }
     Store.purchaseUpdatedListener(async (p) => {
       if (p.purchaseState === 'purchased') {
+        // Only new money is reported as a sale: a purchase asked for in this session whose
+        // receipt is recent (an old date means the store is handing back something the account
+        // already owned, e.g. "already purchased" after tapping Buy on a second phone; the hour
+        // of slack is for phone clocks that are off), or an approval that was pending.
+        // Transactions the store replays on its own don't count.
+        const fresh =
+          !owned.has(p.productId) &&
+          ((waiting && PRODUCTS[waiting.key] === p.productId && p.transactionDate >= waiting.since - 60 * 60_000) ||
+            awaitingApproval === p.productId);
         addOwned([p.productId]);
         try {
           await Store.finishTransaction({ purchase: p, isConsumable: false });
         } catch {}
+        if (fresh) {
+          const key = (Object.keys(PRODUCTS) as ProductKey[]).find((k) => PRODUCTS[k] === p.productId);
+          const price = key ? prices[key] : undefined;
+          logPurchase(p.productId, price?.amount, price?.currency);
+        }
+        if (awaitingApproval === p.productId) awaitingApproval = null;
         if (waiting && PRODUCTS[waiting.key] === p.productId) {
           waiting.done('bought');
           waiting = null;
         }
       } else if (p.purchaseState === 'pending' && waiting) {
         // "Ask to Buy" or a slow payment method: it unlocks by itself once approved.
+        awaitingApproval = p.productId;
         waiting.done('pending');
         waiting = null;
       }
@@ -156,7 +179,12 @@ async function loadPrices() {
     const next: typeof prices = {};
     for (const p of list ?? []) {
       const key = (Object.keys(PRODUCTS) as ProductKey[]).find((k) => PRODUCTS[k] === p.id);
-      if (key && p.displayPrice) next[key] = p.displayPrice;
+      if (key && p.displayPrice)
+        next[key] = {
+          display: p.displayPrice,
+          amount: typeof p.price === 'number' ? p.price : null,
+          currency: p.currency || null,
+        };
     }
     prices = next;
     emit();
@@ -183,10 +211,13 @@ export async function buy(key: ProductKey): Promise<BuyResult> {
     return 'bought';
   }
   if (!(await initPurchases())) return 'offline';
+  // A second tap on the same pack while its sheet is still opening continues the same checkout.
+  const again = waiting?.key === key;
   if (waiting) waiting.done('cancelled');
-  const result = new Promise<BuyResult>((done) => (waiting = { key, done }));
+  const result = new Promise<BuyResult>((done) => (waiting = { key, since: Date.now(), done }));
+  const sku = PRODUCTS[key];
+  if (!again) logCheckoutStarted(sku, prices[key]?.amount, prices[key]?.currency);
   try {
-    const sku = PRODUCTS[key];
     await Store.requestPurchase({
       type: 'in-app',
       request: Platform.OS === 'ios' ? { apple: { sku } } : { google: { skus: [sku] } },

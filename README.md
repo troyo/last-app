@@ -34,6 +34,7 @@ then `npx expo start --web` (browser storage is in-memory only, it's just for lo
 | `src/lib/library.ts` | Downloads each file to the phone, checks it, and tracks what's saved |
 | `src/lib/LibraryContext.tsx` | Shares download progress with every screen, keeps the screen awake while downloading |
 | `src/app/welcome.tsx` | First-launch explainer (three swipeable pages) |
+| `src/lib/meta-ads.ts` | Meta (Facebook) ads measurement: when the SDK starts, the iPhone tracking question, purchase events |
 | `src/app/(tabs)/index.tsx` | Guides tab (home): topics + search |
 | `src/app/(tabs)/about.tsx` | About tab: how it works and why to trust it |
 | `src/components/ui.tsx` | Shared buttons, cards and gentle animations |
@@ -60,6 +61,30 @@ Small is free. One purchase (`all_packs_unlock`, planned at $19.99) unlocks Medi
 All of that lives in `src/lib/purchases.ts`. **It is currently in test mode: "Unlock" charges
 nobody.** Before release, wire `purchase()` and `restore()` to real App Store / Google Play
 purchases (for example with RevenueCat) and set `TEST_MODE` to false.
+
+## Meta ads measurement
+
+The app includes Meta's SDK (`react-native-fbsdk-next`) so ad campaigns on Facebook and Instagram
+can be judged by installs and pack sales. The SDK logs installs and launches itself; `src/lib/meta-ads.ts`
+adds "setup finished", "checkout started" and "purchase", and asks the iPhone tracking question
+(App Tracking Transparency) on the terms page. On iPhone the SDK's automatic logging ships switched
+off and is turned on right after that answer, so the install is logged with the answer attached.
+
+The SDK needs the app's **client token** (Meta developer dashboard → the app → App settings →
+Advanced → Client token), and without one the Android app crashes at launch, so `app.config.js`
+refuses to build, start or update until it has it. It isn't a secret (it ships inside the app):
+paste it into `META_CLIENT_TOKEN` in `app.config.js`, or set the `META_CLIENT_TOKEN` environment
+variable everywhere `expo start`, `eas build` and `eas update` run. On EAS that means every
+environment a profile in `eas.json` can resolve to:
+
+```bash
+for env in production preview development; do
+  npx eas-cli@latest env:create --scope project --name META_CLIENT_TOKEN --value <token> --environment $env
+done
+```
+
+In Meta's Events Manager, turn **off** "Log in-app purchase events automatically" for this app: the
+app logs purchases itself, and both would count every sale twice.
 
 ## Content packs
 
