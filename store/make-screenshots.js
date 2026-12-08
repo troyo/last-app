@@ -8,7 +8,7 @@ const b64 = (p) => fs.readFileSync(p).toString('base64');
 const font = (f) => `data:font/otf;base64,${b64(`${__dirname}/fonts/${f}`)}`;
 const img = (n) => `data:image/png;base64,${b64(`${RAW}/${n}.png`)}`;
 
-// Backgrounds, one per style. STYLE=forest (default) or cream.
+// Backgrounds, one per style. STYLE=night (default, Troy's pick) or another key below.
 const STYLES = {
   forest: {
     bg: 'radial-gradient(90% 50% at 50% 0%, #1C7A5A 0%, #0F4D39 55%, #0A3528 100%)',
@@ -29,7 +29,7 @@ Object.assign(STYLES, {
   ember: { bg: 'linear-gradient(180deg, #FF9A3D 0%, #F26A1B 100%)', head: '#FFFFFF', frame: 'rgba(90,30,0,.35)' },
   dusk: { bg: 'linear-gradient(180deg, #3D6FB6 0%, #8FA8D6 45%, #F4C29A 100%)', head: '#FFFFFF', frame: 'rgba(20,30,60,.3)' },
 });
-const ST = STYLES[process.env.STYLE || 'forest'];
+const ST = STYLES[process.env.STYLE || 'night'];
 
 // [raw capture, headline]. Most helpful first: people decide on the first three.
 const S = [
