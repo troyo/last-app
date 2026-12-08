@@ -15,7 +15,7 @@ import { findState, getProfile } from '../lib/place';
 import { formatMiles, kindOf, nearest, Nearby, PlaceKind, shortDirection } from '../lib/places-db';
 import { useHues, useTheme } from '../lib/theme';
 import { KindBadge, PlaceFilterList } from './maps/PlaceFilters';
-import { AppIcon, Card, IconTile, PageTitle, Text } from './ui';
+import { AppIcon, Card, IconTile, PageTitle, TAB_PAGE, Text } from './ui';
 
 type LonLat = [number, number];
 
@@ -310,7 +310,7 @@ function AreaRow(props: {
 
 const s = StyleSheet.create({
   // Room at the bottom so the last card clears the floating tab bar.
-  wrap: { paddingHorizontal: 20, paddingTop: 14, gap: 12, paddingBottom: 130 },
+  wrap: { paddingHorizontal: 20, paddingTop: 14, gap: 12, paddingBottom: TAB_PAGE.bottom },
   h2: { fontSize: 22, fontWeight: '800', marginTop: 14, letterSpacing: -0.4 },
   status: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16 },
   cta: {
