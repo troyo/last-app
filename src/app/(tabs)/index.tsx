@@ -140,8 +140,11 @@ export default function Home() {
       <ScrollView
         ref={scroller}
         style={{ flex: 1 }}
+        // iPhone adds the room for the clock and the tab bar itself. "always" is needed because
+        // the page's backdrop sits ahead of this list, and iOS only does it on its own for a
+        // screen's first scroll view.
+        contentInsetAdjustmentBehavior="always"
         contentContainerStyle={{
-          // iPhone adds the room for the clock and the tab bar itself.
           paddingTop: (Platform.OS === 'ios' ? 0 : insets.top) + TAB_PAGE.top,
           paddingBottom: (Platform.OS === 'ios' ? 0 : insets.bottom) + TAB_PAGE.bottom,
         }}
