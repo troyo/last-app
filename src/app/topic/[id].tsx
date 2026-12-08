@@ -17,7 +17,7 @@ import { cardsForTopic, isEasy, pairUp, plainTitle } from '../../lib/guide-rows'
 import { isDownloaded } from '../../lib/library';
 import { useTier } from '../../lib/purchases';
 import { lockedInTopic } from '../../lib/upgrade';
-import { UpgradeRow } from '../../components/UpgradeCard';
+import { UpgradeNudge, UpgradeRow } from '../../components/UpgradeCard';
 import { useLibrary } from '../../lib/LibraryContext';
 import { HUES, TOPIC_LOOK, useTheme } from '../../lib/theme';
 
@@ -128,6 +128,8 @@ export default function TopicScreen() {
                 )}
               </>
             )}
+            {/* Long lists hide the footer, so the "get more" reminder also sits up here. */}
+            {items.length > 0 && locked > 0 && <UpgradeNudge where="guides" />}
             {items.length > 0 && (
               <Text style={[s.label, { color: t.text, marginTop: cards.length ? 10 : 0 }]}>
                 {sorted.length.toLocaleString()} {sorted.length === 1 ? 'guide' : 'guides'} to read

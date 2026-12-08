@@ -67,10 +67,31 @@ export function planDownload(b: Bounds) {
     tiles,
     megabytes: Math.max(1, Math.round((tiles * AVG_TILE_BYTES) / (1024 * 1024))),
     streetLevel: maxZoom >= 13,
+    // Said in plain words on the save panel, so nobody expects more than they get.
+    detail:
+      maxZoom >= MAX_DETAIL
+        ? 'street-level detail'
+        : maxZoom >= 13
+          ? 'most streets (a little less detail)'
+          : 'main roads and towns (less detail)',
     // Emergency places (hospitals, shelters...) are only in the zoom-14 tiles.
     places: maxZoom >= MAX_DETAIL,
   };
 }
+
+// What the map shows when the real one can't load: no signal and nothing saved yet.
+// A plain background that needs no internet, so the emergency pins still have
+// somewhere to be drawn.
+export const BLANK_STYLE = {
+  version: 8 as const,
+  sources: {},
+  layers: [
+    { id: 'background', type: 'background' as const, paint: { 'background-color': '#E4EBE7' } },
+  ],
+};
+
+// Short names for a saved map, so two saves never look the same in the list.
+export const AREA_NAMES = ['Home', 'Family', 'Work', 'Way out', 'Other'] as const;
 
 /** A GeoJSON outline of the box, to draw on the map. */
 export function outlineOf(b: Bounds) {

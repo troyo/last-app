@@ -5,7 +5,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, FadeIn, IconName, IconTile, Text } from '../../components/ui';
-import { UpgradeCard } from '../../components/UpgradeCard';
+import { UpgradeCard, UpgradeNudge } from '../../components/UpgradeCard';
 import { hasAgreed } from '../../lib/agreement';
 import { formatBytes, itemsForPack } from '../../lib/catalog';
 import { getChecklists, progressOf } from '../../lib/checklists';
@@ -250,6 +250,13 @@ export default function Home() {
               </View>
             ))}
           </View>
+
+          {/* The bigger packs, always in sight but small: emergencies stay on the first screen. */}
+          {!!state.pack && !downloading && (
+            <View style={{ marginTop: 14 }}>
+              <UpgradeNudge where="home" />
+            </View>
+          )}
 
           {/* The long view: what to get done this hour, this week, this month and each season. */}
           <Pressable

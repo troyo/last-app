@@ -13,6 +13,7 @@ export const UPGRADE_ART = {
   medium: require('../../assets/illustrations/upgrade-medium.png'),
   large: require('../../assets/illustrations/upgrade-large.png'),
 } as const;
+const MORE_GUIDES_ART = require('../../assets/illustrations/more-guides.png');
 
 // One plain sentence on what the bigger pack is for.
 const WHY = {
@@ -127,6 +128,42 @@ export function Chips({
   );
 }
 
+/**
+ * The short reminder: one slim, bright row near the top of Home and on the guides pages, so
+ * the bigger packs are never out of sight. Just a picture and one line (Troy: no small print
+ * under it). Always there for people who don't own everything.
+ */
+export function UpgradeNudge(props: { where: 'home' | 'guides' }) {
+  const t = useTheme();
+  const tier = useTier();
+  const p = pitchFor(tier);
+  if (!p || p.extra === 0) return null;
+  const title =
+    props.where === 'home' ? 'Want more guides?' : 'Want more guides?\nGet the full list!';
+  return (
+    <Pressable
+      onPress={() => router.push('/packs')}
+      accessibilityRole="button"
+      accessibilityLabel={`${title.replace('\n', ' ')} See the bigger packs.`}
+      style={({ pressed }) => [
+        s.nudge,
+        { backgroundColor: t.accent },
+        pressed && { opacity: 0.88 },
+      ]}
+    >
+      <Image source={MORE_GUIDES_ART} style={s.nudgeArt} resizeMode="contain" />
+      <Text
+        style={{ color: t.accentText, fontSize: 17, fontWeight: '800', lineHeight: 22, flex: 1 }}
+      >
+        {title}
+      </Text>
+      <View style={[s.nudgeGo, { backgroundColor: t.accentText }]}>
+        <Ionicons name="chevron-forward" size={18} color={t.accent} />
+      </View>
+    </Pressable>
+  );
+}
+
 /** A one-line version for the bottom of a topic list: "412 more guides on this topic". */
 export function UpgradeRow(props: { count: number }) {
   const t = useTheme();
@@ -171,4 +208,20 @@ const s = StyleSheet.create({
   notNow: { marginTop: -4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   thumb: { width: 64, height: 48, borderRadius: 10 },
+  nudge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderRadius: 18,
+  },
+  nudgeArt: { width: 44, height: 44 },
+  nudgeGo: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });
