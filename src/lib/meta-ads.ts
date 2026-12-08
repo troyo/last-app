@@ -76,12 +76,16 @@ export function startMetaAds() {
  * ask), logging is turned on afterwards. On Android there is nothing to ask.
  */
 export async function askTrackingPermission(): Promise<void> {
+  if (loggingOn) return; // already answered and running (every launch after the first)
   if (!onIPhone()) return turnLoggingOn();
   try {
     let p = await Tracking.getTrackingPermissionsAsync();
     if (p.status === Tracking.PermissionStatus.UNDETERMINED && p.canAskAgain) {
       p = await Tracking.requestTrackingPermissionsAsync();
     }
+    // Still no answer (iOS gives none when the app isn't in front): keep logging off and
+    // ask again next launch, rather than count the install without the answer.
+    if (p.status === Tracking.PermissionStatus.UNDETERMINED && p.canAskAgain) return;
     await rememberAnswer(p.granted);
   } catch {
     turnLoggingOn(); // can't ask (odd device state): log without the advertising ID rather than not at all

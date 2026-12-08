@@ -74,10 +74,13 @@ The SDK needs the app's **client token** (Meta developer dashboard → the app �
 Advanced → Client token), and without one the Android app crashes at launch, so `app.config.js`
 refuses to build, start or update until it has it. It isn't a secret (it ships inside the app):
 paste it into `META_CLIENT_TOKEN` in `app.config.js`, or set the `META_CLIENT_TOKEN` environment
-variable everywhere `expo start`, `eas build` and `eas update` run, for example:
+variable everywhere `expo start`, `eas build` and `eas update` run. On EAS that means every
+environment a profile in `eas.json` can resolve to:
 
 ```bash
-npx eas-cli@latest env:create --scope project --name META_CLIENT_TOKEN --value <token> --environment production
+for env in production preview development; do
+  npx eas-cli@latest env:create --scope project --name META_CLIENT_TOKEN --value <token> --environment $env
+done
 ```
 
 In Meta's Events Manager, turn **off** "Log in-app purchase events automatically" for this app: the

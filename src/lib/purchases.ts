@@ -132,12 +132,13 @@ export function initPurchases(): Promise<boolean> {
     Store.purchaseUpdatedListener(async (p) => {
       if (p.purchaseState === 'purchased') {
         // Only new money is reported as a sale: a purchase asked for in this session whose
-        // receipt is from just now (an old date means the store is handing back something the
-        // account already owned, e.g. "already purchased" after tapping Buy on a second phone),
-        // or an approval that was pending. Transactions the store replays on its own don't count.
+        // receipt is recent (an old date means the store is handing back something the account
+        // already owned, e.g. "already purchased" after tapping Buy on a second phone; the hour
+        // of slack is for phone clocks that are off), or an approval that was pending.
+        // Transactions the store replays on its own don't count.
         const fresh =
           !owned.has(p.productId) &&
-          ((waiting && PRODUCTS[waiting.key] === p.productId && p.transactionDate >= waiting.since - 5 * 60_000) ||
+          ((waiting && PRODUCTS[waiting.key] === p.productId && p.transactionDate >= waiting.since - 60 * 60_000) ||
             awaitingApproval === p.productId);
         addOwned([p.productId]);
         try {
@@ -155,7 +156,7 @@ export function initPurchases(): Promise<boolean> {
         }
       } else if (p.purchaseState === 'pending' && waiting) {
         // "Ask to Buy" or a slow payment method: it unlocks by itself once approved.
-        awaitingApproval = PRODUCTS[waiting.key];
+        awaitingApproval = p.productId;
         waiting.done('pending');
         waiting = null;
       }
@@ -210,8 +211,8 @@ export async function buy(key: ProductKey): Promise<BuyResult> {
     return 'bought';
   }
   if (!(await initPurchases())) return 'offline';
-  // A second tap while the sheet is still opening continues the same checkout.
-  const again = !!waiting;
+  // A second tap on the same pack while its sheet is still opening continues the same checkout.
+  const again = waiting?.key === key;
   if (waiting) waiting.done('cancelled');
   const result = new Promise<BuyResult>((done) => (waiting = { key, since: Date.now(), done }));
   const sku = PRODUCTS[key];
