@@ -20,6 +20,7 @@ import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import { PackId } from './catalog';
 import { File, Paths } from './fs';
+import { logCheckoutStarted, logPurchase } from './meta-ads';
 import * as Store from './store-iap';
 
 /** Test mode: nothing is charged and buttons just flip the switch. Only the web preview. */
@@ -46,7 +47,10 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
 let owned = new Set<string>(readSaved());
-let prices: Partial<Record<ProductKey, string>> = {};
+// What the store told us about each product: the price as shown ("$14.99") and, for the ads
+// measurement, the amount and currency behind it.
+type Price = { display: string; amount: number | null; currency: string | null };
+let prices: Partial<Record<ProductKey, Price>> = {};
 
 function readSaved(): string[] {
   try {
@@ -98,7 +102,7 @@ export function productFor(pack: PackId): ProductKey | null {
 
 /** The store's local price, like "$14.99" or "14,99 €". */
 export function priceOf(key: ProductKey): string {
-  return prices[key] ?? FALLBACK_PRICE[key];
+  return prices[key]?.display ?? FALLBACK_PRICE[key];
 }
 
 // ---------------------------------------------------------------------------
@@ -129,6 +133,10 @@ export function initPurchases(): Promise<boolean> {
           await Store.finishTransaction({ purchase: p, isConsumable: false });
         } catch {}
         if (waiting && PRODUCTS[waiting.key] === p.productId) {
+          // Only a purchase made just now counts as a sale for the ads measurement. Anything
+          // else arriving here is the store replaying an old purchase, not new money.
+          const price = prices[waiting.key];
+          logPurchase(p.productId, price?.amount, price?.currency);
           waiting.done('bought');
           waiting = null;
         }
@@ -156,7 +164,12 @@ async function loadPrices() {
     const next: typeof prices = {};
     for (const p of list ?? []) {
       const key = (Object.keys(PRODUCTS) as ProductKey[]).find((k) => PRODUCTS[k] === p.id);
-      if (key && p.displayPrice) next[key] = p.displayPrice;
+      if (key && p.displayPrice)
+        next[key] = {
+          display: p.displayPrice,
+          amount: typeof p.price === 'number' ? p.price : null,
+          currency: p.currency || null,
+        };
     }
     prices = next;
     emit();
@@ -185,8 +198,9 @@ export async function buy(key: ProductKey): Promise<BuyResult> {
   if (!(await initPurchases())) return 'offline';
   if (waiting) waiting.done('cancelled');
   const result = new Promise<BuyResult>((done) => (waiting = { key, done }));
+  const sku = PRODUCTS[key];
+  logCheckoutStarted(sku, prices[key]?.amount, prices[key]?.currency);
   try {
-    const sku = PRODUCTS[key];
     await Store.requestPurchase({
       type: 'in-app',
       request: Platform.OS === 'ios' ? { apple: { sku } } : { google: { skus: [sku] } },
