@@ -296,6 +296,17 @@ export function PageTitle(props: { children: ReactNode; style?: StyleProp<TextSt
  * The soft wash of color behind every page: mint, sunlight and sky, fading into a calm
  * light page (or a deep, softly lit one in dark mode). Drawn once per screen.
  */
+// Wraps a tab page so it has its own backdrop. On iPhone the system's tab container is
+// opaque, so the backdrop the root layout draws can't show through to tab pages.
+export function TabPage({ children }: { children: ReactNode }) {
+  return (
+    <View style={{ flex: 1 }}>
+      <Backdrop />
+      {children}
+    </View>
+  );
+}
+
 export function Backdrop() {
   const isDark = useDark();
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
