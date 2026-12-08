@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { UpgradeNudge } from '../../components/UpgradeCard';
 import { Card, IconName, IconTile, Text } from '../../components/ui';
 import { findTopic, getCatalog } from '../../lib/catalog';
 import { cardsForTopic, plainTitle } from '../../lib/guide-rows';
@@ -152,6 +153,9 @@ export default function Search() {
           )}
           <Text style={[s.label, { color: t.muted }]}>People often look for</Text>
           <View style={s.chips}>{SUGGESTED.map(chip)}</View>
+          <View style={{ marginTop: 14 }}>
+            <UpgradeNudge where="guides" />
+          </View>
           <Text style={[s.label, { color: t.muted }]}>Or browse a topic</Text>
           <View style={s.topics}>
             {getCatalog().topics.map((topic) => {
