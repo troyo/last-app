@@ -16,8 +16,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
+  AREA_NAMES,
   AREA_SIZES,
   AreaSizeId,
+  BLANK_STYLE,
   Bounds,
   boundsAround,
   MAP_STYLE,
@@ -55,7 +57,14 @@ TransformRequestManager.addHeader({
 // Room for several saved areas on one phone.
 OfflineManager.setTileCountLimit(40000);
 
-type Saved = { id: string; name: string; bounds: Bounds; megabytes: number };
+type Saved = {
+  id: string;
+  name: string;
+  bounds: Bounds;
+  megabytes: number;
+  done: boolean; // false when the download stopped part way
+  percent: number;
+};
 type LonLat = [number, number];
 const USA: LonLat = [-96, 38.5]; // middle of the US until we know better
 
@@ -92,6 +101,10 @@ export function MapsScreen() {
   const [picking, setPicking] = useState(false); // is the "save an area" panel open?
   const [saved, setSaved] = useState<Saved[]>([]);
   const [progress, setProgress] = useState<number | null>(null); // 0-100 while saving
+  const [savingId, setSavingId] = useState<string | null>(null); // which map is saving
+  const [areaName, setAreaName] = useState<string>(AREA_NAMES[0]);
+  // No signal and nothing saved: the real map can't load, so we draw pins on a plain one.
+  const [plain, setPlain] = useState(false);
   const [located, setLocated] = useState(false);
   const [me, setMe] = useState<LonLat | null>(null); // last GPS fix
   const [shown, setShown] = useState<PlaceKind[]>(KINDS.filter((k) => k.on).map((k) => k.id));
@@ -101,6 +114,9 @@ export function MapsScreen() {
   const [pickedFrom, setPickedFrom] = useState<LonLat | null>(null);
   const [ready, setReady] = useState(false); // has the map drawn its first full view?
   const moved = useRef(false); // has GPS already sent the map somewhere useful?
+
+  // Words on the map need letter shapes from the real map; the plain one has none.
+  const labels = !plain;
 
   const size = AREA_SIZES.find((s) => s.id === sizeId)!;
   const bounds = useMemo(() => boundsAround(center[0], center[1], size.miles), [center, size]);
@@ -136,14 +152,23 @@ export function MapsScreen() {
   const refreshSaved = useCallback(async () => {
     try {
       const packs = await OfflineManager.getPacks();
-      setSaved(
-        packs.map((p: OfflinePack) => ({
-          id: p.id,
-          name: String(p.metadata?.name ?? 'Saved area'),
-          bounds: p.bounds as Bounds,
-          megabytes: Number(p.metadata?.megabytes ?? 0),
-        })),
+      const list = await Promise.all(
+        packs.map(async (p: OfflinePack) => {
+          // Ask the map engine how far each one really got: a download that
+          // stopped half way must not be shown as saved.
+          const status = await p.status().catch(() => null);
+          const percent = status ? Math.floor(Number(status.percentage) || 0) : 100;
+          return {
+            id: p.id,
+            name: String(p.metadata?.name ?? 'Saved area'),
+            bounds: p.bounds as Bounds,
+            megabytes: Number(p.metadata?.megabytes ?? 0),
+            done: !status || status.state === 'complete' || percent >= 100,
+            percent,
+          };
+        }),
       );
+      setSaved(list);
     } catch {
       // the map engine isn't ready yet; the list just stays empty
     }
@@ -151,6 +176,15 @@ export function MapsScreen() {
   useEffect(() => {
     refreshSaved();
   }, [refreshSaved]);
+
+  // The saved areas drawn as boxes, so you can see what you have without tapping each one.
+  const savedOutlines = useMemo(
+    () => ({
+      type: 'FeatureCollection' as const,
+      features: saved.map((a) => ({ ...outlineOf(a.bounds), properties: { done: a.done } })),
+    }),
+    [saved],
+  );
 
   // Leave room for the clock at the top so the box is never hidden under it.
   const show = (b: Bounds, duration = 900) =>
@@ -241,10 +275,33 @@ export function MapsScreen() {
   };
 
   // ----- Saving -----
+  // The same two listeners serve a new save and one being finished later.
+  const onProgress = (_pack: OfflinePack, status: { percentage: number; state: string }) => {
+    setSavingId(_pack.id);
+    setProgress(Math.floor(Number(status.percentage) || 0));
+    if (status.state === 'complete') {
+      setProgress(null);
+      setPicking(false);
+      refreshSaved();
+    }
+  };
+  const onFailed = () => {
+    setProgress(null);
+    setPicking(false);
+    refreshSaved();
+    Alert.alert(
+      'The map didn’t finish saving',
+      'This usually means a shaky connection. What was saved so far is kept. When you have signal again, tap “Finish saving” next to it in the list.',
+    );
+  };
+
   const save = async () => {
     if (progress !== null) return;
     setProgress(0);
-    const name = `${size.label} · ${new Date().toLocaleDateString()}`;
+    // "Home · Town", and "Home · Town 2" if there is one already.
+    const base = `${areaName} · ${size.label}`;
+    const same = saved.filter((a) => a.name === base || a.name.startsWith(`${base} `)).length;
+    const name = same ? `${base} ${same + 1}` : base;
     try {
       await OfflineManager.createPack(
         {
@@ -254,26 +311,27 @@ export function MapsScreen() {
           maxZoom: plan.maxZoom,
           metadata: { name, megabytes: plan.megabytes },
         },
-        (_pack, status) => {
-          setProgress(Math.round(Number(status.percentage)));
-          if (status.state === 'complete') {
-            setProgress(null);
-            setPicking(false);
-            refreshSaved();
-          }
-        },
-        () => {
-          setProgress(null);
-          refreshSaved();
-          Alert.alert(
-            'The map didn’t finish saving',
-            'This usually means a shaky connection. What was saved is kept. Try again when you have signal.',
-          );
-        },
+        onProgress,
+        onFailed,
       );
     } catch {
       setProgress(null);
       Alert.alert('Couldn’t start saving', 'Please check your connection and try again.');
+    }
+  };
+
+  /** Carry on with a save that stopped part way. */
+  const finish = async (area: Saved) => {
+    if (progress !== null) return;
+    setSavingId(area.id);
+    setProgress(area.percent);
+    try {
+      const pack = await OfflineManager.getPack(area.id);
+      await OfflineManager.addListener(area.id, onProgress, onFailed);
+      await pack.resume();
+    } catch {
+      setProgress(null);
+      Alert.alert('Couldn’t carry on saving', 'Please check your connection and try again.');
     }
   };
 
@@ -304,15 +362,33 @@ export function MapsScreen() {
         <Map
           ref={map}
           style={{ flex: 1 }}
-          mapStyle={MAP_STYLE}
+          mapStyle={plain ? BLANK_STYLE : MAP_STYLE}
           logo={false}
           attribution={false} // the credit line is written out in the panel below instead
           compass
           onRegionDidChange={onMoved}
           onDidFinishRenderingMapFully={() => setReady(true)}
-          onDidFailLoadingMap={() => setReady(true)}
+          onDidFailLoadingMap={() => {
+            // Usually: no signal and no saved map. Fall back to the plain map so pins still show.
+            setReady(true);
+            setPlain(true);
+          }}
         >
           <Camera ref={camera} initialViewState={start} />
+
+          {/* Every saved area, outlined (dashed while it is only part saved). */}
+          <GeoJSONSource id="saved-areas" data={savedOutlines}>
+            <Layer
+              id="saved-areas-fill"
+              type="fill"
+              paint={{ 'fill-color': '#1F5C4A', 'fill-opacity': 0.06 }}
+            />
+            <Layer
+              id="saved-areas-line"
+              type="line"
+              paint={{ 'line-color': '#1F5C4A', 'line-width': 2, 'line-dasharray': [3, 2] }}
+            />
+          </GeoJSONSource>
 
           {picking && (
             <GeoJSONSource id="area-outline" data={outlineOf(bounds)}>
@@ -354,19 +430,21 @@ export function MapsScreen() {
                 'circle-stroke-width': 2,
               }}
             />
-            <Layer
-              id="places-cluster-count"
-              minzoom={8}
-              type="symbol"
-              filter={['has', 'point_count']}
-              layout={{
-                'text-field': ['get', 'point_count_abbreviated'],
-                'text-font': ['Noto Sans Bold'],
-                'text-size': 13,
-                'text-allow-overlap': true,
-              }}
-              paint={{ 'text-color': '#FFFFFF' }}
-            />
+            {labels && (
+              <Layer
+                id="places-cluster-count"
+                minzoom={8}
+                type="symbol"
+                filter={['has', 'point_count']}
+                layout={{
+                  'text-field': ['get', 'point_count_abbreviated'],
+                  'text-font': ['Noto Sans Bold'],
+                  'text-size': 13,
+                  'text-allow-overlap': true,
+                }}
+                paint={{ 'text-color': '#FFFFFF' }}
+              />
+            )}
             <Layer
               id="places-pins"
               minzoom={8}
@@ -379,40 +457,44 @@ export function MapsScreen() {
                 'circle-stroke-width': 2,
               }}
             />
-            <Layer
-              id="places-letters"
-              type="symbol"
-              filter={['!', ['has', 'point_count']]}
-              minzoom={10}
-              layout={{
-                'text-field': byKind((k) => k.letter, ''),
-                'text-font': ['Noto Sans Bold'],
-                'text-size': ['interpolate', ['linear'], ['zoom'], 10, 9, 15, 13],
-                'text-allow-overlap': true,
-                'text-ignore-placement': true,
-              }}
-              paint={{ 'text-color': '#FFFFFF' }}
-            />
-            <Layer
-              id="places-names"
-              type="symbol"
-              filter={['!', ['has', 'point_count']]}
-              minzoom={13.5}
-              layout={{
-                'text-field': ['get', 'name'],
-                'text-font': ['Noto Sans Bold'],
-                'text-size': 12,
-                'text-anchor': 'top',
-                'text-offset': [0, 1.2],
-                'text-max-width': 9,
-                'text-optional': true,
-              }}
-              paint={{
-                'text-color': '#14231D',
-                'text-halo-color': '#FFFFFF',
-                'text-halo-width': 2,
-              }}
-            />
+            {labels && (
+              <Layer
+                id="places-letters"
+                type="symbol"
+                filter={['!', ['has', 'point_count']]}
+                minzoom={10}
+                layout={{
+                  'text-field': byKind((k) => k.letter, ''),
+                  'text-font': ['Noto Sans Bold'],
+                  'text-size': ['interpolate', ['linear'], ['zoom'], 10, 9, 15, 13],
+                  'text-allow-overlap': true,
+                  'text-ignore-placement': true,
+                }}
+                paint={{ 'text-color': '#FFFFFF' }}
+              />
+            )}
+            {labels && (
+              <Layer
+                id="places-names"
+                type="symbol"
+                filter={['!', ['has', 'point_count']]}
+                minzoom={13.5}
+                layout={{
+                  'text-field': ['get', 'name'],
+                  'text-font': ['Noto Sans Bold'],
+                  'text-size': 12,
+                  'text-anchor': 'top',
+                  'text-offset': [0, 1.2],
+                  'text-max-width': 9,
+                  'text-optional': true,
+                }}
+                paint={{
+                  'text-color': '#14231D',
+                  'text-halo-color': '#FFFFFF',
+                  'text-halo-width': 2,
+                }}
+              />
+            )}
           </GeoJSONSource>
 
           {/* Hospitals are never grouped, and drawn biggest, so they're always easy to find. */}
@@ -437,18 +519,20 @@ export function MapsScreen() {
                 'circle-stroke-width': 2.5,
               }}
             />
-            <Layer
-              id="hospital-cluster-count"
-              type="symbol"
-              filter={['has', 'point_count']}
-              layout={{
-                'text-field': ['concat', 'H ', ['get', 'point_count_abbreviated']],
-                'text-font': ['Noto Sans Bold'],
-                'text-size': 12,
-                'text-allow-overlap': true,
-              }}
-              paint={{ 'text-color': '#FFFFFF' }}
-            />
+            {labels && (
+              <Layer
+                id="hospital-cluster-count"
+                type="symbol"
+                filter={['has', 'point_count']}
+                layout={{
+                  'text-field': ['concat', 'H ', ['get', 'point_count_abbreviated']],
+                  'text-font': ['Noto Sans Bold'],
+                  'text-size': 12,
+                  'text-allow-overlap': true,
+                }}
+                paint={{ 'text-color': '#FFFFFF' }}
+              />
+            )}
             <Layer
               id="hospital-pins"
               type="circle"
@@ -460,39 +544,43 @@ export function MapsScreen() {
                 'circle-stroke-width': 2.5,
               }}
             />
-            <Layer
-              id="hospital-letters"
-              type="symbol"
-              filter={['!', ['has', 'point_count']]}
-              layout={{
-                'text-field': 'H',
-                'text-font': ['Noto Sans Bold'],
-                'text-size': ['interpolate', ['linear'], ['zoom'], 7, 9, 12, 13, 15, 16],
-                'text-allow-overlap': true,
-                'text-ignore-placement': true,
-              }}
-              paint={{ 'text-color': '#FFFFFF' }}
-            />
-            <Layer
-              id="hospital-names"
-              type="symbol"
-              filter={['!', ['has', 'point_count']]}
-              minzoom={11}
-              layout={{
-                'text-field': ['get', 'name'],
-                'text-font': ['Noto Sans Bold'],
-                'text-size': 13,
-                'text-anchor': 'top',
-                'text-offset': [0, 1.3],
-                'text-max-width': 9,
-                'text-optional': true,
-              }}
-              paint={{
-                'text-color': '#8E1B1B',
-                'text-halo-color': '#FFFFFF',
-                'text-halo-width': 2,
-              }}
-            />
+            {labels && (
+              <Layer
+                id="hospital-letters"
+                type="symbol"
+                filter={['!', ['has', 'point_count']]}
+                layout={{
+                  'text-field': 'H',
+                  'text-font': ['Noto Sans Bold'],
+                  'text-size': ['interpolate', ['linear'], ['zoom'], 7, 9, 12, 13, 15, 16],
+                  'text-allow-overlap': true,
+                  'text-ignore-placement': true,
+                }}
+                paint={{ 'text-color': '#FFFFFF' }}
+              />
+            )}
+            {labels && (
+              <Layer
+                id="hospital-names"
+                type="symbol"
+                filter={['!', ['has', 'point_count']]}
+                minzoom={11}
+                layout={{
+                  'text-field': ['get', 'name'],
+                  'text-font': ['Noto Sans Bold'],
+                  'text-size': 13,
+                  'text-anchor': 'top',
+                  'text-offset': [0, 1.3],
+                  'text-max-width': 9,
+                  'text-optional': true,
+                }}
+                paint={{
+                  'text-color': '#8E1B1B',
+                  'text-halo-color': '#FFFFFF',
+                  'text-halo-width': 2,
+                }}
+              />
+            )}
           </GeoJSONSource>
 
           {/* A ring around the place whose card is open. */}
@@ -519,6 +607,28 @@ export function MapsScreen() {
         )}
       </View>
 
+      {plain && (
+        <View style={[s.notice, { top: insets.top + 12, backgroundColor: t.card }]}>
+          <Text style={{ color: t.text, fontSize: 15, lineHeight: 21, fontWeight: '700' }}>
+            No streets to show here yet
+          </Text>
+          <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
+            There’s no signal and no saved map. The dots are still real places, and “Nearest” below
+            still works.
+          </Text>
+          <Pressable
+            onPress={() => {
+              setReady(false);
+              setPlain(false);
+            }}
+            hitSlop={8}
+            accessibilityRole="button"
+          >
+            <Text style={{ color: t.accent, fontSize: 15, fontWeight: '700' }}>Try again</Text>
+          </Pressable>
+        </View>
+      )}
+
       {/* A soft strip behind the clock so it stays readable over the map. */}
       <View
         pointerEvents="none"
@@ -542,6 +652,27 @@ export function MapsScreen() {
             <Text style={{ color: t.muted, fontSize: 15, lineHeight: 21 }}>
               Move the map so the green box covers the place you want, then pick a size.
             </Text>
+            {/* What this map is for, so the list of saved maps reads clearly later. */}
+            <View style={s.names}>
+              {AREA_NAMES.map((n) => {
+                const on = n === areaName;
+                return (
+                  <Pressable
+                    key={n}
+                    onPress={() => setAreaName(n)}
+                    style={[s.name, { backgroundColor: on ? t.accent : t.soft }]}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: on }}
+                  >
+                    <Text
+                      style={{ color: on ? t.accentText : t.text, fontSize: 15, fontWeight: '700' }}
+                    >
+                      {n}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
             {/* A 2x2 grid of sizes, so none is cut off at the screen edge. */}
             <View style={s.sizes}>
               {AREA_SIZES.map((opt) => {
@@ -570,9 +701,8 @@ export function MapsScreen() {
               })}
             </View>
             <Text style={{ color: t.muted, fontSize: 15, lineHeight: 21 }}>
-              About {plan.megabytes} MB ·{' '}
-              {plan.streetLevel ? 'street-level detail' : 'main roads and towns (less detail)'}.
-              Emergency places are already on your phone for the whole country.
+              About {plan.megabytes} MB · {plan.detail}. Emergency places are already on your phone
+              for the whole country.
             </Text>
             {progress !== null ? (
               <>
@@ -745,24 +875,43 @@ export function MapsScreen() {
             </View>
             {saved.length === 0 ? (
               <Text style={{ color: t.muted, fontSize: 15, lineHeight: 21 }}>
-                Save the streets around home, family and your way out of town. The pins above
-                already work offline.
+                Save the streets around home, family and your way out of town. Do it while you have
+                internet. The nearest places above already work with no signal.
               </Text>
             ) : (
               <ScrollView style={{ maxHeight: 110 }}>
                 {saved.map((a) => (
                   <View key={a.id} style={[s.savedRow, { borderBottomColor: t.border }]}>
                     <Pressable onPress={() => show(a.bounds)} style={s.savedMain}>
-                      <Ionicons name="checkmark-circle" size={22} color={t.good} />
+                      <Ionicons
+                        name={a.done ? 'checkmark-circle' : 'alert-circle'}
+                        size={22}
+                        color={a.done ? t.good : t.accent}
+                      />
                       <View style={{ flex: 1 }}>
                         <Text style={{ color: t.text, fontSize: 16, fontWeight: '700' }}>
                           {a.name}
                         </Text>
-                        <Text style={{ color: t.muted, fontSize: 14 }}>
-                          Saved{a.megabytes ? ` · about ${a.megabytes} MB` : ''} · tap to view
+                        <Text style={{ color: t.text, fontSize: 14 }}>
+                          {a.done
+                            ? `Saved${a.megabytes ? ` · about ${a.megabytes} MB` : ''} · tap to view`
+                            : progress !== null && savingId === a.id
+                              ? `Saving… ${progress}%. Keep the app open.`
+                              : `Not finished (${a.percent}%). Needs internet.`}
                         </Text>
                       </View>
                     </Pressable>
+                    {!a.done && progress === null && (
+                      <Pressable
+                        onPress={() => finish(a)}
+                        style={[s.addBtn, { backgroundColor: t.accent }]}
+                        accessibilityRole="button"
+                      >
+                        <Text style={{ color: t.accentText, fontSize: 15, fontWeight: '700' }}>
+                          Finish saving
+                        </Text>
+                      </Pressable>
+                    )}
                     <Pressable
                       onPress={() => remove(a)}
                       hitSlop={10}
@@ -793,6 +942,19 @@ const s = StyleSheet.create({
     borderRadius: 23,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#000000',
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 4,
+  },
+  notice: {
+    position: 'absolute',
+    left: 14,
+    right: 74, // leaves the "find me" button clear
+    borderRadius: 16,
+    padding: 12,
+    gap: 4,
     shadowColor: '#000000',
     shadowOpacity: 0.18,
     shadowRadius: 8,
@@ -859,6 +1021,8 @@ const s = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   savedMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  names: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  name: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18 },
   sizes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   size: { width: '48.5%', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 16 },
   chip: {

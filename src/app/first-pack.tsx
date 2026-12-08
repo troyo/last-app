@@ -6,6 +6,7 @@ import { Button, Text } from '../components/ui';
 import { formatBytes, packBytes } from '../lib/catalog';
 import { recordPackOffered } from '../lib/first-pack';
 import { useLibrary } from '../lib/LibraryContext';
+import { askForRatingOnce } from '../lib/rate';
 import { useTheme } from '../lib/theme';
 
 const POINTS = [
@@ -25,6 +26,8 @@ export default function FirstPack() {
     recordPackOffered();
     if (save) start('small');
     router.replace('/');
+    // Setup is finished: this is the one moment we ask for a star rating.
+    askForRatingOnce();
   };
 
   return (
