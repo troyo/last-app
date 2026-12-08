@@ -5,6 +5,7 @@ import { FlatList, Pressable, ScrollView, StyleSheet, TextInput, View } from 're
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { UpgradeNudge } from '../../components/UpgradeCard';
 import { Card, IconName, IconTile, TAB_PAGE, Text } from '../../components/ui';
+import { TabPage } from '../../components/ui';
 import { findTopic, getCatalog } from '../../lib/catalog';
 import { cardsForTopic, plainTitle } from '../../lib/guide-rows';
 import { Hazard } from '../../lib/hazards';
@@ -105,227 +106,237 @@ export default function Search() {
   );
 
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: t.bg }}>
-      <View style={s.top}>
-        <Text style={[s.h1, { color: t.text }]}>Search</Text>
-        <View style={[s.box, { backgroundColor: t.card, borderColor: t.cardEdge }]}>
-          <Ionicons name="search" size={20} color={t.muted} />
-          <TextInput
-            key={seed.n}
-            defaultValue={seed.text}
-            onChangeText={setQuery}
-            placeholder="Try “cut”, “no water” or “knots”"
-            placeholderTextColor={t.muted}
-            maxFontSizeMultiplier={1.25}
-            style={[s.input, { color: t.text }]}
-            clearButtonMode="while-editing"
-            returnKeyType="search"
-            autoCorrect={false}
-            onSubmitEditing={() => rememberSearch(query)}
-          />
+    <TabPage>
+      <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: t.bg }}>
+        <View style={s.top}>
+          <Text style={[s.h1, { color: t.text }]}>Search</Text>
+          <View style={[s.box, { backgroundColor: t.card, borderColor: t.cardEdge }]}>
+            <Ionicons name="search" size={20} color={t.muted} />
+            <TextInput
+              key={seed.n}
+              defaultValue={seed.text}
+              onChangeText={setQuery}
+              placeholder="Try “cut”, “no water” or “knots”"
+              placeholderTextColor={t.muted}
+              maxFontSizeMultiplier={1.25}
+              style={[s.input, { color: t.text }]}
+              clearButtonMode="while-editing"
+              returnKeyType="search"
+              autoCorrect={false}
+              onSubmitEditing={() => rememberSearch(query)}
+            />
+          </View>
         </View>
-      </View>
 
-      {!typing ? (
-        <ScrollView contentContainerStyle={s.idle} keyboardShouldPersistTaps="handled">
-          {/* Search finds guides by a word. Ask answers a whole question. Offer both here. */}
-          <Pressable
-            onPress={() => router.push('/ask')}
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              s.topic,
-              { backgroundColor: t.soft, marginBottom: 8 },
-              pressed && { opacity: 0.8 },
-            ]}
-          >
-            <Ionicons name="chatbubble-ellipses" size={24} color={t.accent} />
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>
-                Ask a question instead
-              </Text>
-              <Text style={{ color: t.text, fontSize: 15 }} numberOfLines={1}>
-                In your own words, offline
-              </Text>
+        {!typing ? (
+          <ScrollView contentContainerStyle={s.idle} keyboardShouldPersistTaps="handled">
+            {/* Search finds guides by a word. Ask answers a whole question. Offer both here. */}
+            <Pressable
+              onPress={() => router.push('/ask')}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                s.topic,
+                { backgroundColor: t.soft, marginBottom: 8 },
+                pressed && { opacity: 0.8 },
+              ]}
+            >
+              <Ionicons name="chatbubble-ellipses" size={24} color={t.accent} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>
+                  Ask a question instead
+                </Text>
+                <Text style={{ color: t.text, fontSize: 15 }} numberOfLines={1}>
+                  In your own words, offline
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={t.accent} />
+            </Pressable>
+            {recent.length > 0 && (
+              <>
+                <Text style={[s.label, { color: t.muted }]}>Recent</Text>
+                <View style={s.chips}>{recent.map(chip)}</View>
+              </>
+            )}
+            <Text style={[s.label, { color: t.muted }]}>People often look for</Text>
+            <View style={s.chips}>{SUGGESTED.map(chip)}</View>
+            <View style={{ marginTop: 14 }}>
+              <UpgradeNudge where="guides" />
             </View>
-            <Ionicons name="chevron-forward" size={18} color={t.accent} />
-          </Pressable>
-          {recent.length > 0 && (
-            <>
-              <Text style={[s.label, { color: t.muted }]}>Recent</Text>
-              <View style={s.chips}>{recent.map(chip)}</View>
-            </>
-          )}
-          <Text style={[s.label, { color: t.muted }]}>People often look for</Text>
-          <View style={s.chips}>{SUGGESTED.map(chip)}</View>
-          <View style={{ marginTop: 14 }}>
-            <UpgradeNudge where="guides" />
-          </View>
-          <Text style={[s.label, { color: t.muted }]}>Or browse a topic</Text>
-          <View style={s.topics}>
-            {getCatalog().topics.map((topic) => {
-              const look = TOPIC_LOOK[topic.id] ?? { icon: 'book-open-variant', hue: 'teal' };
-              return (
-                <Pressable
-                  key={topic.id}
-                  onPress={() => router.push(`/topic/${topic.id}`)}
-                  style={({ pressed }) => [
-                    s.topic,
-                    { backgroundColor: t.card, borderColor: t.cardEdge, borderWidth: 1 },
-                    pressed && { opacity: 0.7 },
-                  ]}
-                >
-                  <IconTile name={look.icon as IconName} {...HUES[look.hue]} size={40} />
-                  <View style={{ flex: 1 }}>
-                    <Text
-                      style={{ color: t.text, fontSize: 17, fontWeight: '800' }}
-                      numberOfLines={1}
-                    >
-                      {topic.title}
-                    </Text>
-                    <Text style={{ color: t.text, fontSize: 15 }} numberOfLines={1}>
-                      {savedCount[topic.id]
-                        ? `${savedCount[topic.id].toLocaleString()} ${savedCount[topic.id] === 1 ? 'guide' : 'guides'} on this phone`
-                        : cardsForTopic(topic.id).length > 0
-                          ? `${cardsForTopic(topic.id).length} step-by-step guides`
-                          : Object.keys(savedCount).length === 0
-                            ? 'Not saved yet'
-                            : 'In the bigger packs'}
-                    </Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={18} color={t.text} />
-                </Pressable>
-              );
-            })}
-          </View>
-        </ScrollView>
-      ) : (
-        <FlatList
-          data={rows}
-          keyExtractor={(r) =>
-            r.kind === 'help'
-              ? `h-${r.help.id}`
-              : r.kind === 'hazard'
-                ? `z-${r.hazard.id}`
-                : r.kind === 'locked'
-                  ? 'locked'
-                  : r.hit.item.id
-          }
-          contentContainerStyle={s.list}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          ListHeaderComponent={
-            <Text style={{ color: t.muted, fontSize: 15, marginBottom: 2 }}>
-              {rows.length === 0
-                ? ''
-                : `${found.toLocaleString()} ${found === 1 ? 'result' : 'results'}`}
-            </Text>
-          }
-          ListEmptyComponent={
-            <Text style={{ color: t.muted, fontSize: 16, lineHeight: 23, paddingTop: 8 }}>
-              Nothing matches “{query.trim()}”. Try a simpler word, like “burn”, “water” or “fire”.
-            </Text>
-          }
-          renderItem={({ item: row }) => {
-            if (row.kind === 'help') {
-              const h = row.help;
-              return (
-                <Card onPress={() => open(() => router.push(`/help/${h.id}`))} style={s.row}>
-                  <IconTile name={h.icon as IconName} {...HUES[h.hue]} size={42} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={[s.title, { color: t.text }]}>{h.title}</Text>
-                    <Text
-                      style={{ color: h.group ? t.accent : t.bad, fontSize: 15, fontWeight: '700' }}
-                    >
-                      {h.group ? 'Step-by-step guide' : 'Emergency steps'}
-                    </Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={18} color={t.muted} />
-                </Card>
-              );
-            }
-            if (row.kind === 'hazard') {
-              const h = row.hazard;
-              return (
-                <Card onPress={() => open(() => router.push(`/hazard/${h.id}`))} style={s.row}>
-                  <IconTile name={h.icon as IconName} {...HUES[h.hue]} size={42} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={[s.title, { color: t.text }]}>{h.title}</Text>
-                    <Text style={{ color: t.accent, fontSize: 15, fontWeight: '700' }}>
-                      Before, during and after
-                    </Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={18} color={t.muted} />
-                </Card>
-              );
-            }
-            if (row.kind === 'locked')
-              return (
-                <View style={{ paddingTop: 10, gap: 2 }}>
-                  <Text style={{ color: t.text, fontSize: 18, fontWeight: '800' }}>
-                    In packs you haven’t saved
-                  </Text>
-                  <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
-                    {mine.length === 0 && results.help.length + results.hazards.length === 0
-                      ? 'Nothing on this phone matches yet. '
-                      : ''}
-                    Tap one to get its pack.
-                  </Text>
-                </View>
-              );
-            const { item, easy } = row.hit;
-            const saved = isDownloaded(item);
-            const look = TOPIC_LOOK[item.topic] ?? { icon: 'book-open-variant', hue: 'teal' };
-            // Keep a topic name like "First aid & health" from breaking after the "&".
-            const topicName = (findTopic(item.topic)?.title ?? '').replace(/ & /g, ' &\u00A0');
-            return (
-              <Card
-                onPress={() => open(() => router.push(saved ? `/item/${item.id}` : '/packs'))}
-                style={s.row}
-              >
-                <IconTile name={look.icon as IconName} {...HUES[look.hue]} size={42} />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={[s.title, { color: t.text }]} numberOfLines={2}>
-                    {plainTitle(item)}
-                  </Text>
-                  {/* Manuals come with a line we wrote; article openings read like a dictionary. */}
-                  {item.type === 'pdf' && !!item.summary && (
-                    <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }} numberOfLines={2}>
-                      {item.summary}
-                    </Text>
-                  )}
-                  <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
-                    {item.type === 'pdf' ? 'Full manual · ' : ''}
-                    {topicName}
-                  </Text>
-                  {!saved && (
-                    <Text
-                      style={{ color: t.warn, fontSize: 15, fontWeight: '700', lineHeight: 21 }}
-                    >
-                      In the {PACK_NAME[item.tier]} pack
-                    </Text>
-                  )}
-                </View>
-                {saved && easy ? (
+            <Text style={[s.label, { color: t.muted }]}>Or browse a topic</Text>
+            <View style={s.topics}>
+              {getCatalog().topics.map((topic) => {
+                const look = TOPIC_LOOK[topic.id] ?? { icon: 'book-open-variant', hue: 'teal' };
+                return (
                   <Pressable
-                    onPress={() => open(() => router.push(`/item/${easy.id}`))}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${plainTitle(item)}, short version in simple words`}
-                    hitSlop={8}
-                    style={[s.easy, { backgroundColor: t.soft }]}
+                    key={topic.id}
+                    onPress={() => router.push(`/topic/${topic.id}`)}
+                    style={({ pressed }) => [
+                      s.topic,
+                      { backgroundColor: t.card, borderColor: t.cardEdge, borderWidth: 1 },
+                      pressed && { opacity: 0.7 },
+                    ]}
                   >
-                    <Text style={{ color: t.accent, fontSize: 15, fontWeight: '800' }}>
-                      Short version
-                    </Text>
+                    <IconTile name={look.icon as IconName} {...HUES[look.hue]} size={40} />
+                    <View style={{ flex: 1 }}>
+                      <Text
+                        style={{ color: t.text, fontSize: 17, fontWeight: '800' }}
+                        numberOfLines={1}
+                      >
+                        {topic.title}
+                      </Text>
+                      <Text style={{ color: t.text, fontSize: 15 }} numberOfLines={1}>
+                        {savedCount[topic.id]
+                          ? `${savedCount[topic.id].toLocaleString()} ${savedCount[topic.id] === 1 ? 'guide' : 'guides'} on this phone`
+                          : cardsForTopic(topic.id).length > 0
+                            ? `${cardsForTopic(topic.id).length} step-by-step guides`
+                            : Object.keys(savedCount).length === 0
+                              ? 'Not saved yet'
+                              : 'In the bigger packs'}
+                      </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={t.text} />
                   </Pressable>
-                ) : (
-                  <Ionicons name="chevron-forward" size={18} color={t.text} />
-                )}
-              </Card>
-            );
-          }}
-        />
-      )}
-    </SafeAreaView>
+                );
+              })}
+            </View>
+          </ScrollView>
+        ) : (
+          <FlatList
+            data={rows}
+            keyExtractor={(r) =>
+              r.kind === 'help'
+                ? `h-${r.help.id}`
+                : r.kind === 'hazard'
+                  ? `z-${r.hazard.id}`
+                  : r.kind === 'locked'
+                    ? 'locked'
+                    : r.hit.item.id
+            }
+            contentContainerStyle={s.list}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            ListHeaderComponent={
+              <Text style={{ color: t.muted, fontSize: 15, marginBottom: 2 }}>
+                {rows.length === 0
+                  ? ''
+                  : `${found.toLocaleString()} ${found === 1 ? 'result' : 'results'}`}
+              </Text>
+            }
+            ListEmptyComponent={
+              <Text style={{ color: t.muted, fontSize: 16, lineHeight: 23, paddingTop: 8 }}>
+                Nothing matches “{query.trim()}”. Try a simpler word, like “burn”, “water” or
+                “fire”.
+              </Text>
+            }
+            renderItem={({ item: row }) => {
+              if (row.kind === 'help') {
+                const h = row.help;
+                return (
+                  <Card onPress={() => open(() => router.push(`/help/${h.id}`))} style={s.row}>
+                    <IconTile name={h.icon as IconName} {...HUES[h.hue]} size={42} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={[s.title, { color: t.text }]}>{h.title}</Text>
+                      <Text
+                        style={{
+                          color: h.group ? t.accent : t.bad,
+                          fontSize: 15,
+                          fontWeight: '700',
+                        }}
+                      >
+                        {h.group ? 'Step-by-step guide' : 'Emergency steps'}
+                      </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={t.muted} />
+                  </Card>
+                );
+              }
+              if (row.kind === 'hazard') {
+                const h = row.hazard;
+                return (
+                  <Card onPress={() => open(() => router.push(`/hazard/${h.id}`))} style={s.row}>
+                    <IconTile name={h.icon as IconName} {...HUES[h.hue]} size={42} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={[s.title, { color: t.text }]}>{h.title}</Text>
+                      <Text style={{ color: t.accent, fontSize: 15, fontWeight: '700' }}>
+                        Before, during and after
+                      </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={t.muted} />
+                  </Card>
+                );
+              }
+              if (row.kind === 'locked')
+                return (
+                  <View style={{ paddingTop: 10, gap: 2 }}>
+                    <Text style={{ color: t.text, fontSize: 18, fontWeight: '800' }}>
+                      In packs you haven’t saved
+                    </Text>
+                    <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
+                      {mine.length === 0 && results.help.length + results.hazards.length === 0
+                        ? 'Nothing on this phone matches yet. '
+                        : ''}
+                      Tap one to get its pack.
+                    </Text>
+                  </View>
+                );
+              const { item, easy } = row.hit;
+              const saved = isDownloaded(item);
+              const look = TOPIC_LOOK[item.topic] ?? { icon: 'book-open-variant', hue: 'teal' };
+              // Keep a topic name like "First aid & health" from breaking after the "&".
+              const topicName = (findTopic(item.topic)?.title ?? '').replace(/ & /g, ' &\u00A0');
+              return (
+                <Card
+                  onPress={() => open(() => router.push(saved ? `/item/${item.id}` : '/packs'))}
+                  style={s.row}
+                >
+                  <IconTile name={look.icon as IconName} {...HUES[look.hue]} size={42} />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={[s.title, { color: t.text }]} numberOfLines={2}>
+                      {plainTitle(item)}
+                    </Text>
+                    {/* Manuals come with a line we wrote; article openings read like a dictionary. */}
+                    {item.type === 'pdf' && !!item.summary && (
+                      <Text
+                        style={{ color: t.text, fontSize: 15, lineHeight: 21 }}
+                        numberOfLines={2}
+                      >
+                        {item.summary}
+                      </Text>
+                    )}
+                    <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
+                      {item.type === 'pdf' ? 'Full manual · ' : ''}
+                      {topicName}
+                    </Text>
+                    {!saved && (
+                      <Text
+                        style={{ color: t.warn, fontSize: 15, fontWeight: '700', lineHeight: 21 }}
+                      >
+                        In the {PACK_NAME[item.tier]} pack
+                      </Text>
+                    )}
+                  </View>
+                  {saved && easy ? (
+                    <Pressable
+                      onPress={() => open(() => router.push(`/item/${easy.id}`))}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${plainTitle(item)}, short version in simple words`}
+                      hitSlop={8}
+                      style={[s.easy, { backgroundColor: t.soft }]}
+                    >
+                      <Text style={{ color: t.accent, fontSize: 15, fontWeight: '800' }}>
+                        Short version
+                      </Text>
+                    </Pressable>
+                  ) : (
+                    <Ionicons name="chevron-forward" size={18} color={t.text} />
+                  )}
+                </Card>
+              );
+            }}
+          />
+        )}
+      </SafeAreaView>
+    </TabPage>
   );
 }
 
