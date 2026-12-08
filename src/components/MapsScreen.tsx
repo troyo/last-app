@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useScrollToTop } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { canLocateQuietly, locate } from '../lib/locate';
 import {
@@ -310,7 +310,13 @@ function AreaRow(props: {
 
 const s = StyleSheet.create({
   // Room at the bottom so the last card clears the floating tab bar.
-  wrap: { paddingHorizontal: 20, paddingTop: 14, gap: 12, paddingBottom: TAB_PAGE.bottom },
+  // iPhone didn't make room for the tab bar on this page, so add it here (extra room is harmless).
+  wrap: {
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    gap: 12,
+    paddingBottom: TAB_PAGE.bottom + (Platform.OS === 'ios' ? 96 : 0),
+  },
   h2: { fontSize: 22, fontWeight: '800', marginTop: 14, letterSpacing: -0.4 },
   status: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16 },
   cta: {
