@@ -67,8 +67,8 @@ purchases (for example with RevenueCat) and set `TEST_MODE` to false.
 The app includes Meta's SDK (`react-native-fbsdk-next`) so ad campaigns on Facebook and Instagram
 can be judged by installs and pack sales. The SDK logs installs and launches itself; `src/lib/meta-ads.ts`
 adds "setup finished", "checkout started" and "purchase", and asks the iPhone tracking question
-(App Tracking Transparency) on the terms page, before the SDK starts, so the first event already
-carries the answer.
+(App Tracking Transparency) on the terms page. On iPhone the SDK's automatic logging ships switched
+off and is turned on right after that answer, so the install is logged with the answer attached.
 
 The SDK needs the app's **client token** (Meta developer dashboard → the app → App settings →
 Advanced → Client token), and without one the Android app crashes at launch, so `app.config.js`

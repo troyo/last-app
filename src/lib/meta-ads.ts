@@ -2,15 +2,19 @@
 // setup is finished and when a pack is bought, so a campaign can be judged by real installs
 // and sales instead of clicks.
 //
-// Meta's SDK logs the install, each launch and the time spent on its own
-// (autoLogAppEventsEnabled in app.config.js). This file adds the few events it can't know
-// about, and decides *when* the SDK starts:
+// Meta's SDK logs the install, each launch and the time spent on its own once its automatic
+// logging is on. This file adds the few events it can't know about, and decides *when* that
+// logging starts:
 //
-//   Android  the SDK starts itself when the app process starts, so the install is logged
-//            before any screen is drawn.
-//   iPhone   the SDK only starts when we say so. We wait until the person has answered the
-//            tracking question (App Tracking Transparency), so the very first event already
-//            carries their answer: Meta can only match an install to an ad when they said yes.
+//   Android  logging is on from the moment the app process starts (app.config.js), so the
+//            install is logged before any screen is drawn. There is no tracking question.
+//   iPhone   the SDK itself starts at launch (the package hooks the app delegate), but it ships
+//            with automatic logging OFF (app.config.js). We switch it on only once the person
+//            has answered the tracking question (App Tracking Transparency), so the install is
+//            logged with their answer attached: Meta can only match an install to an ad when
+//            they said yes. The install goes out as soon as the app is active again after the
+//            question (closing the system alert does that), or at the latest the next time the
+//            app is opened. After the first answer, logging stays on from launch.
 //
 // The web preview uses meta-ads.web.ts, where all of this does nothing. Every call here is
 // wrapped so measurement can never break the app.
@@ -32,48 +36,47 @@ const PARAM = {
   numItems: 'fb_num_items',
 } as const;
 
-let started = false;
-// Events asked for before the SDK is running wait here and go out the moment it starts.
-let waiting: (() => void)[] = [];
+let loggingOn = false;
 
-function startSdk() {
-  if (started) return;
+// Turns the SDK's own logging on (the setting is remembered by the SDK between launches) and
+// makes sure the SDK is running. On iPhone it already is; `initializeSDK` is then a no-op.
+function turnLoggingOn() {
+  if (loggingOn) return;
   try {
+    Settings.setAutoLogAppEventsEnabled(true);
     Settings.initializeSDK();
-    started = true;
+    loggingOn = true;
   } catch {
-    return; // no native module (Expo Go): nothing can be logged either, so leave the queue
+    // no native module (Expo Go): nothing to measure with
   }
-  const queued = waiting;
-  waiting = [];
-  queued.forEach((send) => send());
 }
 
 const onIPhone = () => Platform.OS === 'ios' && Tracking.isAvailable();
 
 /**
- * Call once at launch. Android starts logging right away. On iPhone the SDK waits for the
- * tracking answer; people who already answered (every launch after the first) start right away.
+ * Call once at launch. On iPhone, people who already answered the tracking question (every
+ * launch after the first) get logging turned on right away; a first launch waits for
+ * askTrackingPermission. Android has nothing to wait for.
  */
 export function startMetaAds() {
-  if (started) return;
-  if (!onIPhone()) return startSdk();
+  if (loggingOn) return;
+  if (!onIPhone()) return turnLoggingOn();
   Tracking.getTrackingPermissionsAsync()
     .then((p) => {
-      // Not asked yet: askTrackingPermission (on the terms page) starts the SDK once they answer.
+      // Not asked yet: askTrackingPermission (on the terms page) turns logging on once they answer.
       if (p.status !== Tracking.PermissionStatus.UNDETERMINED) return rememberAnswer(p.granted);
     })
-    .catch(() => startSdk());
+    .catch(() => turnLoggingOn());
 }
 
 /**
  * The one-time iPhone question "Allow Last App to track your activity?". Ask it when the app
  * is open and calm and the person has just chosen to use it; iOS silently returns "not
  * determined" if the app isn't the active one. Whatever the answer (or if there was nothing to
- * ask), Meta's SDK starts afterwards. On Android there is nothing to ask.
+ * ask), logging is turned on afterwards. On Android there is nothing to ask.
  */
 export async function askTrackingPermission(): Promise<void> {
-  if (!onIPhone()) return startSdk();
+  if (!onIPhone()) return turnLoggingOn();
   try {
     let p = await Tracking.getTrackingPermissionsAsync();
     if (p.status === Tracking.PermissionStatus.UNDETERMINED && p.canAskAgain) {
@@ -81,12 +84,12 @@ export async function askTrackingPermission(): Promise<void> {
     }
     await rememberAnswer(p.granted);
   } catch {
-    startSdk(); // can't ask (odd device state): log without the advertising ID rather than not at all
+    turnLoggingOn(); // can't ask (odd device state): log without the advertising ID rather than not at all
   }
 }
 
-// Hands the tracking answer to Meta's SDK, then starts it. On iOS 17+ the SDK reads the
-// answer from the system itself and ignores this (it prints a one-line warning); older
+// Hands the tracking answer to Meta's SDK, then turns logging on. On iOS 17+ the SDK reads
+// the answer from the system itself and ignores this (it prints a one-line warning); older
 // iPhones still need to be told.
 async function rememberAnswer(granted: boolean) {
   try {
@@ -94,19 +97,15 @@ async function rememberAnswer(granted: boolean) {
   } catch {
     // nothing to do: the SDK reads the answer from the system on current iPhones
   }
-  startSdk();
+  turnLoggingOn();
 }
 
 function log(send: () => void) {
-  const safely = () => {
-    try {
-      send();
-    } catch {
-      // never let measurement break the app
-    }
-  };
-  if (started) safely();
-  else waiting.push(safely);
+  try {
+    send();
+  } catch {
+    // never let measurement break the app
+  }
 }
 
 /** Setup is over: the person is through the welcome tour, the terms and the free-guides offer. */

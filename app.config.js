@@ -8,6 +8,8 @@
 // it into META_CLIENT_TOKEN here, or set the META_CLIENT_TOKEN environment variable wherever
 // `expo start`, `eas build` and `eas update` run (EAS: `eas env:create`).
 
+const { withInfoPlist } = require('expo/config-plugins');
+
 const META_APP_ID = '1467205934981583';
 const META_CLIENT_TOKEN = process.env.META_CLIENT_TOKEN || '';
 
@@ -19,10 +21,23 @@ if (!META_CLIENT_TOKEN) {
   );
 }
 
+// iPhone only: the SDK starts at launch (the package hooks the app delegate) but must not log
+// anything until the person has answered the tracking question. src/lib/meta-ads.ts switches
+// logging on right after the answer, and the install is logged then. Android keeps the plugin's
+// `autoLogAppEventsEnabled: true` below, since there is no question to wait for.
+const withIPhoneLoggingOffUntilAsked = (config) =>
+  withInfoPlist(config, (c) => {
+    c.modResults.FacebookAutoLogAppEventsEnabled = false;
+    return c;
+  });
+
 module.exports = ({ config }) => ({
   ...config,
   plugins: [
     ...(config.plugins ?? []),
+    // Listed before the Meta plugin on purpose: Expo applies these in reverse, so this one gets
+    // the last word on the key the Meta plugin also writes.
+    withIPhoneLoggingOffUntilAsked,
     [
       'react-native-fbsdk-next',
       {
@@ -35,8 +50,8 @@ module.exports = ({ config }) => ({
         // The advertising ID is what ties an install back to the ad. On iPhone it is only
         // available once the person allows tracking (expo-tracking-transparency asks).
         advertiserIDCollectionEnabled: true,
-        // Android starts the SDK itself at launch. iPhone ignores this key: there the SDK only
-        // starts when the app asks it to, right after the tracking question (meta-ads.ts).
+        // Android starts the SDK itself at launch. iPhone ignores this key (the app delegate
+        // hook starts it there).
         isAutoInitEnabled: true,
       },
     ],
