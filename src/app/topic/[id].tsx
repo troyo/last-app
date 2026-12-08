@@ -1,4 +1,4 @@
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import {
@@ -11,7 +11,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { Button, Card, IconName, IconTile, Text, TitleBar } from '../../components/ui';
+import { AppIcon, Button, Card, IconName, IconTile, Text, TitleBar } from '../../components/ui';
 import { findTopic, itemsForPack, topicSize } from '../../lib/catalog';
 import { cardsForTopic, isEasy, pairUp, plainTitle } from '../../lib/guide-rows';
 import { isDownloaded } from '../../lib/library';
@@ -136,7 +136,7 @@ export default function TopicScreen() {
               </Text>
             )}
             {sorted.length > 12 && (
-              <View style={[s.filter, { backgroundColor: t.card, borderColor: t.border }]}>
+              <View style={[s.filter, { backgroundColor: t.card, borderColor: t.cardEdge }]}>
                 <Ionicons name="search" size={18} color={t.text} />
                 <TextInput
                   value={filter}
@@ -271,11 +271,7 @@ export default function TopicScreen() {
                 )}
                 {item.type !== 'article' && (
                   <View style={[s.kind, { backgroundColor: t.soft }]}>
-                    <MaterialCommunityIcons
-                      name={TYPE_ICON[item.type]}
-                      size={15}
-                      color={t.accent}
-                    />
+                    <AppIcon name={TYPE_ICON[item.type]} size={15} color={t.accent} />
                     <Text style={{ color: t.accent, fontSize: 15, fontWeight: '800' }}>
                       {TYPE_LABEL[item.type]}
                     </Text>

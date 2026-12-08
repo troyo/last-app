@@ -3,7 +3,8 @@ import { router, useFocusEffect, useScrollToTop } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { IconName, IconTile, Text } from '../../components/ui';
+import { IconName, IconTile, PageTitle, Text } from '../../components/ui';
+import { UpgradeNudge } from '../../components/UpgradeCard';
 import { HAZARDS } from '../../lib/hazards';
 import { getProfile } from '../../lib/place';
 import { helpText, QUICK_HELP } from '../../lib/quick-help';
@@ -45,7 +46,7 @@ export default function Emergency() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
-        <Text style={[s.h1, { color: t.text }]}>Emergency</Text>
+        <PageTitle>Emergency</PageTitle>
         <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
           Step-by-step help for when no one is coming.
         </Text>
@@ -55,7 +56,7 @@ export default function Emergency() {
             <Text style={{ color: t.accent, fontSize: 15, fontWeight: '800' }}>See sources</Text>
           </Text>
         </Pressable>
-        <View style={[s.box, { backgroundColor: t.card, borderColor: t.border }]}>
+        <View style={[s.box, { backgroundColor: t.card, borderColor: t.cardEdge }]}>
           <Ionicons name="search" size={20} color={t.text} />
           <TextInput
             value={filter}
@@ -79,7 +80,7 @@ export default function Emergency() {
                 accessibilityLabel={`${h.title}. ${h.when}`}
                 style={({ pressed }) => [
                   s.tile,
-                  { backgroundColor: t.card },
+                  { backgroundColor: t.card, borderColor: t.cardEdge },
                   pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
                 ]}
               >
@@ -107,7 +108,7 @@ export default function Emergency() {
                   accessibilityLabel={`${h.title}. ${h.when}`}
                   style={({ pressed }) => [
                     s.tile,
-                    { backgroundColor: t.card },
+                    { backgroundColor: t.card, borderColor: t.cardEdge },
                     pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
                   ]}
                 >
@@ -136,7 +137,7 @@ export default function Emergency() {
                   accessibilityLabel={`${h.title}. ${h.when}`}
                   style={({ pressed }) => [
                     s.tile,
-                    { backgroundColor: t.card },
+                    { backgroundColor: t.card, borderColor: t.cardEdge },
                     pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
                   ]}
                 >
@@ -165,7 +166,7 @@ export default function Emergency() {
                   accessibilityLabel={`${h.title}. ${h.when}`}
                   style={({ pressed }) => [
                     s.tile,
-                    { backgroundColor: t.card },
+                    { backgroundColor: t.card, borderColor: t.cardEdge },
                     pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
                   ]}
                 >
@@ -177,6 +178,13 @@ export default function Emergency() {
               ))}
             </View>
           </>
+        )}
+
+        {/* Thousands more guides come with the bigger packs. Hidden once you have Large. */}
+        {!want && (
+          <View style={{ marginTop: 10 }}>
+            <UpgradeNudge where="guides" />
+          </View>
         )}
 
         {hazards.length > 0 && (
@@ -194,7 +202,7 @@ export default function Emergency() {
                   style={({ pressed }) => [
                     s.tile,
                     s.tall,
-                    { backgroundColor: t.card },
+                    { backgroundColor: t.card, borderColor: t.cardEdge },
                     pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
                   ]}
                 >
@@ -234,9 +242,9 @@ export default function Emergency() {
 }
 
 const s = StyleSheet.create({
-  wrap: { padding: 18, gap: 12, paddingBottom: 32 },
-  h1: { fontSize: 28, fontWeight: '800' },
-  h2: { fontSize: 22, fontWeight: '800', marginTop: 14 },
+  // Room at the bottom so the last tiles clear the floating tab bar.
+  wrap: { paddingHorizontal: 20, paddingTop: 14, gap: 12, paddingBottom: 130 },
+  h2: { fontSize: 22, fontWeight: '800', marginTop: 14, letterSpacing: -0.4 },
   box: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -244,7 +252,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: 999,
     borderWidth: 1,
-    height: 50,
+    height: 52,
   },
   input: { flex: 1, fontSize: 17, paddingVertical: 0 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
@@ -254,20 +262,20 @@ const s = StyleSheet.create({
     // A floor, not a fixed height, so large text sizes never clip a two-line name.
     minHeight: 124,
     paddingBottom: 14,
-    borderRadius: 22,
+    borderRadius: 24,
+    borderWidth: 1,
     alignItems: 'center',
-    // Pinned to the top so the icons line up across a row, whether the name takes one line or two.
-    justifyContent: 'flex-start',
+    // Icon and name sit together in the middle of the tile.
+    justifyContent: 'center',
     paddingTop: 16,
-    gap: 8,
+    gap: 10,
     paddingHorizontal: 10,
-    shadowColor: '#17352C',
-    shadowOpacity: 0.07,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 1,
+    shadowColor: '#0B1A15',
+    shadowOpacity: 0.06,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
   },
-  tileText: { fontSize: 17, fontWeight: '800', lineHeight: 21, textAlign: 'center' },
+  tileText: { fontSize: 17, fontWeight: '700', lineHeight: 21, textAlign: 'center' },
   tall: { height: undefined, minHeight: 124, paddingBottom: 14 },
   badge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 },
   badgeText: { fontSize: 14, fontWeight: '800', color: '#3D2A00' },

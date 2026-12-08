@@ -75,7 +75,7 @@ export default function Welcome() {
     (goal.current = Math.round(e.nativeEvent.contentOffset.x / width));
 
   return (
-    <View style={{ flex: 1, backgroundColor: film ? NIGHT : t.bg }}>
+    <View style={{ flex: 1, backgroundColor: film ? NIGHT : t.solid }}>
       <StatusBar style={film ? 'light' : 'auto'} />
       {film && (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">

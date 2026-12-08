@@ -94,7 +94,11 @@ export default function Search() {
     <Pressable
       key={label}
       onPress={() => fill(label)}
-      style={({ pressed }) => [s.chip, { backgroundColor: t.card }, pressed && { opacity: 0.7 }]}
+      style={({ pressed }) => [
+        s.chip,
+        { backgroundColor: t.card, borderColor: t.cardEdge, borderWidth: 1 },
+        pressed && { opacity: 0.7 },
+      ]}
     >
       <Text style={{ color: t.text, fontSize: 15, fontWeight: '600' }}>{label}</Text>
     </Pressable>
@@ -104,7 +108,7 @@ export default function Search() {
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: t.bg }}>
       <View style={s.top}>
         <Text style={[s.h1, { color: t.text }]}>Search</Text>
-        <View style={[s.box, { backgroundColor: t.card, borderColor: t.border }]}>
+        <View style={[s.box, { backgroundColor: t.card, borderColor: t.cardEdge }]}>
           <Ionicons name="search" size={20} color={t.muted} />
           <TextInput
             key={seed.n}
@@ -166,7 +170,7 @@ export default function Search() {
                   onPress={() => router.push(`/topic/${topic.id}`)}
                   style={({ pressed }) => [
                     s.topic,
-                    { backgroundColor: t.card },
+                    { backgroundColor: t.card, borderColor: t.cardEdge, borderWidth: 1 },
                     pressed && { opacity: 0.7 },
                   ]}
                 >
@@ -327,7 +331,7 @@ export default function Search() {
 
 const s = StyleSheet.create({
   top: { paddingHorizontal: 18, paddingTop: 18, gap: 12 },
-  h1: { fontSize: 28, fontWeight: '800' },
+  h1: { fontSize: 36, fontWeight: '800', lineHeight: 42, letterSpacing: -1 },
   box: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -338,7 +342,7 @@ const s = StyleSheet.create({
     height: 50,
   },
   input: { flex: 1, fontSize: 16, paddingVertical: 0 },
-  idle: { padding: 18, gap: 10, paddingBottom: 32 },
+  idle: { padding: 18, gap: 10, paddingBottom: 130 },
   label: { fontSize: 15, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
   chip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999 },
@@ -354,7 +358,7 @@ const s = StyleSheet.create({
     minHeight: 62,
     borderRadius: 18,
   },
-  list: { padding: 18, gap: 10, paddingBottom: 32 },
+  list: { padding: 18, gap: 10, paddingBottom: 130 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   title: { fontSize: 17, fontWeight: '800', lineHeight: 22 },
   easy: { paddingHorizontal: 12, minHeight: 36, borderRadius: 18, justifyContent: 'center' },

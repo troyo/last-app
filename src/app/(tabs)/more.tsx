@@ -105,7 +105,7 @@ export default function More() {
 }
 
 const s = StyleSheet.create({
-  wrap: { padding: 18, gap: 10, paddingBottom: 32 },
-  h1: { fontSize: 28, fontWeight: '800', marginBottom: 4 },
+  wrap: { padding: 18, gap: 10, paddingBottom: 130 },
+  h1: { fontSize: 36, fontWeight: '800', lineHeight: 42, letterSpacing: -1, marginBottom: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
 });

@@ -1,13 +1,13 @@
 // The friendly "there's more" card. Free people see what Medium adds; Medium owners see what
 // Large adds for the upgrade price. It shows real books they'd get and points to My packs,
 // where the buying happens. Never shown to people who own everything.
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useTier } from '../lib/purchases';
 import { useTheme } from '../lib/theme';
 import { Pitch, pitchFor } from '../lib/upgrade';
-import { Button, Card, Text } from './ui';
+import { AppIcon, Button, Card, Gradient, Text } from './ui';
 
 export const UPGRADE_ART = {
   medium: require('../../assets/illustrations/upgrade-medium.png'),
@@ -66,7 +66,7 @@ export function UpgradeCard(props: { onNotNow?: () => void }) {
         </View>
         <View style={s.body}>
           <View style={[s.pill, { backgroundColor: t.soft }]}>
-            <MaterialCommunityIcons name="star-four-points" size={15} color={t.accent} />
+            <AppIcon name="star-four-points" size={15} color={t.accent} />
             <Text style={{ color: t.accent, fontSize: 15, fontWeight: '700' }}>{priceLine(p)}</Text>
           </View>
           <Text style={[s.h, { color: t.text }]}>{headline(p)}</Text>
@@ -92,7 +92,7 @@ export function Highlights({ p }: { p: Pick<Pitch, 'highlights'> }) {
     <View style={{ gap: 6 }}>
       {p.highlights.map((h) => (
         <View key={h} style={s.hl}>
-          <MaterialCommunityIcons name="book-open-variant" size={18} color={t.accent} />
+          <AppIcon name="book-open-variant" size={18} color={t.accent} />
           <Text style={{ color: t.text, fontSize: 16, flex: 1 }} numberOfLines={1}>
             {h}
           </Text>
@@ -145,20 +145,16 @@ export function UpgradeNudge(props: { where: 'home' | 'guides' }) {
       onPress={() => router.push('/packs')}
       accessibilityRole="button"
       accessibilityLabel={`${title.replace('\n', ' ')} See the bigger packs.`}
-      style={({ pressed }) => [
-        s.nudge,
-        { backgroundColor: t.accent },
-        pressed && { opacity: 0.88 },
-      ]}
+      style={({ pressed }) => [s.nudge, pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] }]}
     >
+      {/* Bright green, like the other colored widgets, so it reads as an offer, not an alarm. */}
+      <Gradient hue="green" />
       <Image source={MORE_GUIDES_ART} style={s.nudgeArt} resizeMode="contain" />
-      <Text
-        style={{ color: t.accentText, fontSize: 17, fontWeight: '800', lineHeight: 22, flex: 1 }}
-      >
+      <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '800', lineHeight: 22, flex: 1 }}>
         {title}
       </Text>
-      <View style={[s.nudgeGo, { backgroundColor: t.accentText }]}>
-        <Ionicons name="chevron-forward" size={18} color={t.accent} />
+      <View style={[s.nudgeGo, { backgroundColor: '#FFFFFF' }]}>
+        <Ionicons name="chevron-forward" size={18} color="#109060" />
       </View>
     </Pressable>
   );
@@ -171,7 +167,7 @@ export function UpgradeRow(props: { count: number }) {
   const p = pitchFor(tier);
   if (!p || props.count === 0) return null;
   return (
-    <Card onPress={() => router.push('/packs')} style={[s.row, { backgroundColor: t.soft }]}>
+    <Card onPress={() => router.push('/packs')} style={s.row}>
       <Image source={UPGRADE_ART[p.target]} style={s.thumb} resizeMode="cover" />
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={{ color: t.text, fontSize: 17, fontWeight: '800', lineHeight: 22 }}>
@@ -212,9 +208,14 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    borderRadius: 18,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 24,
+    overflow: 'hidden',
+    shadowColor: '#109060',
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
   },
   nudgeArt: { width: 44, height: 44 },
   nudgeGo: {

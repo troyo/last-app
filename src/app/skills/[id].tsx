@@ -34,9 +34,13 @@ export default function SkillPathScreen() {
         }}
       />
       <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
-        <View style={[s.hero, { backgroundColor: hue.tint }]}>
+        <View
+          style={[s.hero, { backgroundColor: t.card, borderColor: t.cardEdge, borderWidth: 1 }]}
+        >
           <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>{path.goal}</Text>
-          <View style={[s.track, { backgroundColor: t.card }]}>
+          <View
+            style={[s.track, { backgroundColor: t.card, borderColor: t.cardEdge, borderWidth: 1 }]}
+          >
             <View
               style={{
                 width: `${(done / path.steps.length) * 100}%`,

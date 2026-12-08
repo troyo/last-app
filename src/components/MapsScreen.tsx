@@ -616,7 +616,7 @@ export function MapsScreen() {
       </View>
 
       {plain && (
-        <View style={[s.notice, { top: insets.top + 12, backgroundColor: t.card }]}>
+        <View style={[s.notice, { top: insets.top + 12, backgroundColor: t.sheet }]}>
           <Text style={{ color: t.text, fontSize: 15, lineHeight: 21, fontWeight: '700' }}>
             No streets to show here yet
           </Text>
@@ -647,13 +647,13 @@ export function MapsScreen() {
       <Pressable
         onPress={() => goToMe()}
         accessibilityLabel="Show where I am"
-        style={[s.fab, { top: insets.top + 12, backgroundColor: t.card }]}
+        style={[s.fab, { top: insets.top + 12, backgroundColor: t.sheet }]}
       >
         <Ionicons name="locate" size={22} color={t.accent} />
       </Pressable>
 
       {/* Bottom panel */}
-      <View style={[s.panel, { backgroundColor: t.card }]}>
+      <View style={[s.panel, { backgroundColor: t.sheet }]}>
         {picking ? (
           <>
             <Text style={[s.title, { color: t.text }]}>Save this area</Text>
@@ -892,46 +892,46 @@ export function MapsScreen() {
                 {[...saved]
                   .sort((x, y) => Number(x.done) - Number(y.done))
                   .map((a) => (
-                  <View key={a.id} style={[s.savedRow, { borderBottomColor: t.border }]}>
-                    <Pressable onPress={() => show(a.bounds)} style={s.savedMain}>
-                      <Ionicons
-                        name={a.done ? 'checkmark-circle' : 'alert-circle'}
-                        size={22}
-                        color={a.done ? t.good : t.accent}
-                      />
-                      <View style={{ flex: 1 }}>
-                        <Text style={{ color: t.text, fontSize: 16, fontWeight: '700' }}>
-                          {a.name}
-                        </Text>
-                        <Text style={{ color: t.text, fontSize: 14 }}>
-                          {a.done
-                            ? `Saved${a.megabytes ? ` · about ${a.megabytes} MB` : ''} · tap to view`
-                            : progress !== null && savingId === a.id
-                              ? `Saving… ${progress}%. Keep the app open.`
-                              : `Not finished (${a.percent}%). Needs internet.`}
-                        </Text>
-                      </View>
-                    </Pressable>
-                    {!a.done && progress === null && (
-                      <Pressable
-                        onPress={() => finish(a)}
-                        style={[s.addBtn, { backgroundColor: t.accent }]}
-                        accessibilityRole="button"
-                      >
-                        <Text style={{ color: t.accentText, fontSize: 15, fontWeight: '700' }}>
-                          Finish saving
-                        </Text>
+                    <View key={a.id} style={[s.savedRow, { borderBottomColor: t.border }]}>
+                      <Pressable onPress={() => show(a.bounds)} style={s.savedMain}>
+                        <Ionicons
+                          name={a.done ? 'checkmark-circle' : 'alert-circle'}
+                          size={22}
+                          color={a.done ? t.good : t.accent}
+                        />
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ color: t.text, fontSize: 16, fontWeight: '700' }}>
+                            {a.name}
+                          </Text>
+                          <Text style={{ color: t.text, fontSize: 14 }}>
+                            {a.done
+                              ? `Saved${a.megabytes ? ` · about ${a.megabytes} MB` : ''} · tap to view`
+                              : progress !== null && savingId === a.id
+                                ? `Saving… ${progress}%. Keep the app open.`
+                                : `Not finished (${a.percent}%). Needs internet.`}
+                          </Text>
+                        </View>
                       </Pressable>
-                    )}
-                    <Pressable
-                      onPress={() => remove(a)}
-                      hitSlop={10}
-                      accessibilityLabel="Remove saved map"
-                    >
-                      <Ionicons name="trash-outline" size={20} color={t.muted} />
-                    </Pressable>
-                  </View>
-                ))}
+                      {!a.done && progress === null && (
+                        <Pressable
+                          onPress={() => finish(a)}
+                          style={[s.addBtn, { backgroundColor: t.accent }]}
+                          accessibilityRole="button"
+                        >
+                          <Text style={{ color: t.accentText, fontSize: 15, fontWeight: '700' }}>
+                            Finish saving
+                          </Text>
+                        </Pressable>
+                      )}
+                      <Pressable
+                        onPress={() => remove(a)}
+                        hitSlop={10}
+                        accessibilityLabel="Remove saved map"
+                      >
+                        <Ionicons name="trash-outline" size={20} color={t.muted} />
+                      </Pressable>
+                    </View>
+                  ))}
               </ScrollView>
             )}
           </>

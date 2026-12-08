@@ -4,12 +4,16 @@ import { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { LaunchAnimation } from '../components/LaunchAnimation';
 import { LibraryProvider } from '../lib/LibraryContext';
-import { TitleBar } from '../components/ui';
+import { View } from 'react-native';
+import { Backdrop, TitleBar } from '../components/ui';
 import { useTheme } from '../lib/theme';
 import { hasSeenWelcome } from '../lib/welcome';
 
 // Hold the splash screen until the first screen is ready to draw.
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+// Full-screen pages with no back arrow and title at the top.
+const NO_TITLE_BAR = new Set(['(tabs)', 'welcome', 'agree', 'place', 'first-pack', 'show/[id]']);
 
 export default function RootLayout() {
   const t = useTheme();
@@ -26,15 +30,28 @@ export default function RootLayout() {
     <LibraryProvider>
       <StatusBar style="auto" />
       <Stack
+        // Every page sits on the same soft wash of color, with its title bar drawn on top of
+        // it (not on a separate strip), so the glass look runs edge to edge.
+        screenLayout={({ children, options, route }) => (
+          <View style={{ flex: 1 }}>
+            <Backdrop />
+            {!NO_TITLE_BAR.has(route.name) &&
+              (options.header ? (
+                // A page that draws its own title bar (with its icon) through `header`.
+                options.header({} as never)
+              ) : (
+                <TitleBar
+                  title={typeof options.title === 'string' ? options.title : ''}
+                  icon={options.headerRight?.({ canGoBack: true })}
+                />
+              ))}
+            <View style={{ flex: 1 }}>{children}</View>
+          </View>
+        )}
         screenOptions={{
-          // One header everywhere: back arrow and title on the same line, in the app's own type.
-          header: ({ options }) => (
-            <TitleBar
-              title={typeof options.title === 'string' ? options.title : ''}
-              icon={options.headerRight?.({ canGoBack: true })}
-            />
-          ),
-          contentStyle: { backgroundColor: t.bg },
+          // The phone's own header is off everywhere: screenLayout above draws the title bar.
+          headerShown: false,
+          contentStyle: { backgroundColor: t.solid },
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Home' }} />

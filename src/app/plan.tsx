@@ -69,7 +69,7 @@ export default function PlanScreen() {
                     s.tab,
                     on
                       ? { backgroundColor: t.accent, borderColor: t.accent }
-                      : { backgroundColor: t.card, borderColor: t.border },
+                      : { backgroundColor: t.card, borderColor: t.cardEdge },
                   ]}
                 >
                   {complete && (
@@ -91,7 +91,9 @@ export default function PlanScreen() {
         </View>
 
         <ScrollView ref={page} contentContainerStyle={s.wrap}>
-          <View style={[s.hero, { backgroundColor: hue.tint }]}>
+          <View
+            style={[s.hero, { backgroundColor: t.card, borderColor: t.cardEdge, borderWidth: 1 }]}
+          >
             <View style={s.heroTop}>
               <IconTile name={phase.icon as IconName} color={hue.color} tint={t.card} size={48} />
               <View style={{ flex: 1 }}>
@@ -103,7 +105,12 @@ export default function PlanScreen() {
                 </Text>
               </View>
             </View>
-            <View style={[s.track, { backgroundColor: t.card }]}>
+            <View
+              style={[
+                s.track,
+                { backgroundColor: t.card, borderColor: t.cardEdge, borderWidth: 1 },
+              ]}
+            >
               <View
                 style={{
                   width: `${(done / phase.jobs.length) * 100}%`,

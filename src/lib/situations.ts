@@ -48,7 +48,7 @@ export const SITUATIONS: Situation[] = [
   },
   {
     id: 'power',
-    icon: 'flashlight',
+    icon: 'power-off',
     hue: 'violet',
     title: 'Power’s out',
     blurb: 'Light, food, heat and your phone, with what’s in the house.',

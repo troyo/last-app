@@ -3,6 +3,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { sourceNames, SourcesCard } from '../../components/SourcesCard';
+import { UpgradeNudge } from '../../components/UpgradeCard';
 import { minutesIn, StepTimer } from '../../components/StepTimer';
 import { Bullets, Card, IconName, IconTile, Steps, Text, TitleBar } from '../../components/ui';
 import { DiagramId, DIAGRAMS } from '../../lib/diagrams';
@@ -85,12 +86,12 @@ export default function QuickHelpScreen() {
             accessibilityLabel={`Show me how, in ${show.length} pictures, read aloud`}
             style={({ pressed }) => [
               s.hero,
-              { backgroundColor: hue.tint },
-              pressed && { opacity: 0.88 },
+              { backgroundColor: t.card, borderColor: t.cardEdge },
+              pressed && { opacity: 0.88, transform: [{ scale: 0.98 }] },
             ]}
           >
             <Text style={[s.when, { color: t.text }]}>{h.when}</Text>
-            <View style={[s.heroRow, { backgroundColor: t.card }]}>
+            <View style={[s.heroRow, { backgroundColor: t.soft }]}>
               <View style={s.thumb}>
                 <Image source={show[0].pics[0]} style={s.thumbPic} resizeMode="cover" />
               </View>
@@ -100,18 +101,13 @@ export default function QuickHelpScreen() {
                   {show.length} pictures, read aloud
                 </Text>
               </View>
-              <View style={[s.play, { backgroundColor: hue.color }]}>
-                <Ionicons
-                  name="play"
-                  size={20}
-                  color={dark ? '#0B1210' : '#FFFFFF'}
-                  style={{ marginLeft: 2 }}
-                />
+              <View style={[s.play, { backgroundColor: t.ink }]}>
+                <Ionicons name="play" size={20} color="#FFFFFF" style={{ marginLeft: 2 }} />
               </View>
             </View>
           </Pressable>
         ) : h.group === 'rebuild' ? (
-          <View style={[s.hero, { backgroundColor: hue.tint }]}>
+          <View style={[s.hero, { backgroundColor: t.card, borderColor: t.cardEdge }]}>
             <Text style={[s.when, { color: t.text }]}>{h.when}</Text>
           </View>
         ) : (
@@ -253,6 +249,9 @@ export default function QuickHelpScreen() {
           </Card>
         )}
 
+        {/* Thousands more guides like this come with the bigger packs. Hidden once you have Large. */}
+        <UpgradeNudge where="guides" />
+
         <SourcesCard id={h.id} />
 
         <Text
@@ -273,7 +272,7 @@ export default function QuickHelpScreen() {
 }
 
 const s = StyleSheet.create({
-  wrap: { paddingHorizontal: 18, paddingTop: 4, gap: 10, paddingBottom: 40 },
+  wrap: { paddingHorizontal: 18, paddingTop: 4, gap: 12, paddingBottom: 40 },
   sourceLine: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -297,7 +296,7 @@ const s = StyleSheet.create({
     borderRadius: 16,
     overflow: 'hidden',
   },
-  hero: { borderRadius: 24, padding: 14, gap: 12 },
+  hero: { borderRadius: 26, borderWidth: 1, padding: 14, gap: 12 },
   heroRow: {
     flexDirection: 'row',
     alignItems: 'center',
