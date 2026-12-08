@@ -190,7 +190,8 @@ export function MapsScreen() {
   const show = (b: Bounds, duration = 900) =>
     camera.current?.fitBounds(b, {
       duration,
-      padding: { top: insets.top + 24, right: 24, bottom: 24, left: 24 },
+      // The panel overlaps the map's bottom edge by 20, so leave that much more room there.
+      padding: { top: insets.top + 24, right: 24, bottom: 44, left: 24 },
     });
 
   // Open on a saved area rather than the whole country, until GPS finds you.
@@ -358,7 +359,14 @@ export function MapsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <View style={{ flex: 1 }}>
+      <View
+        style={{ flex: 1 }}
+        // The save panel changes height (sizes, the detail line, the progress bar), which
+        // shrinks the map. Re-fit the green box then, so its edge never hides under the panel.
+        onLayout={() => {
+          if (picking) show(bounds, 300);
+        }}
+      >
         <Map
           ref={map}
           style={{ flex: 1 }}
@@ -880,7 +888,10 @@ export function MapsScreen() {
               </Text>
             ) : (
               <ScrollView style={{ maxHeight: 110 }}>
-                {saved.map((a) => (
+                {/* Unfinished saves first, so "Finish saving" is never hidden below the fold. */}
+                {[...saved]
+                  .sort((x, y) => Number(x.done) - Number(y.done))
+                  .map((a) => (
                   <View key={a.id} style={[s.savedRow, { borderBottomColor: t.border }]}>
                     <Pressable onPress={() => show(a.bounds)} style={s.savedMain}>
                       <Ionicons
