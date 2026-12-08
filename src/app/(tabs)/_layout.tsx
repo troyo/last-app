@@ -6,6 +6,10 @@ import { useTheme } from '../../lib/theme';
 //
 // These are the phone's own tabs, so on iPhone they are Apple's floating "liquid glass"
 // bar with Apple's own icons, and pages scroll underneath it.
+// Each tab page sits on the app's colored backdrop (drawn once in the root layout).
+// Without this the tab container paints the navigation theme's plain grey over it.
+const CLEAR = { backgroundColor: 'transparent' } as const;
+
 export default function TabsLayout() {
   const t = useTheme();
   return (
@@ -14,23 +18,23 @@ export default function TabsLayout() {
       labelStyle={{ fontSize: 12, fontWeight: '600' }}
       backgroundColor={null}
     >
-      <NativeTabs.Trigger name="index">
+      <NativeTabs.Trigger name="index" contentStyle={CLEAR}>
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="house.fill" md="home" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="emergency">
+      <NativeTabs.Trigger name="emergency" contentStyle={CLEAR}>
         <NativeTabs.Trigger.Label>Emergency</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="staroflife.fill" md="emergency" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="maps">
+      <NativeTabs.Trigger name="maps" contentStyle={CLEAR}>
         <NativeTabs.Trigger.Label>Maps</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="map.fill" md="map" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="search">
+      <NativeTabs.Trigger name="search" contentStyle={CLEAR}>
         <NativeTabs.Trigger.Label>Search</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="magnifyingglass" md="search" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="more">
+      <NativeTabs.Trigger name="more" contentStyle={CLEAR}>
         <NativeTabs.Trigger.Label>More</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="ellipsis.circle.fill" md="more_horiz" />
       </NativeTabs.Trigger>
