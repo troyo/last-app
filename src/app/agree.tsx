@@ -27,7 +27,10 @@ export default function Agree() {
     recordAgreement();
     // The iPhone's one-time "allow tracking?" question goes here: the app is open and calm, and
     // the person has just chosen to use it. Meta's SDK starts once it's answered (see meta-ads.ts).
-    await askTrackingPermission();
+    // If iOS never comes back with an answer, nobody stays trapped on this page: we move on
+    // anyway, and the SDK still starts whenever the answer does arrive.
+    await Promise.race([askTrackingPermission(), new Promise((r) => setTimeout(r, 15000))]);
+    going.current = false;
     router.replace('/');
   };
 

@@ -110,6 +110,9 @@ export function priceOf(key: ProductKey): string {
 
 let ready: Promise<boolean> | null = null;
 let waiting: { key: ProductKey; done: (r: BuyResult) => void } | null = null;
+// A sale waiting for approval ("Ask to Buy"): counted for the ads measurement if the store
+// says it went through while the app is still running. Approvals after a restart aren't counted.
+let awaitingApproval: string | null = null;
 
 /**
  * Connect to the store once, early (the app calls this at launch). Apple and
@@ -128,20 +131,29 @@ export function initPurchases(): Promise<boolean> {
     }
     Store.purchaseUpdatedListener(async (p) => {
       if (p.purchaseState === 'purchased') {
+        // Was it already theirs? Then the store is handing back an old purchase (bought on
+        // another phone, or "already purchased" after tapping Buy): no new money, so no sale
+        // is reported. Anything else arriving here that nobody asked for (a transaction the
+        // store replays from last time) isn't a sale either.
+        const alreadyOwned = owned.has(p.productId);
+        const asked = (waiting && PRODUCTS[waiting.key] === p.productId) || awaitingApproval === p.productId;
         addOwned([p.productId]);
         try {
           await Store.finishTransaction({ purchase: p, isConsumable: false });
         } catch {}
-        if (waiting && PRODUCTS[waiting.key] === p.productId) {
-          // Only a purchase made just now counts as a sale for the ads measurement. Anything
-          // else arriving here is the store replaying an old purchase, not new money.
-          const price = prices[waiting.key];
+        if (asked && !alreadyOwned) {
+          const key = (Object.keys(PRODUCTS) as ProductKey[]).find((k) => PRODUCTS[k] === p.productId);
+          const price = key ? prices[key] : undefined;
           logPurchase(p.productId, price?.amount, price?.currency);
+        }
+        if (awaitingApproval === p.productId) awaitingApproval = null;
+        if (waiting && PRODUCTS[waiting.key] === p.productId) {
           waiting.done('bought');
           waiting = null;
         }
       } else if (p.purchaseState === 'pending' && waiting) {
         // "Ask to Buy" or a slow payment method: it unlocks by itself once approved.
+        awaitingApproval = PRODUCTS[waiting.key];
         waiting.done('pending');
         waiting = null;
       }

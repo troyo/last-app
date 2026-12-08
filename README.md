@@ -70,17 +70,18 @@ adds "setup finished", "checkout started" and "purchase", and asks the iPhone tr
 (App Tracking Transparency) on the terms page, before the SDK starts, so the first event already
 carries the answer.
 
-It stays switched off until the app's **client token** is provided. `app.config.js` reads it from
-`META_CLIENT_TOKEN` (Meta developer dashboard → the app → App settings → Advanced → Client token):
+The SDK needs the app's **client token** (Meta developer dashboard → the app → App settings →
+Advanced → Client token), and without one the Android app crashes at launch, so `app.config.js`
+refuses to build, start or update until it has it. It isn't a secret (it ships inside the app):
+paste it into `META_CLIENT_TOKEN` in `app.config.js`, or set the `META_CLIENT_TOKEN` environment
+variable everywhere `expo start`, `eas build` and `eas update` run, for example:
 
 ```bash
 npx eas-cli@latest env:create --scope project --name META_CLIENT_TOKEN --value <token> --environment production
 ```
 
-Set it in every EAS environment you build or `eas update` from. A `production` build without it fails
-on purpose, so an untracked build can't be submitted by mistake. In Meta's Events Manager, turn **off**
-"Log in-app purchase events automatically" for this app: the app logs purchases itself, and both would
-count every sale twice.
+In Meta's Events Manager, turn **off** "Log in-app purchase events automatically" for this app: the
+app logs purchases itself, and both would count every sale twice.
 
 ## Content packs
 

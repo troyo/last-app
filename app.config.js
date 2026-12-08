@@ -1,20 +1,21 @@
-// Adds to app.json what can't be written as plain JSON: the Meta (Facebook) Ads SDK, whose
-// client token is read from an environment variable so it never has to live in the repo.
+// Adds to app.json what can't be written as plain JSON: the Meta (Facebook) Ads SDK and its
+// client token.
 //
-//   META_CLIENT_TOKEN   developers.facebook.com > the app > App settings > Advanced > Client token
-//
-// Set it where `eas build` and `eas update` run (EAS: `eas env:create`). It isn't a secret (it
-// ships inside the app) so pasting it into META_CLIENT_TOKEN below is fine too. Without it the SDK
-// stays off: nothing is logged, nothing crashes, and a production build fails on purpose so an
-// untracked build can't reach the stores by accident.
+// The client token is REQUIRED. Without it the Android app crashes while starting (Meta's SDK
+// refuses to initialize, and the React Native module then throws), so a build or update is
+// refused below rather than shipped broken. Get it from developers.facebook.com > the app >
+// App settings > Advanced > Client token. It isn't a secret (it ships inside the app), so paste
+// it into META_CLIENT_TOKEN here, or set the META_CLIENT_TOKEN environment variable wherever
+// `expo start`, `eas build` and `eas update` run (EAS: `eas env:create`).
 
 const META_APP_ID = '1467205934981583';
-const META_CLIENT_TOKEN = process.env.META_CLIENT_TOKEN ?? '';
+const META_CLIENT_TOKEN = process.env.META_CLIENT_TOKEN || '';
 
-if (!META_CLIENT_TOKEN && process.env.EAS_BUILD_PROFILE === 'production') {
+if (!META_CLIENT_TOKEN) {
   throw new Error(
-    'META_CLIENT_TOKEN is not set, so this production build would ship without Meta ads tracking. ' +
-      'Add it with `eas env:create` (see app.config.js) or build with another profile.',
+    'META_CLIENT_TOKEN is not set. Meta’s SDK needs the app’s client token or the Android app ' +
+      'crashes at launch. Paste it into app.config.js or set the environment variable (see the ' +
+      'comment at the top of app.config.js).',
   );
 }
 
@@ -26,7 +27,7 @@ module.exports = ({ config }) => ({
       'react-native-fbsdk-next',
       {
         appID: META_APP_ID,
-        clientToken: META_CLIENT_TOKEN || undefined,
+        clientToken: META_CLIENT_TOKEN,
         displayName: config.name,
         scheme: `fb${META_APP_ID}`,
         // Installs, launches and purchases are logged by the SDK itself (see src/lib/meta-ads.ts).
@@ -34,15 +35,10 @@ module.exports = ({ config }) => ({
         // The advertising ID is what ties an install back to the ad. On iPhone it is only
         // available once the person allows tracking (expo-tracking-transparency asks).
         advertiserIDCollectionEnabled: true,
-        // Android starts the SDK itself at launch. On iPhone the SDK only starts when the app
-        // asks it to, right after the tracking question, so the first event already knows the answer.
+        // Android starts the SDK itself at launch. iPhone ignores this key: there the SDK only
+        // starts when the app asks it to, right after the tracking question (meta-ads.ts).
         isAutoInitEnabled: true,
       },
     ],
   ],
-  extra: {
-    ...config.extra,
-    // Read at runtime: with no client token the SDK is never started or asked to log anything.
-    metaAds: { enabled: Boolean(META_CLIENT_TOKEN) },
-  },
 });

@@ -1,6 +1,5 @@
 // Web preview only: there are no Meta ads for the browser preview, so nothing is measured.
 // Same shape as meta-ads.ts.
-export const META_ADS_ENABLED = false;
 export function startMetaAds() {}
 export async function askTrackingPermission(): Promise<void> {}
 export function logSetupDone(_savedFreeGuides: boolean) {}

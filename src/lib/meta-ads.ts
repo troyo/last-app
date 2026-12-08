@@ -12,16 +12,12 @@
 //            tracking question (App Tracking Transparency), so the very first event already
 //            carries their answer: Meta can only match an install to an ad when they said yes.
 //
-// Everything here is a no-op until the client token is set (see app.config.js) and in the
-// web preview (meta-ads.web.ts), so no screen has to care.
+// The web preview uses meta-ads.web.ts, where all of this does nothing. Every call here is
+// wrapped so measurement can never break the app.
 
-import Constants from 'expo-constants';
 import * as Tracking from 'expo-tracking-transparency';
 import { Platform } from 'react-native';
 import { AppEventsLogger, Settings } from 'react-native-fbsdk-next';
-
-/** Off until app.config.js is given the Meta client token. */
-export const META_ADS_ENABLED: boolean = Constants.expoConfig?.extra?.metaAds?.enabled === true;
 
 // Meta's standard event and parameter names, so the dashboard understands them.
 // https://developers.facebook.com/docs/app-events/reference
@@ -41,7 +37,7 @@ let started = false;
 let waiting: (() => void)[] = [];
 
 function startSdk() {
-  if (started || !META_ADS_ENABLED) return;
+  if (started) return;
   try {
     Settings.initializeSDK();
     started = true;
@@ -60,7 +56,7 @@ const onIPhone = () => Platform.OS === 'ios' && Tracking.isAvailable();
  * tracking answer; people who already answered (every launch after the first) start right away.
  */
 export function startMetaAds() {
-  if (!META_ADS_ENABLED || started) return;
+  if (started) return;
   if (!onIPhone()) return startSdk();
   Tracking.getTrackingPermissionsAsync()
     .then((p) => {
@@ -74,10 +70,9 @@ export function startMetaAds() {
  * The one-time iPhone question "Allow Last App to track your activity?". Ask it when the app
  * is open and calm and the person has just chosen to use it; iOS silently returns "not
  * determined" if the app isn't the active one. Whatever the answer (or if there was nothing to
- * ask), Meta's SDK starts afterwards. Does nothing on Android and when Meta ads are off.
+ * ask), Meta's SDK starts afterwards. On Android there is nothing to ask.
  */
 export async function askTrackingPermission(): Promise<void> {
-  if (!META_ADS_ENABLED) return;
   if (!onIPhone()) return startSdk();
   try {
     let p = await Tracking.getTrackingPermissionsAsync();
@@ -103,7 +98,6 @@ async function rememberAnswer(granted: boolean) {
 }
 
 function log(send: () => void) {
-  if (!META_ADS_ENABLED) return;
   const safely = () => {
     try {
       send();
