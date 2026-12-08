@@ -3,7 +3,7 @@ import { router, useFocusEffect, useScrollToTop } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { IconName, IconTile, PageTitle, Text } from '../../components/ui';
+import { IconName, IconTile, PageTitle, TAB_PAGE, Text } from '../../components/ui';
 import { UpgradeNudge } from '../../components/UpgradeCard';
 import { HAZARDS } from '../../lib/hazards';
 import { getProfile } from '../../lib/place';
@@ -243,7 +243,7 @@ export default function Emergency() {
 
 const s = StyleSheet.create({
   // Room at the bottom so the last tiles clear the floating tab bar.
-  wrap: { paddingHorizontal: 20, paddingTop: 14, gap: 12, paddingBottom: 130 },
+  wrap: { paddingHorizontal: 20, paddingTop: 14, gap: 12, paddingBottom: TAB_PAGE.bottom },
   h2: { fontSize: 22, fontWeight: '800', marginTop: 14, letterSpacing: -0.4 },
   box: {
     flexDirection: 'row',
@@ -259,15 +259,15 @@ const s = StyleSheet.create({
   tile: {
     // Two to a row, always. An odd one out stays the same size instead of stretching.
     width: '48.5%',
-    // A floor, not a fixed height, so large text sizes never clip a two-line name.
-    minHeight: 124,
+    // The same height for every tile, with room for a two-line name, so rows line up.
+    height: 132,
     paddingBottom: 14,
     borderRadius: 24,
     borderWidth: 1,
     alignItems: 'center',
-    // Icon and name sit together in the middle of the tile.
-    justifyContent: 'center',
-    paddingTop: 16,
+    // Icons sit at the same height in every tile of a row, names start right under them.
+    justifyContent: 'flex-start',
+    paddingTop: 20,
     gap: 10,
     paddingHorizontal: 10,
     shadowColor: '#0B1A15',
@@ -276,7 +276,7 @@ const s = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
   },
   tileText: { fontSize: 17, fontWeight: '700', lineHeight: 21, textAlign: 'center' },
-  tall: { height: undefined, minHeight: 124, paddingBottom: 14 },
+  tall: { height: 160, paddingBottom: 14 },
   badge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 },
   badgeText: { fontSize: 14, fontWeight: '800', color: '#3D2A00' },
 });

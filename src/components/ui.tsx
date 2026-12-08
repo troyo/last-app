@@ -1,8 +1,9 @@
 // Small shared building blocks so every screen looks and feels the same.
-import { ReactNode, useEffect, useId, useRef } from 'react';
+import { ReactNode, useEffect, useId, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
+  Platform,
   Pressable,
   StyleProp,
   StyleSheet,
@@ -228,22 +229,52 @@ export function Tile(props: {
   );
 }
 
+/**
+ * Fills its parent exactly. Drawings are given their real size in points: on iPhone a
+ * drawing sized in percent only fills the size it had on its very first frame.
+ */
+function Fill(props: { children: (w: number, h: number) => ReactNode }) {
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  return (
+    <View
+      pointerEvents="none"
+      style={StyleSheet.absoluteFill}
+      onLayout={(e) => {
+        const { width, height } = e.nativeEvent.layout;
+        if (!size || size.w !== width || size.h !== height) setSize({ w: width, h: height });
+      }}
+    >
+      {size && size.w > 0 && size.h > 0 && props.children(size.w, size.h)}
+    </View>
+  );
+}
+
 /** A two-tone fill for a colored widget: put it first inside a View with overflow hidden. */
 export function Gradient(props: { hue?: Hue; colors?: [string, string]; radius?: number }) {
   const [top, bottom] = props.colors ?? GRADIENTS[props.hue ?? 'green'];
   const id = `w${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   return (
-    <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
-      <Defs>
-        <LinearGradient id={id} x1="0" y1="0" x2="0.6" y2="1">
-          <Stop offset="0" stopColor={top} />
-          <Stop offset="1" stopColor={bottom} />
-        </LinearGradient>
-      </Defs>
-      <Rect width="100%" height="100%" rx={props.radius ?? 0} fill={`url(#${id})`} />
-    </Svg>
+    <Fill>
+      {(w, h) => (
+        <Svg width={w} height={h}>
+          <Defs>
+            <LinearGradient id={id} x1="0" y1="0" x2="0.6" y2="1">
+              <Stop offset="0" stopColor={top} />
+              <Stop offset="1" stopColor={bottom} />
+            </LinearGradient>
+          </Defs>
+          <Rect width={w} height={h} rx={props.radius ?? 0} fill={`url(#${id})`} />
+        </Svg>
+      )}
+    </Fill>
   );
 }
+
+/**
+ * Extra room a tab page needs at its top and bottom. On iPhone the system already moves
+ * scrolling pages clear of the clock and the floating tab bar, so only a little is added.
+ */
+export const TAB_PAGE = Platform.OS === 'ios' ? { top: 6, bottom: 24 } : { top: 14, bottom: 120 };
 
 /** A page heading in the big, tight style used at the top of tab pages. */
 export function PageTitle(props: { children: ReactNode; style?: StyleProp<TextStyle> }) {
@@ -287,28 +318,32 @@ export function Backdrop() {
       pointerEvents="none"
       style={[StyleSheet.absoluteFill, { backgroundColor: isDark ? '#0B1210' : '#F4F7F6' }]}
     >
-      <Svg width="100%" height="100%" preserveAspectRatio="none">
-        <Defs>
-          {glows.map((g, i) => (
-            <RadialGradient
-              key={i}
-              id={`bd${uid}${i}`}
-              cx={g.x}
-              cy={g.y}
-              rx={g.r}
-              ry={g.r}
-              fx={g.x}
-              fy={g.y}
-            >
-              <Stop offset="0" stopColor={g.c} stopOpacity={g.o} />
-              <Stop offset="1" stopColor={g.c} stopOpacity={0} />
-            </RadialGradient>
-          ))}
-        </Defs>
-        {glows.map((_, i) => (
-          <Rect key={i} width="100%" height="100%" fill={`url(#bd${uid}${i})`} />
-        ))}
-      </Svg>
+      <Fill>
+        {(w, h) => (
+          <Svg width={w} height={h}>
+            <Defs>
+              {glows.map((g, i) => (
+                <RadialGradient
+                  key={i}
+                  id={`bd${uid}${i}`}
+                  cx={g.x}
+                  cy={g.y}
+                  rx={g.r}
+                  ry={g.r}
+                  fx={g.x}
+                  fy={g.y}
+                >
+                  <Stop offset="0" stopColor={g.c} stopOpacity={g.o} />
+                  <Stop offset="1" stopColor={g.c} stopOpacity={0} />
+                </RadialGradient>
+              ))}
+            </Defs>
+            {glows.map((_, i) => (
+              <Rect key={i} width={w} height={h} fill={`url(#bd${uid}${i})`} />
+            ))}
+          </Svg>
+        )}
+      </Fill>
     </View>
   );
 }
@@ -529,22 +564,24 @@ const s = StyleSheet.create({
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 3 },
   },
+  // Icons sit at the same height in every tile of a row, names start right under them.
   tileBig: {
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
+    paddingTop: 20,
     gap: 10,
-    minHeight: 118,
+    // A fixed height (room for a two-line name) so every tile in a grid lines up.
+    height: 132,
     paddingHorizontal: 10,
-    paddingVertical: 14,
     borderRadius: 24,
   },
   tileSmall: {
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
+    paddingTop: 18,
     gap: 8,
-    minHeight: 100,
+    height: 118,
     paddingHorizontal: 6,
-    paddingVertical: 12,
     borderRadius: 22,
   },
   bar: {
