@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, router, useFocusEffect, useScrollToTop } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   AppIcon,
@@ -11,6 +11,7 @@ import {
   Gradient,
   IconTile,
   PageTitle,
+  TAB_PAGE,
   Text,
   Tile,
 } from '../../components/ui';
@@ -137,7 +138,11 @@ export default function Home() {
     <ScrollView
       ref={scroller}
       style={{ flex: 1 }}
-      contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: insets.bottom + 110 }}
+      contentContainerStyle={{
+        // iPhone adds the room for the clock and the tab bar itself.
+        paddingTop: (Platform.OS === 'ios' ? 0 : insets.top) + TAB_PAGE.top,
+        paddingBottom: (Platform.OS === 'ios' ? 0 : insets.bottom) + TAB_PAGE.bottom,
+      }}
     >
       <View style={s.body}>
         <PageTitle>{greeting()}</PageTitle>
@@ -210,7 +215,7 @@ export default function Home() {
                 </Text>
               </View>
               <View style={s.stats}>
-                <Stat big={onPhone.length.toLocaleString()} small="guides saved" />
+                <Stat big={onPhone.length.toLocaleString()} small="guides" />
                 <Stat big={pct(threeDaysPct.done, threeDaysPct.total)} small="3-day kit" line />
                 <Stat big={pct(plan.done, plan.total)} small="year plan" line />
               </View>
@@ -254,7 +259,7 @@ export default function Home() {
 
         <Section title="What’s happening?" />
         {/* Start from the situation, not the topic. Each one opens a short plan. */}
-        <View style={[s.grid, { justifyContent: 'center' }]}>
+        <View style={s.grid}>
           {others.map((sit) => (
             <View key={sit.id} style={s.third}>
               <Tile
@@ -266,6 +271,16 @@ export default function Home() {
               />
             </View>
           ))}
+          {/* Rounds the grid out to two full rows. */}
+          <View style={s.third}>
+            <Tile
+              small
+              icon="emergency"
+              hue="red"
+              title="More help"
+              onPress={() => router.push('/emergency')}
+            />
+          </View>
         </View>
 
         {/* The bigger packs, always in sight but small: emergencies stay on the first screen. */}

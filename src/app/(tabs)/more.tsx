@@ -3,7 +3,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Card, IconName, IconTile, Text } from '../../components/ui';
+import { Card, IconName, IconTile, TAB_PAGE, Text } from '../../components/ui';
 import { formatBytes, packBytes } from '../../lib/catalog';
 import { getProfile } from '../../lib/place';
 import { useLibrary } from '../../lib/LibraryContext';
@@ -105,7 +105,7 @@ export default function More() {
 }
 
 const s = StyleSheet.create({
-  wrap: { padding: 18, gap: 10, paddingBottom: 130 },
+  wrap: { padding: 18, gap: 10, paddingBottom: TAB_PAGE.bottom },
   h1: { fontSize: 36, fontWeight: '800', lineHeight: 42, letterSpacing: -1, marginBottom: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
 });

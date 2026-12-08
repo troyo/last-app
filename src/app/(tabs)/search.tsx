@@ -4,7 +4,7 @@ import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { UpgradeNudge } from '../../components/UpgradeCard';
-import { Card, IconName, IconTile, Text } from '../../components/ui';
+import { Card, IconName, IconTile, TAB_PAGE, Text } from '../../components/ui';
 import { findTopic, getCatalog } from '../../lib/catalog';
 import { cardsForTopic, plainTitle } from '../../lib/guide-rows';
 import { Hazard } from '../../lib/hazards';
@@ -342,7 +342,7 @@ const s = StyleSheet.create({
     height: 50,
   },
   input: { flex: 1, fontSize: 16, paddingVertical: 0 },
-  idle: { padding: 18, gap: 10, paddingBottom: 130 },
+  idle: { padding: 18, gap: 10, paddingBottom: TAB_PAGE.bottom },
   label: { fontSize: 15, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
   chip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999 },
@@ -358,7 +358,7 @@ const s = StyleSheet.create({
     minHeight: 62,
     borderRadius: 18,
   },
-  list: { padding: 18, gap: 10, paddingBottom: 130 },
+  list: { padding: 18, gap: 10, paddingBottom: TAB_PAGE.bottom },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   title: { fontSize: 17, fontWeight: '800', lineHeight: 22 },
   easy: { paddingHorizontal: 12, minHeight: 36, borderRadius: 18, justifyContent: 'center' },
