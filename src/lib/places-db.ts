@@ -22,6 +22,8 @@ export type Kind = {
   one: string; // a single place, for unnamed ones
   letter: string; // drawn inside the pin
   color: string;
+  icon: string; // the picture on filter switches and the nearest row (see AppIcon)
+  hint: string; // one line under the filter switch
   on: boolean; // shown on the map by default
 };
 
@@ -35,6 +37,8 @@ export const KINDS: Kind[] = [
     one: 'Hospital',
     letter: 'H',
     color: '#D32F2F',
+    icon: 'hospital-box',
+    hint: 'Emergency rooms',
     on: true,
   },
   {
@@ -45,6 +49,8 @@ export const KINDS: Kind[] = [
     one: 'Clinic or urgent care',
     letter: '+',
     color: '#C2185B',
+    icon: 'stethoscope',
+    hint: 'Urgent care, doctors',
     on: true,
   },
   {
@@ -55,6 +61,8 @@ export const KINDS: Kind[] = [
     one: 'Shelter',
     letter: 'S',
     color: '#6A3FB5',
+    icon: 'home-group',
+    hint: 'Places to stay safe',
     on: true,
   },
   {
@@ -65,6 +73,8 @@ export const KINDS: Kind[] = [
     one: 'Drinking water',
     letter: 'W',
     color: '#0277BD',
+    icon: 'water',
+    hint: 'Drinking water taps',
     on: false,
   },
   {
@@ -75,6 +85,8 @@ export const KINDS: Kind[] = [
     one: 'Fire station',
     letter: 'F',
     color: '#E65100',
+    icon: 'fire-truck',
+    hint: 'Fire stations, often medics',
     on: true,
   },
   {
@@ -85,6 +97,8 @@ export const KINDS: Kind[] = [
     one: 'Police',
     letter: 'P',
     color: '#1E4FB8',
+    icon: 'police-badge',
+    hint: 'Police and sheriff',
     on: true,
   },
   {
@@ -95,6 +109,8 @@ export const KINDS: Kind[] = [
     one: 'Pharmacy',
     letter: 'Rx',
     color: '#00796B',
+    icon: 'pill',
+    hint: 'Medicine, first aid',
     on: false,
   },
 ];

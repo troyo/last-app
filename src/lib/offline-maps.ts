@@ -1,0 +1,152 @@
+// The downloaded map areas, kept in one place so the Maps page, the area picker and the
+// map viewer all agree on what is downloaded, what is still downloading and what stopped
+// part way. A download keeps going after you leave the picker; its progress shows on the
+// Maps page.
+import {
+  OfflineManager,
+  OfflinePack,
+  TransformRequestManager,
+} from '@maplibre/maplibre-react-native';
+import { useEffect, useSyncExternalStore } from 'react';
+import { Bounds, MAP_STYLE, planDownload } from './map-areas';
+
+// OpenFreeMap asks apps that save maps offline to identify themselves.
+TransformRequestManager.addHeader({
+  id: 'last-app-user-agent',
+  name: 'User-Agent',
+  value: 'LastApp/1.0 (offline preparedness guide)',
+});
+// Room for several downloaded areas on one phone.
+OfflineManager.setTileCountLimit(40000);
+
+export type AreaState = 'done' | 'downloading' | 'paused';
+export type Area = {
+  id: string;
+  name: string;
+  bounds: Bounds;
+  megabytes: number;
+  maxZoom: number; // the finest detail downloaded
+  state: AreaState;
+  percent: number;
+};
+
+let areas: Area[] = [];
+let loaded = false;
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((l) => l());
+const update = (id: string, change: Partial<Area>) => {
+  areas = areas.map((a) => (a.id === id ? { ...a, ...change } : a));
+  emit();
+};
+
+function toArea(p: OfflinePack, percent: number, state: AreaState): Area {
+  const bounds = p.bounds as Bounds;
+  return {
+    id: p.id,
+    name: String(p.metadata?.name ?? 'Downloaded area'),
+    bounds,
+    megabytes: Number(p.metadata?.megabytes ?? 0),
+    maxZoom: Number(p.metadata?.maxZoom ?? planDownload(bounds).maxZoom),
+    state,
+    percent,
+  };
+}
+
+/** Read the list again from the map engine. */
+export async function refreshAreas() {
+  try {
+    const packs = await OfflineManager.getPacks();
+    const next = await Promise.all(
+      packs.map(async (p: OfflinePack) => {
+        // Ask how far each one really got: a download that stopped half way must
+        // never look downloaded.
+        const status = await p.status().catch(() => null);
+        const percent = status ? Math.floor(Number(status.percentage) || 0) : 100;
+        const mine = areas.find((a) => a.id === p.id);
+        const state: AreaState =
+          !status || status.state === 'complete' || percent >= 100
+            ? 'done'
+            : mine?.state === 'downloading' || status.state === 'active'
+              ? 'downloading'
+              : 'paused';
+        return toArea(p, Math.min(percent, 100), state);
+      }),
+    );
+    areas = next;
+    loaded = true;
+    emit();
+  } catch {
+    // the map engine isn't ready yet; try again next time
+  }
+}
+
+const onProgress = (pack: OfflinePack, status: { percentage: number; state: string }) => {
+  const percent = Math.min(100, Math.floor(Number(status.percentage) || 0));
+  if (status.state === 'complete' || percent >= 100)
+    update(pack.id, { state: 'done', percent: 100 });
+  else update(pack.id, { state: 'downloading', percent });
+};
+let onStopped: ((name: string) => void) | null = null;
+const onError = (pack: OfflinePack) => {
+  const a = areas.find((x) => x.id === pack.id);
+  update(pack.id, { state: 'paused' });
+  if (a) onStopped?.(a.name);
+};
+/** Called when a download stops part way (usually a lost connection). */
+export const setStoppedHandler = (fn: (name: string) => void) => (onStopped = fn);
+
+/** Start downloading an area. Resolves once the download has started. */
+export async function downloadArea(bounds: Bounds, name: string) {
+  const plan = planDownload(bounds);
+  const pack = await OfflineManager.createPack(
+    {
+      mapStyle: MAP_STYLE,
+      bounds,
+      minZoom: plan.minZoom,
+      maxZoom: plan.maxZoom,
+      metadata: { name, megabytes: plan.megabytes, maxZoom: plan.maxZoom },
+    },
+    onProgress,
+    onError,
+  );
+  areas = [...areas.filter((a) => a.id !== pack.id), toArea(pack, 0, 'downloading')];
+  emit();
+}
+
+/** Carry on with a download that stopped part way. */
+export async function resumeArea(id: string) {
+  update(id, { state: 'downloading' });
+  try {
+    const pack = await OfflineManager.getPack(id);
+    await OfflineManager.addListener(id, onProgress, onError);
+    await pack.resume();
+  } catch (e) {
+    update(id, { state: 'paused' });
+    throw e;
+  }
+}
+
+export async function removeArea(id: string) {
+  OfflineManager.removeListener(id);
+  await OfflineManager.deletePack(id).catch(() => {});
+  areas = areas.filter((a) => a.id !== id);
+  emit();
+}
+
+/** Every downloaded (or downloading) area, newest last. */
+export function useAreas(): { areas: Area[]; loaded: boolean } {
+  useEffect(() => {
+    if (!loaded) refreshAreas();
+  }, []);
+  const list = useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => areas,
+    () => areas,
+  );
+  return { areas: list, loaded };
+}
+
+export const getAreas = () => areas;
