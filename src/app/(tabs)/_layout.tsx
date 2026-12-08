@@ -1,94 +1,43 @@
-import { Ionicons } from '@expo/vector-icons';
-import { Tabs } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { NativeTabs } from 'expo-router/unstable-native-tabs';
 import { useTheme } from '../../lib/theme';
 
 // The tabs at the bottom are the places people come back to. One-time setup
 // (packs, terms, about) lives under More.
+//
+// These are the phone's own tabs, so on iPhone they are Apple's floating "liquid glass"
+// bar with Apple's own icons, and pages scroll underneath it.
+// Each tab page sits on the app's colored backdrop (drawn once in the root layout).
+// Without this the tab container paints the navigation theme's plain grey over it.
+const CLEAR = { backgroundColor: 'transparent' } as const;
+
 export default function TabsLayout() {
   const t = useTheme();
-  const insets = useSafeAreaInsets();
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: t.accent,
-        tabBarInactiveTintColor: t.muted,
-        // Enough room for icon + label on every phone, plus the home-bar area.
-        tabBarStyle: {
-          backgroundColor: t.card,
-          borderTopColor: t.border,
-          // Room for a 28pt icon and a 15pt label on every phone, with or without a home bar.
-          height: 64 + insets.bottom,
-          paddingTop: 4,
-          paddingBottom: Math.max(insets.bottom, 6),
-        },
-        tabBarAllowFontScaling: false,
-        tabBarLabelStyle: { fontSize: 12.5, lineHeight: 16, fontWeight: '600' },
-        sceneStyle: { backgroundColor: t.bg },
-      }}
+    <NativeTabs
+      tintColor={t.accent}
+      labelStyle={{ fontSize: 12, fontWeight: '600' }}
+      backgroundColor={null}
     >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Home',
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons
-              name={focused ? 'home' : 'home-outline'}
-              color={color as string}
-              size={size}
-            />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="emergency"
-        options={{
-          title: 'Emergency',
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons
-              name={focused ? 'medkit' : 'medkit-outline'}
-              color={color as string}
-              size={size}
-            />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="maps"
-        options={{
-          title: 'Maps',
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons name={focused ? 'map' : 'map-outline'} color={color as string} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="search"
-        options={{
-          title: 'Search',
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons
-              name={focused ? 'search' : 'search-outline'}
-              color={color as string}
-              size={size}
-            />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="more"
-        options={{
-          title: 'More',
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons
-              name={focused ? 'ellipsis-horizontal-circle' : 'ellipsis-horizontal-circle-outline'}
-              color={color as string}
-              size={size}
-            />
-          ),
-        }}
-      />
-    </Tabs>
+      <NativeTabs.Trigger name="index" contentStyle={CLEAR}>
+        <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="house.fill" md="home" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="emergency" contentStyle={CLEAR}>
+        <NativeTabs.Trigger.Label>Emergency</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="staroflife.fill" md="emergency" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="maps" contentStyle={CLEAR}>
+        <NativeTabs.Trigger.Label>Maps</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="map.fill" md="map" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="search" contentStyle={CLEAR}>
+        <NativeTabs.Trigger.Label>Search</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="magnifyingglass" md="search" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="more" contentStyle={CLEAR}>
+        <NativeTabs.Trigger.Label>More</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="ellipsis.circle.fill" md="more_horiz" />
+      </NativeTabs.Trigger>
+    </NativeTabs>
   );
 }

@@ -2,15 +2,16 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from './ui';
 
-const BG = '#21614F';
-const SUN = '#FBCB58';
-const RAY = '#F5D273';
-// The picture is drawn on a 1024 grid (same as the app icon) and scaled down.
+// Same green as the phone's own launch screen (app.json, expo-splash-screen).
+const BG = '#0F5C42';
+// The campfire is drawn on a 1024 grid (same as the app icon) and scaled down.
 const S = 230;
 const k = S / 1024;
+// Where the flame sits on the logs, so it grows up from there.
+const FLAME_BASE = 697 * k;
 
-// Plays every time the app opens: the sun comes up behind the book, the name
-// fades in, then it gets out of the way. A little over a second. Tap to skip.
+// Plays every time the app opens. The phone shows the cream badge with unlit logs; then the
+// fire catches, a few sparks rise, and the name fades in. A little over a second. Tap to skip.
 // While it fades out, taps go straight through to the screen underneath.
 export function LaunchAnimation({ onDone, onReady }: { onDone: () => void; onReady?: () => void }) {
   const t = useRef(new Animated.Value(0)).current; // 0 → 1 over the show
@@ -29,8 +30,8 @@ export function LaunchAnimation({ onDone, onReady }: { onDone: () => void; onRea
     });
   };
 
-  // The phone's own launch screen stays up until our book is really drawn, so there is never
-  // an empty frame between the two. The show starts at that moment, not before.
+  // The phone's own launch screen stays up until our pictures are really drawn, so there is
+  // never an empty frame between the two. The show starts at that moment, not before.
   const [drawn, setDrawn] = useState(false);
   const told = useRef(false);
   const ready = () => {
@@ -53,14 +54,14 @@ export function LaunchAnimation({ onDone, onReady }: { onDone: () => void; onRea
       .then((calm) => {
         if (!alive) return;
         if (calm) {
-          // No movement for people who asked for less: show it still, then fade.
+          // No movement for people who asked for less: show it lit, then fade.
           t.setValue(1);
           setTimeout(() => leave(300), 700);
           return;
         }
         Animated.timing(t, {
           toValue: 1,
-          duration: 1050,
+          duration: 1150,
           easing: Easing.linear,
           useNativeDriver: true,
         }).start(() => setTimeout(() => leave(240), 120));
@@ -75,13 +76,28 @@ export function LaunchAnimation({ onDone, onReady }: { onDone: () => void; onRea
 
   const span = (from: number, to: number, a: number, b: number) =>
     t.interpolate({ inputRange: [from, to], outputRange: [a, b], extrapolate: 'clamp' });
-  const rise = t.interpolate({
-    inputRange: [0.05, 0.3, 0.62],
-    outputRange: [330 * k, 150 * k, 0],
+  // The flame grows from its base with a little overshoot, like it just caught.
+  const grow = t.interpolate({
+    inputRange: [0.08, 0.38, 0.5, 0.6],
+    outputRange: [0, 1.08, 0.96, 1],
     extrapolate: 'clamp',
-    easing: Easing.out(Easing.cubic),
   });
-  const ray = (i: number) => span(0.55 + i * 0.07, 0.72 + i * 0.07, 0, 1);
+  const lift = FLAME_BASE - S / 2; // scale around the base, not the middle
+  const spark = (i: number, x: number) => {
+    const a = 0.32 + i * 0.1;
+    return {
+      left: x * k,
+      top: 330 * k,
+      opacity: t.interpolate({
+        inputRange: [a, a + 0.08, a + 0.35],
+        outputRange: [0, 1, 0],
+        extrapolate: 'clamp',
+      }),
+      transform: [{ translateY: span(a, a + 0.35, 0, -150 * k) }],
+    };
+  };
+
+  const pic = { position: 'absolute' as const, left: 0, top: 0, width: S, height: S };
 
   return (
     <Animated.View
@@ -90,42 +106,34 @@ export function LaunchAnimation({ onDone, onReady }: { onDone: () => void; onRea
     >
       <Pressable style={s.fill} onPress={() => leave(120)} accessibilityLabel="Last App is opening">
         <View style={{ width: S, height: S }}>
-          {/* Everything above the "horizon" (the middle of the book). */}
-          <View style={s.sky}>
-            <Animated.View
-              style={[
-                s.halo,
-                { opacity: span(0.2, 0.6, 0, 0.2), transform: [{ translateY: rise }] },
-              ]}
-            />
-            <Animated.View style={[s.sun, { transform: [{ translateY: rise }] }]} />
-          </View>
-          <Animated.View style={[s.ray, { left: 499 * k, top: 157 * k, opacity: ray(1) }]} />
-          <Animated.View
-            style={[
-              s.ray,
-              { left: 270 * k, top: 249 * k, opacity: ray(0), transform: [{ rotate: '-45deg' }] },
-            ]}
+          <Animated.Image
+            source={require('../../assets/launch-disc.png')}
+            fadeDuration={0}
+            style={pic}
           />
-          <Animated.View
+          <Animated.Image
+            source={require('../../assets/launch-flame.png')}
+            fadeDuration={0}
             style={[
-              s.ray,
-              { left: 728 * k, top: 249 * k, opacity: ray(2), transform: [{ rotate: '45deg' }] },
+              pic,
+              {
+                opacity: span(0.08, 0.16, 0, 1),
+                transform: [{ translateY: lift }, { scale: grow }, { translateY: -lift }],
+              },
             ]}
           />
           <Animated.Image
-            source={require('../../assets/launch-book.png')}
+            source={require('../../assets/launch-logs.png')}
             onLoad={ready}
             onError={ready}
             fadeDuration={0}
-            style={{
-              position: 'absolute',
-              width: S,
-              height: S,
-            }}
+            style={pic}
           />
+          {[470, 560, 430, 600].map((x, i) => (
+            <Animated.View key={i} style={[s.spark, spark(i, x)]} />
+          ))}
         </View>
-        {/* The words hang below the middle so the book stays exactly where the
+        {/* The words hang below the middle so the badge stays exactly where the
             phone's own launch screen drew it. No jump when we take over. */}
         <View style={s.words} pointerEvents="none">
           <Animated.View
@@ -148,32 +156,13 @@ export function LaunchAnimation({ onDone, onReady }: { onDone: () => void; onRea
 const s = StyleSheet.create({
   wrap: { backgroundColor: BG, zIndex: 100 },
   fill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  words: { position: 'absolute', left: 0, right: 0, top: '50%', marginTop: S / 2 - 14 },
-  sky: { position: 'absolute', left: 0, top: 0, width: S, height: 560 * k, overflow: 'hidden' },
-  halo: {
+  words: { position: 'absolute', left: 0, right: 0, top: '50%', marginTop: S / 2 + 4 },
+  spark: {
     position: 'absolute',
-    left: 212 * k,
-    top: 220 * k,
-    width: 600 * k,
-    height: 600 * k,
-    borderRadius: 300 * k,
-    backgroundColor: '#FFFFFF',
-  },
-  sun: {
-    position: 'absolute',
-    left: 307 * k,
-    top: 315 * k,
-    width: 410 * k,
-    height: 410 * k,
-    borderRadius: 205 * k,
-    backgroundColor: SUN,
-  },
-  ray: {
-    position: 'absolute',
-    width: 26 * k,
-    height: 86 * k,
-    borderRadius: 13 * k,
-    backgroundColor: RAY,
+    width: 14 * k,
+    height: 14 * k,
+    borderRadius: 7 * k,
+    backgroundColor: '#FFD36B',
   },
   name: { color: '#FFFFFF', fontSize: 34, fontWeight: '800', textAlign: 'center' },
   line: { color: '#E4F1EA', fontSize: 17, fontWeight: '600', marginTop: 4, textAlign: 'center' },

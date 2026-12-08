@@ -105,7 +105,7 @@ export default function Ask() {
                 onPress={() => send(idea)}
                 style={({ pressed }) => [
                   s.idea,
-                  { backgroundColor: t.card, borderColor: t.border },
+                  { backgroundColor: t.card, borderColor: t.cardEdge },
                   pressed && { opacity: 0.7 },
                 ]}
               >
@@ -129,12 +129,23 @@ export default function Ask() {
             </View>
 
             {turn.answers === null ? (
-              <View style={[s.card, s.thinking, { backgroundColor: t.card }]}>
+              <View
+                style={[
+                  s.card,
+                  s.thinking,
+                  { backgroundColor: t.card, borderColor: t.cardEdge, borderWidth: 1 },
+                ]}
+              >
                 <ActivityIndicator color={t.accent} />
                 <Text style={[s.body, { color: t.text }]}>Looking through your guides…</Text>
               </View>
             ) : turn.answers.length === 0 ? (
-              <View style={[s.card, { backgroundColor: t.card }]}>
+              <View
+                style={[
+                  s.card,
+                  { backgroundColor: t.card, borderColor: t.cardEdge, borderWidth: 1 },
+                ]}
+              >
                 <Text style={[s.body, { color: t.text }]}>
                   I couldn’t find that in your saved guides. Try fewer, simpler words, like “burn”
                   or “clean water”. A bigger pack also gives me more to look through.
@@ -148,7 +159,13 @@ export default function Ask() {
             ) : (
               <>
                 {turn.answers.map((a, i) => (
-                  <View key={a.key} style={[s.card, { backgroundColor: t.card }]}>
+                  <View
+                    key={a.key}
+                    style={[
+                      s.card,
+                      { backgroundColor: t.card, borderColor: t.cardEdge, borderWidth: 1 },
+                    ]}
+                  >
                     <View style={s.kicker}>
                       {i === 0 && turn.answers!.length > 1 && (
                         <View style={[s.pill, { backgroundColor: t.good }]}>

@@ -1,38 +1,79 @@
-// Builds the App Store screenshots from the raw app captures in store/raw.
-// Run: node store/make-screenshots.js (needs Playwright).
-const { chromium } = require('playwright'); const fs = require('fs');
-const font = (w) => fs.readFileSync(`${__dirname}/../node_modules/@expo-google-fonts/nunito/${w}/Nunito_${w}.ttf`).toString('base64');
-const img = (n) => 'data:image/png;base64,' + fs.readFileSync(`${__dirname}/raw/${n}.png`).toString('base64');
-const DARK = '#12382D', GREEN = '#1F5C4A', CREAM = '#F7F3EC', SUN = '#F6B93B', CORAL = '#D9482F', INK = '#0E2A21';
-// theme: bg, headline color, accent color, sub color
-const TH = { dark: [`radial-gradient(120% 70% at 50% 0%, #2A7560 0%, ${GREEN} 38%, ${DARK} 100%)`, '#fff', SUN, '#D8EBE2'], cream: [`radial-gradient(120% 70% at 50% 0%, #FFFFFF 0%, ${CREAM} 45%, #EADFCB 100%)`, INK, GREEN, '#28483D'], sun: [`radial-gradient(120% 70% at 50% 0%, #FFD877 0%, ${SUN} 45%, #E99A1C 100%)`, INK, '#fff', '#3D2A00'], coral: [`radial-gradient(120% 70% at 50% 0%, #F0705A 0%, ${CORAL} 45%, #A9301C 100%)`, '#fff', '#FFE2A6', '#FFE9E3'] };
+// Builds the App Store screenshots from raw simulator captures in store/raw-v2
+// (iPhone 17 Pro Max, 1320x2868, status bar set to 9:41). Run: node store/make-screenshots.js
+// One bold headline per slide (no small print), Inter Display as the SF stand-in.
+const { chromium } = require('playwright');
+const fs = require('fs');
+const RAW = process.env.RAW || `${__dirname}/raw-v2`;
+const b64 = (p) => fs.readFileSync(p).toString('base64');
+const font = (f) => `data:font/otf;base64,${b64(`${__dirname}/fonts/${f}`)}`;
+const img = (n) => `data:image/png;base64,${b64(`${RAW}/${n}.png`)}`;
+
+// Backgrounds, one per style. STYLE=night (default, Troy's pick) or another key below.
+const STYLES = {
+  forest: {
+    bg: 'radial-gradient(90% 50% at 50% 0%, #1C7A5A 0%, #0F4D39 55%, #0A3528 100%)',
+    head: '#FFFFFF',
+    frame: 'rgba(0,0,0,.35)',
+  },
+  cream: {
+    bg: 'radial-gradient(90% 50% at 50% 0%, #FFFBF1 0%, #F6EEDC 60%, #EFE3C8 100%)',
+    head: '#0F4D39',
+    frame: 'rgba(60,40,10,.22)',
+  },
+};
+Object.assign(STYLES, {
+  white: { bg: 'linear-gradient(180deg, #FFFFFF 0%, #EEF2F0 100%)', head: '#0B1A15', frame: 'rgba(11,26,21,.18)' },
+  night: { bg: 'radial-gradient(80% 40% at 50% 100%, rgba(255,140,40,.38) 0%, transparent 100%), linear-gradient(180deg, #0B1422 0%, #101B2B 60%, #1A1A22 100%)', head: '#FFFFFF', frame: 'rgba(0,0,0,.5)' },
+  green: { bg: '#0B6B4F', head: '#FFFFFF', frame: 'rgba(0,0,0,.3)' },
+  black: { bg: 'radial-gradient(90% 50% at 50% 0%, #2A2D2C 0%, #0E0F0F 70%)', head: '#FFFFFF', frame: 'rgba(0,0,0,.6)' },
+  ember: { bg: 'linear-gradient(180deg, #FF9A3D 0%, #F26A1B 100%)', head: '#FFFFFF', frame: 'rgba(90,30,0,.35)' },
+  dusk: { bg: 'linear-gradient(180deg, #3D6FB6 0%, #8FA8D6 45%, #F4C29A 100%)', head: '#FFFFFF', frame: 'rgba(20,30,60,.3)' },
+});
+const ST = STYLES[process.env.STYLE || 'night'];
+
+// [raw capture, headline]. Most helpful first: people decide on the first three.
 const S = [
-  ['home', 'dark', 'Survive anything.<br><b>No signal needed.</b>', 'The offline survival guide for when the grid goes down', 'dark'],
-  ['emergency', 'coral', 'Know what to do<br><b>in seconds</b>', 'Step-by-step help for 10 real emergencies', 'light'],
-  ['show', 'cream', 'It shows you how,<br><b>out loud</b>', 'Moving pictures anyone can follow', 'light'],
-  ['help', 'dark', 'First aid when<br><b>help can’t come</b>', 'CPR, bleeding, burns, broken bones and more', 'light'],
-  ['maps', 'cream', 'Find help<br><b>near you</b>', 'Hospitals, shelters, police and water on offline maps', 'light'],
-  ['hazard', 'sun', 'Ready for <b>your</b><br>disasters', 'Hurricanes, tornadoes, quakes, floods, wildfire', 'light'],
-  ['checklist', 'dark', 'Prep for 3 days,<br><b>2 weeks or 1 year</b>', 'Prepper checklists sized for your household', 'light'],
-  ['ask', 'cream', 'Ask anything.<br><b>Works offline.</b>', 'Instant answers from your saved guides', 'light'],
-  ['search', 'coral', 'How-to guides that<br><b>need no power</b>', 'Water, food, shelter, medical and hand-tool skills', 'light'],
+  ['home', 'Survive anything.<br>No signal needed.'],
+  ['help', 'First aid,<br>step by step'],
+  ['show', 'Pictures that<br>show you how'],
+  ['maps', 'Offline maps<br>to find help'],
+  ['ask', 'Ask anything.<br>Works offline.'],
+  ['hazard', 'Ready for your<br>local disasters'],
+  ['checklist', 'Prep lists made<br>for your home'],
+  ['emergency', 'Help for every<br>emergency'],
+  ['search', 'Thousands of<br>how-to guides'],
 ];
-const page = ([shot, th, h, sub, bar], W, H) => { const [bg, hc, ac, sc] = TH[th]; const k = W / 1320; const top = bar === 'dark' ? GREEN : '#F8F5EE', fg = bar === 'dark' ? '#fff' : INK;
-  const pw = Math.round(W * 0.8), bez = Math.round(22 * k), sw = pw - bez * 2, sk = sw / 1320, sbH = Math.round(150 * sk);
+
+const page = ([shot, h], W, H) => {
+  const k = W / 1320;
+  const pw = Math.round(W * 0.84), bez = Math.round(16 * k), sw = pw - bez * 2;
   return `<html><head><style>
-@font-face{font-family:N;font-weight:900;src:url(data:font/ttf;base64,${font('900Black')})}@font-face{font-family:N;font-weight:700;src:url(data:font/ttf;base64,${font('700Bold')})}@font-face{font-family:N;font-weight:800;src:url(data:font/ttf;base64,${font('800ExtraBold')})}
-*{margin:0;box-sizing:border-box}body{width:${W}px;height:${H}px;overflow:hidden;background:${bg};font-family:N;text-align:center;position:relative}
-h1{font-weight:900;font-size:${Math.round(128 * k)}px;line-height:1.04;letter-spacing:-${2 * k}px;color:${hc};padding-top:${Math.round(H * 0.058)}px}h1 b{color:${ac};font-weight:900}
-p{text-wrap:balance;font-weight:700;font-size:${Math.round(52 * k)}px;line-height:1.25;color:${sc};margin:${Math.round(34 * k)}px ${Math.round(110 * k)}px 0}
-.ph{position:absolute;left:${(W - pw) / 2}px;top:${Math.round(H * 0.262)}px;width:${pw}px;border-radius:${Math.round(150 * k)}px;background:#0B0F0E;padding:${bez}px;box-shadow:0 ${60 * k}px ${140 * k}px rgba(0,0,0,.38),0 0 0 ${3 * k}px rgba(255,255,255,.14) inset}
-.sc{border-radius:${Math.round(130 * k)}px;overflow:hidden;background:${top};position:relative}
-.sb{height:${sbH}px;background:${top};color:${fg};display:flex;justify-content:space-between;align-items:flex-end;padding:0 ${Math.round(96 * sk)}px ${Math.round(26 * sk)}px;font-weight:800;font-size:${Math.round(50 * sk)}px}
-.is{position:absolute;left:50%;top:${Math.round(34 * sk)}px;width:${Math.round(370 * sk)}px;height:${Math.round(106 * sk)}px;margin-left:-${Math.round(185 * sk)}px;border-radius:99px;background:#000}
-.sc img{display:block;width:${sw}px}.ic{display:flex;gap:${Math.round(16 * sk)}px;align-items:flex-end}
-</style></head><body><h1>${h}</h1><p>${sub}</p><div class="ph"><div class="sc"><div class="sb"><span>9:41</span><span class="ic">
-<svg width="${54 * sk}" height="${36 * sk}" viewBox="0 0 18 12"><g fill="${fg}"><rect x="0" y="8" width="3" height="4" rx=".7"/><rect x="5" y="5.5" width="3" height="6.5" rx=".7"/><rect x="10" y="3" width="3" height="9" rx=".7"/><rect x="15" y="0" width="3" height="12" rx=".7"/></g></svg>
-<svg width="${78 * sk}" height="${36 * sk}" viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3.2" fill="none" stroke="${fg}" opacity=".5"/><rect x="2" y="2" width="19" height="8" rx="2" fill="${fg}"/><rect x="24" y="4" width="2" height="4" rx="1" fill="${fg}" opacity=".5"/></svg></span></div><div class="is"></div><img src="${img(shot)}"></div></div></body></html>`; };
-(async () => { const b = await chromium.launch();
-  for (const [name, W, H] of [['iphone-6.9', 1320, 2868], ['iphone-6.5', 1284, 2778]]) { fs.mkdirSync(`${__dirname}/screenshots/${name}`, { recursive: true }); const p = await b.newPage({ viewport: { width: W, height: H } });
-    for (let i = 0; i < S.length; i++) { await p.setContent(page(S[i], W, H)); await p.waitForTimeout(400); await p.screenshot({ path: `${__dirname}/screenshots/${name}/${String(i + 1).padStart(2, '0')}-${S[i][0]}.png` }); } await p.close(); }
-  await b.close(); })();
+@font-face{font-family:I;font-weight:800;src:url(${font('InterDisplay-ExtraBold.otf')})}
+*{margin:0;box-sizing:border-box}
+body{width:${W}px;height:${H}px;overflow:hidden;background:${ST.bg};font-family:I;text-align:center;position:relative}
+h1{font-weight:800;font-size:${Math.round(112 * k)}px;line-height:1.08;letter-spacing:-${2.5 * k}px;color:${ST.head};padding-top:${Math.round(H * 0.065)}px}
+.ph{position:absolute;left:${(W - pw) / 2}px;top:${Math.round(H * 0.215)}px;width:${pw}px;border-radius:${Math.round(168 * k)}px;padding:${bez}px;
+ background:linear-gradient(145deg,#3A3F3D,#0E1110 40%,#2B302E);box-shadow:0 ${50 * k}px ${130 * k}px ${ST.frame},0 0 0 ${2 * k}px rgba(255,255,255,.18) inset}
+.sc{border-radius:${Math.round(153 * k)}px;overflow:hidden;position:relative;background:#F4F7F6}
+.sc img{display:block;width:${sw}px}
+</style></head><body><h1>${h}</h1>
+<div class="ph"><div class="sc"><img src="${img(shot)}"></div></div></body></html>`;
+};
+
+(async () => {
+  const b = await chromium.launch();
+  const only = process.argv.slice(2);
+  for (const [name, W, H] of [['iphone-6.9', 1320, 2868], ['iphone-6.5', 1284, 2778]]) {
+    const dir = process.env.OUT ? `${process.env.OUT}/${name}` : `${__dirname}/screenshots/${name}`;
+    fs.mkdirSync(dir, { recursive: true });
+    const p = await b.newPage({ viewport: { width: W, height: H } });
+    for (let i = 0; i < S.length; i++) {
+      if (only.length && !only.includes(S[i][0])) continue;
+      await p.setContent(page(S[i], W, H));
+      await p.waitForTimeout(400);
+      await p.screenshot({ path: `${dir}/${String(i + 1).padStart(2, '0')}-${S[i][0]}.png` });
+    }
+    await p.close();
+  }
+  await b.close();
+})();

@@ -1,7 +1,7 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useEffect, useMemo } from 'react';
 import { Alert, Image, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { Button, Card, Text } from '../components/ui';
+import { AppIcon, Button, Card, Text } from '../components/ui';
 import { Chips, Highlights, UPGRADE_ART } from '../components/UpgradeCard';
 import { formatBytes, getCatalog, itemsForPack, packBytes, PackId } from '../lib/catalog';
 import { freeSpaceBytes, remainingBytes } from '../lib/library';
@@ -151,7 +151,7 @@ export default function Packs() {
                   />
                 </View>
                 <View style={[s.ribbon, { backgroundColor: t.sun }]}>
-                  <MaterialCommunityIcons name="star-four-points" size={15} color="#3A2A00" />
+                  <AppIcon name="star-four-points" size={15} color="#3A2A00" />
                   <Text style={{ color: '#3A2A00', fontSize: 15, fontWeight: '700' }}>
                     {tier === 'medium' ? 'Your next step' : 'Recommended'}
                   </Text>
@@ -272,7 +272,7 @@ export default function Packs() {
         {PROMISES.map((r) => (
           <View key={r.title} style={s.promise}>
             <View style={[s.promiseIcon, { backgroundColor: t.soft }]}>
-              <MaterialCommunityIcons name={r.icon} size={22} color={t.accent} />
+              <AppIcon name={r.icon} size={22} color={t.accent} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ color: t.text, fontSize: 16, fontWeight: '700' }}>{r.title}</Text>

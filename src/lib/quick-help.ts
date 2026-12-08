@@ -44,7 +44,7 @@ export type QuickHelp = {
 const CARDS: QuickHelp[] = [
   {
     id: 'bleeding',
-    icon: 'water',
+    icon: 'blood',
     hue: 'red',
     title: 'Bad bleeding',
     when: 'Blood is flowing, spurting or soaking through.',
@@ -99,7 +99,7 @@ const CARDS: QuickHelp[] = [
   },
   {
     id: 'choking',
-    icon: 'account-alert',
+    icon: 'lungs',
     hue: 'coral',
     title: 'Choking',
     when: 'They can’t talk, cough or breathe.',
@@ -169,7 +169,7 @@ const CARDS: QuickHelp[] = [
   },
   {
     id: 'heat',
-    icon: 'white-balance-sunny',
+    icon: 'thermometer-high',
     hue: 'sun',
     title: 'Overheating',
     when: 'Very hot, confused, dizzy, or stopped sweating.',
@@ -260,7 +260,7 @@ const CARDS: QuickHelp[] = [
   {
     id: 'power',
     group: 'outage',
-    icon: 'flashlight',
+    icon: 'power-off',
     hue: 'violet',
     title: 'Power is out',
     when: 'No electricity and you don’t know for how long.',

@@ -294,7 +294,7 @@ export default function Place() {
         {step === 'states' && (
           <>
             <Text style={[s.title, { color: t.text }]}>Pick your state</Text>
-            <View style={[s.find, { backgroundColor: t.card, borderColor: t.border }]}>
+            <View style={[s.find, { backgroundColor: t.card, borderColor: t.cardEdge }]}>
               <Ionicons name="search" size={20} color={t.text} />
               <TextInput
                 value={filter}

@@ -39,7 +39,7 @@ export default function Sources() {
         read it in your browser when you have internet.
       </Text>
       {cardSources.map((g) => (
-        <View key={g.by} style={[s.card, { backgroundColor: t.card, borderColor: t.border }]}>
+        <View key={g.by} style={[s.card, { backgroundColor: t.card, borderColor: t.cardEdge }]}>
           {g.items.map((src) => (
             <SourceRow key={src.title} source={src} />
           ))}
@@ -56,7 +56,7 @@ export default function Sources() {
         shows its source at the bottom of the page.
       </Text>
       {groups.map((g) => (
-        <View key={g.source} style={[s.card, { backgroundColor: t.card, borderColor: t.border }]}>
+        <View key={g.source} style={[s.card, { backgroundColor: t.card, borderColor: t.cardEdge }]}>
           <Text style={{ color: t.text, fontWeight: '800', fontSize: 17 }}>{g.source}</Text>
           <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
             {g.license} · {g.count.toLocaleString()} {g.count === 1 ? 'item' : 'items'}

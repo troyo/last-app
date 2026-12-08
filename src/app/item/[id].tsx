@@ -191,7 +191,7 @@ function Article({ item }: { item: Item }) {
       <HtmlView
         ref={view}
         html={page}
-        background={t.bg}
+        background={t.solid}
         dark={dark}
         onReady={() => setReady(true)}
         onMessage={(m) => m.type === 'find' && setFound({ count: m.count, at: m.at })}
@@ -209,7 +209,7 @@ function Article({ item }: { item: Item }) {
       {sizeNote && (
         <View style={s.noteWrap} pointerEvents="none">
           <View style={[s.note, { backgroundColor: t.text }]}>
-            <Text style={{ color: t.bg, fontSize: 16, fontWeight: '700' }}>{sizeNote}</Text>
+            <Text style={{ color: t.solid, fontSize: 16, fontWeight: '700' }}>{sizeNote}</Text>
           </View>
         </View>
       )}

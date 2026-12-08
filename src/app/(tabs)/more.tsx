@@ -3,7 +3,8 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Card, IconName, IconTile, Text } from '../../components/ui';
+import { Card, IconName, IconTile, TAB_PAGE, Text } from '../../components/ui';
+import { TabPage } from '../../components/ui';
 import { formatBytes, packBytes } from '../../lib/catalog';
 import { getProfile } from '../../lib/place';
 import { useLibrary } from '../../lib/LibraryContext';
@@ -84,28 +85,30 @@ export default function More() {
   ];
 
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView contentContainerStyle={s.wrap}>
-        <Text style={[s.h1, { color: t.text }]}>More</Text>
-        {rows.map((r) => (
-          <Card key={r.to} onPress={() => router.push(r.to as never)} style={s.row}>
-            <IconTile name={r.icon} {...HUES[r.hue]} size={44} />
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: t.text, fontSize: 16, fontWeight: '800' }}>{r.title}</Text>
-              <Text style={{ color: t.muted, fontSize: 15, lineHeight: 21 }} numberOfLines={1}>
-                {r.sub}
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={t.muted} />
-          </Card>
-        ))}
-      </ScrollView>
-    </SafeAreaView>
+    <TabPage>
+      <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: t.bg }}>
+        <ScrollView contentContainerStyle={s.wrap}>
+          <Text style={[s.h1, { color: t.text }]}>More</Text>
+          {rows.map((r) => (
+            <Card key={r.to} onPress={() => router.push(r.to as never)} style={s.row}>
+              <IconTile name={r.icon} {...HUES[r.hue]} size={44} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: t.text, fontSize: 16, fontWeight: '800' }}>{r.title}</Text>
+                <Text style={{ color: t.muted, fontSize: 15, lineHeight: 21 }} numberOfLines={1}>
+                  {r.sub}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={t.muted} />
+            </Card>
+          ))}
+        </ScrollView>
+      </SafeAreaView>
+    </TabPage>
   );
 }
 
 const s = StyleSheet.create({
-  wrap: { padding: 18, gap: 10, paddingBottom: 32 },
-  h1: { fontSize: 28, fontWeight: '800', marginBottom: 4 },
+  wrap: { padding: 18, gap: 10, paddingBottom: TAB_PAGE.bottom },
+  h1: { fontSize: 36, fontWeight: '800', lineHeight: 42, letterSpacing: -1, marginBottom: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
 });

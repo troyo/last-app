@@ -1,8 +1,9 @@
 // Small shared building blocks so every screen looks and feels the same.
-import { ReactNode, useEffect, useRef } from 'react';
+import { ReactNode, useEffect, useId, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
+  Platform,
   Pressable,
   StyleProp,
   StyleSheet,
@@ -15,7 +16,9 @@ import {
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { DARK_HUES, useDark, useTheme } from '../lib/theme';
+import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { SYMBOL_NAME, SYMBOL_PATH } from '../lib/symbol-paths';
+import { GRADIENTS, Hue, hueOf, useDark, useTheme } from '../lib/theme';
 
 // Type. The phone's own typeface (San Francisco on iPhone, Roboto on Android) is the one
 // people read all day, so it is the easiest to read here too.
@@ -106,11 +109,11 @@ export function Card(props: {
 }) {
   const t = useTheme();
   const isDark = useDark();
-  // In dark mode a shadow can't be seen, so a thin edge separates the card from the page.
+  // Frosted glass: see-through white with a bright rim and a soft lift.
   const style = [
     s.card,
-    { backgroundColor: t.card },
-    isDark && { borderWidth: StyleSheet.hairlineWidth, borderColor: t.border, shadowOpacity: 0 },
+    { backgroundColor: t.card, borderColor: t.cardEdge },
+    isDark && { shadowOpacity: 0 },
     props.style,
   ];
   if (!props.onPress) return <View style={style}>{props.children}</View>;
@@ -119,7 +122,7 @@ export function Card(props: {
       onPress={props.onPress}
       style={({ pressed }) => [
         ...style,
-        pressed && { opacity: 0.85, transform: [{ scale: 0.99 }] },
+        pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] },
       ]}
     >
       {props.children}
@@ -127,26 +130,231 @@ export function Card(props: {
   );
 }
 
-export type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
+// Icon names are the app's own words for pictures (mostly MaterialCommunityIcons names).
+// Most draw as a filled Material Symbol (see tools/icons); the rest fall back to the old set.
+export type IconName = keyof typeof MaterialCommunityIcons.glyphMap | (string & {});
 
-/** A drawn icon on a soft colored circle. Used instead of emoji so everything matches. */
-export function IconTile(props: { name: IconName; color: string; tint: string; size?: number }) {
+/** One icon, drawn the same way everywhere. */
+export function AppIcon(props: { name: IconName; size?: number; color: string }) {
+  const size = props.size ?? 24;
+  const ms = SYMBOL_NAME[props.name];
+  const d = ms ? SYMBOL_PATH[ms] : undefined;
+  if (d) {
+    return (
+      <Svg width={size} height={size} viewBox="0 -960 960 960">
+        <Path d={d} fill={props.color} />
+      </Svg>
+    );
+  }
+  return (
+    <MaterialCommunityIcons
+      name={props.name as keyof typeof MaterialCommunityIcons.glyphMap}
+      size={size}
+      color={props.color}
+    />
+  );
+}
+
+/**
+ * An icon on a bright rounded square, like an app icon. `color`/`tint` (or `hue`) pick the
+ * gradient, so every call site from before keeps its color.
+ */
+export function IconTile(props: {
+  name: IconName;
+  color?: string;
+  tint?: string;
+  hue?: Hue;
+  size?: number;
+}) {
   const size = props.size ?? 48;
-  const isDark = useDark();
-  const look = (isDark && DARK_HUES[props.tint]) || props;
+  const hue = props.hue ?? hueOf(props.color ?? '') ?? hueOf(props.tint ?? '') ?? 'green';
+  const [top, bottom] = GRADIENTS[hue];
+  // Unique per drawing: on the web, ids are shared by the whole page.
+  const id = `g${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   return (
     <View
+      style={[s.tile, { width: size, height: size, borderRadius: size * 0.3, shadowColor: bottom }]}
+    >
+      <Svg style={StyleSheet.absoluteFill} width={size} height={size}>
+        <Defs>
+          <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={top} />
+            <Stop offset="1" stopColor={bottom} />
+          </LinearGradient>
+        </Defs>
+        <Rect width={size} height={size} rx={size * 0.3} fill={`url(#${id})`} />
+      </Svg>
+      <View>
+        <AppIcon name={props.name} size={size * 0.6} color="#FFFFFF" />
+      </View>
+    </View>
+  );
+}
+
+/**
+ * A glass tile with its icon centered on top and the label centered underneath.
+ * Used for every grid of choices (emergencies, situations, topics) so they all line up.
+ */
+export function Tile(props: {
+  icon: IconName;
+  hue: Hue;
+  title: string;
+  sub?: string;
+  onPress: () => void;
+  small?: boolean;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const t = useTheme();
+  return (
+    <Card onPress={props.onPress} style={[props.small ? s.tileSmall : s.tileBig, props.style]}>
+      <IconTile name={props.icon} hue={props.hue} size={props.small ? 40 : 46} />
+      <Text
+        style={{
+          color: t.text,
+          fontSize: props.small ? 15 : 16.5,
+          fontWeight: '700',
+          lineHeight: props.small ? 19 : 21,
+          textAlign: 'center',
+        }}
+        numberOfLines={2}
+      >
+        {props.title}
+      </Text>
+      {!!props.sub && (
+        <Text style={{ color: t.muted, fontSize: 15, textAlign: 'center' }} numberOfLines={1}>
+          {props.sub}
+        </Text>
+      )}
+    </Card>
+  );
+}
+
+/**
+ * Fills its parent exactly. Drawings are given their real size in points: on iPhone a
+ * drawing sized in percent only fills the size it had on its very first frame.
+ */
+function Fill(props: { children: (w: number, h: number) => ReactNode }) {
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  return (
+    <View
+      pointerEvents="none"
+      style={StyleSheet.absoluteFill}
+      onLayout={(e) => {
+        const { width, height } = e.nativeEvent.layout;
+        if (!size || size.w !== width || size.h !== height) setSize({ w: width, h: height });
+      }}
+    >
+      {size && size.w > 0 && size.h > 0 && props.children(size.w, size.h)}
+    </View>
+  );
+}
+
+/** A two-tone fill for a colored widget: put it first inside a View with overflow hidden. */
+export function Gradient(props: { hue?: Hue; colors?: [string, string]; radius?: number }) {
+  const [top, bottom] = props.colors ?? GRADIENTS[props.hue ?? 'green'];
+  const id = `w${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  return (
+    <Fill>
+      {(w, h) => (
+        <Svg width={w} height={h}>
+          <Defs>
+            <LinearGradient id={id} x1="0" y1="0" x2="0.6" y2="1">
+              <Stop offset="0" stopColor={top} />
+              <Stop offset="1" stopColor={bottom} />
+            </LinearGradient>
+          </Defs>
+          <Rect width={w} height={h} rx={props.radius ?? 0} fill={`url(#${id})`} />
+        </Svg>
+      )}
+    </Fill>
+  );
+}
+
+/**
+ * Extra room a tab page needs at its top and bottom. On iPhone the system already moves
+ * scrolling pages clear of the clock and the floating tab bar, so only a little is added.
+ */
+export const TAB_PAGE = Platform.OS === 'ios' ? { top: 6, bottom: 24 } : { top: 14, bottom: 120 };
+
+/** A page heading in the big, tight style used at the top of tab pages. */
+export function PageTitle(props: { children: ReactNode; style?: StyleProp<TextStyle> }) {
+  const t = useTheme();
+  return (
+    <Text
+      accessibilityRole="header"
       style={[
-        s.tile,
-        {
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          backgroundColor: look.tint,
-        },
+        { color: t.text, fontSize: 36, fontWeight: '800', lineHeight: 42, letterSpacing: -1 },
+        props.style,
       ]}
     >
-      <MaterialCommunityIcons name={props.name} size={size * 0.54} color={look.color} />
+      {props.children}
+    </Text>
+  );
+}
+
+/**
+ * The soft wash of color behind every page: mint, sunlight and sky, fading into a calm
+ * light page (or a deep, softly lit one in dark mode). Drawn once per screen.
+ */
+// Wraps a tab page so it has its own backdrop. On iPhone the system's tab container is
+// opaque, so the backdrop the root layout draws can't show through to tab pages.
+export function TabPage({ children }: { children: ReactNode }) {
+  return (
+    <View style={{ flex: 1 }}>
+      <Backdrop />
+      {children}
+    </View>
+  );
+}
+
+export function Backdrop() {
+  const isDark = useDark();
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
+  const glows = isDark
+    ? [
+        { x: '10%', y: '4%', r: '60%', c: '#1E6B50', o: 0.55 },
+        { x: '95%', y: '10%', r: '55%', c: '#6B4F1A', o: 0.35 },
+        { x: '80%', y: '55%', r: '60%', c: '#1F3A6B', o: 0.35 },
+        { x: '10%', y: '95%', r: '60%', c: '#5A2A2A', o: 0.3 },
+      ]
+    : [
+        { x: '10%', y: '4%', r: '62%', c: '#A8E8CB', o: 0.9 },
+        { x: '95%', y: '8%', r: '55%', c: '#FFD79A', o: 0.85 },
+        { x: '82%', y: '52%', r: '62%', c: '#C8D9FF', o: 0.75 },
+        { x: '12%', y: '94%', r: '62%', c: '#FFC9BF', o: 0.7 },
+        { x: '92%', y: '96%', r: '50%', c: '#BFE6FF', o: 0.7 },
+      ];
+  return (
+    <View
+      pointerEvents="none"
+      style={[StyleSheet.absoluteFill, { backgroundColor: isDark ? '#0B1210' : '#F4F7F6' }]}
+    >
+      <Fill>
+        {(w, h) => (
+          <Svg width={w} height={h}>
+            <Defs>
+              {glows.map((g, i) => (
+                <RadialGradient
+                  key={i}
+                  id={`bd${uid}${i}`}
+                  cx={g.x}
+                  cy={g.y}
+                  rx={g.r}
+                  ry={g.r}
+                  fx={g.x}
+                  fy={g.y}
+                >
+                  <Stop offset="0" stopColor={g.c} stopOpacity={g.o} />
+                  <Stop offset="1" stopColor={g.c} stopOpacity={0} />
+                </RadialGradient>
+              ))}
+            </Defs>
+            {glows.map((_, i) => (
+              <Rect key={i} width={w} height={h} fill={`url(#bd${uid}${i})`} />
+            ))}
+          </Svg>
+        )}
+      </Fill>
     </View>
   );
 }
@@ -159,15 +367,19 @@ export function TitleBar(props: { title: string; icon?: ReactNode }) {
   const t = useTheme();
   const top = useSafeAreaInsets().top;
   return (
-    <View style={[s.bar, { backgroundColor: t.bg, paddingTop: top + 4 }]}>
+    <View style={[s.bar, { paddingTop: top + 4 }]}>
       <Pressable
         onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
         accessibilityRole="button"
         accessibilityLabel="Back"
         hitSlop={8}
-        style={({ pressed }) => [s.back, { backgroundColor: t.soft }, pressed && { opacity: 0.7 }]}
+        style={({ pressed }) => [
+          s.back,
+          { backgroundColor: t.card, borderColor: t.cardEdge },
+          pressed && { opacity: 0.7 },
+        ]}
       >
-        <Ionicons name="chevron-back" size={24} color={t.accent} />
+        <Ionicons name="chevron-back" size={24} color={t.text} />
       </Pressable>
       <Text
         style={{ color: t.text, fontSize: 24, fontWeight: '800', lineHeight: 29, flex: 1 }}
@@ -348,15 +560,41 @@ const s = StyleSheet.create({
   btnText: { fontSize: 17, fontWeight: '800', textAlign: 'center' },
   card: {
     padding: 16,
-    borderRadius: 22,
+    borderRadius: 24,
+    borderWidth: 1,
     // A soft lift instead of an outline.
     shadowColor: '#0B1A15',
     shadowOpacity: 0.06,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
   },
-  tile: { alignItems: 'center', justifyContent: 'center' },
+  tile: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+  },
+  // Icons sit at the same height in every tile of a row, names start right under them.
+  tileBig: {
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    paddingTop: 20,
+    gap: 10,
+    // A fixed height (room for a two-line name) so every tile in a grid lines up.
+    height: 132,
+    paddingHorizontal: 10,
+    borderRadius: 24,
+  },
+  tileSmall: {
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    paddingTop: 18,
+    gap: 8,
+    height: 118,
+    paddingHorizontal: 6,
+    borderRadius: 22,
+  },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -364,7 +602,14 @@ const s = StyleSheet.create({
     paddingHorizontal: 18,
     paddingBottom: 8,
   },
-  back: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  back: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   stepRow: { flexDirection: 'row', gap: 12 },
   stepRail: { width: 30, alignItems: 'center' },
   stepNum: { fontSize: 26, fontWeight: '800', lineHeight: 30, fontVariant: ['tabular-nums'] },

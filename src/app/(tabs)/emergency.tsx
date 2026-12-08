@@ -3,7 +3,9 @@ import { router, useFocusEffect, useScrollToTop } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { IconName, IconTile, Text } from '../../components/ui';
+import { IconName, IconTile, PageTitle, TAB_PAGE, Text } from '../../components/ui';
+import { TabPage } from '../../components/ui';
+import { UpgradeNudge } from '../../components/UpgradeCard';
 import { HAZARDS } from '../../lib/hazards';
 import { getProfile } from '../../lib/place';
 import { helpText, QUICK_HELP } from '../../lib/quick-help';
@@ -38,205 +40,214 @@ export default function Emergency() {
   );
 
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView
-        ref={scroller}
-        contentContainerStyle={s.wrap}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-      >
-        <Text style={[s.h1, { color: t.text }]}>Emergency</Text>
-        <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
-          Step-by-step help for when no one is coming.
-        </Text>
-        <Pressable onPress={() => router.push('/sources')} accessibilityRole="link" hitSlop={6}>
-          <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
-            Based on Red Cross, CDC and FEMA guidance. Every card lists its sources.{' '}
-            <Text style={{ color: t.accent, fontSize: 15, fontWeight: '800' }}>See sources</Text>
+    <TabPage>
+      <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: t.bg }}>
+        <ScrollView
+          ref={scroller}
+          contentContainerStyle={s.wrap}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+        >
+          <PageTitle>Emergency</PageTitle>
+          <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
+            Step-by-step help for when no one is coming.
           </Text>
-        </Pressable>
-        <View style={[s.box, { backgroundColor: t.card, borderColor: t.border }]}>
-          <Ionicons name="search" size={20} color={t.text} />
-          <TextInput
-            value={filter}
-            onChangeText={setFilter}
-            placeholder="What’s happening?"
-            placeholderTextColor={t.muted}
-            autoCorrect={false}
-            clearButtonMode="while-editing"
-            maxFontSizeMultiplier={1.25}
-            style={[s.input, { color: t.text }]}
-          />
-        </View>
+          <Pressable onPress={() => router.push('/sources')} accessibilityRole="link" hitSlop={6}>
+            <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
+              Based on Red Cross, CDC and FEMA guidance. Every card lists its sources.{' '}
+              <Text style={{ color: t.accent, fontSize: 15, fontWeight: '800' }}>See sources</Text>
+            </Text>
+          </Pressable>
+          <View style={[s.box, { backgroundColor: t.card, borderColor: t.cardEdge }]}>
+            <Ionicons name="search" size={20} color={t.text} />
+            <TextInput
+              value={filter}
+              onChangeText={setFilter}
+              placeholder="What’s happening?"
+              placeholderTextColor={t.muted}
+              autoCorrect={false}
+              clearButtonMode="while-editing"
+              maxFontSizeMultiplier={1.25}
+              style={[s.input, { color: t.text }]}
+            />
+          </View>
 
-        {cards.length > 0 && (
-          <View style={s.grid}>
-            {cards.map((h) => (
+          {cards.length > 0 && (
+            <View style={s.grid}>
+              {cards.map((h) => (
+                <Pressable
+                  key={h.id}
+                  onPress={() => router.push(`/help/${h.id}`)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${h.title}. ${h.when}`}
+                  style={({ pressed }) => [
+                    s.tile,
+                    { backgroundColor: t.card, borderColor: t.cardEdge },
+                    pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
+                  ]}
+                >
+                  <IconTile name={h.icon as IconName} {...HUES[h.hue]} size={48} />
+                  <Text style={[s.tileText, { color: t.text }]} numberOfLines={2}>
+                    {h.title}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
+
+          {outage.length > 0 && (
+            <>
+              <Text style={[s.h2, { color: t.text }]}>When the power is out</Text>
+              <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
+                Do-it-yourself fixes with what’s in the house.
+              </Text>
+              <View style={s.grid}>
+                {outage.map((h) => (
+                  <Pressable
+                    key={h.id}
+                    onPress={() => router.push(`/help/${h.id}`)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${h.title}. ${h.when}`}
+                    style={({ pressed }) => [
+                      s.tile,
+                      { backgroundColor: t.card, borderColor: t.cardEdge },
+                      pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
+                    ]}
+                  >
+                    <IconTile name={h.icon as IconName} {...HUES[h.hue]} size={48} />
+                    <Text style={[s.tileText, { color: t.text }]} numberOfLines={2}>
+                      {h.title}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          )}
+
+          {long.length > 0 && (
+            <>
+              <Text style={[s.h2, { color: t.text }]}>For the long haul</Text>
+              <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
+                Skills for the weeks and months with no help.
+              </Text>
+              <View style={s.grid}>
+                {long.map((h) => (
+                  <Pressable
+                    key={h.id}
+                    onPress={() => router.push(`/help/${h.id}`)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${h.title}. ${h.when}`}
+                    style={({ pressed }) => [
+                      s.tile,
+                      { backgroundColor: t.card, borderColor: t.cardEdge },
+                      pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
+                    ]}
+                  >
+                    <IconTile name={h.icon as IconName} {...HUES[h.hue]} size={48} />
+                    <Text style={[s.tileText, { color: t.text }]} numberOfLines={2}>
+                      {h.title}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          )}
+
+          {rebuild.length > 0 && (
+            <>
+              <Text style={[s.h2, { color: t.text }]}>Rebuild</Text>
+              <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
+                Year two and after: make what you need and pass it on.
+              </Text>
+              <View style={s.grid}>
+                {rebuild.map((h) => (
+                  <Pressable
+                    key={h.id}
+                    onPress={() => router.push(`/help/${h.id}`)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${h.title}. ${h.when}`}
+                    style={({ pressed }) => [
+                      s.tile,
+                      { backgroundColor: t.card, borderColor: t.cardEdge },
+                      pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
+                    ]}
+                  >
+                    <IconTile name={h.icon as IconName} {...HUES[h.hue]} size={48} />
+                    <Text style={[s.tileText, { color: t.text }]} numberOfLines={2}>
+                      {h.title}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          )}
+
+          {/* Thousands more guides come with the bigger packs. Hidden once you have Large. */}
+          {!want && (
+            <View style={{ marginTop: 10 }}>
+              <UpgradeNudge where="guides" />
+            </View>
+          )}
+
+          {hazards.length > 0 && (
+            <>
+              <Text style={[s.h2, { color: t.text }]}>Disasters</Text>
+              <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
+                What to do before, during and after.
+              </Text>
+              <View style={s.grid}>
+                {hazards.map((h) => (
+                  <Pressable
+                    key={h.id}
+                    onPress={() => router.push(`/hazard/${h.id}`)}
+                    accessibilityRole="button"
+                    style={({ pressed }) => [
+                      s.tile,
+                      s.tall,
+                      { backgroundColor: t.card, borderColor: t.cardEdge },
+                      pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
+                    ]}
+                  >
+                    <IconTile name={h.icon as IconName} {...HUES[h.hue]} size={48} />
+                    <Text style={[s.tileText, { color: t.text }]} numberOfLines={2}>
+                      {h.title}
+                    </Text>
+                    {/* In the flow under the name, so it can never sit on top of the icon. */}
+                    {mine.includes(h.id) && (
+                      <View style={[s.badge, { backgroundColor: t.sun }]}>
+                        <Text style={s.badgeText}>Your area</Text>
+                      </View>
+                    )}
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          )}
+
+          {all.length + hazards.length === 0 && (
+            <View style={{ gap: 12, paddingTop: 6 }}>
+              <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>
+                No emergency card matches “{filter.trim()}”. The guides may still cover it.
+              </Text>
               <Pressable
-                key={h.id}
-                onPress={() => router.push(`/help/${h.id}`)}
-                accessibilityRole="button"
-                accessibilityLabel={`${h.title}. ${h.when}`}
-                style={({ pressed }) => [
-                  s.tile,
-                  { backgroundColor: t.card },
-                  pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
-                ]}
+                onPress={() => router.push({ pathname: '/search', params: { q: filter.trim() } })}
               >
-                <IconTile name={h.icon as IconName} {...HUES[h.hue]} size={48} />
-                <Text style={[s.tileText, { color: t.text }]} numberOfLines={2}>
-                  {h.title}
+                <Text style={{ color: t.accent, fontSize: 17, fontWeight: '800' }}>
+                  Search all guides for it
                 </Text>
               </Pressable>
-            ))}
-          </View>
-        )}
-
-        {outage.length > 0 && (
-          <>
-            <Text style={[s.h2, { color: t.text }]}>When the power is out</Text>
-            <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
-              Do-it-yourself fixes with what’s in the house.
-            </Text>
-            <View style={s.grid}>
-              {outage.map((h) => (
-                <Pressable
-                  key={h.id}
-                  onPress={() => router.push(`/help/${h.id}`)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${h.title}. ${h.when}`}
-                  style={({ pressed }) => [
-                    s.tile,
-                    { backgroundColor: t.card },
-                    pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
-                  ]}
-                >
-                  <IconTile name={h.icon as IconName} {...HUES[h.hue]} size={48} />
-                  <Text style={[s.tileText, { color: t.text }]} numberOfLines={2}>
-                    {h.title}
-                  </Text>
-                </Pressable>
-              ))}
             </View>
-          </>
-        )}
-
-        {long.length > 0 && (
-          <>
-            <Text style={[s.h2, { color: t.text }]}>For the long haul</Text>
-            <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
-              Skills for the weeks and months with no help.
-            </Text>
-            <View style={s.grid}>
-              {long.map((h) => (
-                <Pressable
-                  key={h.id}
-                  onPress={() => router.push(`/help/${h.id}`)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${h.title}. ${h.when}`}
-                  style={({ pressed }) => [
-                    s.tile,
-                    { backgroundColor: t.card },
-                    pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
-                  ]}
-                >
-                  <IconTile name={h.icon as IconName} {...HUES[h.hue]} size={48} />
-                  <Text style={[s.tileText, { color: t.text }]} numberOfLines={2}>
-                    {h.title}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          </>
-        )}
-
-        {rebuild.length > 0 && (
-          <>
-            <Text style={[s.h2, { color: t.text }]}>Rebuild</Text>
-            <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
-              Year two and after: make what you need and pass it on.
-            </Text>
-            <View style={s.grid}>
-              {rebuild.map((h) => (
-                <Pressable
-                  key={h.id}
-                  onPress={() => router.push(`/help/${h.id}`)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${h.title}. ${h.when}`}
-                  style={({ pressed }) => [
-                    s.tile,
-                    { backgroundColor: t.card },
-                    pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
-                  ]}
-                >
-                  <IconTile name={h.icon as IconName} {...HUES[h.hue]} size={48} />
-                  <Text style={[s.tileText, { color: t.text }]} numberOfLines={2}>
-                    {h.title}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          </>
-        )}
-
-        {hazards.length > 0 && (
-          <>
-            <Text style={[s.h2, { color: t.text }]}>Disasters</Text>
-            <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
-              What to do before, during and after.
-            </Text>
-            <View style={s.grid}>
-              {hazards.map((h) => (
-                <Pressable
-                  key={h.id}
-                  onPress={() => router.push(`/hazard/${h.id}`)}
-                  accessibilityRole="button"
-                  style={({ pressed }) => [
-                    s.tile,
-                    s.tall,
-                    { backgroundColor: t.card },
-                    pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
-                  ]}
-                >
-                  <IconTile name={h.icon as IconName} {...HUES[h.hue]} size={48} />
-                  <Text style={[s.tileText, { color: t.text }]} numberOfLines={2}>
-                    {h.title}
-                  </Text>
-                  {/* In the flow under the name, so it can never sit on top of the icon. */}
-                  {mine.includes(h.id) && (
-                    <View style={[s.badge, { backgroundColor: t.sun }]}>
-                      <Text style={s.badgeText}>Your area</Text>
-                    </View>
-                  )}
-                </Pressable>
-              ))}
-            </View>
-          </>
-        )}
-
-        {all.length + hazards.length === 0 && (
-          <View style={{ gap: 12, paddingTop: 6 }}>
-            <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>
-              No emergency card matches “{filter.trim()}”. The guides may still cover it.
-            </Text>
-            <Pressable
-              onPress={() => router.push({ pathname: '/search', params: { q: filter.trim() } })}
-            >
-              <Text style={{ color: t.accent, fontSize: 17, fontWeight: '800' }}>
-                Search all guides for it
-              </Text>
-            </Pressable>
-          </View>
-        )}
-      </ScrollView>
-    </SafeAreaView>
+          )}
+        </ScrollView>
+      </SafeAreaView>
+    </TabPage>
   );
 }
 
 const s = StyleSheet.create({
-  wrap: { padding: 18, gap: 12, paddingBottom: 32 },
-  h1: { fontSize: 28, fontWeight: '800' },
-  h2: { fontSize: 22, fontWeight: '800', marginTop: 14 },
+  // Room at the bottom so the last tiles clear the floating tab bar.
+  wrap: { paddingHorizontal: 20, paddingTop: 14, gap: 12, paddingBottom: TAB_PAGE.bottom },
+  h2: { fontSize: 22, fontWeight: '800', marginTop: 14, letterSpacing: -0.4 },
   box: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -244,31 +255,31 @@ const s = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: 999,
     borderWidth: 1,
-    height: 50,
+    height: 52,
   },
   input: { flex: 1, fontSize: 17, paddingVertical: 0 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
   tile: {
     // Two to a row, always. An odd one out stays the same size instead of stretching.
     width: '48.5%',
-    // A floor, not a fixed height, so large text sizes never clip a two-line name.
-    minHeight: 124,
+    // The same height for every tile, with room for a two-line name, so rows line up.
+    height: 132,
     paddingBottom: 14,
-    borderRadius: 22,
+    borderRadius: 24,
+    borderWidth: 1,
     alignItems: 'center',
-    // Pinned to the top so the icons line up across a row, whether the name takes one line or two.
+    // Icons sit at the same height in every tile of a row, names start right under them.
     justifyContent: 'flex-start',
-    paddingTop: 16,
-    gap: 8,
+    paddingTop: 20,
+    gap: 10,
     paddingHorizontal: 10,
-    shadowColor: '#17352C',
-    shadowOpacity: 0.07,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 1,
+    shadowColor: '#0B1A15',
+    shadowOpacity: 0.06,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
   },
-  tileText: { fontSize: 17, fontWeight: '800', lineHeight: 21, textAlign: 'center' },
-  tall: { height: undefined, minHeight: 124, paddingBottom: 14 },
+  tileText: { fontSize: 17, fontWeight: '700', lineHeight: 21, textAlign: 'center' },
+  tall: { height: 160, paddingBottom: 14 },
   badge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 },
   badgeText: { fontSize: 14, fontWeight: '800', color: '#3D2A00' },
 });

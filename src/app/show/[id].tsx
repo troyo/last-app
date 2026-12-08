@@ -77,7 +77,7 @@ export default function ShowMe() {
           onPress={() => router.back()}
           hitSlop={12}
           accessibilityLabel="Close"
-          style={[s.round, { backgroundColor: t.card }]}
+          style={[s.round, { backgroundColor: t.card, borderColor: t.cardEdge, borderWidth: 1 }]}
         >
           <Ionicons name="close" size={26} color={t.text} />
         </Pressable>

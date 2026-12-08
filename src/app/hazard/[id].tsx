@@ -3,6 +3,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SourcesCard } from '../../components/SourcesCard';
+import { UpgradeNudge } from '../../components/UpgradeCard';
 import { Bullets, Card, IconName, IconTile, Steps, Text, TitleBar } from '../../components/ui';
 import { findHazard } from '../../lib/hazards';
 import { SHOW_ME } from '../../lib/show-me';
@@ -73,7 +74,7 @@ export default function HazardScreen() {
             accessibilityLabel={`Show me what to do, in ${show.length} pictures, read aloud`}
             style={({ pressed }) => [
               s.show,
-              { backgroundColor: t.card, borderColor: t.border },
+              { backgroundColor: t.card, borderColor: t.cardEdge },
               pressed && { opacity: 0.85 },
             ]}
           >
@@ -111,6 +112,10 @@ export default function HazardScreen() {
           </Text>
           <Ionicons name="chevron-forward" size={18} color={t.muted} />
         </Card>
+
+        {/* More guides come with the bigger packs. Hidden once you have Large. */}
+
+        <UpgradeNudge where="guides" />
 
         <SourcesCard id={`hazard:${h.id}`} />
 

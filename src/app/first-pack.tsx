@@ -42,7 +42,9 @@ export default function FirstPack() {
         <Text style={[s.body, { color: t.text }]}>
           Do this now, while you have internet. After that they work anywhere.
         </Text>
-        <View style={[s.card, { backgroundColor: t.card }]}>
+        <View
+          style={[s.card, { backgroundColor: t.card, borderColor: t.cardEdge, borderWidth: 1 }]}
+        >
           {POINTS.map((p) => (
             <View key={p} style={s.point}>
               <Ionicons name="checkmark-circle" size={22} color={t.accent} />
