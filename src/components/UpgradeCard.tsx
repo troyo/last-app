@@ -139,12 +139,12 @@ export function UpgradeNudge(props: { where: 'home' | 'guides' }) {
   const p = pitchFor(tier);
   if (!p || p.extra === 0) return null;
   const title =
-    props.where === 'home' ? 'Want more guides?' : 'Want more guides? Get the full list!';
+    props.where === 'home' ? 'Want more guides?' : 'Want more guides?\nGet the full list!';
   return (
     <Pressable
       onPress={() => router.push('/packs')}
       accessibilityRole="button"
-      accessibilityLabel={`${title} See the bigger packs.`}
+      accessibilityLabel={`${title.replace('\n', ' ')} See the bigger packs.`}
       style={({ pressed }) => [
         s.nudge,
         { backgroundColor: t.accent },
