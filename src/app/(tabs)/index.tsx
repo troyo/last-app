@@ -21,6 +21,7 @@ import { cardFor, learnedIn, SKILL_PATHS, todaysSkill } from '../../lib/skills';
 import { HUES, useHues, useTheme } from '../../lib/theme';
 import { currentPhase, planProgress } from '../../lib/year-plan';
 import { hasSeenWelcome } from '../../lib/welcome';
+import { startTracking } from '../../lib/tracking';
 import { isSnoozed, snooze } from '../../lib/upgrade';
 
 // Short names so six cards fit in two tidy rows.
@@ -88,8 +89,11 @@ export default function Home() {
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
+      // Once setup is done, ask about ad tracking (iPhone asks only once, ever).
+      if (hasSeenWelcome() && hasAgreed() && placeAsked() && (state.pack || packOffered()))
+        startTracking();
       return () => setFocused(false);
-    }, []),
+    }, [state.pack]),
   );
 
   // Only count what's actually on the phone, since that's what works offline.

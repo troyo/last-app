@@ -40,6 +40,25 @@
       "expo-video",
       "expo-iap",
       [
+        "expo-tracking-transparency",
+        {
+          "userTrackingPermission": "This only helps us see which of our ads brought you here, so we can keep Last App going. Your guides, maps and location never leave your phone either way."
+        }
+      ],
+      [
+        "react-native-fbsdk-next",
+        {
+          "appID": "REPLACE_WITH_META_APP_ID",
+          "clientToken": "REPLACE_WITH_META_CLIENT_TOKEN",
+          "displayName": "Last App",
+          "scheme": "fbREPLACE_WITH_META_APP_ID",
+          "isAutoInitEnabled": false,
+          "autoLogAppEventsEnabled": true,
+          "advertiserIDCollectionEnabled": false,
+          "iosUserTrackingPermission": false
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "image": "./assets/launch-book.png",

@@ -21,6 +21,7 @@ import { Platform } from 'react-native';
 import { PackId } from './catalog';
 import { File, Paths } from './fs';
 import * as Store from './store-iap';
+import { trackPurchase } from './tracking';
 
 /** Test mode: nothing is charged and buttons just flip the switch. Only the web preview. */
 export const TEST_MODE = !Store.STORE_AVAILABLE;
@@ -47,6 +48,8 @@ const emit = () => listeners.forEach((l) => l());
 
 let owned = new Set<string>(readSaved());
 let prices: Partial<Record<ProductKey, string>> = {};
+// The same prices as numbers, only for telling Meta what a purchase was worth.
+let amounts: Partial<Record<ProductKey, { amount: number; currency: string }>> = {};
 
 function readSaved(): string[] {
   try {
@@ -129,6 +132,9 @@ export function initPurchases(): Promise<boolean> {
           await Store.finishTransaction({ purchase: p, isConsumable: false });
         } catch {}
         if (waiting && PRODUCTS[waiting.key] === p.productId) {
+          // Only a purchase made just now counts for ads, not restores or replays.
+          const a = amounts[waiting.key];
+          trackPurchase(p.productId, a?.amount ?? null, a?.currency ?? null);
           waiting.done('bought');
           waiting = null;
         }
@@ -154,11 +160,15 @@ async function loadPrices() {
   try {
     const list = await Store.fetchProducts({ skus: Object.values(PRODUCTS), type: 'in-app' });
     const next: typeof prices = {};
+    const nextAmounts: typeof amounts = {};
     for (const p of list ?? []) {
       const key = (Object.keys(PRODUCTS) as ProductKey[]).find((k) => PRODUCTS[k] === p.id);
       if (key && p.displayPrice) next[key] = p.displayPrice;
+      if (key && typeof p.price === 'number')
+        nextAmounts[key] = { amount: p.price, currency: p.currency };
     }
     prices = next;
+    amounts = nextAmounts;
     emit();
   } catch {}
 }
