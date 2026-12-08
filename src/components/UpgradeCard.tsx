@@ -6,13 +6,14 @@ import { router } from 'expo-router';
 import { Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useTier } from '../lib/purchases';
 import { useTheme } from '../lib/theme';
-import { lockedInAll, Pitch, pitchFor } from '../lib/upgrade';
+import { Pitch, pitchFor } from '../lib/upgrade';
 import { Button, Card, Text } from './ui';
 
 export const UPGRADE_ART = {
   medium: require('../../assets/illustrations/upgrade-medium.png'),
   large: require('../../assets/illustrations/upgrade-large.png'),
 } as const;
+const MORE_GUIDES_ART = require('../../assets/illustrations/more-guides.png');
 
 // One plain sentence on what the bigger pack is for.
 const WHY = {
@@ -128,47 +129,34 @@ export function Chips({
 }
 
 /**
- * The short reminder: one bright row near the top of Home and on the guides pages, so the
- * bigger packs are never out of sight. Always there for people who don't own everything
- * (the big card further down Home can still be put away).
- *  - home:   "Want more guides?"  /  what the next pack adds, and its price
- *  - guides: "Want more guides? Get the full list!"  /  how many they're missing in all
+ * The short reminder: one slim, bright row near the top of Home and on the guides pages, so
+ * the bigger packs are never out of sight. Just a picture and one line (Troy: no small print
+ * under it). Always there for people who don't own everything.
  */
 export function UpgradeNudge(props: { where: 'home' | 'guides' }) {
   const t = useTheme();
   const tier = useTier();
   const p = pitchFor(tier);
-  const all = lockedInAll(tier);
   if (!p || p.extra === 0) return null;
-  const n = p.extra.toLocaleString();
   const title =
     props.where === 'home' ? 'Want more guides?' : 'Want more guides? Get the full list!';
-  const line =
-    props.where === 'guides'
-      ? tier === 'free'
-        ? `${all.toLocaleString()} more guides are waiting in the bigger packs, from ${p.price}. Pay once.`
-        : `${all.toLocaleString()} more guides come with Large, just ${p.price} more for you.`
-      : tier === 'free'
-        ? `Get ${n} more with the Medium pack. ${p.price}, pay once.`
-        : `Get the last ${n} with Large, just ${p.price} more for you.`;
   return (
     <Pressable
       onPress={() => router.push('/packs')}
       accessibilityRole="button"
-      accessibilityLabel={`${title} ${line}`}
+      accessibilityLabel={`${title} See the bigger packs.`}
       style={({ pressed }) => [
         s.nudge,
         { backgroundColor: t.accent },
         pressed && { opacity: 0.88 },
       ]}
     >
-      <Image source={UPGRADE_ART[p.target]} style={s.nudgeArt} resizeMode="cover" />
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ color: t.accentText, fontSize: 17, fontWeight: '800', lineHeight: 22 }}>
-          {title}
-        </Text>
-        <Text style={{ color: t.accentText, fontSize: 15, lineHeight: 20 }}>{line}</Text>
-      </View>
+      <Image source={MORE_GUIDES_ART} style={s.nudgeArt} resizeMode="contain" />
+      <Text
+        style={{ color: t.accentText, fontSize: 17, fontWeight: '800', lineHeight: 22, flex: 1 }}
+      >
+        {title}
+      </Text>
       <View style={[s.nudgeGo, { backgroundColor: t.accentText }]}>
         <Ionicons name="chevron-forward" size={18} color={t.accent} />
       </View>
@@ -220,12 +208,19 @@ const s = StyleSheet.create({
   notNow: { marginTop: -4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   thumb: { width: 64, height: 48, borderRadius: 10 },
-  nudge: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 20 },
-  nudgeArt: { width: 60, height: 60, borderRadius: 14 },
+  nudge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderRadius: 18,
+  },
+  nudgeArt: { width: 44, height: 44 },
   nudgeGo: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },

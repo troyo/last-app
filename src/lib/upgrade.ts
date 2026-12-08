@@ -158,11 +158,6 @@ function pickHighlights(extra: Item[]): string[] {
   return out;
 }
 
-/** Every guide this person can't open yet, in any pack: the "full list" number. */
-export function lockedInAll(tier: Tier): number {
-  return tier === 'large' ? 0 : whatPackAdds('large', OWNED_PACK[tier]).extra;
-}
-
 /** Locked guides in one topic that the next pack would open, for a topic page footer. */
 export function lockedInTopic(tier: Tier, topic: string): number {
   if (tier === 'large') return 0;
