@@ -33,10 +33,10 @@ const SLIDES: { title: string; body: string; tags: { icon: IconName; label: stri
     ],
   },
   {
-    title: 'Start free, add more later',
-    body: 'The essentials are free forever. Want field manuals, handbooks and thousands more guides? Add a bigger pack any time.',
+    title: 'Add more any time',
+    body: 'The essentials are already here. Want field manuals, handbooks and thousands more guides? Add a bigger pack whenever you like.',
     tags: [
-      { icon: 'bag-personal', label: 'Free essentials' },
+      { icon: 'bag-personal', label: 'Essentials included' },
       { icon: 'bookshelf', label: 'Thousands more' },
     ],
   },

@@ -383,10 +383,7 @@ export default function Place() {
             {step === 'goal' && (
               <>
                 <Text style={sceneType.title}>How long are you prepping for?</Text>
-                <Text style={sceneType.lead}>
-                  There’s no wrong answer. We’ll start your checklists there, and you can change it
-                  any time.
-                </Text>
+                <Text style={sceneType.lead}>You can change this answer later if needed.</Text>
                 {(Object.keys(GOALS) as Goal[]).map((k) => (
                   <SceneOption
                     key={k}
