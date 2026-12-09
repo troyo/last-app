@@ -749,7 +749,7 @@ const s = StyleSheet.create({
   // above, below and to its right.
   askBox: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     gap: 10,
     minHeight: 56,
     borderRadius: 28,
