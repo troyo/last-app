@@ -1,9 +1,6 @@
 import { router } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { useVideoPlayer, VideoView } from 'expo-video';
 import { useRef, useState } from 'react';
 import {
-  Image,
   NativeScrollEvent,
   NativeSyntheticEvent,
   Pressable,
@@ -13,50 +10,54 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, FadeIn, Float, Text } from '../components/ui';
+import { Glass, ON, Scene, SceneButton, SceneDots } from '../components/Scene';
+import { AppIcon, FadeIn, IconName, Text } from '../components/ui';
 import { hasAgreed } from '../lib/agreement';
-import { useTheme } from '../lib/theme';
 import { markWelcomeSeen } from '../lib/welcome';
 
-const SLIDES = [
+// Every page is the film with words on top, like the first one. No boxed pictures: the
+// scene itself is the picture. `tags` are small glass labels that sit above the headline;
+// `gets` is a short list of what the app gives you (never prices).
+type Line = { icon: IconName; label: string };
+const SLIDES: { title: string; body: string; tags: Line[]; gets?: Line[] }[] = [
   {
-    image: null, // the first page is the full-screen opening film instead of a picture
     title: 'Ready for anything',
     body: 'The guide you’ll want when the power, the phones and the shops are all down. Calm, clear steps for a bad night or a bad year.',
+    tags: [],
   },
   {
-    image: require('../../assets/illustrations/offline.png'),
     title: 'Works with zero signal',
-    body: 'Save the guides to your phone once. After that everything opens instantly, even in airplane mode, with no internet and no account.',
+    body: 'Your first guides are already on this phone. Everything opens instantly, even in airplane mode, with no internet and no account.',
+    tags: [
+      { icon: 'signal-off', label: 'No signal' },
+      { icon: 'wifi-off', label: 'No Wi-Fi' },
+      { icon: 'account-off', label: 'No account' },
+    ],
   },
   {
-    image: require('../../assets/illustrations/packs.png'),
-    title: 'Start free, add more later',
-    body: 'The Small pack is free forever and covers the essentials. Want field manuals, handbooks and many more guides? Unlock the bigger packs any time.',
+    title: 'Everything in\none place',
+    body: '',
+    tags: [],
+    gets: [
+      { icon: 'medical-bag', label: 'First aid steps for when no help is coming' },
+      { icon: 'forum', label: 'Ask any question and get an answer, offline' },
+      { icon: 'clipboard-check', label: 'Checklists sized for your home and family' },
+      { icon: 'map', label: 'Offline maps with hospitals, shelters and water' },
+      { icon: 'weather-hurricane', label: 'Plans for the disasters where you live' },
+      { icon: 'bookshelf', label: 'A library of survival guides and field manuals' },
+    ],
   },
 ];
 
-// A smooth dark fade behind the words is one stretched picture (assets/illustrations/fade-dark.png),
-// clear at the top and darkest at the bottom, so there is no edge across the film.
-const NIGHT = '#1B3A4E'; // shown for the split second before the film starts
-
-// The first-launch explainer: three swipeable pages. Page one plays a short
-// film of night turning to morning over a cabin, full screen, with the words
-// on top. It ships inside the app, so it plays with no internet.
+// The first-launch explainer: three swipeable pages over the opening film (night turning
+// to morning over a cabin). The film ships inside the app, so it plays with no internet,
+// and it keeps playing behind every step of setup (see Scene.tsx).
 export default function Welcome() {
-  const t = useTheme();
   const { width } = useWindowDimensions();
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [page, setPage] = useState(0);
   const [tall, setTall] = useState(0); // height of the swiping area, so pages can center
   const last = page === SLIDES.length - 1;
-  const film = page === 0;
-
-  const player = useVideoPlayer(require('../../assets/video/opening.mp4'), (p) => {
-    p.loop = true;
-    p.muted = true;
-    p.play();
-  });
 
   const finish = () => {
     markWelcomeSeen();
@@ -75,38 +76,12 @@ export default function Welcome() {
     (goal.current = Math.round(e.nativeEvent.contentOffset.x / width));
 
   return (
-    <View style={{ flex: 1, backgroundColor: film ? NIGHT : t.solid }}>
-      <StatusBar style={film ? 'light' : 'auto'} />
-      {film && (
-        <View style={StyleSheet.absoluteFill} pointerEvents="none">
-          <VideoView
-            player={player}
-            style={StyleSheet.absoluteFill}
-            contentFit="cover"
-            nativeControls={false}
-            allowsPictureInPicture={false}
-            playsInline
-          />
-          {/* Darkens the lower half so the white words are easy to read. */}
-          <Image
-            source={require('../../assets/illustrations/fade-dark.png')}
-            style={s.fade}
-            resizeMode="stretch"
-          />
-        </View>
-      )}
+    <Scene>
       <SafeAreaView style={{ flex: 1 }}>
         <View style={s.skipRow}>
           {!last && (
-            <Pressable
-              onPress={finish}
-              hitSlop={12}
-              accessibilityRole="button"
-              style={film && s.skipPill}
-            >
-              <Text style={{ color: film ? '#FFFFFF' : t.text, fontSize: 17, fontWeight: '700' }}>
-                Skip
-              </Text>
+            <Pressable onPress={finish} hitSlop={12} accessibilityRole="button" style={s.skipPill}>
+              <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '700' }}>Skip</Text>
             </Pressable>
           )}
         </View>
@@ -122,70 +97,49 @@ export default function Welcome() {
           style={{ flex: 1 }}
         >
           {SLIDES.map((slide, i) => (
-            <View
-              key={slide.title}
-              style={[
-                s.slide,
-                { width, minHeight: tall },
-                !slide.image && { justifyContent: 'flex-end', paddingBottom: 8 },
-              ]}
-            >
-              {slide.image && (
-                <Float>
-                  <Image
-                    source={slide.image}
-                    style={{ width: width - 48, height: (width - 48) * 0.8 }}
-                    resizeMode="contain"
-                  />
-                </Float>
-              )}
+            <View key={slide.title} style={[s.slide, { width, minHeight: tall }]}>
               <FadeIn delay={i === 0 ? 600 : 0}>
-                <Text
-                  style={[
-                    s.title,
-                    { color: slide.image ? t.text : '#FFFFFF' },
-                    !slide.image && { fontSize: 38, lineHeight: 44 },
-                  ]}
-                >
-                  {slide.title}
-                </Text>
-                <Text style={[s.body, { color: slide.image ? t.text : '#FFFFFF' }]}>
-                  {slide.body}
-                </Text>
+                {slide.tags.length > 0 && (
+                  <View style={s.tags}>
+                    {slide.tags.map((tag) => (
+                      <View key={tag.label} style={s.tag}>
+                        <AppIcon name={tag.icon} size={18} color="#FFFFFF" />
+                        <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700' }}>
+                          {tag.label}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
+                <Text style={s.title}>{slide.title}</Text>
+                {!!slide.body && <Text style={s.body}>{slide.body}</Text>}
+                {slide.gets && (
+                  <Glass style={s.gets}>
+                    {slide.gets.map((g) => (
+                      <View key={g.label} style={s.get}>
+                        <AppIcon name={g.icon} size={22} color={ON.glow} />
+                        <Text style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 22, flex: 1 }}>
+                          {g.label}
+                        </Text>
+                      </View>
+                    ))}
+                  </Glass>
+                )}
               </FadeIn>
             </View>
           ))}
         </ScrollView>
-        <View style={s.dots}>
-          {SLIDES.map((slide, i) => (
-            <View
-              key={slide.title}
-              style={[
-                s.dot,
-                {
-                  backgroundColor:
-                    i === page ? (film ? '#FFFFFF' : t.accent) : film ? '#FFFFFF66' : t.border,
-                  width: i === page ? 22 : 8,
-                },
-              ]}
-            />
-          ))}
+        <View style={{ paddingVertical: 16 }}>
+          <SceneDots count={SLIDES.length} at={page} />
         </View>
         <View style={s.footer}>
-          {film ? (
-            <Pressable
-              onPress={next}
-              accessibilityRole="button"
-              style={({ pressed }) => [s.lightBtn, pressed && { opacity: 0.85 }]}
-            >
-              <Text style={{ color: '#0E2A21', fontSize: 17, fontWeight: '800' }}>Get started</Text>
-            </Pressable>
-          ) : (
-            <Button label={last ? 'Let’s get you set up' : 'Next'} onPress={next} />
-          )}
+          <SceneButton
+            label={page === 0 ? 'Get started' : last ? 'Let’s get you set up' : 'Next'}
+            onPress={next}
+          />
         </View>
       </SafeAreaView>
-    </View>
+    </Scene>
   );
 }
 
@@ -196,19 +150,37 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 22,
   },
-  slide: { paddingHorizontal: 24, alignItems: 'center', justifyContent: 'center', gap: 8 },
-  title: { fontSize: 30, fontWeight: '800', lineHeight: 36, textAlign: 'center', marginTop: 12 },
-  body: { fontSize: 18, lineHeight: 26, textAlign: 'center', marginTop: 10 },
-  dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, paddingVertical: 16 },
-  dot: { height: 8, borderRadius: 4 },
-  footer: { paddingHorizontal: 24, paddingBottom: 12 },
-  lightBtn: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 999,
-    paddingVertical: 16,
+  slide: {
+    paddingHorizontal: 24,
     alignItems: 'center',
+    justifyContent: 'flex-end',
+    paddingBottom: 8,
+    gap: 8,
   },
-  fade: { position: 'absolute', left: 0, right: 0, bottom: 0, width: '100%', height: '70%' },
+  gets: { gap: 12, marginTop: 16, alignSelf: 'stretch' },
+  get: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
+  tag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 36,
+    paddingHorizontal: 12,
+    borderRadius: 18,
+    backgroundColor: 'rgba(8, 28, 22, 0.5)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.28)',
+  },
+  title: {
+    color: '#FFFFFF',
+    fontSize: 38,
+    fontWeight: '800',
+    lineHeight: 44,
+    textAlign: 'center',
+    marginTop: 12,
+  },
+  body: { color: '#FFFFFF', fontSize: 18, lineHeight: 26, textAlign: 'center', marginTop: 10 },
+  footer: { paddingHorizontal: 24, paddingBottom: 12 },
   skipPill: {
     backgroundColor: 'rgba(8, 28, 22, 0.45)',
     paddingHorizontal: 16,

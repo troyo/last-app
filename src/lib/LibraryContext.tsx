@@ -13,6 +13,7 @@ import {
   useState,
 } from 'react';
 import { PackId } from './catalog';
+import { unpackFreePack } from './free-pack';
 import { initPurchases, needsUnlock } from './purchases';
 import { warmSearch } from './search';
 import {
@@ -55,10 +56,23 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   const [version, setVersion] = useState(0);
   const stopRef = useRef(false);
   const taskRef = useRef<DownloadTask | null>(null);
+  // True while the free guides that ship inside the app are being unpacked (first launch).
+  const unpacking = useRef(true);
+
+  // The free pack comes inside the app: put it in place right away, no internet needed.
+  useEffect(() => {
+    unpackFreePack()
+      .then((changed) => {
+        if (!changed) return;
+        setState(readState());
+        setVersion((v) => v + 1);
+      })
+      .finally(() => (unpacking.current = false));
+  }, []);
 
   const start = useCallback(
     async (pack: PackId) => {
-      if (downloading || needsUnlock(pack)) return; // paid packs need the unlock
+      if (downloading || unpacking.current || needsUnlock(pack)) return; // paid packs need the unlock
       // Switching to a smaller pack? Free up the space right away.
       removeExtras(pack);
       stopRef.current = false;

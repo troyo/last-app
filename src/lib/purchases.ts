@@ -90,6 +90,9 @@ function computeTier(): Tier {
 }
 let tier: Tier = computeTier();
 
+/** What this person owns right now (for code that isn't a screen). */
+export const getTier = (): Tier => tier;
+
 /** Does this pack still need to be bought? */
 export function needsUnlock(pack: PackId): boolean {
   if (pack === 'small') return false;

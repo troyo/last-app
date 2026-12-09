@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, router, useFocusEffect, useScrollToTop } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Image, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   AppIcon,
@@ -10,6 +10,7 @@ import {
   FadeIn,
   Gradient,
   IconTile,
+  IconName,
   PageTitle,
   TAB_PAGE,
   Text,
@@ -19,12 +20,12 @@ import { TabPage } from '../../components/ui';
 import { UpgradeCard, UpgradeNudge } from '../../components/UpgradeCard';
 import { hasAgreed } from '../../lib/agreement';
 import { formatBytes, itemsForPack } from '../../lib/catalog';
-import { getChecklists, progressOf } from '../../lib/checklists';
+import { getChecklists, goalChecklist, isGoal, progressOf } from '../../lib/checklists';
 import { CLIMATE_TIPS, HAZARDS } from '../../lib/hazards';
 import { isDownloaded, remainingBytes } from '../../lib/library';
 import { useLibrary, useProgress } from '../../lib/LibraryContext';
-import { CLIMATES, getProfile, placeAsked } from '../../lib/place';
-import { packOffered } from '../../lib/first-pack';
+import { CLIMATES, getProfile, GOALS, placeAsked, Profile, waterPerDay } from '../../lib/place';
+import { setupDone } from '../../lib/first-pack';
 import { findQuickHelp, QUICK_HELP, QuickHelp } from '../../lib/quick-help';
 import { recentHelp } from '../../lib/recent';
 import { SITUATIONS } from '../../lib/situations';
@@ -96,6 +97,9 @@ export default function Home() {
   const [focused, setFocused] = useState(false);
   // "Not now" on the upgrade card puts it away for two weeks.
   const [upgradeAway, setUpgradeAway] = useState(isSnoozed);
+  const [question, setQuestion] = useState('');
+  // How tall the typed question is, so the Ask box can grow to show all of it.
+  const [askTall, setAskTall] = useState(40);
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
@@ -113,8 +117,8 @@ export default function Home() {
   if (!hasSeenWelcome()) return <Redirect href="/welcome" />;
   if (!hasAgreed()) return <Redirect href="/agree" />;
   if (!placeAsked()) return <Redirect href="/place" />;
-  // Last step of setup: get the free guides onto the phone while there is internet.
-  if (!state.pack && !packOffered()) return <Redirect href="/first-pack" />;
+  // The last pages of setup: "you're all set", a rating, and a look at the bigger packs.
+  if (!setupDone()) return <Redirect href="/ready" />;
 
   const profile = getProfile();
   const plan = planProgress();
@@ -129,10 +133,26 @@ export default function Home() {
   const ready = !!state.pack && state.complete && left === 0;
   const missing = state.pack ? itemsForPack(state.pack).length - onPhone.length : 0;
 
-  const threeDays = getChecklists()[0];
-  const threeDaysPct = threeDays ? progressOf(threeDays) : { done: 0, total: 0 };
+  // The kit they said they're prepping for (3 days if they haven't said).
+  const goalList = goalChecklist();
+  const goalPct = goalList ? progressOf(goalList) : { done: 0, total: 0 };
   const pct = (a: number, b: number) => `${b ? Math.round((a / b) * 100) : 0}%`;
+  // Home shows the lists up to the length they're prepping for (each builds on the one
+  // before). The longer ones are a tap away under "See all".
+  const allLists = getChecklists();
+  const goalAt = profile?.goal ? allLists.findIndex((l) => l.id === profile.goal) : -1;
+  const myLists = goalAt >= 0 ? allLists.slice(0, goalAt + 1) : allLists;
+  const longHaul = profile?.goal === '1-year' || profile?.goal === '3-months';
   const hurt = SITUATIONS[0];
+  const peopleWords = profile
+    ? `${profile.people} ${profile.people === 1 ? 'person' : 'people'}${profile.pets ? ` · ${profile.pets} ${profile.pets === 1 ? 'pet' : 'pets'}` : ''}`
+    : '';
+  // The question box sends whatever was typed straight to Ask (or just opens it when empty).
+  const askIt = () => {
+    const q = question.trim();
+    setQuestion('');
+    router.push(q ? { pathname: '/ask', params: { q } } : '/ask');
+  };
   const others = SITUATIONS.slice(1);
 
   return (
@@ -144,13 +164,26 @@ export default function Home() {
         // the page's backdrop sits ahead of this list, and iOS only does it on its own for a
         // screen's first scroll view.
         contentInsetAdjustmentBehavior="always"
+        // So the send arrow on the question box works on the first tap, keyboard up or not.
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingTop: (Platform.OS === 'ios' ? 0 : insets.top) + TAB_PAGE.top,
           paddingBottom: (Platform.OS === 'ios' ? 0 : insets.bottom) + TAB_PAGE.bottom,
         }}
       >
         <View style={s.body}>
-          <PageTitle>{greeting()}</PageTitle>
+          <View style={s.row}>
+            <PageTitle style={{ flex: 1 }}>{greeting()}</PageTitle>
+            <Pressable
+              onPress={() => router.push('/settings')}
+              accessibilityRole="button"
+              accessibilityLabel="Settings"
+              hitSlop={10}
+              style={[s.gear, { backgroundColor: t.card, borderColor: t.cardEdge }]}
+            >
+              <Ionicons name="settings-sharp" size={22} color={t.text} />
+            </Pressable>
+          </View>
 
           {/* What's on the phone right now. Everything here works with no signal. */}
           <FadeIn style={{ marginTop: 14 }}>
@@ -211,7 +244,7 @@ export default function Home() {
                 </View>
                 <Ionicons name="chevron-forward" size={22} color="#FFFFFF" />
               </Pressable>
-            ) : (
+            ) : profile ? null : (
               <Card onPress={() => router.push('/packs')} style={{ gap: 14 }}>
                 <View style={s.row}>
                   <Ionicons name="checkmark-circle" size={26} color={t.good} />
@@ -221,43 +254,123 @@ export default function Home() {
                 </View>
                 <View style={s.stats}>
                   <Stat big={onPhone.length.toLocaleString()} small="guides" />
-                  <Stat big={pct(threeDaysPct.done, threeDaysPct.total)} small="3-day kit" line />
+                  <Stat big={pct(goalPct.done, goalPct.total)} small="3-day kit" line />
                   <Stat big={pct(plan.done, plan.total)} small="year plan" line />
                 </View>
               </Card>
             )}
           </FadeIn>
 
-          {/* The two things people reach for first, side by side and impossible to miss. */}
-          <View style={[s.grid, { marginTop: 7 }]}>
-            <View style={s.half}>
+          {/* The hero, kept small: who and how long, the two amounts to store, and a thin
+              bar for how far along the kit is. */}
+          {!!profile && (
+            <Card
+              onPress={() => router.push(`/checklist/${goalList.id}`)}
+              style={{ gap: 10, marginTop: 10, paddingVertical: 14 }}
+            >
+              <View style={s.row}>
+                <Text style={{ color: t.text, fontSize: 18, fontWeight: '800', flex: 1 }}>
+                  Your plan for {goalList.title}
+                </Text>
+                <Text style={{ color: t.muted, fontSize: 16 }}>{peopleWords}</Text>
+                <Ionicons name="chevron-forward" size={18} color={t.muted} />
+              </View>
+              <View style={[s.row, { gap: 16 }]}>
+                {heroStats(profile, goalList.id).map((st) => (
+                  <View key={st.label} style={[s.row, { gap: 6, flex: 1 }]}>
+                    <AppIcon name={st.icon} size={20} color={t.accent} />
+                    <Text style={{ color: t.text, fontSize: 16, flex: 1 }} numberOfLines={1}>
+                      <Text style={{ color: t.text, fontSize: 16, fontWeight: '800' }}>
+                        {st.value}
+                      </Text>{' '}
+                      {st.label}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+              {/* The count sits inside the bar, centered, so it takes no extra row. */}
+              <View style={[s.planBar, { backgroundColor: t.soft }]}>
+                <View
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    backgroundColor: t.accent,
+                    opacity: 0.35,
+                    width: `${goalPct.total ? Math.round((goalPct.done / goalPct.total) * 100) : 0}%`,
+                  }}
+                />
+                <Text style={{ color: t.text, fontSize: 15, fontWeight: '700' }}>
+                  {goalPct.done} of {goalPct.total} packed
+                </Text>
+              </View>
+            </Card>
+          )}
+
+          {/* The emergency button stands alone: red is the only strong color up here. */}
+          <View style={{ marginTop: 12 }}>
+            <Pressable
+              onPress={() => router.push(`/situation/${hurt.id}`)}
+              accessibilityRole="button"
+              style={({ pressed }) => [s.hurt, pressed && s.pressed]}
+            >
+              <Gradient hue="red" radius={24} />
+              {/* In its own box so it draws above the color behind it. */}
+              <View>
+                <AppIcon name={hurt.icon} size={34} color="#FFFFFF" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={s.hurtTitle}>{hurt.title}</Text>
+                <Text style={s.bigSub2}>First aid steps, right now</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={22} color="#FFFFFF" />
+            </Pressable>
+          </View>
+
+          {/* Its own thing: a field to ask anything, answered offline. Glass, with a green outline. */}
+          <View style={{ marginTop: 12 }}>
+            <View
+              style={[
+                s.askBox,
+                { backgroundColor: t.card, borderColor: t.accent, shadowColor: t.accent },
+              ]}
+            >
+              <View style={s.askIcon}>
+                <AppIcon name="forum" size={22} color={t.accent} />
+              </View>
+              <TextInput
+                value={question}
+                onChangeText={setQuestion}
+                placeholder="Ask any question…"
+                placeholderTextColor={t.muted}
+                returnKeyType="send"
+                onSubmitEditing={askIt}
+                // A long question wraps onto more lines and the box grows with it, so the
+                // whole thing stays readable. Return still sends.
+                multiline
+                submitBehavior="submit"
+                onContentSizeChange={(e) => setAskTall(e.nativeEvent.contentSize.height)}
+                accessibilityLabel="Ask a question. Works offline"
+                style={[
+                  s.askInput,
+                  { color: t.text, height: question ? Math.min(132, Math.max(40, askTall)) : 40 },
+                  // The browser preview draws its own focus box; phones don't.
+                  Platform.OS === 'web' && ({ outlineStyle: 'none' } as object),
+                ]}
+              />
               <Pressable
-                onPress={() => router.push(`/situation/${hurt.id}`)}
+                onPress={askIt}
                 accessibilityRole="button"
-                style={({ pressed }) => [s.widget, s.big, s.redGlow, pressed && s.pressed]}
-              >
-                <Gradient hue="red" />
-                <View>
-                  <AppIcon name={hurt.icon} size={36} color="#FFFFFF" />
-                </View>
-                <Text style={s.bigTitle}>{hurt.title}</Text>
-                <Text style={s.bigSub}>First aid steps</Text>
-              </Pressable>
-            </View>
-            <View style={s.half}>
-              <Pressable
-                onPress={() => router.push('/ask')}
-                accessibilityRole="search"
+                accessibilityLabel="Ask"
+                hitSlop={8}
                 style={({ pressed }) => [
-                  s.widget,
-                  s.big,
-                  { backgroundColor: t.ink },
-                  pressed && s.pressed,
+                  s.askGo,
+                  { backgroundColor: t.accent },
+                  pressed && { opacity: 0.8 },
                 ]}
               >
-                <AppIcon name="forum" size={36} color="#7BE3B4" />
-                <Text style={s.bigTitle}>Ask anything</Text>
-                <Text style={s.bigSub}>Works offline</Text>
+                <Ionicons name="arrow-up" size={20} color={t.accentText} />
               </Pressable>
             </View>
           </View>
@@ -359,7 +472,14 @@ export default function Home() {
                 icon="map-marker-path"
                 hue="green"
                 title="One-year plan"
-                sub={plan.done === 0 ? 'Start here' : `${plan.done} of ${plan.total} done`}
+                sub={
+                  plan.done > 0
+                    ? `${plan.done} of ${plan.total} done`
+                    : // Someone prepping for a few days isn't told to start a year plan.
+                      longHaul || !profile?.goal
+                      ? 'Start here'
+                      : 'For the long haul'
+                }
                 onPress={() => router.push('/plan')}
               />
             </View>
@@ -428,7 +548,7 @@ export default function Home() {
           />
           {/* One row per list, so it is plain these open: a tick box, how far along, an arrow. */}
           <Card style={{ paddingVertical: 4 }}>
-            {getChecklists().map((list, i) => {
+            {myLists.map((list, i) => {
               const p = progressOf(list);
               const share = p.total ? p.done / p.total : 0;
               const all = p.total > 0 && p.done === p.total;
@@ -437,7 +557,7 @@ export default function Home() {
                   key={list.id}
                   onPress={() => router.push(`/checklist/${list.id}`)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Checklist: ready for ${list.title}. ${p.done} of ${p.total} done`}
+                  accessibilityLabel={`Checklist: ready for ${list.title}${isGoal(list.id) ? ', your goal' : ''}. ${p.done} of ${p.total} done`}
                   style={({ pressed }) => [
                     s.listRow,
                     i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.border },
@@ -462,9 +582,14 @@ export default function Home() {
                       />
                     </View>
                     <Text style={{ color: t.text, fontSize: 15 }}>
+                      {isGoal(list.id) && (
+                        <Text style={{ color: t.accent, fontSize: 15, fontWeight: '700' }}>
+                          Your goal ·{' '}
+                        </Text>
+                      )}
                       {p.done === 0
-                        ? `${p.total} things to tick off`
-                        : `${p.done} of ${p.total} ticked off`}
+                        ? `${p.total} ${isGoal(list.id) ? 'things' : 'things to tick off'}`
+                        : `${p.done} of ${p.total} ${isGoal(list.id) ? 'done' : 'ticked off'}`}
                     </Text>
                   </View>
                   <Ionicons name="chevron-forward" size={20} color={t.muted} />
@@ -474,7 +599,7 @@ export default function Home() {
           </Card>
           <Text style={[s.center, { color: t.text, marginTop: 10 }]}>
             {profile
-              ? `Lists written for ${profile.people === 1 ? 'you' : `your ${profile.people} people`} in ${profile.place}.`
+              ? `Lists written for ${profile.people === 1 ? 'you' : `your ${profile.people} people`} in ${profile.place}.${profile.goal ? ` You’re prepping for ${GOALS[profile.goal].title.toLowerCase()}.` : ''}`
               : 'How long could your home last with no power or shops?'}
           </Text>
 
@@ -571,6 +696,22 @@ export default function Home() {
   );
 }
 
+/** What to store for this household and this length of time, as "42 gal" + "water". */
+function heroStats(p: Profile, goal: string): { icon: IconName; label: string; value: string }[] {
+  const perDay = waterPerDay(p) * p.people;
+  const gal = (days: number) => `${Math.ceil(perDay * days).toLocaleString()} gal`;
+  const water = (label: string, days: number) => ({
+    icon: 'water' as IconName,
+    label,
+    value: gal(days),
+  });
+  const food = (value: string) => ({ icon: 'pot' as IconName, label: 'of food', value });
+  if (goal === '1-year') return [water('water a day', 1), food('1 year')];
+  if (goal === '3-months') return [water('of water', 30), food('3 months')];
+  const days = goal === '2-weeks' ? 14 : 3;
+  return [water('of water', days), food(`${days} days`)];
+}
+
 /** One number in the "ready offline" widget. */
 function Stat(p: { big: string; small: string; line?: boolean }) {
   const t = useTheme();
@@ -593,6 +734,52 @@ function Stat(p: { big: string; small: string; line?: boolean }) {
 const s = StyleSheet.create({
   sourcesLink: { marginTop: 12, paddingHorizontal: 8 },
   widget: { borderRadius: 26, overflow: 'hidden', padding: 16 },
+  hurt: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    minHeight: 76,
+    paddingHorizontal: 18,
+    borderRadius: 24,
+    overflow: 'hidden',
+  },
+  hurtTitle: { color: '#FFFFFF', fontSize: 20, fontWeight: '800', lineHeight: 25 },
+  bigSub2: { color: 'rgba(255,255,255,0.94)', fontSize: 16 },
+  // The send button is a circle that sits evenly inside the rounded field: same gap
+  // above, below and to its right.
+  askBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 56,
+    borderRadius: 28,
+    // A thin green outline and a soft green glow, so the field catches the eye.
+    borderWidth: 1.5,
+    shadowOpacity: 0.24,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+    paddingLeft: 18,
+    paddingRight: 8,
+    paddingVertical: 6.5,
+  },
+  askIcon: { height: 40, justifyContent: 'center' },
+  askInput: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 40,
+    maxHeight: 132,
+    fontSize: 17,
+    lineHeight: 22,
+    paddingTop: 9,
+    paddingBottom: 9,
+  },
+  askGo: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   big: { minHeight: 150, alignItems: 'center', justifyContent: 'center', gap: 6 },
   redGlow: {
     shadowColor: '#E03A40',
@@ -699,6 +886,29 @@ const s = StyleSheet.create({
   },
   today: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 20 },
   path: { width: 148, padding: 14, gap: 8, alignItems: 'center' },
+  planLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 13,
+    marginTop: 0,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  gear: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  planBar: {
+    height: 28,
+    borderRadius: 14,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   planTrack: { height: 6, borderRadius: 3, overflow: 'hidden', marginTop: 2 },
   halfGrow: { flexBasis: '50%', flexGrow: 1, padding: 5 },
   helpChip: {

@@ -1,6 +1,8 @@
 import { router, useFocusEffect, useScrollToTop } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { checkMapLimit, FREE_MAPS } from '../lib/map-limit';
+import { useTier } from '../lib/purchases';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { closestFirst, labelArea, middleOf } from '../lib/area-names';
 import { canLocateQuietly, locate } from '../lib/locate';
@@ -37,6 +39,7 @@ export function MapsScreen() {
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   useScrollToTop(scroller);
   const { areas, loaded } = useAreas();
+  const tier = useTier();
   const [me, setMe] = useState<LonLat | null>(null);
 
   // A download that was going may have finished (or stopped) while you were away.
@@ -205,7 +208,7 @@ export function MapsScreen() {
         )}
 
         <Pressable
-          onPress={() => router.push('/map-download')}
+          onPress={() => checkMapLimit() && router.push('/map-download')}
           accessibilityRole="button"
           style={({ pressed }) => [
             s.cta,
@@ -218,6 +221,14 @@ export function MapsScreen() {
             {areas.length ? 'Download another area' : 'Download an area'}
           </Text>
         </Pressable>
+        {/* Free includes one map. Say so plainly, before anyone hits the limit. */}
+        {tier === 'free' && loaded && (
+          <Text style={{ color: t.text, fontSize: 15, lineHeight: 21, textAlign: 'center' }}>
+            {areas.length >= FREE_MAPS
+              ? 'Your free map is saved. Any bigger pack lets you save as many as you like.'
+              : 'The free pack includes 1 saved map. Bigger packs have no limit.'}
+          </Text>
+        )}
 
         {/* ----- Your maps ----- */}
         {list.length > 0 && <Text style={[s.h2, { color: t.text }]}>Your maps</Text>}

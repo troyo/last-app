@@ -213,6 +213,59 @@ function cleanArticleHtml(html: string): string {
     .replace(/<figure[\s\S]*?<\/figure>/gi, '');
 }
 
+/**
+ * Put one finished download in place: split a bundle into one file per guide, or move a PDF
+ * to its name. `fromApp` files ship inside the app itself, so they are read and copied, never
+ * moved or deleted.
+ */
+async function unpack(d: Download, src: File, mine: Item[], fromApp: boolean) {
+  if (d.kind === 'bundle') {
+    // One JSON file holding many cleaned articles: split it into one
+    // file per article so reading never has to load the whole bundle.
+    const bundle: Record<string, string> = JSON.parse(await src.text());
+    for (const item of mine) {
+      const html = bundle[item.id];
+      if (html !== undefined) await fileFor(item).write(html);
+    }
+    if (!fromApp) src.delete();
+  } else if (d.kind === 'html') {
+    await fileFor(mine[0]).write(cleanArticleHtml(await src.text()));
+    if (!fromApp) src.delete();
+  } else {
+    const dest = fileFor(mine[0]);
+    if (dest.exists) dest.delete();
+    if (fromApp) await src.copy(dest);
+    else await src.move(dest);
+  }
+  markerFor(d).writeSync('ok');
+  forgetFiles();
+}
+
+/** True once this download is on the phone and unpacked. */
+export const isSaved = (d: Download) => isDownloadDone(d);
+
+/** Unpack a download that shipped inside the app (the free pack), as if it had been fetched. */
+export async function unpackFromApp(d: Download, src: File) {
+  if (!ROOT.exists) ROOT.create({ intermediates: true });
+  await unpack(d, src, itemsIn(d), true);
+}
+
+/** Use a catalog that shipped inside the app, unless the phone already has a newer one. */
+export function adoptCatalog(c: Catalog): boolean {
+  const cur = getCatalog();
+  if (!isValidCatalog(c)) return false;
+  if (cur !== DEMO_CATALOG && cur.generated && c.generated && cur.generated >= c.generated) {
+    return false;
+  }
+  try {
+    CATALOG_FILE.writeSync(JSON.stringify(c));
+  } catch {
+    // still use it for this run
+  }
+  setCatalog(c);
+  return true;
+}
+
 /** A friendly name for the progress bar. */
 function labelFor(d: Download, items: Item[]): string {
   const inside = items.filter((i) => i.download === d.id);
@@ -294,26 +347,12 @@ export async function downloadPack(
         }
       }
 
-      const mine = items.filter((i) => i.download === d.id);
-      if (d.kind === 'bundle') {
-        // One JSON file holding many cleaned articles: split it into one
-        // file per article so reading never has to load the whole bundle.
-        const bundle: Record<string, string> = JSON.parse(await partial.text());
-        for (const item of mine) {
-          const html = bundle[item.id];
-          if (html !== undefined) await fileFor(item).write(html);
-        }
-        partial.delete();
-      } else if (d.kind === 'html') {
-        await fileFor(mine[0]).write(cleanArticleHtml(await partial.text()));
-        partial.delete();
-      } else {
-        const dest = fileFor(mine[0]);
-        if (dest.exists) dest.delete();
-        partial.move(dest);
-      }
-      markerFor(d).writeSync('ok');
-      forgetFiles();
+      await unpack(
+        d,
+        partial,
+        items.filter((i) => i.download === d.id),
+        false,
+      );
       done++;
       doneBytes += d.bytes;
       report(label, d.bytes, d.bytes);

@@ -1,4 +1,4 @@
-// "Get ready" checklists: what to have at home for 3 days, 2 weeks and a year
+// "Get ready" checklists: what to have at home for 3 days, 2 weeks, 3 months and a year
 // without power, water or shops. Ticks are saved on the phone.
 //
 // The lists fit themselves to the person: amounts are multiplied by the size
@@ -23,7 +23,7 @@ type RawList = {
   title: string;
   blurb: string;
   icon: string; // MaterialCommunityIcons name
-  hue: 'green' | 'sun' | 'coral';
+  hue: 'green' | 'sun' | 'coral' | 'blue';
   groups: RawGroup[];
 };
 
@@ -324,6 +324,179 @@ const LISTS: RawList[] = [
             'neighbors',
             'A plan with neighbors to check on each other',
             'In real disasters, most people are rescued by neighbors, not by emergency crews.',
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    id: '3-months',
+    title: '3 months',
+    blurb: 'Everything in the 2-week kit, plus deep food stores and water you can refill.',
+    icon: 'calendar-month',
+    hue: 'blue',
+    groups: [
+      {
+        title: 'Water for months',
+        note: (c) =>
+          `Three months of water is about ${Math.round(90 * c.water * c.n).toLocaleString()} gallons${c.p ? '' : ' each'}, more than most homes can store. Store a month, and have a way to refill.`,
+        items: [
+          i(
+            'water30',
+            (c) => `${amount(c, 30 * c.water, 'gallons of stored water')}`,
+            'A month of water buys you time to set up a steady source. Food-grade barrels or stacked jugs, kept out of sunlight.',
+          ),
+          i(
+            'source',
+            'A source you can walk to: a river, lake, spring or rain you can catch',
+            'Walk to it now and time the trip. Stored water runs out; a source does not.',
+          ),
+          i(
+            'rain',
+            'Rain barrels or clean bins under a downspout',
+            'A 1,000 square foot roof catches about 600 gallons from one inch of rain.',
+            notApartment,
+          ),
+          i(
+            'gravity',
+            'Gravity filter with spare filter elements',
+            'Needs no power and cleans gallons a day. The spare elements are what make it last.',
+          ),
+          i(
+            'shock',
+            'Extra plain bleach, or pool shock (calcium hypochlorite) to make disinfectant',
+            'Liquid bleach goes weak in about a year. A small bag of dry pool shock with no additives keeps for years and treats thousands of gallons.',
+          ),
+          i(
+            'cart',
+            'A cart or wagon and sturdy jugs for carrying water',
+            'Water weighs 8 pounds a gallon. Carrying it by hand every day wears you down fast.',
+          ),
+        ],
+      },
+      {
+        title: (c) =>
+          c.p && c.n > 1
+            ? `Food for 3 months, for your ${c.n} people`
+            : 'Food for 3 months, per adult',
+        note: 'Children under 7 need about half of this. Buy a little extra every shop, and eat from it so it stays fresh.',
+        items: [
+          i(
+            'grains',
+            (c) => `About ${(100 * c.n).toLocaleString()} lb of grains: rice, oats, pasta, flour`,
+            'Grains are the cheapest calories there are. White rice sealed in buckets keeps for decades. Flour and brown rice keep about a year.',
+          ),
+          i(
+            'beans',
+            (c) => `About ${(15 * c.n).toLocaleString()} lb of dried beans and lentils`,
+            'Your protein. Beans and rice eaten together give your body everything meat does.',
+          ),
+          i(
+            'sugar',
+            (c) => `About ${(15 * c.n).toLocaleString()} lb of sugar or honey`,
+            'Calories and comfort. Honey never spoils.',
+          ),
+          i(
+            'oil',
+            (c) =>
+              `About ${Math.ceil(2.5 * c.n).toLocaleString()} quarts of cooking oil or other fats`,
+            'People forget fat, then feel weak and hungry on plenty of rice.',
+          ),
+          i('salt', (c) => `About ${(2 * c.n).toLocaleString()} lb of salt`),
+          i('milk', (c) => `About ${(4 * c.n).toLocaleString()} lb of powdered milk`),
+          i(
+            'cans',
+            'Canned meat, fish, vegetables and fruit for variety',
+            'People stop eating when every meal is the same, even when hungry.',
+          ),
+          i(
+            'vitamins',
+            'Multivitamins',
+            'Covers what a diet of stored food is missing, like vitamin C.',
+          ),
+          i(
+            'list',
+            'A written list of what you have and when it runs out',
+            'Three months of food is hard to keep track of by eye. A list on the cupboard door shows what to eat first and what to replace.',
+          ),
+        ],
+      },
+      {
+        title: 'Cooking, heat and light',
+        items: [
+          i(
+            'fuel3',
+            'Three months of cooking fuel, or a safe way to cook on wood outdoors',
+            'Dried beans and rice are no use if you cannot boil them. Count how long one canister lasts you and multiply.',
+          ),
+          i(
+            'solar',
+            'Solar lanterns, or rechargeable batteries with a solar charger',
+            'Three months of throwaway batteries is a lot to store. The sun refills these for free.',
+          ),
+          i('fire', 'Lighters and matches, kept dry'),
+        ],
+      },
+      {
+        title: 'Health and staying clean',
+        items: [
+          i(
+            'meds90',
+            '90 days of prescription medicine',
+            'Ask your doctor for a 90-day prescription. Many will do it.',
+          ),
+          i(
+            'kit',
+            'A bigger first aid kit: more bandages, gauze, tape and antiseptic',
+            'Over three months someone will get cut, burned or sick, and the small kit runs out fast.',
+          ),
+          i('otc', 'Pain, fever, allergy and stomach medicines'),
+          i(
+            'soap',
+            'Three months of soap, toothpaste and toilet paper',
+            'Washing hands with soap prevents more illness than any medicine you can store.',
+          ),
+          i(
+            'toilet',
+            'A long-term toilet plan: bucket system, plenty of bags, and a place for the waste',
+            'Two weeks of bagged waste can sit. Three months cannot. Decide now where it goes, well away from any water source.',
+          ),
+          i(
+            'laundry',
+            'A way to wash clothes by hand: two buckets and laundry soap',
+            'Clean clothes and bedding stop skin infections and lice.',
+          ),
+        ],
+      },
+      {
+        title: 'Keeping going',
+        items: [
+          i(
+            'seeds',
+            'Fast-growing seeds: lettuce, radishes, beans, squash',
+            'Some of these are ready to eat in 4 to 8 weeks, so they can help within the three months.',
+            notApartment,
+          ),
+          i(
+            'sprouts',
+            'Sprouting seeds and a jar',
+            'Fresh greens in under a week on a windowsill, with no garden.',
+            apartment,
+          ),
+          i(
+            'cash',
+            'Cash in small bills',
+            'Card machines and cash machines need power and a network.',
+          ),
+          i(
+            'tools',
+            'Basic repair kit: duct tape, cord, tarp, hand tools, sewing kit',
+            'For three months, what breaks has to be fixed by you.',
+          ),
+          i(
+            'neighbors',
+            'A plan with neighbors to share work, tools and watch',
+            'A few households together can carry water, cook and keep watch in turns. One household alone gets worn out.',
           ),
         ],
       },
@@ -768,7 +941,7 @@ function localGroups(listId: string): RawGroup[] {
           ),
           i(
             'fl-bleach',
-            'Extra bleach for cleaning and for your well',
+            'Extra bleach for cleaning, and for your well if you have one',
             'Everything the water touched has to be disinfected.',
           ),
         ],
@@ -821,7 +994,7 @@ function localGroups(listId: string): RawGroup[] {
         : [
             i(
               'wi-heat',
-              'A way to heat one room with no electricity, with 2 weeks of fuel',
+              `A way to heat one room with no electricity, with ${listId === '3-months' ? '3 months' : '2 weeks'} of fuel`,
               'An indoor-safe propane or kerosene heater, or a wood stove. Always with a carbon monoxide alarm and a cracked window.',
             ),
             i(
@@ -963,7 +1136,7 @@ function build(list: RawList, p: Profile | undefined): Checklist {
   };
 }
 
-/** The three lists, written for this household. */
+/** The lists, written for this household. */
 let built: { of: Profile | undefined; lists: Checklist[] } | null = null;
 export const getChecklists = (): Checklist[] => {
   const p = getProfile();
@@ -972,6 +1145,11 @@ export const getChecklists = (): Checklist[] => {
   return built.lists;
 };
 export const findChecklist = (id: string) => getChecklists().find((c) => c.id === id);
+/** The list for how long they said they're prepping (set up in Place). Defaults to 3 days. */
+export const goalChecklist = (): Checklist =>
+  findChecklist(getProfile()?.goal ?? '3-days') ?? getChecklists()[0];
+/** True for the list they picked as their goal. Nobody has one until they've answered. */
+export const isGoal = (id: string) => getProfile()?.goal === id;
 export const itemKey = (listId: string, itemId: string) => `${listId}|${itemId}`;
 
 // ---------- Saved ticks ----------

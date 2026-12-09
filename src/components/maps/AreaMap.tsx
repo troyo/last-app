@@ -1,3 +1,4 @@
+import { checkMapLimit } from '../../lib/map-limit';
 import {
   Camera,
   CameraRef,
@@ -630,6 +631,7 @@ export function AreaMap() {
                 <Button
                   label="Download this area"
                   onPress={() =>
+                    checkMapLimit() &&
                     router.replace({
                       pathname: '/map-download',
                       params: { lon: center[0], lat: center[1] },
