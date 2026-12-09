@@ -1,15 +1,22 @@
 // Web preview only: there is no App Store in a browser, so purchases run in
 // test mode there (see purchases.ts). These stubs keep the same shape.
 export const STORE_AVAILABLE = false;
+export const API_KEY = '';
+export const configureStore = () => false;
 const no = async (): Promise<never> => {
   throw new Error('No store in the web preview.');
 };
-export const initConnection = no;
-export const fetchProducts = no;
-export const requestPurchase = no;
-export const finishTransaction = no;
-export const getAvailablePurchases = no;
-export const restorePurchases = no;
-export const purchaseUpdatedListener = () => ({ remove() {} });
-export const purchaseErrorListener = () => ({ remove() {} });
-export const ErrorCode = { UserCancelled: 'user-cancelled' } as const;
+export const Purchases = {
+  getProducts: no,
+  getCustomerInfo: no,
+  purchaseStoreProduct: no,
+  restorePurchases: no,
+  syncPurchases: no,
+  addCustomerInfoUpdateListener: () => {},
+};
+export const PURCHASES_ERROR_CODE = {
+  PURCHASE_CANCELLED_ERROR: '1',
+  PRODUCT_ALREADY_PURCHASED_ERROR: '6',
+  PAYMENT_PENDING_ERROR: '20',
+} as const;
+export const PRODUCT_CATEGORY = { NON_SUBSCRIPTION: 'NON_SUBSCRIPTION' } as const;

@@ -1,0 +1,170 @@
+// Asking people to pass Last App on: the card at the top of More, and the occasional pop-up
+// for free users (rules in lib/share-popup.ts).
+import { usePathname } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { AppState, Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { hasAgreed } from '../lib/agreement';
+import { useTier } from '../lib/purchases';
+import { appMessage, FRIEND_OFFER, friendMessage, shareSheet } from '../lib/share';
+import { noteAppLeft, noteAppOpened, noteShareClosed, noteShareTapped } from '../lib/share-popup';
+import { useDark, useTheme } from '../lib/theme';
+import { AppIcon, Button, Card, IconTile, Text } from './ui';
+
+/** What to say, depending on whether the friend code is live yet. */
+export function sharePitch() {
+  const o = FRIEND_OFFER;
+  return o.ready
+    ? {
+        title: `Give a friend ${o.percent}% off`,
+        body: `Send your code ${o.code}. They get ${o.percent}% off the ${o.packName} pack.`,
+        send: () => shareSheet(friendMessage()),
+      }
+    : {
+        title: 'Get your people ready too',
+        body: 'In an emergency it helps when the people around you know what to do. Send them Last App.',
+        send: () => shareSheet(appMessage()),
+      };
+}
+
+/** The share card at the top of More. */
+export function ShareAppCard() {
+  const t = useTheme();
+  const p = sharePitch();
+  return (
+    <Card style={s.card}>
+      <View style={s.cardTop}>
+        <IconTile name="gift" hue="sun" size={52} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: t.text, fontSize: 18, fontWeight: '800' }}>{p.title}</Text>
+          <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>{p.body}</Text>
+        </View>
+      </View>
+      <Button label="Send to a friend" onPress={p.send} />
+    </Card>
+  );
+}
+
+// Pages where a pop-up must never appear: emergencies and the setup steps.
+const QUIET = /^\/(help|show|hazard|situation|agree|welcome|place|first-pack|ready)\b/;
+
+/** Put once in the root layout. */
+export function SharePopupHost() {
+  const t = useTheme();
+  const dark = useDark();
+  const tier = useTier();
+  const path = usePathname();
+  const { width } = useWindowDimensions();
+  const [open, setOpen] = useState(false);
+  // The newest values, for the app-state listener below.
+  const now = useRef({ tier, path });
+  now.current = { tier, path };
+
+  useEffect(() => {
+    const check = () => {
+      const { tier: tr, path: pt } = now.current;
+      if (!hasAgreed() || QUIET.test(pt)) return;
+      if (noteAppOpened(tr)) setOpen(true);
+    };
+    // Give the app a moment to settle before asking anything.
+    const first = setTimeout(check, 4000);
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active') setTimeout(check, 1500);
+      else noteAppLeft();
+    });
+    return () => {
+      clearTimeout(first);
+      sub.remove();
+    };
+  }, []);
+
+  if (!open) return null;
+  const p = sharePitch();
+  const close = () => {
+    noteShareClosed();
+    setOpen(false);
+  };
+  const send = () => {
+    noteShareTapped();
+    setOpen(false);
+    p.send();
+  };
+  return (
+    <Modal transparent animationType="fade" visible onRequestClose={close}>
+      <Pressable
+        style={[StyleSheet.absoluteFill, s.dim]}
+        onPress={close}
+        accessibilityLabel="Close"
+      />
+      <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, s.center]}>
+        <View
+          style={[
+            s.panel,
+            { backgroundColor: t.sheet, borderColor: t.cardEdge, width: Math.min(width - 28, 480) },
+            dark && { shadowOpacity: 0 },
+          ]}
+        >
+          <Pressable
+            onPress={close}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+            style={[s.x, { backgroundColor: t.soft }]}
+          >
+            <AppIcon name="close" size={20} color={t.text} />
+          </Pressable>
+          <IconTile
+            name={FRIEND_OFFER.ready ? 'gift' : 'account-group'}
+            hue={FRIEND_OFFER.ready ? 'sun' : 'violet'}
+            size={64}
+          />
+          <Text style={[s.h, { color: t.text }]}>
+            {FRIEND_OFFER.ready ? p.title : 'Know someone who should have this?'}
+          </Text>
+          <Text style={[s.body, { color: t.text }]}>{p.body}</Text>
+          <Button label="Send to a friend" onPress={send} style={{ alignSelf: 'stretch' }} />
+          <Button label="Not now" onPress={close} kind="quiet" />
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const s = StyleSheet.create({
+  card: { gap: 14 },
+  cardTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  dim: { backgroundColor: 'rgba(11,26,21,0.38)' },
+  center: { justifyContent: 'center', alignItems: 'center' },
+  panel: {
+    alignItems: 'center',
+    borderRadius: 36,
+    borderWidth: 1,
+    paddingTop: 30,
+    paddingHorizontal: 20,
+    paddingBottom: 8,
+    shadowColor: '#0B1A15',
+    shadowOpacity: 0.18,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 12 },
+    elevation: 12,
+  },
+  x: {
+    position: 'absolute',
+    top: 16,
+    right: 16,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 2,
+  },
+  h: {
+    fontSize: 24,
+    fontWeight: '800',
+    lineHeight: 29,
+    textAlign: 'center',
+    marginTop: 14,
+    paddingHorizontal: 20,
+  },
+  body: { fontSize: 16.5, lineHeight: 23, textAlign: 'center', marginTop: 8, marginBottom: 16 },
+});

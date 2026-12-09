@@ -4,7 +4,7 @@ import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { UpgradeNudge } from '../../components/UpgradeCard';
-import { Card, IconName, IconTile, TAB_PAGE, Text } from '../../components/ui';
+import { AppIcon, Card, IconName, IconTile, TAB_PAGE, Text } from '../../components/ui';
 import { TabPage } from '../../components/ui';
 import { findTopic, getCatalog } from '../../lib/catalog';
 import { cardsForTopic, plainTitle } from '../../lib/guide-rows';
@@ -21,6 +21,9 @@ import {
   warmSearch,
 } from '../../lib/search';
 import { HUES, TOPIC_LOOK, useTheme } from '../../lib/theme';
+
+// The rest of the common searches, shown after tapping "More".
+const MORE_SEARCHES = ['CPR', 'burns', 'snake bite', 'broken bone', 'fever', 'canning', 'garden'];
 
 type Row =
   | { kind: 'help'; help: QuickHelp }
@@ -43,6 +46,8 @@ export default function Search() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [version]);
   const [query, setQuery] = useState('');
+  // "More" under the common searches shows the full list in place.
+  const [allChips, setAllChips] = useState(false);
   // The box keeps its own letters, so fast typing is never lost while the list
   // catches up. `seed` only changes when the words come from somewhere else
   // (a chip, another screen), and then the box starts again from them.
@@ -134,35 +139,69 @@ export default function Search() {
             keyboardShouldPersistTaps="handled"
             contentInsetAdjustmentBehavior="always"
           >
+            {recent.length > 0 && (
+              <>
+                <Text style={[s.label, { color: t.muted }]}>Recent</Text>
+                <View style={s.chips}>{recent.slice(0, 4).map(chip)}</View>
+              </>
+            )}
+            <Text style={[s.label, { color: t.muted }]}>People often look for</Text>
+            {/* Two rows of the most common searches; "More" opens the rest right here. */}
+            <View style={s.chips}>
+              {(allChips ? [...SUGGESTED, ...MORE_SEARCHES] : SUGGESTED.slice(0, 4)).map(chip)}
+              <Pressable
+                onPress={() => setAllChips((v) => !v)}
+                accessibilityRole="button"
+                accessibilityLabel={allChips ? 'Show fewer searches' : 'Show more searches'}
+                style={({ pressed }) => [
+                  s.chip,
+                  s.moreChip,
+                  { borderColor: t.accent },
+                  pressed && { opacity: 0.7 },
+                ]}
+              >
+                <Text style={{ color: t.accent, fontSize: 15, fontWeight: '800' }}>
+                  {allChips ? 'Less' : 'More'}
+                </Text>
+                <Ionicons
+                  name={allChips ? 'chevron-up' : 'chevron-down'}
+                  size={16}
+                  color={t.accent}
+                />
+              </Pressable>
+            </View>
             {/* Search finds guides by a word. Ask answers a whole question. Offer both here. */}
             <Pressable
               onPress={() => router.push('/ask')}
               accessibilityRole="button"
+              accessibilityLabel="Ask anything. Type a question in your own words. Works offline"
               style={({ pressed }) => [
-                s.topic,
-                { backgroundColor: t.soft, marginBottom: 8 },
-                pressed && { opacity: 0.8 },
+                s.ask,
+                { backgroundColor: t.card, borderColor: t.cardEdge },
+                pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
               ]}
             >
-              <Ionicons name="chatbubble-ellipses" size={24} color={t.accent} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>
-                  Ask a question instead
-                </Text>
-                <Text style={{ color: t.text, fontSize: 15 }} numberOfLines={1}>
-                  In your own words, offline
-                </Text>
+              <View style={s.askHead}>
+                <IconTile name="forum" hue="green" size={48} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: t.text, fontSize: 21, fontWeight: '800' }}>
+                    Ask anything
+                  </Text>
+                  <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
+                    Get an answer, not a list.
+                  </Text>
+                </View>
               </View>
-              <Ionicons name="chevron-forward" size={18} color={t.accent} />
+              {/* Looks like the box you type in, so it is plain what happens next. */}
+              <View style={[s.askField, { backgroundColor: t.soft }]}>
+                <Text style={{ color: t.muted, fontSize: 16, flex: 1 }} numberOfLines={1}>
+                  How do I make water safe to drink?
+                </Text>
+                <View style={[s.askGo, { backgroundColor: t.accent }]}>
+                  <Ionicons name="arrow-up" size={20} color={t.accentText} />
+                </View>
+              </View>
             </Pressable>
-            {recent.length > 0 && (
-              <>
-                <Text style={[s.label, { color: t.muted }]}>Recent</Text>
-                <View style={s.chips}>{recent.map(chip)}</View>
-              </>
-            )}
-            <Text style={[s.label, { color: t.muted }]}>People often look for</Text>
-            <View style={s.chips}>{SUGGESTED.map(chip)}</View>
             <View style={{ marginTop: 14 }}>
               <UpgradeNudge where="guides" />
             </View>
@@ -346,6 +385,24 @@ export default function Search() {
 }
 
 const s = StyleSheet.create({
+  ask: { borderRadius: 26, borderWidth: 1, padding: 16, gap: 14, marginTop: 16, marginBottom: 4 },
+  askHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  askField: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    height: 52,
+    borderRadius: 26,
+    paddingLeft: 18,
+    paddingRight: 6,
+  },
+  askGo: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   top: { paddingHorizontal: 18, paddingTop: 18, gap: 12 },
   h1: { fontSize: 36, fontWeight: '800', lineHeight: 42, letterSpacing: -1 },
   box: {
@@ -360,8 +417,9 @@ const s = StyleSheet.create({
   input: { flex: 1, fontSize: 16, paddingVertical: 0 },
   idle: { padding: 18, gap: 10, paddingBottom: TAB_PAGE.bottom },
   label: { fontSize: 15, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
-  chip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 6 },
+  moreChip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1.5 },
+  chip: { paddingHorizontal: 13, paddingVertical: 7, borderRadius: 999 },
   // One per row, so no topic name has to break onto two lines.
   topics: { gap: 8 },
   topic: {

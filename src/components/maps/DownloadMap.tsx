@@ -8,7 +8,7 @@ import {
 } from '@maplibre/maplibre-react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { labelArea } from '../../lib/area-names';
 import { canLocateQuietly, locate } from '../../lib/locate';
@@ -22,7 +22,9 @@ import {
   outlineOf,
   planDownload,
 } from '../../lib/map-areas';
+import { checkMapLimit } from '../../lib/map-limit';
 import { downloadArea, getAreas } from '../../lib/offline-maps';
+import { walkMegabytes } from '../../lib/walk-routes';
 import { findState, getProfile } from '../../lib/place';
 import { useTheme } from '../../lib/theme';
 import { AppIcon, Button, Text } from '../ui';
@@ -53,6 +55,8 @@ export function DownloadMap() {
   const [ready, setReady] = useState(false);
   const [offline, setOffline] = useState(false);
   const [starting, setStarting] = useState(false);
+  // Walking directions are saved with the map, since they need internet to get.
+  const [walk, setWalk] = useState(true);
   const [located, setLocated] = useState(false);
 
   const size = AREA_SIZES.find((s) => s.id === sizeId)!;
@@ -104,12 +108,14 @@ export function DownloadMap() {
 
   const begin = async () => {
     if (starting) return;
+    // The last check: the free pack keeps one map (see map-limit.ts).
+    if (!checkMapLimit()) return;
     setStarting(true);
     // "Home · Town", and "Home · Town 2" if there is one already.
     const base = `${areaName} · ${size.label}`;
     const same = getAreas().filter((a) => a.name === base || a.name.startsWith(`${base} `)).length;
     try {
-      await downloadArea(bounds, same ? `${base} ${same + 1}` : base);
+      await downloadArea(bounds, same ? `${base} ${same + 1}` : base, { walk });
       router.back();
     } catch {
       setStarting(false);
@@ -271,8 +277,32 @@ export function DownloadMap() {
           </Text>
           {[place.title, ...place.covers].join(', ')}
         </Text>
+        <Pressable
+          onPress={() => setWalk(!walk)}
+          accessibilityRole="switch"
+          accessibilityState={{ checked: walk }}
+          style={[s.walkRow, { backgroundColor: t.soft }]}
+        >
+          <AppIcon name="walk" size={26} color={t.accent} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: t.text, fontSize: 16, fontWeight: '800' }}>
+              Add walking directions
+            </Text>
+            <Text style={{ color: t.text, fontSize: 15 }} numberOfLines={2}>
+              Step-by-step routes with no internet. Get them now while you’re online.
+            </Text>
+          </View>
+          <Switch
+            value={walk}
+            onValueChange={setWalk}
+            trackColor={{ true: t.accent, false: undefined }}
+            accessibilityElementsHidden
+            importantForAccessibility="no"
+          />
+        </Pressable>
         <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
-          About {plan.megabytes} MB · {plan.detail}. Wi-Fi is best.
+          About {plan.megabytes + (walk ? walkMegabytes(bounds) : 0)} MB · {plan.detail}. Wi-Fi is
+          best.
         </Text>
         <Pressable
           onPress={begin}
@@ -313,6 +343,14 @@ const shadow = {
 };
 
 const s = StyleSheet.create({
+  walkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 16,
+  },
   cover: {
     position: 'absolute',
     top: 0,

@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ShareRow } from '../../components/ShareCard';
 import { Card, Text } from '../../components/ui';
 import { findChecklist, isDone, itemKey, progressOf, toggle } from '../../lib/checklists';
 import { getProfile } from '../../lib/place';
@@ -139,6 +140,14 @@ export default function ChecklistScreen() {
           Tap ⓘ on a line to see why it matters. General guidelines. Adjust for children, health
           needs and what you already have.
         </Text>
+        <ShareRow
+          label="Send this list to someone"
+          content={{
+            title: `Ready for ${list.title}`,
+            kind: 'Checklist',
+            lines: list.groups.flatMap((g) => g.items.map((i) => i.text)),
+          }}
+        />
       </ScrollView>
     </>
   );

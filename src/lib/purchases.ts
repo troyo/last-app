@@ -14,6 +14,10 @@
 // stay unlocked with no signal. When there is a connection the app asks the
 // store again, which also catches purchases made on another phone.
 //
+// The store connection goes through RevenueCat (store-iap.ts). Products are bought by
+// their store IDs directly, so no RevenueCat "offerings" or "entitlements" are needed
+// for the app to work.
+//
 // Everything else in the app only talks to this file.
 
 import { useSyncExternalStore } from 'react';
@@ -86,6 +90,9 @@ function computeTier(): Tier {
 }
 let tier: Tier = computeTier();
 
+/** What this person owns right now (for code that isn't a screen). */
+export const getTier = (): Tier => tier;
+
 /** Does this pack still need to be bought? */
 export function needsUnlock(pack: PackId): boolean {
   if (pack === 'small') return false;
@@ -106,96 +113,120 @@ export function priceOf(key: ProductKey): string {
 }
 
 // ---------------------------------------------------------------------------
-// Talking to the store
+// Talking to the store (through RevenueCat, see store-iap.ts)
+
+type StoreProduct = Awaited<ReturnType<typeof Store.Purchases.getProducts>>[number];
+type CustomerInfo = Awaited<ReturnType<typeof Store.Purchases.getCustomerInfo>>;
 
 let ready: Promise<boolean> | null = null;
-let waiting: { key: ProductKey; since: number; done: (r: BuyResult) => void } | null = null;
+let products: Partial<Record<ProductKey, StoreProduct>> = {};
+let inFlight: { key: ProductKey; result: Promise<BuyResult> } | null = null;
 // A sale waiting for approval ("Ask to Buy"): counted for the ads measurement if the store
 // says it went through while the app is still running. Approvals after a restart aren't counted.
 let awaitingApproval: string | null = null;
 
+// People who bought before RevenueCat was added: their purchases are already unlocked from
+// purchases.json, and this one-time sync also copies them into RevenueCat's records so the
+// dashboard and "restore" know about them. It doesn't ask them to sign in.
+const SYNCED = new File(Paths.document, 'revenuecat-synced.json');
+
+/** Every product this account has bought, from RevenueCat's answer. */
+function ownedFrom(info: CustomerInfo | null | undefined): string[] {
+  if (!info) return [];
+  return [
+    ...(info.allPurchasedProductIdentifiers ?? []),
+    ...(info.nonSubscriptionTransactions ?? []).map((t) => t.productIdentifier),
+  ];
+}
+
+function keyOf(productId: string): ProductKey | undefined {
+  return (Object.keys(PRODUCTS) as ProductKey[]).find((k) => PRODUCTS[k] === productId);
+}
+
+function reportSale(productId: string) {
+  const price = prices[keyOf(productId) as ProductKey];
+  logPurchase(productId, price?.amount, price?.currency);
+}
+
 /**
- * Connect to the store once, early (the app calls this at launch). Apple and
- * Google replay any purchase that wasn't finished last time, for example if
- * the app was closed mid-purchase, so the listener has to be in place early.
+ * Connect to the store once, early (the app calls this at launch). Purchases that were
+ * left unfinished last time (the app closed mid-purchase) and "Ask to Buy" approvals come
+ * back through the listener, so it has to be in place early.
  */
 export function initPurchases(): Promise<boolean> {
   if (TEST_MODE) return Promise.resolve(false);
-  if (ready) return ready;
+  if (ready) {
+    // Prices didn't load last time (offline at launch): try again now.
+    if (!Object.keys(prices).length) loadPrices();
+    return ready;
+  }
   ready = (async () => {
     try {
-      await Store.initConnection();
+      if (!Store.configureStore()) {
+        ready = null; // no RevenueCat key in this build
+        return false;
+      }
     } catch {
-      ready = null; // offline or store unavailable: try again next time
+      ready = null;
       return false;
     }
-    Store.purchaseUpdatedListener(async (p) => {
-      if (p.purchaseState === 'purchased') {
-        // Only new money is reported as a sale: a purchase asked for in this session whose
-        // receipt is recent (an old date means the store is handing back something the account
-        // already owned, e.g. "already purchased" after tapping Buy on a second phone; the hour
-        // of slack is for phone clocks that are off), or an approval that was pending.
-        // Transactions the store replays on its own don't count.
-        const fresh =
-          !owned.has(p.productId) &&
-          ((waiting && PRODUCTS[waiting.key] === p.productId && p.transactionDate >= waiting.since - 60 * 60_000) ||
-            awaitingApproval === p.productId);
-        addOwned([p.productId]);
-        try {
-          await Store.finishTransaction({ purchase: p, isConsumable: false });
-        } catch {}
-        if (fresh) {
-          const key = (Object.keys(PRODUCTS) as ProductKey[]).find((k) => PRODUCTS[k] === p.productId);
-          const price = key ? prices[key] : undefined;
-          logPurchase(p.productId, price?.amount, price?.currency);
-        }
-        if (awaitingApproval === p.productId) awaitingApproval = null;
-        if (waiting && PRODUCTS[waiting.key] === p.productId) {
-          waiting.done('bought');
-          waiting = null;
-        }
-      } else if (p.purchaseState === 'pending' && waiting) {
-        // "Ask to Buy" or a slow payment method: it unlocks by itself once approved.
-        awaitingApproval = p.productId;
-        waiting.done('pending');
-        waiting = null;
+    Store.Purchases.addCustomerInfoUpdateListener((info: CustomerInfo) => {
+      const ids = ownedFrom(info);
+      if (awaitingApproval && ids.includes(awaitingApproval) && !owned.has(awaitingApproval)) {
+        reportSale(awaitingApproval);
+        awaitingApproval = null;
       }
-    });
-    Store.purchaseErrorListener((e) => {
-      if (!waiting) return;
-      waiting.done(e.code === Store.ErrorCode.UserCancelled ? 'cancelled' : 'failed');
-      waiting = null;
+      addOwned(ids);
     });
     loadPrices();
-    syncOwned();
+    syncOwned().then(migrateOnce);
     return true;
   })();
   return ready;
 }
 
-async function loadPrices() {
+async function migrateOnce() {
   try {
-    const list = await Store.fetchProducts({ skus: Object.values(PRODUCTS), type: 'in-app' });
-    const next: typeof prices = {};
+    if (SYNCED.exists || owned.size === 0) return;
+    await Store.Purchases.syncPurchases();
+    SYNCED.writeSync(JSON.stringify({ at: Date.now() }));
+    syncOwned();
+  } catch {
+    // Offline: try again next launch.
+  }
+}
+
+async function loadPrices(): Promise<boolean> {
+  try {
+    const list = await Store.Purchases.getProducts(
+      Object.values(PRODUCTS),
+      Store.PRODUCT_CATEGORY.NON_SUBSCRIPTION as any,
+    );
+    const nextPrices: typeof prices = {};
+    const nextProducts: typeof products = {};
     for (const p of list ?? []) {
-      const key = (Object.keys(PRODUCTS) as ProductKey[]).find((k) => PRODUCTS[k] === p.id);
-      if (key && p.displayPrice)
-        next[key] = {
-          display: p.displayPrice,
-          amount: typeof p.price === 'number' ? p.price : null,
-          currency: p.currency || null,
-        };
+      const key = keyOf(p.identifier);
+      if (!key) continue;
+      nextProducts[key] = p;
+      nextPrices[key] = {
+        display: p.priceString,
+        amount: typeof p.price === 'number' ? p.price : null,
+        currency: p.currencyCode || null,
+      };
     }
-    prices = next;
+    products = nextProducts;
+    prices = nextPrices;
     emit();
-  } catch {}
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Ask the store what this account already owns. Never takes anything away offline. */
 async function syncOwned(): Promise<boolean> {
   try {
-    const list = await Store.getAvailablePurchases();
-    addOwned((list ?? []).map((p) => p.productId));
+    addOwned(ownedFrom(await Store.Purchases.getCustomerInfo()));
     return true;
   } catch {
     return false;
@@ -210,25 +241,47 @@ export async function buy(key: ProductKey): Promise<BuyResult> {
     addOwned([PRODUCTS[key]]);
     return 'bought';
   }
-  if (!(await initPurchases())) return 'offline';
-  // A second tap on the same pack while its sheet is still opening continues the same checkout.
-  const again = waiting?.key === key;
-  if (waiting) waiting.done('cancelled');
-  const result = new Promise<BuyResult>((done) => (waiting = { key, since: Date.now(), done }));
-  const sku = PRODUCTS[key];
-  if (!again) logCheckoutStarted(sku, prices[key]?.amount, prices[key]?.currency);
+  // A second tap while the sheet is still opening continues the same checkout.
+  if (inFlight) return inFlight.key === key ? inFlight.result : 'cancelled';
+  const result = checkout(key);
+  inFlight = { key, result };
   try {
-    await Store.requestPurchase({
-      type: 'in-app',
-      request: Platform.OS === 'ios' ? { apple: { sku } } : { google: { skus: [sku] } },
-    });
-  } catch (e: any) {
-    if (waiting) {
-      waiting.done(e?.code === Store.ErrorCode.UserCancelled ? 'cancelled' : 'failed');
-      waiting = null;
-    }
+    return await result;
+  } finally {
+    inFlight = null;
   }
-  return result;
+}
+
+async function checkout(key: ProductKey): Promise<BuyResult> {
+  if (!(await initPurchases())) return Store.API_KEY ? 'offline' : 'failed';
+  const sku = PRODUCTS[key];
+  if (!products[key] && !(await loadPrices())) return 'offline';
+  const product = products[key];
+  if (!product) return 'failed';
+  logCheckoutStarted(sku, prices[key]?.amount, prices[key]?.currency);
+  const isNew = !owned.has(sku);
+  try {
+    const r = await Store.Purchases.purchaseStoreProduct(product);
+    addOwned([sku, ...ownedFrom(r.customerInfo)]);
+    if (isNew) reportSale(sku);
+    return 'bought';
+  } catch (e: any) {
+    const code = e?.code;
+    if (code === Store.PURCHASES_ERROR_CODE.PURCHASE_CANCELLED_ERROR || e?.userCancelled)
+      return 'cancelled';
+    if (code === Store.PURCHASES_ERROR_CODE.PAYMENT_PENDING_ERROR) {
+      // "Ask to Buy" or a slow payment method: it unlocks by itself once approved.
+      awaitingApproval = sku;
+      return 'pending';
+    }
+    if (code === Store.PURCHASES_ERROR_CODE.PRODUCT_ALREADY_PURCHASED_ERROR) {
+      // Bought before on this account (another phone): unlock it, but it isn't a new sale.
+      await syncOwned();
+      if (!owned.has(sku)) addOwned([sku]);
+      return 'bought';
+    }
+    return 'failed';
+  }
 }
 
 /** "Restore purchases": bring back what this Apple / Google account already bought. */
@@ -236,10 +289,20 @@ export async function restore(): Promise<'restored' | 'nothing' | 'offline'> {
   if (TEST_MODE) return tier === 'free' ? 'nothing' : 'restored';
   if (!(await initPurchases())) return 'offline';
   try {
-    await Store.restorePurchases();
-  } catch {}
-  if (!(await syncOwned())) return 'offline';
+    addOwned(ownedFrom(await Store.Purchases.restorePurchases()));
+  } catch {
+    if (!(await syncOwned())) return 'offline';
+  }
   return tier === 'free' ? 'nothing' : 'restored';
+}
+
+/**
+ * Quietly ask the store again what this account owns (no sign-in prompt). Used when someone
+ * comes back from redeeming an offer code in the App Store.
+ */
+export async function checkStore(): Promise<void> {
+  if (TEST_MODE || !(await initPurchases())) return;
+  await syncOwned();
 }
 
 /** Web preview helper: lock the packs again. */

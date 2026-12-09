@@ -57,10 +57,11 @@ Design choices worth knowing:
 
 ## Free and paid
 
-Small is free. One purchase (`all_packs_unlock`, planned at $19.99) unlocks Medium and Large.
-All of that lives in `src/lib/purchases.ts`. **It is currently in test mode: "Unlock" charges
-nobody.** Before release, wire `purchase()` and `restore()` to real App Store / Google Play
-purchases (for example with RevenueCat) and set `TEST_MODE` to false.
+Small is free. Medium (`pack_medium`, $15) and Large (`pack_large`, $30, or `pack_large_upgrade`
+at $15 for Medium owners) are one-time purchases. All of that lives in `src/lib/purchases.ts`, which
+talks to the App Store / Google Play through RevenueCat (`react-native-purchases`, see
+`src/lib/store-iap.ts`). The RevenueCat keys go in `src/lib/revenuecat-keys.ts`; setup steps are in
+`REVENUECAT.md`. The web preview runs in test mode: "Unlock" charges nobody.
 
 ## Meta ads measurement
 

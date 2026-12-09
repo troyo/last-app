@@ -1,0 +1,76 @@
+// Sharing Last App with other people.
+//
+// Two things live here:
+//  - Share cards: any first aid card, checklist or guide can be sent as a picture
+//    (see components/ShareCard.tsx) with a link to the app. A picture travels well:
+//    it shows up big in a text thread, and AirDrop sends it with no phone service.
+//  - The friend discount: one Apple "offer code" that everyone hands out. A friend
+//    who redeems it gets the Large pack for less. Apple runs the whole thing, so
+//    there's no server and nothing for us to track. Apple only allows discounts
+//    through its own codes (Review Guideline 3.1.1), so this is the way to do it.
+//
+// Setting up the code (App Store Connect, once):
+//   Apps > Last App > In-App Purchases > Large pack (pack_large) > Offer Codes >
+//   Create offer: Paid offer at the discounted price, Custom code = FRIEND_OFFER.code,
+//   any customer, no end date (or the longest allowed). Then set FRIEND_OFFER.ready = true.
+//   Until then the app only offers "Share Last App", never a code that doesn't work.
+
+import { AppState, Linking, Platform, Share } from 'react-native';
+import { checkStore } from './purchases';
+
+/** The app's App Store page. Opens the App Store app on iPhones. */
+export const APP_STORE_ID = '6836123951';
+export const APP_LINK = `https://apps.apple.com/app/id${APP_STORE_ID}`;
+
+export const FRIEND_OFFER = {
+  /** Flip to true only once the custom code exists in App Store Connect and works. */
+  ready: false,
+  code: 'PREP20',
+  percent: 20,
+  /** The pack the code is attached to. Apple ties each code to one product. */
+  packName: 'Large',
+};
+
+/** Apple's page for typing in (or, with a code, pre-filling) an offer code for this app. */
+export function redeemLink(code?: string): string {
+  const base = `https://apps.apple.com/redeem?ctx=offercodes&id=${APP_STORE_ID}`;
+  return code ? `${base}&code=${encodeURIComponent(code)}` : base;
+}
+
+/** Open Apple's code screen. Works for any code made in App Store Connect, not only ours. */
+export function openRedeem(code?: string) {
+  Linking.openURL(redeemLink(code)).catch(() => {});
+  // The pack normally arrives on its own once the code goes through. As a backup, check the
+  // store when they come back to the app.
+  const sub = AppState.addEventListener('change', (state) => {
+    if (state !== 'active') return;
+    sub.remove();
+    checkStore();
+  });
+}
+
+/** The text that goes with the friend code. Short, friendly, everything they need. */
+export function friendMessage(): string {
+  const o = FRIEND_OFFER;
+  return (
+    `I use Last App, a survival guide that works with no internet or phone service. ` +
+    `Here’s ${o.percent}% off the ${o.packName} pack with my code ${o.code}:\n${redeemLink(o.code)}\n\n` +
+    `Get the app: ${APP_LINK}`
+  );
+}
+
+/** "Share Last App" without a code. */
+export function appMessage(): string {
+  return `I use Last App, a survival guide that works with no internet or phone service. It’s worth having on your phone: ${APP_LINK}`;
+}
+
+/** Open the phone's share sheet. `url` is a picture file to send with the words (phones only). */
+export async function shareSheet(message: string, url?: string): Promise<void> {
+  try {
+    if (url && Platform.OS === 'ios') await Share.share({ url, message });
+    else if (url) await Share.share({ message, url });
+    else await Share.share({ message });
+  } catch {
+    // Closed the sheet, or the browser has no share option: nothing to do.
+  }
+}

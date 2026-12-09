@@ -47,7 +47,7 @@ On the first app submission, tick all three purchases under **In-App Purchases**
 
 ## 5. App Privacy (Troy, 2 minutes)
 
-App → **App Privacy** → Privacy Policy URL: `https://troyo.github.io/last-app/privacy.html` → Data collection: **No, we do not collect data from this app**. That's accurate: location, household and everything else stays on the phone, and purchases are handled by Apple.
+App → **App Privacy** → Privacy Policy URL: `https://troyo.github.io/last-app/privacy.html` → Data collection: since RevenueCat (1.0.5) and the Meta SDK, this is no longer "No data collected". See `REVENUECAT.md` for the purchase part.
 
 ## 6. Version page fields
 

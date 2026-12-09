@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { sourceNames, SourcesCard } from '../../components/SourcesCard';
 import { UpgradeNudge } from '../../components/UpgradeCard';
+import { leadLine, ShareRow } from '../../components/ShareCard';
 import { minutesIn, StepTimer } from '../../components/StepTimer';
 import { Bullets, Card, IconName, IconTile, Steps, Text, TitleBar } from '../../components/ui';
 import { DiagramId, DIAGRAMS } from '../../lib/diagrams';
@@ -213,6 +214,15 @@ export default function QuickHelpScreen() {
             )}
           </Card>
         )}
+
+        <ShareRow
+          content={{
+            title: h.title,
+            kind: h.group === 'rebuild' ? 'How to' : h.group ? 'Be ready' : 'First aid',
+            lines: h.steps.map(leadLine),
+            numbered: true,
+          }}
+        />
 
         {after.cards.length + after.guides.length > 0 && (
           <Card style={{ paddingBottom: 4 }}>
