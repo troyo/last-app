@@ -35,7 +35,7 @@ const SLIDES: { title: string; body: string; tags: Line[]; gets?: Line[] }[] = [
     ],
   },
   {
-    title: 'Everything in one place',
+    title: 'Everything in\none place',
     body: '',
     tags: [],
     gets: [
