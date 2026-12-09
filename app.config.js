@@ -2,24 +2,14 @@
 // client token.
 //
 // The client token is REQUIRED. Without it the Android app crashes while starting (Meta's SDK
-// refuses to initialize, and the React Native module then throws), so a build or update is
-// refused below rather than shipped broken. Get it from developers.facebook.com > the app >
-// App settings > Advanced > Client token. It isn't a secret (it ships inside the app), so paste
-// it into META_CLIENT_TOKEN here, or set the META_CLIENT_TOKEN environment variable wherever
-// `expo start`, `eas build` and `eas update` run (EAS: `eas env:create`).
+// refuses to initialize, and the React Native module then throws). It isn't a secret (it ships
+// inside the app). It comes from developers.facebook.com > the app > App settings > Advanced >
+// Client token.
 
 const { withInfoPlist } = require('expo/config-plugins');
 
 const META_APP_ID = '1467205934981583';
-const META_CLIENT_TOKEN = process.env.META_CLIENT_TOKEN || '';
-
-if (!META_CLIENT_TOKEN) {
-  throw new Error(
-    'META_CLIENT_TOKEN is not set. Meta’s SDK needs the app’s client token or the Android app ' +
-      'crashes at launch. Paste it into app.config.js or set the environment variable (see the ' +
-      'comment at the top of app.config.js).',
-  );
-}
+const META_CLIENT_TOKEN = '70664dcc4eb2311d09364b6533613565';
 
 // iPhone only: the SDK starts at launch (the package hooks the app delegate) but must not log
 // anything until the person has answered the tracking question. src/lib/meta-ads.ts switches
