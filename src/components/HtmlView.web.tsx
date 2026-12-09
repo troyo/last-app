@@ -4,6 +4,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 
 const LINK_PREFIX = 'lastapp://item/';
 const HELP_PREFIX = 'lastapp://help/';
+const SHARE_LINK = 'lastapp://share';
 
 export type ReaderCommand =
   | { type: 'find'; query: string }
@@ -22,6 +23,8 @@ export const HtmlView = forwardRef<
     onOpenItem: (id: string) => void;
     /** A link to one of the app's own step-by-step cards. */
     onOpenHelp?: (id: string) => void;
+    /** The "Send this to someone" link at the end of a guide. */
+    onShare?: () => void;
     onMessage?: (msg: ReaderMessage) => void;
     onReady?: () => void;
   }
@@ -61,6 +64,7 @@ export const HtmlView = forwardRef<
           ev.preventDefault();
           if (href.startsWith(LINK_PREFIX)) props.onOpenItem(href.slice(LINK_PREFIX.length));
           else if (href.startsWith(HELP_PREFIX)) props.onOpenHelp?.(href.slice(HELP_PREFIX.length));
+          else if (href === SHARE_LINK) props.onShare?.();
         });
       }}
       style={{ flex: 1, border: 0, width: '100%', height: '100%', background: props.background }}

@@ -69,6 +69,10 @@ const css = (px: number, c: ReaderColors) => `
   .act a i{margin-left:auto;font-style:normal;color:${c.accent};font-size:1.3em;flex:none}
   .act a.now{background:${c.accent};color:${c.accentText}}
   .act a.now i{color:${c.accentText}}
+  .act.share{margin:2em 0 .5em}
+  .act.share a{background:${c.card};box-shadow:0 4px 14px rgba(23,53,44,.08)}
+  .act .si{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;
+           font-size:1.15em;background:linear-gradient(160deg,#6AA8FF,#2F6FE8)}
   .swipe{font-size:.84em;font-weight:700;color:${c.accent};margin:1em 0 -.5em}
 
   /* Jump-to list */
@@ -392,6 +396,8 @@ export function buildReaderPage(opts: {
   isSaved?: (id: string) => boolean;
   /** Shortcuts shown under the title: the matching step-by-step card, the other version. */
   links?: { href: string; label: string; sub?: string; now?: boolean }[];
+  /** Adds "Send this to someone" after the guide (the app handles lastapp://share). */
+  share?: boolean;
 }): string {
   // Only our own script may run: anything else in a guide is refused.
   const body = opts.isSaved
@@ -410,11 +416,14 @@ export function buildReaderPage(opts: {
         )
         .join('')}</nav>`
     : '';
+  const share = opts.share
+    ? `<nav class="act share"><a href="lastapp://share"><b class="si">↑</b><span>Send this guide to someone<small>Help a friend get ready too</small></span><i>›</i></a></nav>`
+    : '';
   const nonce = Math.random().toString(36).slice(2) + Date.now().toString(36);
   return `<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'nonce-${nonce}'">
-<style>${css(opts.px, opts.colors)}</style></head><body><div id="doc"><h1>${escapeHtml(opts.title)}</h1>${act}${body}</div>
+<style>${css(opts.px, opts.colors)}</style></head><body><div id="doc"><h1>${escapeHtml(opts.title)}</h1>${act}${body}</div>${share}
 <p class="credit">Source: ${escapeHtml(opts.source)} · ${escapeHtml(opts.license)}.
 General information, not medical advice. If you can reach a doctor or emergency services, do that first.</p>
 <script nonce="${nonce}">${SCRIPT}</script></body></html>`;

@@ -3,6 +3,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { ShareAppCard } from '../../components/SharePrompt';
 import { Card, IconName, IconTile, TAB_PAGE, Text } from '../../components/ui';
 import { TabPage } from '../../components/ui';
 import { formatBytes, packBytes } from '../../lib/catalog';
@@ -10,7 +11,6 @@ import { getProfile } from '../../lib/place';
 import { useLibrary } from '../../lib/LibraryContext';
 import { useTier } from '../../lib/purchases';
 import { pitchFor } from '../../lib/upgrade';
-import { FRIEND_OFFER } from '../../lib/share';
 import { HUES, Hue, useTheme } from '../../lib/theme';
 
 // Everything you set up once and rarely touch: your packs, and the fine print.
@@ -40,12 +40,10 @@ export default function More() {
       to: '/packs',
     },
     {
-      icon: 'gift',
-      hue: 'sun',
-      title: FRIEND_OFFER.ready ? `Give a friend ${FRIEND_OFFER.percent}% off` : 'Share Last App',
-      sub: FRIEND_OFFER.ready
-        ? `Your code for the ${FRIEND_OFFER.packName} pack`
-        : 'Get your people ready too',
+      icon: 'share-variant',
+      hue: 'blue',
+      title: 'Share and codes',
+      sub: 'Send Last App, or use a code',
       to: '/give',
     },
     {
@@ -99,6 +97,7 @@ export default function More() {
       <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: t.bg }}>
         <ScrollView contentContainerStyle={s.wrap}>
           <Text style={[s.h1, { color: t.text }]}>More</Text>
+          <ShareAppCard />
           {rows.map((r) => (
             <Card key={r.to} onPress={() => router.push(r.to as never)} style={s.row}>
               <IconTile name={r.icon} {...HUES[r.hue]} size={44} />

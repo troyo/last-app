@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { LaunchAnimation } from '../components/LaunchAnimation';
 import { PackPopupHost } from '../components/PackPopup';
+import { SharePopupHost } from '../components/SharePrompt';
 import { LibraryProvider } from '../lib/LibraryContext';
 import { View } from 'react-native';
 import { Backdrop, TitleBar } from '../components/ui';
@@ -95,6 +96,7 @@ export default function RootLayout() {
       </Stack>
       {/* Now and then, after someone leaves a guide: "there's more in the library". */}
       <PackPopupHost />
+      <SharePopupHost />
       {opening && (
         <LaunchAnimation
           onReady={() => SplashScreen.hideAsync().catch(() => {})}

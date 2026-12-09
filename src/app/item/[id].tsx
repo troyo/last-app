@@ -23,7 +23,8 @@ import { fileFor, isDownloaded } from '../../lib/library';
 import { buildReaderPage } from '../../lib/reader-page';
 import { getTextSize, stepTextSize, TEXT_SIZE_NAMES, TEXT_SIZES } from '../../lib/text-size';
 import { useTheme } from '../../lib/theme';
-import { blurbOf, ShareIcon } from '../../components/ShareCard';
+import { blurbOf, useSharePicture } from '../../components/ShareCard';
+import { APP_LINK } from '../../lib/share';
 
 export default function ItemScreen() {
   const t = useTheme();
@@ -120,6 +121,7 @@ function Article({ item }: { item: Item }) {
             title: plainTitle(item),
             html,
             links,
+            share: true,
             source: item.source,
             license: item.license,
             px: TEXT_SIZES[size],
@@ -132,6 +134,12 @@ function Article({ item }: { item: Item }) {
           }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [html, size, dark, item],
+  );
+
+  // "Send this to someone": the share icon up top and the link at the end of the guide.
+  const share = useSharePicture(
+    { title: plainTitle(item), kind: 'Guide', lines: [], blurb: blurbOf(html ?? '') },
+    `${plainTitle(item)}, from Last App, a survival guide that works with no internet: ${APP_LINK}`,
   );
 
   // Search as you type, after a short pause so long guides stay smooth.
@@ -162,14 +170,14 @@ function Article({ item }: { item: Item }) {
         options={{
           headerRight: () => (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18, paddingRight: 4 }}>
-              <ShareIcon
-                content={{
-                  title: plainTitle(item),
-                  kind: 'Guide',
-                  lines: [],
-                  blurb: blurbOf(html ?? ''),
-                }}
-              />
+              <Pressable
+                onPress={share.send}
+                hitSlop={12}
+                accessibilityRole="button"
+                accessibilityLabel="Send this guide to someone"
+              >
+                <Ionicons name="share-outline" size={24} color={t.accent} />
+              </Pressable>
               <Pressable
                 onPress={() => (finding ? stopFinding() : setFinding(true))}
                 hitSlop={12}
@@ -222,7 +230,9 @@ function Article({ item }: { item: Item }) {
           if (target && fileFor(target).exists) router.push(`/item/${id}`);
         }}
         onOpenHelp={(card) => router.push(`/help/${card}`)}
+        onShare={share.send}
       />
+      {share.picture}
       {!ready && (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
           <Opening />

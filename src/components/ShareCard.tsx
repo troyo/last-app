@@ -4,7 +4,7 @@
 
 import { Ionicons } from '@expo/vector-icons';
 import { ComponentRef, useRef } from 'react';
-import { Image, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Platform, StyleSheet, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { APP_LINK, shareSheet } from '../lib/share';
 import { useTheme } from '../lib/theme';
@@ -89,7 +89,7 @@ export function Picture({ c }: { c: ShareContent }) {
  * The hidden picture and a function that sends it. The picture has to be on screen (off to the
  * side) for the phone to capture it. On the web there's no capture, so just the words go.
  */
-function useSharePicture(content: ShareContent, message: string) {
+export function useSharePicture(content: ShareContent, message: string) {
   const shot = useRef<ComponentRef<typeof View>>(null);
   const busy = useRef(false);
   const send = async () => {
@@ -144,28 +144,6 @@ export function ShareRow({ content, label }: { content: ShareContent; label?: st
         </View>
         <Ionicons name="chevron-forward" size={18} color={t.muted} />
       </Card>
-    </>
-  );
-}
-
-/** Just the share icon, for a page's top bar (guides). */
-export function ShareIcon({ content }: { content: ShareContent }) {
-  const t = useTheme();
-  const { picture, send } = useSharePicture(
-    content,
-    `${content.title}, from Last App: ${APP_LINK}`,
-  );
-  return (
-    <>
-      {picture}
-      <Pressable
-        onPress={send}
-        hitSlop={12}
-        accessibilityRole="button"
-        accessibilityLabel="Share this guide"
-      >
-        <Ionicons name="share-outline" size={24} color={t.accent} />
-      </Pressable>
     </>
   );
 }
