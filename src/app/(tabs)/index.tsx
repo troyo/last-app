@@ -259,50 +259,47 @@ export default function Home() {
             )}
           </FadeIn>
 
-          {/* The hero: their own plan, one fact per line so it reads at a glance:
-              who and how long, what to store, and how far along the kit is. */}
+          {/* The hero, kept small: who and how long, the two amounts to store, and a thin
+              bar for how far along the kit is. */}
           {!!profile && (
             <Card
               onPress={() => router.push(`/checklist/${goalList.id}`)}
-              style={{ gap: 0, marginTop: 10, paddingVertical: 18 }}
+              style={{ gap: 10, marginTop: 10, paddingVertical: 14 }}
             >
-              <View style={[s.row, { marginBottom: 14 }]}>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: t.text, fontSize: 20, fontWeight: '800' }}>
-                    Your plan for {goalList.title}
-                  </Text>
-                  <Text style={{ color: t.muted, fontSize: 16, marginTop: 2 }}>
-                    For {peopleWords}
-                  </Text>
-                </View>
-                <Ionicons name="chevron-forward" size={20} color={t.muted} />
+              <View style={s.row}>
+                <Text style={{ color: t.text, fontSize: 18, fontWeight: '800', flex: 1 }}>
+                  Your plan for {goalList.title}
+                </Text>
+                <Text style={{ color: t.muted, fontSize: 16 }}>{peopleWords}</Text>
+                <Ionicons name="chevron-forward" size={18} color={t.muted} />
               </View>
-              {heroStats(profile, goalList.id).map((st) => (
-                <View key={st.label} style={[s.planLine, { borderTopColor: t.border }]}>
-                  <AppIcon name={st.icon} size={22} color={t.accent} />
-                  <Text style={{ color: t.text, fontSize: 17, flex: 1 }}>{st.label}</Text>
-                  <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>{st.value}</Text>
-                </View>
-              ))}
-              <View style={[s.planLine, { borderTopColor: t.border, paddingBottom: 0 }]}>
-                <View style={{ flex: 1, gap: 8 }}>
-                  <View style={s.row}>
-                    <Text style={{ color: t.text, fontSize: 17, flex: 1 }}>Kit packed</Text>
-                    <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>
-                      {goalPct.done} of {goalPct.total} items
+              <View style={[s.row, { gap: 16 }]}>
+                {heroStats(profile, goalList.id).map((st) => (
+                  <View key={st.label} style={[s.row, { gap: 6, flex: 1 }]}>
+                    <AppIcon name={st.icon} size={20} color={t.accent} />
+                    <Text style={{ color: t.text, fontSize: 16, flex: 1 }} numberOfLines={1}>
+                      <Text style={{ color: t.text, fontSize: 16, fontWeight: '800' }}>
+                        {st.value}
+                      </Text>{' '}
+                      {st.label}
                     </Text>
                   </View>
-                  <View style={[s.planTrack, { backgroundColor: t.soft }]}>
-                    <View
-                      style={{
-                        height: 6,
-                        borderRadius: 3,
-                        backgroundColor: t.accent,
-                        width: `${goalPct.total ? Math.round((goalPct.done / goalPct.total) * 100) : 0}%`,
-                      }}
-                    />
-                  </View>
+                ))}
+              </View>
+              <View style={[s.row, { gap: 10 }]}>
+                <View style={[s.planTrack, { backgroundColor: t.soft, flex: 1, marginTop: 0 }]}>
+                  <View
+                    style={{
+                      height: 6,
+                      borderRadius: 3,
+                      backgroundColor: t.accent,
+                      width: `${goalPct.total ? Math.round((goalPct.done / goalPct.total) * 100) : 0}%`,
+                    }}
+                  />
                 </View>
+                <Text style={{ color: t.text, fontSize: 15 }}>
+                  {goalPct.done} of {goalPct.total} packed
+                </Text>
               </View>
             </Card>
           )}
@@ -678,20 +675,20 @@ export default function Home() {
   );
 }
 
-/** What to store for this household and this length of time, one line each. */
+/** What to store for this household and this length of time, as "42 gal" + "water". */
 function heroStats(p: Profile, goal: string): { icon: IconName; label: string; value: string }[] {
   const perDay = waterPerDay(p) * p.people;
-  const gallons = (days: number) => `${Math.ceil(perDay * days).toLocaleString()} gallons`;
+  const gal = (days: number) => `${Math.ceil(perDay * days).toLocaleString()} gal`;
   const water = (label: string, days: number) => ({
     icon: 'water' as IconName,
     label,
-    value: gallons(days),
+    value: gal(days),
   });
-  const food = (value: string) => ({ icon: 'pot' as IconName, label: 'Food to store', value });
-  if (goal === '1-year') return [water('Water each day', 1), food('1 year')];
-  if (goal === '3-months') return [water('Water to store', 30), food('3 months')];
+  const food = (value: string) => ({ icon: 'pot' as IconName, label: 'of food', value });
+  if (goal === '1-year') return [water('water a day', 1), food('1 year')];
+  if (goal === '3-months') return [water('of water', 30), food('3 months')];
   const days = goal === '2-weeks' ? 14 : 3;
-  return [water('Water to store', days), food(`${days} days`)];
+  return [water('of water', days), food(`${days} days`)];
 }
 
 /** One number in the "ready offline" widget. */

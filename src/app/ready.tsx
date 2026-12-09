@@ -1,7 +1,6 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Glass, ON, Scene, SceneButton, SceneDots, sceneType } from '../components/Scene';
 import { AppIcon, FadeIn, IconName, Text } from '../components/ui';
@@ -44,7 +43,10 @@ export default function Ready() {
   // Real numbers and real book names from the catalog, never a made-up sales line.
   const adds = whatPackAdds('large', 'small');
   const extra = adds.extra;
-  const sections = adds.topics.slice(0, 3).map((x) => x.title);
+  const large = itemsForPack('large');
+  // How much bigger the full library is, and how deep its medical shelf goes.
+  const times = guides > 0 ? Math.floor(large.length / guides) : 0;
+  const medical = large.filter((i) => i.topic === 'first-aid').length;
   void version; // re-count once the guides have landed
 
   const leave = (toPacks: boolean) => {
@@ -71,9 +73,8 @@ export default function Ready() {
         <ScrollView contentContainerStyle={s.wrap}>
           {page === 'set' ? (
             <FadeIn key="set" style={s.page}>
-              <View style={s.tick}>
-                <Ionicons name="checkmark" size={44} color={ON.ink} />
-              </View>
+              {/* The app's own campfire, lit: you're ready. */}
+              <Image source={require('../../assets/icon.png')} style={s.art} />
               <Text style={[sceneType.title, s.center]}>You’re all set</Text>
               {/* Three short lines, not a paragraph: easy to take in at a glance. */}
               <Glass style={{ gap: 12, alignSelf: 'stretch', marginTop: 6 }}>
@@ -96,26 +97,31 @@ export default function Ready() {
             </FadeIn>
           ) : (
             <FadeIn key="more" style={s.page}>
-              <View style={s.tick}>
-                <AppIcon name="bookshelf" size={42} color={ON.ink} />
-              </View>
+              {/* The same stack of books the "more guides" rows use across the app. */}
+              <Image source={require('../../assets/illustrations/more-guides.png')} style={s.art} />
               <Text style={[sceneType.title, s.center]}>Want the whole library?</Text>
               <Text style={[sceneType.lead, s.center]}>
-                You have the essentials. The Large pack is everything we have, for a bad month or a
-                bad year.
+                {times >= 5
+                  ? `You have the essentials. The Large pack is the full library, ${times} times bigger.`
+                  : 'You have the essentials. The Large pack is the full library.'}
               </Text>
               <Glass style={{ gap: 12, alignSelf: 'stretch' }}>
                 <Point
                   icon="book-open-page-variant"
-                  text={`${extra.toLocaleString()} more guides, all offline`}
+                  text={`${extra.toLocaleString()} more guides on your phone`}
                 />
-                {adds.highlights.slice(0, 2).map((book) => (
-                  <Point key={book} icon="shield-star" text={book} />
-                ))}
+                <Point
+                  icon="medical-bag"
+                  text={
+                    medical >= 100
+                      ? `${(Math.floor(medical / 100) * 100).toLocaleString()}+ medical guides`
+                      : 'A full shelf of medical guides'
+                  }
+                />
+                <Point icon="shield-star" text="Army survival and medic manuals" />
+                <Point icon="sprout" text="Grow and preserve your own food" />
+                <Point icon="hammer-wrench" text="Build shelter and dig wells" />
                 <Point icon="map-marker-multiple" text="Unlimited offline maps" />
-                {sections.length > 0 && (
-                  <Point icon="sprout" text={`Big sections on ${sections.join(', ')}`} />
-                )}
               </Glass>
             </FadeIn>
           )}
@@ -148,15 +154,7 @@ const s = StyleSheet.create({
   },
   page: { alignItems: 'center', gap: 14 },
   center: { textAlign: 'center' },
-  tick: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 4,
-  },
+  art: { width: 104, height: 104, borderRadius: 26, marginBottom: 6 },
   point: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   pointIcon: {
     width: 36,
