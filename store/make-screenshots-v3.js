@@ -25,7 +25,7 @@ const S = (process.env.SLIDES ? JSON.parse(process.env.SLIDES) : [
   ['home', 'Survive anything.<br>No signal needed.'],
   ['walk', 'Walk to safety.<br>No signal needed.'],
   ['help', 'First aid,<br>step by step'],
-  ['show', 'Pictures that<br>show you how'],
+  ['show-compressions', 'Pictures that<br>show you how'],
   ['ask', 'Ask a question,<br>get clear steps'],
   ['search', '3,499 survival<br>how-to guides'],
   ['maps-saved', 'Offline maps<br>of your town'],
