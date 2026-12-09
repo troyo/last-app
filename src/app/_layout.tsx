@@ -3,6 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { LaunchAnimation } from '../components/LaunchAnimation';
+import { PackPopupHost } from '../components/PackPopup';
 import { LibraryProvider } from '../lib/LibraryContext';
 import { View } from 'react-native';
 import { Backdrop, TitleBar } from '../components/ui';
@@ -91,6 +92,8 @@ export default function RootLayout() {
         <Stack.Screen name="map-download" options={{ headerShown: false }} />
         <Stack.Screen name="map-view" options={{ headerShown: false }} />
       </Stack>
+      {/* Now and then, after someone leaves a guide: "there's more in the library". */}
+      <PackPopupHost />
       {opening && (
         <LaunchAnimation
           onReady={() => SplashScreen.hideAsync().catch(() => {})}
