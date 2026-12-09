@@ -9,6 +9,7 @@ import { FREE_PACK_CATALOG, FREE_PACK_FILES, FREE_PACK_STAMP } from './free-pack
 import { File, Paths } from './fs';
 import {
   adoptCatalog,
+  breathe,
   isSaved,
   readState,
   remainingBytes,
@@ -37,8 +38,12 @@ export async function unpackFreePack(): Promise<boolean> {
     // unreadable: unpack again, it's safe
   }
   try {
-    const bundled = JSON.parse(await (await fileOf(FREE_PACK_CATALOG)).text()) as Catalog;
+    const text = await (await fileOf(FREE_PACK_CATALOG)).text();
+    await breathe();
+    const bundled = JSON.parse(text) as Catalog;
+    await breathe();
     adoptCatalog(bundled);
+    await breathe();
     const shipped = new Map(bundled.downloads.map((d) => [d.id, d.sha256]));
 
     let ok = true;
@@ -52,6 +57,7 @@ export async function unpackFreePack(): Promise<boolean> {
       } catch {
         ok = false;
       }
+      await breathe(); // between files, let the screen catch up
     }
 
     const state = readState();

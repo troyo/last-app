@@ -218,14 +218,21 @@ function cleanArticleHtml(html: string): string {
  * to its name. `fromApp` files ship inside the app itself, so they are read and copied, never
  * moved or deleted.
  */
+/** Hand the thread back for a moment so the screen can redraw and taps are heard. */
+export const breathe = () => new Promise<void>((done) => setTimeout(done, 0));
+
 async function unpack(d: Download, src: File, mine: Item[], fromApp: boolean) {
   if (d.kind === 'bundle') {
     // One JSON file holding many cleaned articles: split it into one
     // file per article so reading never has to load the whole bundle.
     const bundle: Record<string, string> = JSON.parse(await src.text());
+    let n = 0;
     for (const item of mine) {
       const html = bundle[item.id];
       if (html !== undefined) await fileFor(item).write(html);
+      // Writing files holds the app's one thread. Let the screen draw and taps land
+      // every few files, so the app never looks frozen while guides are put away.
+      if (++n % 6 === 0) await breathe();
     }
     if (!fromApp) src.delete();
   } else if (d.kind === 'html') {
