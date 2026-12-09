@@ -7,3 +7,10 @@ and the record of who got which code. See `api/codes.js` for how it works and
 
 Deploy: `cd server && vercel deploy --prod`. Needs env `ADMIN_KEY` (long random string) and a
 connected private Blob store (`BLOB_READ_WRITE_TOKEN`).
+
+## Deploying
+
+This server is deployed by hand from this folder (`vercel --prod` inside `server/`).
+Git pushes do not deploy it: the `vercel.json` at the repo root turns git deploys off,
+because a deploy from the repo root has no `api/` folder and takes the live codes
+address down (this happened on 2026-12-09).
