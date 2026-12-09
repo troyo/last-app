@@ -196,9 +196,11 @@ export function canShow(tier: Tier, item: Pick<Item, 'topic'>, now = Date.now())
 export function noteGuideClosed(tier: Tier, item: Pick<Item, 'topic'>, now = Date.now()) {
   openGuides = Math.max(0, openGuides - 1);
   if (openGuides > 0) return;
-  if (!canShow(tier, item, now) || listeners.size === 0) return;
+  // TEST BUILD ONLY (never merge): show a pop-up every time a guide is closed, taking the
+  // three looks in turn, so each one can be checked on a phone. First aid guides stay quiet.
+  if (tier === 'large' || item.topic === 'first-aid' || listeners.size === 0) return;
   const st = load();
-  const look = pick(LOOKS, config().looks, Math.random());
+  const look = LOOKS[st.shown % LOOKS.length];
   st.shown += 1;
   st.lastShownAt = now;
   st.lastLook = look;
