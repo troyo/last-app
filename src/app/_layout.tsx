@@ -23,7 +23,7 @@ const NO_TITLE_BAR = new Set([
   'welcome',
   'agree',
   'place',
-  'first-pack',
+  'ready',
   'show/[id]',
   'map-download',
   'map-view',
@@ -73,7 +73,7 @@ export default function RootLayout() {
         <Stack.Screen name="agree" options={{ headerShown: false, gestureEnabled: false }} />
         <Stack.Screen name="ask" options={{ title: 'Ask anything' }} />
         <Stack.Screen name="place" options={{ headerShown: false }} />
-        <Stack.Screen name="first-pack" options={{ headerShown: false, gestureEnabled: false }} />
+        <Stack.Screen name="ready" options={{ headerShown: false, gestureEnabled: false }} />
         <Stack.Screen name="hazard/[id]" options={{ title: '' }} />
         <Stack.Screen name="prep" options={{ title: 'Get ready' }} />
         <Stack.Screen name="plan" options={{ title: 'Your one-year plan' }} />

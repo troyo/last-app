@@ -31,3 +31,20 @@ export function askForRatingOnce(delayMs = 900) {
     }
   }, delayMs);
 }
+
+/**
+ * Ask right now, because the person tapped "Rate Last App" in setup. Resolves when Apple's
+ * pop-up has been asked for (it may choose not to appear), so the page can move on.
+ */
+export async function askForRatingNow(): Promise<void> {
+  try {
+    FILE.writeSync(JSON.stringify({ at: new Date().toISOString() }));
+  } catch {
+    // fine: the worst case is one more ask later
+  }
+  try {
+    if (await StoreReview.isAvailableAsync()) await StoreReview.requestReview();
+  } catch {
+    // no store on this device, or Apple chose not to show it
+  }
+}

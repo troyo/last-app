@@ -4,7 +4,7 @@ import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { UpgradeNudge } from '../../components/UpgradeCard';
-import { Card, IconName, IconTile, TAB_PAGE, Text } from '../../components/ui';
+import { AppIcon, Card, IconName, IconTile, TAB_PAGE, Text } from '../../components/ui';
 import { TabPage } from '../../components/ui';
 import { findTopic, getCatalog } from '../../lib/catalog';
 import { cardsForTopic, plainTitle } from '../../lib/guide-rows';
@@ -138,22 +138,35 @@ export default function Search() {
             <Pressable
               onPress={() => router.push('/ask')}
               accessibilityRole="button"
+              accessibilityLabel="Ask anything. Type a question in your own words. Works offline"
               style={({ pressed }) => [
-                s.topic,
-                { backgroundColor: t.soft, marginBottom: 8 },
-                pressed && { opacity: 0.8 },
+                s.ask,
+                { backgroundColor: t.ink },
+                pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
               ]}
             >
-              <Ionicons name="chatbubble-ellipses" size={24} color={t.accent} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>
-                  Ask a question instead
-                </Text>
-                <Text style={{ color: t.text, fontSize: 15 }} numberOfLines={1}>
-                  In your own words, offline
-                </Text>
+              <View style={s.askHead}>
+                <View style={s.askIcon}>
+                  <AppIcon name="forum" size={26} color="#7BE3B4" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: '#FFFFFF', fontSize: 21, fontWeight: '800' }}>
+                    Ask anything
+                  </Text>
+                  <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 15, lineHeight: 21 }}>
+                    Get an answer, not a list. Works offline.
+                  </Text>
+                </View>
               </View>
-              <Ionicons name="chevron-forward" size={18} color={t.accent} />
+              {/* Looks like the box you type in, so it is plain what happens next. */}
+              <View style={s.askField}>
+                <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 16, flex: 1 }}>
+                  How do I make water safe to drink?
+                </Text>
+                <View style={s.askGo}>
+                  <Ionicons name="arrow-up" size={20} color="#0E2A21" />
+                </View>
+              </View>
             </Pressable>
             {recent.length > 0 && (
               <>
@@ -346,6 +359,34 @@ export default function Search() {
 }
 
 const s = StyleSheet.create({
+  ask: { borderRadius: 26, padding: 16, gap: 14, marginBottom: 10 },
+  askHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  askIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(123, 227, 180, 0.16)',
+  },
+  askField: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    height: 52,
+    borderRadius: 26,
+    paddingLeft: 18,
+    paddingRight: 6,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+  },
+  askGo: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#7BE3B4',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   top: { paddingHorizontal: 18, paddingTop: 18, gap: 12 },
   h1: { fontSize: 36, fontWeight: '800', lineHeight: 42, letterSpacing: -1 },
   box: {

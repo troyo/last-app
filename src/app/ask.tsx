@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, Stack } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -72,6 +72,16 @@ export default function Ask() {
       80,
     );
   };
+
+  // Home's question box hands its question over: answer it straight away.
+  const { q } = useLocalSearchParams<{ q?: string }>();
+  const handed = useRef(false);
+  useEffect(() => {
+    if (handed.current || typeof q !== 'string' || q.trim().length < 2) return;
+    handed.current = true;
+    send(q);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q]);
 
   return (
     <KeyboardAvoidingView

@@ -1,37 +1,30 @@
-// Remembers that we already offered the free guides during setup,
-// so the offer is made once and never nags.
+// Remembers that setup has been finished on this phone, so its last pages (ready.tsx)
+// are shown once and never again.
 import { File, Paths } from './fs';
 import { logSetupDone } from './meta-ads';
-import { askForRatingOnce } from './rate';
 
 const FILE = new File(Paths.document, 'first-pack.json');
 
 // Checked once, then remembered: Home asks this every time it draws.
-let offered = false;
-export function packOffered(): boolean {
-  if (offered) return true;
+let done = false;
+export function setupDone(): boolean {
+  if (done) return true;
   try {
-    offered = FILE.exists;
+    done = FILE.exists;
   } catch {
-    offered = true; // if we can't tell, don't get in the way
+    done = true; // if we can't tell, don't get in the way
   }
-  return offered;
+  return done;
 }
 
-export function recordPackOffered() {
+/** Setup is over: remember it and log it once. Safe to call more than once. */
+export function finishSetup(saved: boolean) {
+  if (setupDone()) return;
   try {
     FILE.writeSync(JSON.stringify({ at: new Date().toISOString() }));
-    offered = true;
   } catch {
-    // worst case we offer once more next time
+    // worst case the last pages show once more next time
   }
-}
-
-/** Setup is over: log it once and ask for the one star rating. Safe to call more than once. */
-export function finishSetup(saved: boolean) {
-  if (packOffered()) return;
-  recordPackOffered();
+  done = true;
   logSetupDone(saved);
-  // Setup is finished: this is the one moment we ask for a star rating.
-  askForRatingOnce();
 }

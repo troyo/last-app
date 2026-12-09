@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Card, IconName, IconTile, TAB_PAGE, Text } from '../../components/ui';
 import { TabPage } from '../../components/ui';
 import { formatBytes, packBytes } from '../../lib/catalog';
-import { getProfile } from '../../lib/place';
+import { getProfile, GOALS } from '../../lib/place';
 import { useLibrary } from '../../lib/LibraryContext';
 import { useTier } from '../../lib/purchases';
 import { pitchFor } from '../../lib/upgrade';
@@ -41,12 +41,31 @@ export default function More() {
     {
       icon: 'map-marker-radius',
       hue: 'green',
-      title: 'My place and household',
+      title: 'My place',
       sub: profile
-        ? `${profile.place[0].toUpperCase()}${profile.place.slice(1)} · ${profile.people} ${profile.people === 1 ? 'person' : 'people'}`
+        ? `${profile.place[0].toUpperCase()}${profile.place.slice(1)} · what can happen there`
         : 'Fit the guides to your area',
       to: '/place',
     },
+    // Only once they've set up: before that, "My place" walks them through all of it.
+    ...(profile
+      ? [
+          {
+            icon: 'account-group',
+            hue: 'violet' as Hue,
+            title: 'My household',
+            sub: `${profile.people} ${profile.people === 1 ? 'person' : 'people'} · ${profile.pets} ${profile.pets === 1 ? 'pet' : 'pets'} · tap to change`,
+            to: '/place?only=home',
+          },
+          {
+            icon: 'calendar-range',
+            hue: 'sun' as Hue,
+            title: 'How long I’m prepping for',
+            sub: `${profile.goal ? GOALS[profile.goal].title : 'Not set yet'} · tap to change`,
+            to: '/place?only=goal',
+          },
+        ]
+      : []),
     {
       icon: 'clipboard-check',
       hue: 'coral',

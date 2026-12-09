@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, router, useFocusEffect, useScrollToTop } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Image, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   AppIcon,
@@ -23,8 +23,8 @@ import { getChecklists, goalChecklist, isGoal, progressOf } from '../../lib/chec
 import { CLIMATE_TIPS, HAZARDS } from '../../lib/hazards';
 import { isDownloaded, remainingBytes } from '../../lib/library';
 import { useLibrary, useProgress } from '../../lib/LibraryContext';
-import { CLIMATES, getProfile, GOALS, placeAsked } from '../../lib/place';
-import { packOffered } from '../../lib/first-pack';
+import { CLIMATES, getProfile, GOALS, placeAsked, Profile, waterPerDay } from '../../lib/place';
+import { setupDone } from '../../lib/first-pack';
 import { findQuickHelp, QUICK_HELP, QuickHelp } from '../../lib/quick-help';
 import { recentHelp } from '../../lib/recent';
 import { SITUATIONS } from '../../lib/situations';
@@ -96,6 +96,7 @@ export default function Home() {
   const [focused, setFocused] = useState(false);
   // "Not now" on the upgrade card puts it away for two weeks.
   const [upgradeAway, setUpgradeAway] = useState(isSnoozed);
+  const [question, setQuestion] = useState('');
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
@@ -113,8 +114,8 @@ export default function Home() {
   if (!hasSeenWelcome()) return <Redirect href="/welcome" />;
   if (!hasAgreed()) return <Redirect href="/agree" />;
   if (!placeAsked()) return <Redirect href="/place" />;
-  // Last step of setup: get the free guides onto the phone while there is internet.
-  if (!state.pack && !packOffered()) return <Redirect href="/first-pack" />;
+  // The last pages of setup: "you're all set", a rating, and a look at the bigger packs.
+  if (!setupDone()) return <Redirect href="/ready" />;
 
   const profile = getProfile();
   const plan = planProgress();
@@ -134,6 +135,15 @@ export default function Home() {
   const goalPct = goalList ? progressOf(goalList) : { done: 0, total: 0 };
   const pct = (a: number, b: number) => `${b ? Math.round((a / b) * 100) : 0}%`;
   const hurt = SITUATIONS[0];
+  const peopleWords = profile
+    ? `${profile.people} ${profile.people === 1 ? 'person' : 'people'}${profile.pets ? ` · ${profile.pets} ${profile.pets === 1 ? 'pet' : 'pets'}` : ''}`
+    : '';
+  // The question box sends whatever was typed straight to Ask (or just opens it when empty).
+  const askIt = () => {
+    const q = question.trim();
+    setQuestion('');
+    router.push(q ? { pathname: '/ask', params: { q } } : '/ask');
+  };
   const others = SITUATIONS.slice(1);
 
   return (
@@ -212,7 +222,7 @@ export default function Home() {
                 </View>
                 <Ionicons name="chevron-forward" size={22} color="#FFFFFF" />
               </Pressable>
-            ) : (
+            ) : profile ? null : (
               <Card onPress={() => router.push('/packs')} style={{ gap: 14 }}>
                 <View style={s.row}>
                   <Ionicons name="checkmark-circle" size={26} color={t.good} />
@@ -222,49 +232,94 @@ export default function Home() {
                 </View>
                 <View style={s.stats}>
                   <Stat big={onPhone.length.toLocaleString()} small="guides" />
-                  <Stat
-                    big={pct(goalPct.done, goalPct.total)}
-                    small={`${goalList.title.replace(/s$/, '').replace(' ', '-')} kit`}
-                    line
-                  />
+                  <Stat big={pct(goalPct.done, goalPct.total)} small="3-day kit" line />
                   <Stat big={pct(plan.done, plan.total)} small="year plan" line />
                 </View>
               </Card>
             )}
           </FadeIn>
 
-          {/* The two things people reach for first, side by side and impossible to miss. */}
-          <View style={[s.grid, { marginTop: 7 }]}>
-            <View style={s.half}>
-              <Pressable
-                onPress={() => router.push(`/situation/${hurt.id}`)}
-                accessibilityRole="button"
-                style={({ pressed }) => [s.widget, s.big, s.redGlow, pressed && s.pressed]}
-              >
-                <Gradient hue="red" />
-                <View>
-                  <AppIcon name={hurt.icon} size={36} color="#FFFFFF" />
-                </View>
-                <Text style={s.bigTitle}>{hurt.title}</Text>
-                <Text style={s.bigSub}>First aid steps</Text>
-              </Pressable>
+          {/* The hero: their own plan. How many people, how long, and how far along. */}
+          {!!profile && (
+            <Pressable
+              onPress={() => router.push(`/checklist/${goalList.id}`)}
+              accessibilityRole="button"
+              accessibilityLabel={`Your ${goalList.title} plan for ${peopleWords}. ${goalPct.done} of ${goalPct.total} things ready`}
+              style={({ pressed }) => [s.widget, s.hero, pressed && s.pressed]}
+            >
+              <Gradient hue="green" />
+              <View style={s.heroChips}>
+                <HeroChip
+                  icon="account-group"
+                  label={peopleWords}
+                  onPress={() => router.push({ pathname: '/place', params: { only: 'home' } })}
+                />
+                <HeroChip
+                  icon="calendar-range"
+                  label={goalList.title}
+                  onPress={() => router.push({ pathname: '/place', params: { only: 'goal' } })}
+                />
+              </View>
+              <Text style={s.heroTitle}>
+                Getting {profile.people === 1 ? 'you' : `your ${profile.people} people`} ready for{' '}
+                {goalList.title}
+              </Text>
+              <Text style={s.heroSub}>{heroNeeds(profile, goalList.id)}</Text>
+              <View style={s.heroTrack}>
+                <View
+                  style={[
+                    s.heroFill,
+                    { width: `${goalPct.total ? (goalPct.done / goalPct.total) * 100 : 0}%` },
+                  ]}
+                />
+              </View>
+              <View style={s.row}>
+                <Text style={[s.heroSub, { flex: 1 }]}>
+                  {goalPct.done === 0
+                    ? `${goalPct.total} things to get ready`
+                    : `${goalPct.done} of ${goalPct.total} things ready`}
+                </Text>
+                <Ionicons name="chevron-forward" size={20} color="#FFFFFF" />
+              </View>
+            </Pressable>
+          )}
+
+          {/* The two things people reach for first: help for someone hurt, and a question box. */}
+          <Pressable
+            onPress={() => router.push(`/situation/${hurt.id}`)}
+            accessibilityRole="button"
+            style={({ pressed }) => [s.widget, s.hurt, s.redGlow, pressed && s.pressed]}
+          >
+            <Gradient hue="red" />
+            <AppIcon name={hurt.icon} size={38} color="#FFFFFF" />
+            <View style={{ flex: 1 }}>
+              <Text style={s.hurtTitle}>{hurt.title}</Text>
+              <Text style={s.bigSub2}>First aid steps, right now</Text>
             </View>
-            <View style={s.half}>
-              <Pressable
-                onPress={() => router.push('/ask')}
-                accessibilityRole="search"
-                style={({ pressed }) => [
-                  s.widget,
-                  s.big,
-                  { backgroundColor: t.ink },
-                  pressed && s.pressed,
-                ]}
-              >
-                <AppIcon name="forum" size={36} color="#7BE3B4" />
-                <Text style={s.bigTitle}>Ask anything</Text>
-                <Text style={s.bigSub}>Works offline</Text>
-              </Pressable>
-            </View>
+            <Ionicons name="chevron-forward" size={24} color="#FFFFFF" />
+          </Pressable>
+          <View style={[s.askBox, { backgroundColor: t.ink }]}>
+            <AppIcon name="forum" size={24} color="#7BE3B4" />
+            <TextInput
+              value={question}
+              onChangeText={setQuestion}
+              placeholder="Ask a question…"
+              placeholderTextColor="rgba(255,255,255,0.72)"
+              returnKeyType="send"
+              onSubmitEditing={askIt}
+              keyboardAppearance="dark"
+              accessibilityLabel="Ask a question. Works offline"
+              style={s.askInput}
+            />
+            <Pressable
+              onPress={askIt}
+              accessibilityRole="button"
+              accessibilityLabel="Ask"
+              hitSlop={8}
+              style={({ pressed }) => [s.askGo, pressed && { opacity: 0.8 }]}
+            >
+              <Ionicons name="arrow-up" size={22} color="#0E2A21" />
+            </Pressable>
           </View>
 
           <Section title="What’s happening?" />
@@ -581,6 +636,31 @@ export default function Home() {
   );
 }
 
+/** A see-through tag on the hero that opens the page to change that answer. */
+function HeroChip(p: { icon: string; label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={p.onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${p.label}. Change`}
+      hitSlop={6}
+      style={({ pressed }) => [s.heroChip, pressed && { opacity: 0.75 }]}
+    >
+      <AppIcon name={p.icon} size={18} color="#FFFFFF" />
+      <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700' }}>{p.label}</Text>
+      <Ionicons name="pencil" size={14} color="#FFFFFF" />
+    </Pressable>
+  );
+}
+
+/** The headline amounts for this household and this length of time. */
+function heroNeeds(p: Profile, goal: string): string {
+  if (goal === '1-year') return 'Water you can renew, and food you can grow and store';
+  const days = goal === '2-weeks' ? 14 : 3;
+  const gallons = Math.ceil(waterPerDay(p) * p.people * days);
+  return `${gallons} gallons of water, and food for ${days} days`;
+}
+
 /** One number in the "ready offline" widget. */
 function Stat(p: { big: string; small: string; line?: boolean }) {
   const t = useTheme();
@@ -603,6 +683,49 @@ function Stat(p: { big: string; small: string; line?: boolean }) {
 const s = StyleSheet.create({
   sourcesLink: { marginTop: 12, paddingHorizontal: 8 },
   widget: { borderRadius: 26, overflow: 'hidden', padding: 16 },
+  hero: { gap: 8, padding: 18, marginTop: 10 },
+  heroChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 4 },
+  heroChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 34,
+    paddingHorizontal: 12,
+    borderRadius: 17,
+    backgroundColor: 'rgba(255,255,255,0.22)',
+  },
+  heroTitle: { color: '#FFFFFF', fontSize: 24, fontWeight: '800', lineHeight: 29 },
+  heroSub: { color: '#FFFFFF', fontSize: 16, lineHeight: 22 },
+  heroTrack: {
+    height: 8,
+    borderRadius: 4,
+    overflow: 'hidden',
+    backgroundColor: 'rgba(255,255,255,0.3)',
+    marginTop: 4,
+  },
+  heroFill: { height: 8, borderRadius: 4, backgroundColor: '#FFFFFF' },
+  hurt: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 84, marginTop: 10 },
+  hurtTitle: { color: '#FFFFFF', fontSize: 21, fontWeight: '800', lineHeight: 26 },
+  bigSub2: { color: 'rgba(255,255,255,0.94)', fontSize: 16 },
+  askBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    height: 60,
+    borderRadius: 30,
+    paddingLeft: 18,
+    paddingRight: 8,
+    marginTop: 10,
+  },
+  askInput: { flex: 1, height: 60, fontSize: 17, color: '#FFFFFF' },
+  askGo: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#7BE3B4',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   big: { minHeight: 150, alignItems: 'center', justifyContent: 'center', gap: 6 },
   redGlow: {
     shadowColor: '#E03A40',
