@@ -154,7 +154,13 @@ export default function Ready() {
 
 const s = StyleSheet.create({
   top: { height: 48, justifyContent: 'center' },
-  wrap: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingTop: 12, paddingBottom: 20 },
+  wrap: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+    paddingTop: 12,
+    paddingBottom: 20,
+  },
   page: { alignItems: 'center', gap: 14 },
   center: { textAlign: 'center' },
   tick: {
