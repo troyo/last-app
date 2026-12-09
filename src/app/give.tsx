@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Card, IconTile, Text } from '../components/ui';
-import { appMessage, FRIEND_OFFER, friendMessage, openRedeem, shareSheet } from '../lib/share';
+import { fetchMyCodes, useMyCodes } from '../lib/friend-codes';
+import { appMessage, FRIEND_OFFER, openRedeem, sendFriendCode, shareSheet } from '../lib/share';
 import { useTheme } from '../lib/theme';
 
 // Share Last App: hand friends a discount code (made in App Store Connect, see lib/share.ts),
@@ -9,15 +11,77 @@ import { useTheme } from '../lib/theme';
 export default function Give() {
   const t = useTheme();
   const o = FRIEND_OFFER;
+  const codes = useMyCodes();
+  // Opening this page is a good moment to fetch this phone's codes, if it has none yet.
+  useEffect(() => {
+    if (o.ready) fetchMyCodes(true);
+  }, [o.ready]);
 
   return (
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
-      {o.ready ? (
+      {o.ready && codes.length > 0 ? (
+        // This phone's own codes: each one works for one friend.
+        <Card style={s.hero}>
+          <IconTile name="gift" hue="sun" size={64} />
+          <Text style={[s.h1, { color: t.text }]}>
+            Give {codes.length === 1 ? 'a friend' : `${codes.length} friends`} {o.deal}
+          </Text>
+          <Text style={[s.body, { color: t.text }]}>
+            These codes are yours alone. Each one gets one friend{' '}
+            <Text style={{ fontWeight: '800' }}>
+              {o.deal} the {o.packName} pack
+            </Text>
+            .
+          </Text>
+          <View style={{ alignSelf: 'stretch', gap: 8 }}>
+            {codes.map((c) => (
+              <View
+                key={c.code}
+                style={[s.mine, { borderColor: t.accent, backgroundColor: t.soft }]}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text
+                    selectable
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    style={[s.mineCode, { color: t.accent }]}
+                  >
+                    {c.code}
+                  </Text>
+                  {!!c.sentAt && (
+                    <Text style={{ color: t.text, fontSize: 15 }}>Sent to a friend</Text>
+                  )}
+                </View>
+                <Pressable
+                  onPress={() => sendFriendCode(c.code)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Send code ${c.code} to a friend`}
+                  style={({ pressed }) => [
+                    s.send,
+                    { backgroundColor: c.sentAt ? t.card : t.accent, borderColor: t.accent },
+                    pressed && { opacity: 0.8 },
+                  ]}
+                >
+                  <Text
+                    style={{
+                      color: c.sentAt ? t.accent : t.accentText,
+                      fontSize: 16,
+                      fontWeight: '800',
+                    }}
+                  >
+                    {c.sentAt ? 'Send again' : 'Send'}
+                  </Text>
+                </Pressable>
+              </View>
+            ))}
+          </View>
+        </Card>
+      ) : o.ready ? (
         <Card style={s.hero}>
           <IconTile name="gift" hue="sun" size={64} />
           <Text style={[s.h1, { color: t.text }]}>Give a friend {o.deal}</Text>
           <Text style={[s.body, { color: t.text }]}>
-            Send them your code. They get{' '}
+            Send them this code. They get{' '}
             <Text style={{ fontWeight: '800' }}>
               {o.deal} the {o.packName} pack
             </Text>
@@ -30,7 +94,7 @@ export default function Give() {
           </View>
           <Button
             label="Send to a friend"
-            onPress={() => shareSheet(friendMessage())}
+            onPress={() => sendFriendCode()}
             style={{ alignSelf: 'stretch' }}
           />
         </Card>
@@ -89,6 +153,26 @@ const s = StyleSheet.create({
     alignItems: 'center',
   },
   codeText: { fontSize: 30, fontWeight: '800', letterSpacing: 4 },
+  mine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderRadius: 18,
+    paddingVertical: 8,
+    paddingLeft: 14,
+    paddingRight: 8,
+  },
+  mineCode: { fontSize: 16, fontWeight: '800', letterSpacing: 0.5 },
+  send: {
+    height: 42,
+    paddingHorizontal: 18,
+    borderRadius: 21,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   rowText: { fontSize: 16, fontWeight: '800', flex: 1 },
   note: { fontSize: 15, lineHeight: 21, paddingHorizontal: 4, marginTop: 4 },

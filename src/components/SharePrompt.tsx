@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState, Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { hasAgreed } from '../lib/agreement';
 import { useTier } from '../lib/purchases';
-import { appMessage, FRIEND_OFFER, friendMessage, shareSheet } from '../lib/share';
+import { fetchMyCodes } from '../lib/friend-codes';
+import { appMessage, FRIEND_OFFER, sendFriendCode, shareSheet } from '../lib/share';
 import { noteAppLeft, noteAppOpened, noteShareClosed, noteShareTapped } from '../lib/share-popup';
 import { useDark, useTheme } from '../lib/theme';
 import { AppIcon, Button, Card, IconTile, Text } from './ui';
@@ -16,8 +17,8 @@ export function sharePitch() {
   return o.ready
     ? {
         title: 'Give a friend a discount',
-        body: `Your code ${o.code} gets them ${o.packName} for less.`,
-        send: () => shareSheet(friendMessage()),
+        body: `Your own code gets them ${o.packName} for less.`,
+        send: () => sendFriendCode(),
       }
     : {
         title: 'Get your people ready too',
@@ -65,6 +66,8 @@ export function SharePopupHost() {
       if (!hasAgreed() || QUIET.test(pt)) return;
       if (noteAppOpened(tr)) setOpen(true);
     };
+    // Pick up this phone's own friend codes when there's internet.
+    if (FRIEND_OFFER.ready) fetchMyCodes();
     // Give the app a moment to settle before asking anything.
     const first = setTimeout(check, 4000);
     const sub = AppState.addEventListener('change', (st) => {

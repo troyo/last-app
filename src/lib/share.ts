@@ -15,6 +15,7 @@
 //   25,000 uses, no end date. A new code needs a new custom code there, then change it here.
 
 import { AppState, Linking, Platform, Share } from 'react-native';
+import { markSent, nextCode } from './friend-codes';
 import { checkStore } from './purchases';
 
 /** The app's App Store page. Opens the App Store app on iPhones. */
@@ -50,14 +51,28 @@ export function openRedeem(code?: string) {
   });
 }
 
-/** The text that goes with the friend code. Short, friendly, everything they need. */
-export function friendMessage(): string {
+/** The text that goes with a friend code. Short, friendly, everything they need. */
+export function friendMessage(code: string = FRIEND_OFFER.code): string {
   const o = FRIEND_OFFER;
   return (
     `I use Last App, a survival guide that works with no internet or phone service. ` +
-    `Here’s ${o.deal} the ${o.packName} pack (the whole library) with my code ${o.code}:\n${redeemLink(o.code)}\n\n` +
+    `Here’s ${o.deal} the ${o.packName} pack (the whole library) with my code ${code}:\n${redeemLink(code)}\n\n` +
     `Get the app: ${APP_LINK}`
   );
+}
+
+/**
+ * Send a friend code. Uses one of this phone's own codes (each works for one friend) and
+ * remembers it went out. With none left or none yet, it sends the shared code instead.
+ */
+export async function sendFriendCode(code?: string): Promise<void> {
+  const mine = code ?? nextCode()?.code;
+  if (!mine) {
+    await shareSheet(friendMessage());
+    return;
+  }
+  const done = await shareSheet(friendMessage(mine));
+  if (done) markSent(mine);
 }
 
 /** "Share Last App" without a code. */
@@ -66,12 +81,18 @@ export function appMessage(): string {
 }
 
 /** Open the phone's share sheet. `url` is a picture file to send with the words (phones only). */
-export async function shareSheet(message: string, url?: string): Promise<void> {
+export async function shareSheet(message: string, url?: string): Promise<boolean> {
   try {
-    if (url && Platform.OS === 'ios') await Share.share({ url, message });
-    else if (url) await Share.share({ message, url });
-    else await Share.share({ message });
+    const r =
+      url && Platform.OS === 'ios'
+        ? await Share.share({ url, message })
+        : url
+          ? await Share.share({ message, url })
+          : await Share.share({ message });
+    // True if it was actually sent somewhere (iPhone tells us; Android can't, so assume yes).
+    return r.action !== Share.dismissedAction;
   } catch {
-    // Closed the sheet, or the browser has no share option: nothing to do.
+    // The browser has no share option, or something went wrong: nothing to do.
+    return false;
   }
 }
