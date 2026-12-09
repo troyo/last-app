@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Last App",
-    "slug": "last-app",
+    "slug": "troy",
     "version": "1.0.4",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -60,7 +60,7 @@
       "policy": "appVersion"
     },
     "updates": {
-      "url": "https://u.expo.dev/EXPO_PROJECT_ID",
+      "url": "https://u.expo.dev/f400cb87-ee87-437b-b4e4-34e09745d945",
       "checkAutomatically": "ON_LOAD",
       "fallbackToCacheTimeout": 0,
       "requestHeaders": {
@@ -69,8 +69,9 @@
     },
     "extra": {
       "eas": {
-        "projectId": "EXPO_PROJECT_ID"
+        "projectId": "f400cb87-ee87-437b-b4e4-34e09745d945"
       }
-    }
+    },
+    "owner": "troytroytroys-team"
   }
 }
