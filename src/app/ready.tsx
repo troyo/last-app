@@ -58,7 +58,7 @@ export default function Ready() {
       <View style={s.pointIcon}>
         <AppIcon name={p.icon} size={20} color={ON.glow} />
       </View>
-      <Text style={{ color: ON.text, fontSize: 16, lineHeight: 23, flex: 1 }}>{p.text}</Text>
+      <Text style={{ color: ON.text, fontSize: 17, lineHeight: 24, flex: 1 }}>{p.text}</Text>
     </View>
   );
 
@@ -75,14 +75,24 @@ export default function Ready() {
                 <Ionicons name="checkmark" size={44} color={ON.ink} />
               </View>
               <Text style={[sceneType.title, s.center]}>You’re all set</Text>
-              <Text style={[sceneType.lead, s.center]}>
-                {guides > 0
-                  ? `${guides} guides are on this phone and open with no signal.`
-                  : 'Your guides open with no signal once they’re on this phone.'}
-                {profile
-                  ? ` Everything is fitted to ${profile.people === 1 ? 'you' : `your ${profile.people} people`} in ${profile.place}${profile.goal ? `, ready for ${GOALS[profile.goal].title.toLowerCase()}` : ''}.`
-                  : ''}
-              </Text>
+              {/* Three short lines, not a paragraph: easy to take in at a glance. */}
+              <Glass style={{ gap: 12, alignSelf: 'stretch', marginTop: 6 }}>
+                <Point
+                  icon="book-open-page-variant"
+                  text={
+                    guides > 0
+                      ? `${guides} guides saved on this phone`
+                      : 'Your guides are being saved'
+                  }
+                />
+                <Point icon="signal-off" text="Works with no signal" />
+                {!!profile && (
+                  <Point
+                    icon="account-group"
+                    text={`Fitted to ${profile.people === 1 ? 'you' : `${profile.people} people`} in ${profile.place}${profile.goal ? `, for ${GOALS[profile.goal].title.toLowerCase()}` : ''}`}
+                  />
+                )}
+              </Glass>
             </FadeIn>
           ) : (
             <FadeIn key="more" style={s.page}>
