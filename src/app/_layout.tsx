@@ -3,14 +3,19 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { LaunchAnimation } from '../components/LaunchAnimation';
+import { PackPopupHost } from '../components/PackPopup';
 import { LibraryProvider } from '../lib/LibraryContext';
 import { View } from 'react-native';
 import { Backdrop, TitleBar } from '../components/ui';
 import { useTheme } from '../lib/theme';
 import { hasSeenWelcome } from '../lib/welcome';
+import { hasAgreed } from '../lib/agreement';
+import { askTrackingPermission, startMetaAds } from '../lib/meta-ads';
 
 // Hold the splash screen until the first screen is ready to draw.
 SplashScreen.preventAutoHideAsync().catch(() => {});
+// Meta ads measurement. Android logs the install now; iPhone waits for the tracking question.
+startMetaAds();
 
 // Full-screen pages with no back arrow and title at the top.
 const NO_TITLE_BAR = new Set([
@@ -87,10 +92,17 @@ export default function RootLayout() {
         <Stack.Screen name="map-download" options={{ headerShown: false }} />
         <Stack.Screen name="map-view" options={{ headerShown: false }} />
       </Stack>
+      {/* Now and then, after someone leaves a guide: "there's more in the library". */}
+      <PackPopupHost />
       {opening && (
         <LaunchAnimation
           onReady={() => SplashScreen.hideAsync().catch(() => {})}
-          onDone={() => setOpening(false)}
+          onDone={() => {
+            setOpening(false);
+            // New people get the iPhone tracking question on the terms page. People who set the
+            // app up before it existed get it once, here, as soon as the opening is over.
+            if (hasAgreed()) askTrackingPermission();
+          }}
         />
       )}
     </LibraryProvider>

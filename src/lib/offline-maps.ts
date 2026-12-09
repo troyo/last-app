@@ -86,14 +86,14 @@ const onProgress = (pack: OfflinePack, status: { percentage: number; state: stri
     update(pack.id, { state: 'done', percent: 100 });
   else update(pack.id, { state: 'downloading', percent });
 };
-let onStopped: ((name: string) => void) | null = null;
+let onStopped: ((area: Area) => void) | null = null;
 const onError = (pack: OfflinePack) => {
   const a = areas.find((x) => x.id === pack.id);
   update(pack.id, { state: 'paused' });
-  if (a) onStopped?.(a.name);
+  if (a) onStopped?.(a);
 };
 /** Called when a download stops part way (usually a lost connection). */
-export const setStoppedHandler = (fn: (name: string) => void) => (onStopped = fn);
+export const setStoppedHandler = (fn: (area: Area) => void) => (onStopped = fn);
 
 /** Start downloading an area. Resolves once the download has started. */
 export async function downloadArea(bounds: Bounds, name: string) {

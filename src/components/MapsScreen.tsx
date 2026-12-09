@@ -2,6 +2,7 @@ import { router, useFocusEffect, useScrollToTop } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { closestFirst, labelArea, middleOf } from '../lib/area-names';
 import { canLocateQuietly, locate } from '../lib/locate';
 import {
   Area,
@@ -14,6 +15,8 @@ import {
 import { findState, getProfile } from '../lib/place';
 import { formatMiles, kindOf, nearest, Nearby, PlaceKind, shortDirection } from '../lib/places-db';
 import { useHues, useTheme } from '../lib/theme';
+import { AreaPreview } from './maps/AreaPreview';
+import { areaLine, howFar } from './maps/MapSwitcher';
 import { KindBadge, PlaceFilterList } from './maps/PlaceFilters';
 import { AppIcon, Card, IconTile, PageTitle, TAB_PAGE, Text } from './ui';
 
@@ -22,10 +25,7 @@ type LonLat = [number, number];
 // The three things people look for first when things go wrong.
 const QUICK: PlaceKind[] = ['hospital', 'shelter', 'water'];
 
-const middleOf = (a: Area): LonLat => [
-  (a.bounds[0] + a.bounds[2]) / 2,
-  (a.bounds[1] + a.bounds[3]) / 2,
-];
+const titleOf = (a: Area) => labelArea(a.bounds, a.name).title;
 
 // The Maps tab. No live map here on purpose: maps are something you download while you
 // have internet, then open with none. This page says plainly what is downloaded, what is
@@ -45,36 +45,50 @@ export function MapsScreen() {
     }, []),
   );
   useEffect(() => {
-    setStoppedHandler((name) =>
+    setStoppedHandler((area) =>
       Alert.alert(
         'The download stopped',
-        `“${name}” didn’t finish, usually because the connection dropped. What came down so far is kept. Tap “Finish download” when you have internet again.`,
+        `Your “${titleOf(area)}” map didn’t finish, usually because the connection dropped. What came down so far is kept. Tap “Finish download” when you have internet again.`,
       ),
     );
     // Only find you if you've already allowed it, so the prompt never appears unasked.
     if (canLocateQuietly()) locate().then((fix) => fix && setMe([fix.lon, fix.lat]));
   }, []);
 
-  const done = areas.filter((a) => a.state === 'done');
-  const busy = areas.filter((a) => a.state === 'downloading');
-  // Downloading first, then stopped ones (they need a tap), then the finished maps.
-  const order: Record<Area['state'], number> = { downloading: 0, paused: 1, done: 2 };
-  const list = [...areas].sort((a, b) => order[a.state] - order[b.state]);
+  const [pickedId, setPickedId] = useState<string | null>(null);
 
-  // Distances are from you when we know where you are, otherwise from your first map or state.
+  // Which saved map is closest: from you when we know where you are, else from your state.
   const st = findState(getProfile()?.state);
-  const from: LonLat | null = me ?? (done[0] ? middleOf(done[0]) : st ? [st.lon, st.lat] : null);
+  const here: LonLat | null = me ?? (st ? [st.lon, st.lat] : null);
+  const done = closestFirst(
+    areas.filter((a) => a.state === 'done'),
+    here,
+  );
+  const busy = areas.filter((a) => a.state === 'downloading');
+  const shown = done.find((a) => a.id === pickedId) ?? done[0];
+  // Downloading first, then stopped ones (they need a tap), then the finished maps.
+  const list = [
+    ...areas.filter((a) => a.state === 'downloading'),
+    ...areas.filter((a) => a.state === 'paused'),
+    ...done,
+  ];
+
+  // Distances are from you when we know where you are, otherwise from the map on show or state.
+  const from: LonLat | null = me ?? (shown ? middleOf(shown.bounds) : st ? [st.lon, st.lat] : null);
   const fromWords = me
     ? 'from you'
-    : done[0]
-      ? `from the middle of “${done[0].name}”`
+    : shown
+      ? `from the middle of your ${titleOf(shown)} map`
       : st
         ? `from the middle of ${st.name}`
         : '';
   const quick = useMemo(
     () =>
       from
-        ? QUICK.map((kind) => ({ kind, place: nearest(from, kind, 1)[0] as Nearby | undefined }))
+        ? QUICK.map((kind) => ({
+            kind,
+            place: nearest(from, kind, 1)[0] as Nearby | undefined,
+          }))
         : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [from && Math.round(from[0] * 100), from && Math.round(from[1] * 100)],
@@ -86,9 +100,13 @@ export function MapsScreen() {
       Alert.alert('Couldn’t carry on', 'Please check your internet connection and try again.'),
     );
   const remove = (a: Area) =>
-    Alert.alert(`Delete “${a.name}”?`, 'You’ll need internet to download it again.', [
+    Alert.alert(`Delete your ${titleOf(a)} map?`, 'You’ll need internet to download it again.', [
       { text: 'Keep it', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => removeArea(a.id) },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => removeArea(a.id),
+      },
     ]);
 
   return (
@@ -100,32 +118,90 @@ export function MapsScreen() {
           no signal at all.
         </Text>
 
-        {/* ----- The answer to "do I have maps?" at a glance ----- */}
-        <Card style={s.status}>
-          <IconTile
-            name={done.length ? 'offline-pin' : busy.length ? 'downloading' : 'cloud-off'}
-            hue={done.length ? 'green' : busy.length ? 'blue' : 'coral'}
-            size={52}
-          />
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ color: t.text, fontSize: 19, fontWeight: '800', lineHeight: 24 }}>
-              {done.length
-                ? `${done.length} ${done.length === 1 ? 'map' : 'maps'} ready offline`
-                : busy.length
+        {/* ----- The closest saved map, on show; tap to open, chips to switch ----- */}
+        {shown ? (
+          <>
+            <View style={s.heroHead}>
+              <AppIcon name="offline-pin" size={22} color={t.good} />
+              <Text
+                style={{
+                  color: t.text,
+                  fontSize: 17,
+                  fontWeight: '800',
+                  flex: 1,
+                }}
+              >
+                {done.length === 1 ? '1 map ready offline' : `${done.length} maps ready offline`}
+              </Text>
+            </View>
+            {done.length > 1 && (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={s.chips}
+                style={{ marginHorizontal: -20 }}
+              >
+                {done.map((a) => {
+                  const on = a.id === shown.id;
+                  return (
+                    <Pressable
+                      key={a.id}
+                      onPress={() => setPickedId(a.id)}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: on }}
+                      style={({ pressed }) => [
+                        s.chip,
+                        { backgroundColor: on ? t.accent : t.soft },
+                        pressed && { opacity: 0.8 },
+                      ]}
+                    >
+                      <Text
+                        style={{
+                          color: on ? t.accentText : t.text,
+                          fontSize: 15,
+                          fontWeight: '700',
+                        }}
+                        numberOfLines={1}
+                      >
+                        {titleOf(a)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            )}
+            <ShownMap area={shown} me={me} onOpen={() => openArea(shown)} />
+          </>
+        ) : (
+          <Card style={s.status}>
+            <IconTile
+              name={busy.length ? 'downloading' : 'cloud-off'}
+              hue={busy.length ? 'blue' : 'coral'}
+              size={52}
+            />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text
+                style={{
+                  color: t.text,
+                  fontSize: 19,
+                  fontWeight: '800',
+                  lineHeight: 24,
+                }}
+              >
+                {busy.length
                   ? 'Your first map is downloading'
                   : loaded
                     ? 'No maps downloaded yet'
                     : 'Checking your maps…'}
-            </Text>
-            <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>
-              {done.length
-                ? 'These open with no internet. Tap one below to open it.'
-                : busy.length
+              </Text>
+              <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>
+                {busy.length
                   ? 'Keep the app open until it finishes.'
                   : 'Download one now, while you still have internet.'}
-            </Text>
-          </View>
-        </Card>
+              </Text>
+            </View>
+          </Card>
+        )}
 
         <Pressable
           onPress={() => router.push('/map-download')}
@@ -148,6 +224,7 @@ export function MapsScreen() {
           <AreaRow
             key={a.id}
             area={a}
+            me={me}
             onOpen={() => openArea(a)}
             onFinish={() => finish(a)}
             onRemove={() => remove(a)}
@@ -158,7 +235,14 @@ export function MapsScreen() {
         {quick.length > 0 && (
           <>
             <Text style={[s.h2, { color: t.text }]}>Nearest places</Text>
-            <Text style={{ color: t.text, fontSize: 15, lineHeight: 21, marginTop: -6 }}>
+            <Text
+              style={{
+                color: t.text,
+                fontSize: 15,
+                lineHeight: 21,
+                marginTop: -6,
+              }}
+            >
               Measured {fromWords}. Built into the app for the whole US, so this works with no map
               and no signal.
             </Text>
@@ -212,16 +296,50 @@ export function MapsScreen() {
         </Card>
 
         <Text style={{ color: t.muted, fontSize: 13, textAlign: 'center' }}>
-          Map data © OpenStreetMap contributors · OpenFreeMap
+          Map data © OpenStreetMap contributors · OpenFreeMap · Town names © GeoNames
         </Text>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
+/** The map on show at the top of the page: a picture of it and what it covers. */
+function ShownMap(props: { area: Area; me: LonLat | null; onOpen: () => void }) {
+  const t = useTheme();
+  const a = props.area;
+  const label = labelArea(a.bounds, a.name);
+  const far = howFar(a, props.me);
+  return (
+    <Card onPress={props.onOpen} style={{ padding: 0, overflow: 'hidden' }}>
+      <AreaPreview key={a.id} bounds={a.bounds} height={200} />
+      <View style={s.shownFoot}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={{ color: t.text, fontSize: 21, fontWeight: '800' }} numberOfLines={1}>
+            {label.title}
+          </Text>
+          <Text style={{ color: t.text, fontSize: 15 }} numberOfLines={1}>
+            {far ? `${far} · ` : ''}
+            {areaLine(a)}
+          </Text>
+          {label.covers.length > 0 && (
+            <Text style={{ color: t.text, fontSize: 15 }} numberOfLines={2}>
+              Also covers {label.covers.join(', ')}
+            </Text>
+          )}
+        </View>
+        <View style={[s.open, { backgroundColor: t.accent }]}>
+          <Text style={{ color: t.accentText, fontSize: 16, fontWeight: '800' }}>Open</Text>
+          <AppIcon name="chevron-right" size={20} color={t.accentText} />
+        </View>
+      </View>
+    </Card>
+  );
+}
+
 /** One downloaded area, with a status nobody can misread. */
 function AreaRow(props: {
   area: Area;
+  me: LonLat | null;
   onOpen: () => void;
   onFinish: () => void;
   onRemove: () => void;
@@ -230,7 +348,12 @@ function AreaRow(props: {
   const hues = useHues();
   const a = props.area;
   const look = {
-    done: { icon: 'offline-pin', hue: 'green', color: t.good, words: 'Ready to use offline' },
+    done: {
+      icon: 'offline-pin',
+      hue: 'green',
+      color: t.good,
+      words: 'Ready to use offline',
+    },
     downloading: {
       icon: 'downloading',
       hue: 'blue',
@@ -250,11 +373,21 @@ function AreaRow(props: {
         <IconTile name="map" hue={look.hue as 'green'} size={44} />
         <View style={{ flex: 1 }}>
           <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }} numberOfLines={1}>
-            {a.name}
+            {titleOf(a)}
+          </Text>
+          <Text style={{ color: t.text, fontSize: 15 }} numberOfLines={1}>
+            {areaLine(a)}
           </Text>
           <View style={s.pillRow}>
             <AppIcon name={look.icon} size={18} color={look.color} />
-            <Text style={{ color: look.color, fontSize: 15, fontWeight: '700', flexShrink: 1 }}>
+            <Text
+              style={{
+                color: look.color,
+                fontSize: 15,
+                fontWeight: '700',
+                flexShrink: 1,
+              }}
+            >
               {look.words}
             </Text>
           </View>
@@ -265,14 +398,25 @@ function AreaRow(props: {
       {a.state !== 'done' && (
         <View style={[s.barBg, { backgroundColor: t.soft }]}>
           <View
-            style={[s.bar, { width: `${Math.max(a.percent, 3)}%`, backgroundColor: look.color }]}
+            style={[
+              s.bar,
+              {
+                width: `${Math.max(a.percent, 3)}%`,
+                backgroundColor: look.color,
+              },
+            ]}
           />
         </View>
       )}
 
       <View style={s.rowBottom}>
         <Text style={{ color: t.text, fontSize: 15, flex: 1 }}>
-          {a.megabytes ? `About ${a.megabytes} MB` : ''}
+          {[
+            a.state === 'done' ? howFar(a, props.me) : null,
+            a.megabytes ? `About ${a.megabytes} MB` : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
           {a.state === 'downloading' ? ' · keep the app open' : ''}
         </Text>
         {a.state === 'paused' && (
@@ -294,7 +438,7 @@ function AreaRow(props: {
           onPress={props.onRemove}
           hitSlop={10}
           accessibilityRole="button"
-          accessibilityLabel={`Delete ${a.name}`}
+          accessibilityLabel={`Delete ${titleOf(a)} map`}
           style={({ pressed }) => [
             s.small,
             { backgroundColor: t.soft },
@@ -339,6 +483,40 @@ const s = StyleSheet.create({
   },
   barBg: { height: 8, borderRadius: 4, overflow: 'hidden' },
   bar: { height: 8, borderRadius: 4 },
+  heroHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 4,
+  },
+  chips: { paddingHorizontal: 20, gap: 8 },
+  chip: {
+    paddingHorizontal: 16,
+    height: 40,
+    borderRadius: 20,
+    justifyContent: 'center',
+  },
+  shownFoot: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 16,
+  },
+  open: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    paddingLeft: 16,
+    paddingRight: 10,
+    height: 40,
+    borderRadius: 20,
+  },
   quickRow: { flexDirection: 'row', gap: 10 },
-  quick: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 14, paddingHorizontal: 6 },
+  quick: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: 14,
+    paddingHorizontal: 6,
+  },
 });

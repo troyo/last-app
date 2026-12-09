@@ -6,6 +6,7 @@ import { Button, Text } from '../components/ui';
 import { formatBytes, packBytes } from '../lib/catalog';
 import { recordPackOffered } from '../lib/first-pack';
 import { useLibrary } from '../lib/LibraryContext';
+import { logSetupDone } from '../lib/meta-ads';
 import { askForRatingOnce } from '../lib/rate';
 import { useTheme } from '../lib/theme';
 
@@ -26,6 +27,7 @@ export default function FirstPack() {
     recordPackOffered();
     if (save) start('small');
     router.replace('/');
+    logSetupDone(save);
     // Setup is finished: this is the one moment we ask for a star rating.
     askForRatingOnce();
   };

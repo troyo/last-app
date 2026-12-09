@@ -34,6 +34,7 @@ then `npx expo start --web` (browser storage is in-memory only, it's just for lo
 | `src/lib/library.ts` | Downloads each file to the phone, checks it, and tracks what's saved |
 | `src/lib/LibraryContext.tsx` | Shares download progress with every screen, keeps the screen awake while downloading |
 | `src/app/welcome.tsx` | First-launch explainer (three swipeable pages) |
+| `src/lib/meta-ads.ts` | Meta (Facebook) ads measurement: when the SDK starts, the iPhone tracking question, purchase events |
 | `src/app/(tabs)/index.tsx` | Guides tab (home): topics + search |
 | `src/app/(tabs)/about.tsx` | About tab: how it works and why to trust it |
 | `src/components/ui.tsx` | Shared buttons, cards and gentle animations |
@@ -60,6 +61,21 @@ Small is free. One purchase (`all_packs_unlock`, planned at $19.99) unlocks Medi
 All of that lives in `src/lib/purchases.ts`. **It is currently in test mode: "Unlock" charges
 nobody.** Before release, wire `purchase()` and `restore()` to real App Store / Google Play
 purchases (for example with RevenueCat) and set `TEST_MODE` to false.
+
+## Meta ads measurement
+
+The app includes Meta's SDK (`react-native-fbsdk-next`) so ad campaigns on Facebook and Instagram
+can be judged by installs and pack sales. The SDK logs installs and launches itself; `src/lib/meta-ads.ts`
+adds "setup finished", "checkout started" and "purchase", and asks the iPhone tracking question
+(App Tracking Transparency) on the terms page. On iPhone the SDK's automatic logging ships switched
+off and is turned on right after that answer, so the install is logged with the answer attached.
+
+The app ID and **client token** are hardcoded in `app.config.js` (Meta developer dashboard → the
+app → App settings → Advanced → Client token). The token isn't a secret (it ships inside the app),
+but without it the Android app crashes at launch, so keep it in place.
+
+In Meta's Events Manager, turn **off** "Log in-app purchase events automatically" for this app: the
+app logs purchases itself, and both would count every sale twice.
 
 ## Content packs
 
