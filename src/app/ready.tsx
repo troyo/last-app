@@ -98,7 +98,10 @@ export default function Ready() {
           ) : (
             <FadeIn key="more" style={s.page}>
               {/* The same stack of books the "more guides" rows use across the app. */}
-              <Image source={require('../../assets/illustrations/more-guides.png')} style={s.art} />
+              <Image
+                source={require('../../assets/illustrations/library-badge.png')}
+                style={s.art}
+              />
               <Text style={[sceneType.title, s.center]}>Want the whole library?</Text>
               <Text style={[sceneType.lead, s.center]}>
                 {times >= 5

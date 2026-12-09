@@ -286,18 +286,20 @@ export default function Home() {
                   </View>
                 ))}
               </View>
-              <View style={[s.row, { gap: 10 }]}>
-                <View style={[s.planTrack, { backgroundColor: t.soft, flex: 1, marginTop: 0 }]}>
-                  <View
-                    style={{
-                      height: 6,
-                      borderRadius: 3,
-                      backgroundColor: t.accent,
-                      width: `${goalPct.total ? Math.round((goalPct.done / goalPct.total) * 100) : 0}%`,
-                    }}
-                  />
-                </View>
-                <Text style={{ color: t.text, fontSize: 15 }}>
+              {/* The count sits inside the bar, centered, so it takes no extra row. */}
+              <View style={[s.planBar, { backgroundColor: t.soft }]}>
+                <View
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    backgroundColor: t.accent,
+                    opacity: 0.35,
+                    width: `${goalPct.total ? Math.round((goalPct.done / goalPct.total) * 100) : 0}%`,
+                  }}
+                />
+                <Text style={{ color: t.text, fontSize: 15, fontWeight: '700' }}>
                   {goalPct.done} of {goalPct.total} packed
                 </Text>
               </View>
@@ -865,6 +867,13 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: StyleSheet.hairlineWidth,
+  },
+  planBar: {
+    height: 28,
+    borderRadius: 14,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   planTrack: { height: 6, borderRadius: 3, overflow: 'hidden', marginTop: 2 },
   halfGrow: { flexBasis: '50%', flexGrow: 1, padding: 5 },
