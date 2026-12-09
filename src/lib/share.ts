@@ -11,9 +11,8 @@
 //
 // Setting up the code (App Store Connect, once):
 //   Apps > Last App > In-App Purchases > Large pack (pack_large) > Offer Codes >
-//   Create offer: Paid offer at the discounted price, Custom code = FRIEND_OFFER.code,
-//   any customer, no end date (or the longest allowed). Then set FRIEND_OFFER.ready = true.
-//   Until then the app only offers "Share Last App", never a code that doesn't work.
+//   Created 2026-12-09: paid offer $24.99 (US), custom code PREPFRIEND, any customer,
+//   25,000 uses, no end date. A new code needs a new custom code there, then change it here.
 
 import { AppState, Linking, Platform, Share } from 'react-native';
 import { checkStore } from './purchases';
@@ -24,9 +23,11 @@ export const APP_LINK = `https://apps.apple.com/app/id${APP_STORE_ID}`;
 
 export const FRIEND_OFFER = {
   /** Flip to true only once the custom code exists in App Store Connect and works. */
-  ready: false,
-  code: 'PREP20',
-  percent: 20,
+  ready: true,
+  /** Custom code on the "Friend 20 off Large" offer (pack_large), 25,000 uses, no end date. */
+  code: 'PREPFRIEND',
+  /** What the friend saves. Apple's price list has no $23.99, so it's $24.99 instead of $30. */
+  deal: '$5 off',
   /** The pack the code is attached to. Apple ties each code to one product. */
   packName: 'Large',
 };
@@ -54,7 +55,7 @@ export function friendMessage(): string {
   const o = FRIEND_OFFER;
   return (
     `I use Last App, a survival guide that works with no internet or phone service. ` +
-    `Here’s ${o.percent}% off the ${o.packName} pack with my code ${o.code}:\n${redeemLink(o.code)}\n\n` +
+    `Here’s ${o.deal} the ${o.packName} pack (the whole library) with my code ${o.code}:\n${redeemLink(o.code)}\n\n` +
     `Get the app: ${APP_LINK}`
   );
 }
