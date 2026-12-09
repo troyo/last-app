@@ -301,7 +301,10 @@ export default function Home() {
             style={({ pressed }) => [s.widget, s.hurt, s.redGlow, pressed && s.pressed]}
           >
             <Gradient hue="red" />
-            <AppIcon name={hurt.icon} size={38} color="#FFFFFF" />
+            {/* In its own box so it draws above the color behind it. */}
+            <View>
+              <AppIcon name={hurt.icon} size={38} color="#FFFFFF" />
+            </View>
             <View style={{ flex: 1 }}>
               <Text style={s.hurtTitle}>{hurt.title}</Text>
               <Text style={s.bigSub2}>First aid steps, right now</Text>
