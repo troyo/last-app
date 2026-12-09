@@ -1,0 +1,10 @@
+{
+  "name": "last-app-codes",
+  "private": true,
+  "type": "module",
+  "description": "Hands each Last App user their own App Store offer codes (see api/codes.js).",
+  "dependencies": {
+    "@vercel/blob": "^2.9.0"
+  },
+  "engines": { "node": ">=20" }
+}
