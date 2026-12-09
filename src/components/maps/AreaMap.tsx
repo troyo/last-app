@@ -35,6 +35,9 @@ import { labelArea } from '../../lib/area-names';
 import { areaLine, MapSwitcher } from './MapSwitcher';
 import { PlaceFilterSheet } from './PlaceFilters';
 import { PlaceLayers } from './PlaceLayers';
+import { WalkPanel } from './WalkPanel';
+import { WalkRoute } from '../../lib/walk-graph';
+import { getWalkRoutes, useWalkState, useWarmWalk, walkRoute } from '../../lib/walk-routes';
 
 type LonLat = [number, number];
 const inside = (b: Bounds, [lon, lat]: LonLat) =>
@@ -171,6 +174,54 @@ export function AreaMap() {
     camera.current?.flyTo({ center: [p.lon, p.lat], zoom, duration: 900 });
   };
 
+  // Walking directions inside a downloaded map, worked out on the phone.
+  const walk = useWalkState(area?.id);
+  useWarmWalk(area?.id, walk.state === 'ready');
+  const [route, setRoute] = useState<{ route: WalkRoute; to: string; words: string } | null>(null);
+  const [finding, setFinding] = useState(false);
+  // A different place picked: the old route no longer applies.
+  useEffect(() => setRoute(null), [picked?.id]);
+
+  const walkThere = async (p: Place) => {
+    if (!area) return;
+    setFinding(true);
+    // Start from you if we can find you inside this map; otherwise from where distances
+    // are measured now.
+    let start: LonLat = from;
+    let words = fromWords;
+    const fix = me ? { lon: me[0], lat: me[1] } : await locate(8000);
+    if (fix && inside(area.bounds, [fix.lon, fix.lat])) {
+      start = [fix.lon, fix.lat];
+      setMe(start);
+      words = 'from you';
+    }
+    await new Promise((r) => setTimeout(r, 20)); // let "Finding a route" show
+    const res = walkRoute(area.id, start, [p.lon, p.lat]);
+    setFinding(false);
+    if (!res.ok) {
+      Alert.alert(
+        'No walking route',
+        res.why === 'outside'
+          ? 'Walking routes cover the middle part of this map, and this trip goes outside it.'
+          : res.why === 'no-path'
+            ? 'We couldn’t find mapped streets or paths joining these two places.'
+            : 'This map’s walking routes aren’t saved yet.',
+      );
+      return;
+    }
+    const name = p.name || kindOf(p.kind)?.one || 'the place';
+    setRoute({ route: res.route, to: name, words });
+    const xs = res.route.line.map((c) => c[0]);
+    const ys = res.route.line.map((c) => c[1]);
+    camera.current?.fitBounds(
+      [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
+      {
+        padding: { top: 140, right: 40, bottom: 60, left: 40 },
+        duration: 900,
+      },
+    );
+  };
+
   const k = picked ? kindOf(picked.kind) : undefined;
   const from: LonLat = me ?? pickedFrom;
   const fromWords = me ? 'from you' : (params.fromWords ?? 'from the middle of the map');
@@ -213,6 +264,29 @@ export function AreaMap() {
                 id="area-edge-line"
                 type="line"
                 paint={{ 'line-color': '#1F7A55', 'line-width': 3 }}
+              />
+            </GeoJSONSource>
+          )}
+          {route && (
+            <GeoJSONSource
+              id="walk-route"
+              data={{
+                type: 'Feature',
+                properties: {},
+                geometry: { type: 'LineString', coordinates: route.route.line },
+              }}
+            >
+              <Layer
+                id="walk-route-edge"
+                type="line"
+                layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+                paint={{ 'line-color': '#FFFFFF', 'line-width': 10 }}
+              />
+              <Layer
+                id="walk-route-line"
+                type="line"
+                layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+                paint={{ 'line-color': '#1A73E8', 'line-width': 6 }}
               />
             </GeoJSONSource>
           )}
@@ -305,7 +379,14 @@ export function AreaMap() {
 
       {/* Bottom: the picked place, or what's shown and how to change it */}
       <View style={[s.panel, { backgroundColor: t.sheet, paddingBottom: insets.bottom + 12 }]}>
-        {picked && k ? (
+        {route ? (
+          <WalkPanel
+            route={route.route}
+            to={route.to}
+            fromWords={route.words}
+            onClose={() => setRoute(null)}
+          />
+        ) : picked && k ? (
           <>
             <View style={s.cardHead}>
               <View style={[s.pin, { backgroundColor: k.color }]}>
@@ -344,14 +425,46 @@ export function AreaMap() {
               </Text>
             </View>
             <View style={{ flexDirection: 'row', gap: 10 }}>
-              <Button
-                label="Zoom in"
-                kind="secondary"
-                onPress={() => focus(picked, 16)}
-                style={{ flex: 1 }}
-              />
+              {!area ? (
+                <Button
+                  label="Zoom in"
+                  kind="secondary"
+                  onPress={() => focus(picked, 16)}
+                  style={{ flex: 1 }}
+                />
+              ) : walk.state === 'ready' ? (
+                <Button
+                  label={finding ? 'Finding a route…' : 'Walk there'}
+                  disabled={finding}
+                  onPress={() => walkThere(picked)}
+                  style={{ flex: 1 }}
+                />
+              ) : walk.state === 'building' ? (
+                <Button
+                  label={`Saving routes ${walk.percent}%`}
+                  disabled
+                  onPress={() => {}}
+                  style={{ flex: 1 }}
+                />
+              ) : (
+                <Button
+                  label="Get walking routes"
+                  onPress={() =>
+                    Alert.alert(
+                      'Get walking routes?',
+                      'This saves the streets and footpaths of this map so you can get walking directions with no internet. It needs internet once, and takes a minute or two.',
+                      [
+                        { text: 'Not now', style: 'cancel' },
+                        { text: 'Get them', onPress: () => getWalkRoutes(area.id, area.bounds) },
+                      ],
+                    )
+                  }
+                  style={{ flex: 1 }}
+                />
+              )}
               <Button
                 label="Next closest"
+                kind={area ? 'secondary' : 'primary'}
                 onPress={() => {
                   const list = nearest(from, picked.kind, 6);
                   const at = list.findIndex((p) => p.id === picked.id);
