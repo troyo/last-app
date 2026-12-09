@@ -650,17 +650,17 @@ function heroStats(p: Profile, goal: string): { big: string; small: string }[] {
   const gallons = (days: number) => Math.ceil(perDay * days).toLocaleString();
   if (goal === '1-year')
     return [
-      { big: gallons(1), small: 'gallons a day' },
+      { big: `${gallons(1)} gal`, small: 'water a day' },
       { big: '1 year', small: 'of food' },
     ];
   if (goal === '3-months')
     return [
-      { big: gallons(30), small: 'gallons stored' },
+      { big: `${gallons(30)} gal`, small: 'of water' },
       { big: '3 months', small: 'of food' },
     ];
   const days = goal === '2-weeks' ? 14 : 3;
   return [
-    { big: gallons(days), small: 'gallons of water' },
+    { big: `${gallons(days)} gal`, small: 'of water' },
     { big: `${days} days`, small: 'of food' },
   ];
 }
@@ -709,7 +709,7 @@ const s = StyleSheet.create({
     paddingLeft: 16,
     paddingRight: 6,
   },
-  askInput: { flex: 1, height: 52, fontSize: 17, paddingVertical: 0 },
+  askInput: { flex: 1, minWidth: 0, height: 52, fontSize: 17, paddingVertical: 0 },
   askGo: {
     width: 40,
     height: 40,
