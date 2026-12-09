@@ -5,9 +5,9 @@
 //   ios      starts with appl_
 //   android  starts with goog_
 //
-// Until the iPhone key is filled in, purchases on the phone can't start (buying shows
-// "That didn't go through"), so don't ship a build with it empty.
+// If a key is empty, purchases on that platform can't start (buying shows
+// "That didn't go through"), so don't ship that platform with it empty.
 export const REVENUECAT_KEYS = {
-  ios: '',
+  ios: 'appl_dXTFTEOrZVNBEgcdEsJZrJQDvbu',
   android: '',
 };
