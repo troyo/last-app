@@ -35,6 +35,10 @@ import { labelArea } from '../../lib/area-names';
 import { areaLine, MapSwitcher } from './MapSwitcher';
 import { PlaceFilterSheet } from './PlaceFilters';
 import { PlaceLayers } from './PlaceLayers';
+import { WalkPanel } from './WalkPanel';
+import { WalkRoute } from '../../lib/walk-graph';
+import { useWalkState, useWarmWalk, walkRoute } from '../../lib/walk-routes';
+import { addWalking } from './WalkLine';
 
 type LonLat = [number, number];
 const inside = (b: Bounds, [lon, lat]: LonLat) =>
@@ -160,6 +164,12 @@ export function AreaMap() {
       return;
     }
     const p = placeById(Number(props.id));
+    if (p && plan) {
+      const spot: Spot = { at: [p.lon, p.lat], name: p.name || kindOf(p.kind)?.one || 'the place' };
+      if (plan.step === 'from') setStart({ ...spot, name: `from ${spot.name}` });
+      else setEnd(spot);
+      return;
+    }
     if (p) {
       if (!picked && !params.fromLon) setPickedFrom(center);
       setPicked(p);
@@ -169,6 +179,99 @@ export function AreaMap() {
   const focus = (p: Place, zoom = 15) => {
     setPicked(p);
     camera.current?.flyTo({ center: [p.lon, p.lat], zoom, duration: 900 });
+  };
+
+  // Walking directions inside a downloaded map, worked out on the phone.
+  const walk = useWalkState(area?.id);
+  useWarmWalk(area?.id, walk.state === 'ready');
+  const [route, setRoute] = useState<{ route: WalkRoute; to: string; words: string } | null>(null);
+  // Planning a route: first where you start, then where you're going. Each is picked by
+  // moving the map under a pin (or tapping a place), since GPS may not work.
+  type Spot = { at: LonLat; name: string };
+  const [plan, setPlan] = useState<{ step: 'from' | 'to'; from?: Spot; to?: Spot } | null>(null);
+  const [finding, setFinding] = useState(false);
+  // A different place picked: the old route no longer applies.
+  useEffect(() => setRoute(null), [picked?.id]);
+
+  const fitTo = (line: LonLat[]) => {
+    const xs = line.map((c) => c[0]);
+    const ys = line.map((c) => c[1]);
+    camera.current?.fitBounds(
+      [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
+      { padding: { top: 140, right: 40, bottom: 60, left: 40 }, duration: 900 },
+    );
+  };
+
+  const findWay = async (from: Spot, to: Spot) => {
+    if (!area) return;
+    setFinding(true);
+    await new Promise((r) => setTimeout(r, 20)); // let "Finding a route" show
+    const res = walkRoute(area.id, from.at, to.at);
+    setFinding(false);
+    if (!res.ok) {
+      Alert.alert(
+        'No walking route',
+        res.why === 'outside'
+          ? 'Walking directions cover the middle part of this map, and this trip goes outside it.'
+          : res.why === 'no-path'
+            ? 'We couldn’t find mapped streets or paths joining these two spots. Try moving a pin onto a street.'
+            : 'This map’s walking directions aren’t saved yet.',
+      );
+      return;
+    }
+    setPlan(null);
+    setRoute({ route: res.route, to: to.name, words: from.name });
+    fitTo(res.route.line);
+  };
+
+  /** Start planning, maybe with the destination already known. */
+  const startPlan = (dest?: Place) => {
+    if (!area) return;
+    if (walk.state !== 'ready') {
+      if (walk.state === 'building')
+        Alert.alert('Almost ready', 'Walking directions for this map are still saving.');
+      else
+        Alert.alert(
+          'Add walking directions?',
+          'This saves the streets and footpaths of this map so you can get walking directions with no internet. It needs internet once, and takes a minute or two.',
+          [
+            { text: 'Not now', style: 'cancel' },
+            { text: 'Add them', onPress: () => addWalking(area) },
+          ],
+        );
+      return;
+    }
+    setRoute(null);
+    setPlan({
+      step: 'from',
+      to: dest
+        ? { at: [dest.lon, dest.lat], name: dest.name || kindOf(dest.kind)?.one || 'the place' }
+        : undefined,
+    });
+  };
+
+  const setStart = (spot: Spot) => {
+    if (!plan) return;
+    if (plan.to) findWay(spot, plan.to);
+    else {
+      setPlan({ step: 'to', from: spot });
+    }
+  };
+  const setEnd = (spot: Spot) => plan?.from && findWay(plan.from, spot);
+
+  const startFromGps = async () => {
+    setFinding(true);
+    const fix = me ? { lon: me[0], lat: me[1] } : await locate(8000);
+    setFinding(false);
+    if (!fix || !area || !inside(area.bounds, [fix.lon, fix.lat])) {
+      Alert.alert(
+        fix ? 'You’re outside this map' : 'Couldn’t find you',
+        'No problem: move the map so the pin sits on where you are, then tap “Start here”.',
+      );
+      return;
+    }
+    setMe([fix.lon, fix.lat]);
+    setStart({ at: [fix.lon, fix.lat], name: 'from you' });
   };
 
   const k = picked ? kindOf(picked.kind) : undefined;
@@ -216,6 +319,29 @@ export function AreaMap() {
               />
             </GeoJSONSource>
           )}
+          {route && (
+            <GeoJSONSource
+              id="walk-route"
+              data={{
+                type: 'Feature',
+                properties: {},
+                geometry: { type: 'LineString', coordinates: route.route.line },
+              }}
+            >
+              <Layer
+                id="walk-route-edge"
+                type="line"
+                layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+                paint={{ 'line-color': '#FFFFFF', 'line-width': 10 }}
+              />
+              <Layer
+                id="walk-route-line"
+                type="line"
+                layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+                paint={{ 'line-color': '#1A73E8', 'line-width': 6 }}
+              />
+            </GeoJSONSource>
+          )}
           <PlaceLayers
             places={places}
             picked={picked}
@@ -224,8 +350,42 @@ export function AreaMap() {
             hospitalsRef={hospitalsRef}
             onPress={onPlacePress}
           />
+          {(plan?.from || route) && (
+            <GeoJSONSource
+              id="walk-start"
+              data={{
+                type: 'Feature',
+                properties: {},
+                geometry: {
+                  type: 'Point',
+                  coordinates: plan?.from ? plan.from.at : route!.route.line[0],
+                },
+              }}
+            >
+              <Layer
+                id="walk-start-dot"
+                type="circle"
+                paint={{
+                  'circle-radius': 9,
+                  'circle-color': '#1F7A55',
+                  'circle-stroke-color': '#FFFFFF',
+                  'circle-stroke-width': 3,
+                }}
+              />
+            </GeoJSONSource>
+          )}
           {me && <UserLocation />}
         </Map>
+        {plan && (
+          // The pin you move the map under. Its tip sits exactly on the middle of the map.
+          <View pointerEvents="none" style={s.centerPin}>
+            <AppIcon
+              name="map-marker"
+              size={48}
+              color={plan.step === 'from' ? '#1F7A55' : '#D32F2F'}
+            />
+          </View>
+        )}
       </View>
 
       {/* Top: back, what this map is, filters and find me */}
@@ -300,12 +460,94 @@ export function AreaMap() {
           >
             <AppIcon name="crosshairs-gps" size={24} color={t.accent} />
           </Pressable>
+          {area && (
+            <Pressable
+              onPress={() => startPlan()}
+              accessibilityRole="button"
+              accessibilityLabel="Walking directions"
+              style={[s.round, { backgroundColor: t.accent }]}
+            >
+              <AppIcon name="directions" size={26} color={t.accentText} />
+            </Pressable>
+          )}
         </View>
       </View>
 
       {/* Bottom: the picked place, or what's shown and how to change it */}
       <View style={[s.panel, { backgroundColor: t.sheet, paddingBottom: insets.bottom + 12 }]}>
-        {picked && k ? (
+        {plan ? (
+          <>
+            <View style={s.cardHead}>
+              <View
+                style={[s.pin, { backgroundColor: plan.step === 'from' ? '#1F7A55' : '#D32F2F' }]}
+              >
+                <AppIcon
+                  name={plan.step === 'from' ? 'walk' : 'flag-checkered'}
+                  size={22}
+                  color="#FFFFFF"
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: t.text, fontSize: 19, fontWeight: '800' }}>
+                  {plan.step === 'from' ? 'Where are you starting?' : 'Where are you going?'}
+                </Text>
+                {plan.to && (
+                  <Text style={{ color: t.text, fontSize: 15 }} numberOfLines={1}>
+                    To {plan.to.name}
+                  </Text>
+                )}
+              </View>
+              <Pressable
+                onPress={() => setPlan(null)}
+                hitSlop={10}
+                accessibilityLabel="Cancel directions"
+                style={[s.close, { backgroundColor: t.soft }]}
+              >
+                <AppIcon name="close" size={20} color={t.text} />
+              </Pressable>
+            </View>
+            <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
+              {plan.step === 'from'
+                ? 'Move the map so the green pin sits on your starting spot, or use GPS.'
+                : 'Move the map so the red pin sits on where you’re going, or tap a place.'}
+            </Text>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              {plan.step === 'from' ? (
+                <Button
+                  label="Use my GPS"
+                  kind="secondary"
+                  disabled={finding}
+                  onPress={startFromGps}
+                  style={{ flex: 1 }}
+                />
+              ) : (
+                <Button
+                  label="Back"
+                  kind="secondary"
+                  onPress={() => setPlan({ step: 'from' })}
+                  style={{ flex: 1 }}
+                />
+              )}
+              <Button
+                label={finding ? 'Finding…' : plan.step === 'from' ? 'Start here' : 'Go here'}
+                disabled={finding}
+                onPress={() =>
+                  plan.step === 'from'
+                    ? setStart({ at: center, name: 'from the spot you picked' })
+                    : setEnd({ at: center, name: 'the spot you picked' })
+                }
+                style={{ flex: 1 }}
+              />
+            </View>
+          </>
+        ) : route ? (
+          <WalkPanel
+            route={route.route}
+            to={route.to}
+            fromWords={route.words}
+            onClose={() => setRoute(null)}
+          />
+        ) : picked && k ? (
           <>
             <View style={s.cardHead}>
               <View style={[s.pin, { backgroundColor: k.color }]}>
@@ -344,14 +586,26 @@ export function AreaMap() {
               </Text>
             </View>
             <View style={{ flexDirection: 'row', gap: 10 }}>
-              <Button
-                label="Zoom in"
-                kind="secondary"
-                onPress={() => focus(picked, 16)}
-                style={{ flex: 1 }}
-              />
+              {!area ? (
+                <Button
+                  label="Zoom in"
+                  kind="secondary"
+                  onPress={() => focus(picked, 16)}
+                  style={{ flex: 1 }}
+                />
+              ) : (
+                <Button
+                  label={
+                    walk.state === 'building' ? `Saving directions ${walk.percent}%` : 'Walk there'
+                  }
+                  disabled={walk.state === 'building'}
+                  onPress={() => startPlan(picked)}
+                  style={{ flex: 1 }}
+                />
+              )}
               <Button
                 label="Next closest"
+                kind={area ? 'secondary' : 'primary'}
                 onPress={() => {
                   const list = nearest(from, picked.kind, 6);
                   const at = list.findIndex((p) => p.id === picked.id);
@@ -479,6 +733,13 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 2,
     borderColor: '#FFFFFF',
+  },
+  centerPin: {
+    position: 'absolute',
+    top: '50%',
+    left: '50%',
+    marginTop: -46,
+    marginLeft: -24,
   },
   close: {
     width: 34,

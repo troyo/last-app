@@ -38,7 +38,7 @@ const emit = () => listeners.forEach((l) => l());
 
 export async function refreshAreas() {}
 export const setStoppedHandler = (_fn: (area: Area) => void) => {};
-export async function downloadArea(_bounds: Bounds, _name: string) {}
+export async function downloadArea(_bounds: Bounds, _name: string, _opts?: { walk?: boolean }) {}
 export async function resumeArea(id: string) {
   areas = areas.map((a) => (a.id === id ? { ...a, state: 'downloading' as const } : a));
   emit();

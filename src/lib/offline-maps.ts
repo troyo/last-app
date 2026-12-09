@@ -9,6 +9,7 @@ import {
 } from '@maplibre/maplibre-react-native';
 import { useEffect, useSyncExternalStore } from 'react';
 import { Bounds, MAP_STYLE, planDownload } from './map-areas';
+import { getWalkRoutes, removeWalkRoutes } from './walk-routes';
 
 // OpenFreeMap asks apps that save maps offline to identify themselves.
 TransformRequestManager.addHeader({
@@ -96,7 +97,7 @@ const onError = (pack: OfflinePack) => {
 export const setStoppedHandler = (fn: (area: Area) => void) => (onStopped = fn);
 
 /** Start downloading an area. Resolves once the download has started. */
-export async function downloadArea(bounds: Bounds, name: string) {
+export async function downloadArea(bounds: Bounds, name: string, opts: { walk?: boolean } = {}) {
   const plan = planDownload(bounds);
   const pack = await OfflineManager.createPack(
     {
@@ -111,6 +112,8 @@ export async function downloadArea(bounds: Bounds, name: string) {
   );
   areas = [...areas.filter((a) => a.id !== pack.id), toArea(pack, 0, 'downloading')];
   emit();
+  // Its streets and footpaths too, for walking directions with no internet.
+  if (opts.walk !== false) getWalkRoutes(pack.id, bounds);
 }
 
 /** Carry on with a download that stopped part way. */
@@ -129,6 +132,7 @@ export async function resumeArea(id: string) {
 export async function removeArea(id: string) {
   OfflineManager.removeListener(id);
   await OfflineManager.deletePack(id).catch(() => {});
+  removeWalkRoutes(id);
   areas = areas.filter((a) => a.id !== id);
   emit();
 }
