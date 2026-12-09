@@ -1,4 +1,4 @@
-// Writes src/lib/rebuild-pictures.ts from the rb-<card>-<step>.png files in assets/show.
+// Writes src/lib/rebuild-pictures.ts from the rb-<card>-<step>.webp files in assets/show/ai.
 // React Native needs every picture as its own require(), so the list is generated, not globbed.
 //   node tools/art/index-rebuild.mjs
 import fs from 'node:fs';
@@ -7,11 +7,11 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const files = fs
-  .readdirSync(path.join(root, 'assets/show'))
-  .filter((f) => /^rb-.+-\d+\.png$/.test(f));
+  .readdirSync(path.join(root, 'assets/show/ai'))
+  .filter((f) => /^rb-.+-\d+\.webp$/.test(f));
 const byCard = {};
 for (const f of files) {
-  const [, id, i] = f.match(/^rb-(.+)-(\d+)\.png$/);
+  const [, id, i] = f.match(/^rb-(.+)-(\d+)\.webp$/);
   (byCard[id] ??= []).push([Number(i), f]);
 }
 let out = `// Made by tools/art/index-rebuild.mjs. Do not edit by hand.
@@ -21,7 +21,7 @@ export const REBUILD_PICS: Record<string, Record<number, number>> = {
 for (const id of Object.keys(byCard).sort()) {
   out += `  '${id}': {\n`;
   for (const [i, f] of byCard[id].sort((a, b) => a[0] - b[0]))
-    out += `    ${i}: require('../../assets/show/${f}'),\n`;
+    out += `    ${i}: require('../../assets/show/ai/${f}'),\n`;
   out += `  },\n`;
 }
 out += '};\n';

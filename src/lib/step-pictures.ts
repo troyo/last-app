@@ -32,7 +32,7 @@ const STEP_PICS: Record<string, (ShowPic | null)[]> = {
   ],
   dehydration: ['orsStirB', null, 'sipB', 'orsWait', 'orsPee', null, null, 'orsFresh'],
   wound: [
-    null,
+    'pressA',
     'washHandsB',
     'woundRinseB',
     'woundTweezers',
@@ -186,10 +186,85 @@ const STEP_PICS: Record<string, (ShowPic | null)[]> = {
 };
 
 /** The picture for step i of a card, if it has one. */
+// Extra pictures for steps that had none, one per file assets/show/ai/step-<card>-<step>.webp.
+const EXTRA_PICS: Record<string, Record<number, number>> = {
+  'allergy': {
+    4: require('../../assets/show/ai/step-allergy-4.webp'),
+  },
+  'birth': {
+    0: require('../../assets/show/ai/step-birth-0.webp'),
+    3: require('../../assets/show/ai/step-birth-3.webp'),
+  },
+  'chickens': {
+    4: require('../../assets/show/ai/step-chickens-4.webp'),
+    7: require('../../assets/show/ai/step-chickens-7.webp'),
+  },
+  'choking': {
+    0: require('../../assets/show/ai/step-choking-0.webp'),
+  },
+  'cpr': {
+    6: require('../../assets/show/ai/step-cpr-6.webp'),
+  },
+  'dehydration': {
+    1: require('../../assets/show/ai/step-dehydration-1.webp'),
+    5: require('../../assets/show/ai/step-dehydration-5.webp'),
+    6: require('../../assets/show/ai/step-dehydration-6.webp'),
+  },
+  'forage': {
+    1: require('../../assets/show/ai/step-forage-1.webp'),
+    6: require('../../assets/show/ai/step-forage-6.webp'),
+  },
+  'heat': {
+    1: require('../../assets/show/ai/step-heat-1.webp'),
+  },
+  'keep-food': {
+    6: require('../../assets/show/ai/step-keep-food-6.webp'),
+  },
+  'latrine': {
+    1: require('../../assets/show/ai/step-latrine-1.webp'),
+  },
+  'light': {
+    2: require('../../assets/show/ai/step-light-2.webp'),
+  },
+  'mend': {
+    0: require('../../assets/show/ai/step-mend-0.webp'),
+    7: require('../../assets/show/ai/step-mend-7.webp'),
+  },
+  'power': {
+    4: require('../../assets/show/ai/step-power-4.webp'),
+  },
+  'ration': {
+    1: require('../../assets/show/ai/step-ration-1.webp'),
+    4: require('../../assets/show/ai/step-ration-4.webp'),
+  },
+  'seizure': {
+    3: require('../../assets/show/ai/step-seizure-3.webp'),
+    5: require('../../assets/show/ai/step-seizure-5.webp'),
+  },
+  'shelter': {
+    2: require('../../assets/show/ai/step-shelter-2.webp'),
+  },
+  'sick': {
+    5: require('../../assets/show/ai/step-sick-5.webp'),
+  },
+  'soap': {
+    4: require('../../assets/show/ai/step-soap-4.webp'),
+    7: require('../../assets/show/ai/step-soap-7.webp'),
+  },
+  'tooth': {
+    2: require('../../assets/show/ai/step-tooth-2.webp'),
+    4: require('../../assets/show/ai/step-tooth-4.webp'),
+    6: require('../../assets/show/ai/step-tooth-6.webp'),
+  },
+  'watch': {
+    1: require('../../assets/show/ai/step-watch-1.webp'),
+  },
+};
+
 export function stepPicture(cardId: string, i: number): number | undefined {
   const key = STEP_PICS[cardId]?.[i];
   if (key) return SHOW_PICS[key];
-  return REBUILD_PICS[cardId]?.[i];
+  return EXTRA_PICS[cardId]?.[i] ?? REBUILD_PICS[cardId]?.[i];
 }
 
 export const STEP_PICTURE_CARDS = Object.keys(STEP_PICS);
