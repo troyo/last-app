@@ -38,6 +38,10 @@ type Ctx = {
   checkForUpdates: () => Promise<boolean>;
 };
 
+// How long after launch the built-in free guides start unpacking: after the launch screen
+// has gone and the first page is showing.
+const FREE_PACK_DELAY_MS = 2500;
+
 // Load the catalog saved on the phone before any screen renders.
 loadSavedCatalog();
 // Connect to the App Store / Google Play early, so an unfinished purchase is picked up.
@@ -60,14 +64,20 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   const unpacking = useRef(true);
 
   // The free pack comes inside the app: put it in place right away, no internet needed.
+  // Not during startup, though: unpacking is heavy work on the app's one thread, and on a
+  // fresh install it kept the launch screen up for many seconds. Wait until the first
+  // screen has been drawn and has had a moment to settle, then do it in small steps.
   useEffect(() => {
-    unpackFreePack()
-      .then((changed) => {
-        if (!changed) return;
-        setState(readState());
-        setVersion((v) => v + 1);
-      })
-      .finally(() => (unpacking.current = false));
+    const later = setTimeout(() => {
+      unpackFreePack()
+        .then((changed) => {
+          if (!changed) return;
+          setState(readState());
+          setVersion((v) => v + 1);
+        })
+        .finally(() => (unpacking.current = false));
+    }, FREE_PACK_DELAY_MS);
+    return () => clearTimeout(later);
   }, []);
 
   const start = useCallback(

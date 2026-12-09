@@ -19,7 +19,7 @@ import { createHash } from 'node:crypto';
 import { get, put } from '@vercel/blob';
 
 const PER_USER = 3;
-const IP_PER_DAY = 5;
+const IP_PER_DAY = 30; // 5 was too low: one home or office wifi shares an address
 const ID_OK = /^[a-zA-Z0-9-]{16,64}$/;
 
 let pool = null; // cached per warm instance

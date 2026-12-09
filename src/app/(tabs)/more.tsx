@@ -114,7 +114,11 @@ export default function More() {
   return (
     <TabPage>
       <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: t.bg }}>
-        <ScrollView contentContainerStyle={s.wrap}>
+        <ScrollView
+          contentContainerStyle={s.wrap}
+          // Leaves room for the floating tab bar, so the last card can scroll clear of it.
+          contentInsetAdjustmentBehavior="always"
+        >
           <Text style={[s.h1, { color: t.text }]}>More</Text>
           {rows.map((r) => (
             <Card key={r.to} onPress={() => router.push(r.to as never)} style={s.row}>

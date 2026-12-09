@@ -5,8 +5,8 @@
 // two phones ever get the same one. The phone asks once (needs internet for a moment), then
 // keeps its codes on the phone, so they show with no signal.
 //
-// Until the phone has reached the server, sharing falls back to the shared code in
-// FRIEND_OFFER (lib/share.ts), so "Send to a friend" always works.
+// Until the phone has reached the server, the share page says it's getting the codes and
+// "Send to a friend" sends the app without a code. The app never shows a shared code.
 
 import { useSyncExternalStore } from 'react';
 import { CODES_URL } from './config';
