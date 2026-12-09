@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useEffect } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Card, IconTile, Text } from '../components/ui';
 import { fetchMyCodes, useMyCodes } from '../lib/friend-codes';
 import { appMessage, FRIEND_OFFER, openRedeem, sendFriendCode, shareSheet } from '../lib/share';
@@ -12,10 +12,16 @@ export default function Give() {
   const t = useTheme();
   const o = FRIEND_OFFER;
   const codes = useMyCodes();
-  // Opening this page is a good moment to fetch this phone's codes, if it has none yet.
+  // Opening this page fetches this phone's codes, if it has none yet. Until they arrive the
+  // page says so; it never shows a code shared by everyone (Troy, 2026-12-09).
+  const [getting, setGetting] = useState(o.ready && codes.length === 0);
+  const getCodes = useCallback(() => {
+    setGetting(true);
+    fetchMyCodes(true).finally(() => setGetting(false));
+  }, []);
   useEffect(() => {
-    if (o.ready) fetchMyCodes(true);
-  }, [o.ready]);
+    if (o.ready) getCodes();
+  }, [o.ready, getCodes]);
 
   return (
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
@@ -77,26 +83,23 @@ export default function Give() {
           </View>
         </Card>
       ) : o.ready ? (
+        // No codes on this phone yet: still fetching, or the phone is offline.
         <Card style={s.hero}>
           <IconTile name="gift" hue="sun" size={64} />
-          <Text style={[s.h1, { color: t.text }]}>Give a friend {o.deal}</Text>
-          <Text style={[s.body, { color: t.text }]}>
-            Send them this code. They get{' '}
-            <Text style={{ fontWeight: '800' }}>
-              {o.deal} the {o.packName} pack
-            </Text>
-            , the whole library.
-          </Text>
-          <View style={[s.code, { borderColor: t.accent, backgroundColor: t.soft }]}>
-            <Text selectable style={[s.codeText, { color: t.accent }]}>
-              {o.code}
-            </Text>
-          </View>
-          <Button
-            label="Send to a friend"
-            onPress={() => sendFriendCode()}
-            style={{ alignSelf: 'stretch' }}
-          />
+          <Text style={[s.h1, { color: t.text }]}>Give friends {o.deal}</Text>
+          {getting ? (
+            <>
+              <ActivityIndicator color={t.accent} />
+              <Text style={[s.body, { color: t.text }]}>Getting your codes…</Text>
+            </>
+          ) : (
+            <>
+              <Text style={[s.body, { color: t.text }]}>
+                We couldn’t get your codes just now. This needs internet for a moment.
+              </Text>
+              <Button label="Try again" onPress={getCodes} style={{ alignSelf: 'stretch' }} />
+            </>
+          )}
         </Card>
       ) : (
         <Card style={s.hero}>
@@ -144,15 +147,6 @@ const s = StyleSheet.create({
   hero: { alignItems: 'center', gap: 12, paddingVertical: 24 },
   h1: { fontSize: 26, lineHeight: 31, fontWeight: '800', textAlign: 'center', letterSpacing: -0.5 },
   body: { fontSize: 17, lineHeight: 24, textAlign: 'center' },
-  code: {
-    alignSelf: 'stretch',
-    borderWidth: 2,
-    borderStyle: 'dashed',
-    borderRadius: 18,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  codeText: { fontSize: 30, fontWeight: '800', letterSpacing: 4 },
   mine: {
     flexDirection: 'row',
     alignItems: 'center',
