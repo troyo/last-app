@@ -10,6 +10,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { labelArea } from '../../lib/area-names';
 import { canLocateQuietly, locate } from '../../lib/locate';
 import {
   AREA_NAMES,
@@ -57,6 +58,7 @@ export function DownloadMap() {
   const size = AREA_SIZES.find((s) => s.id === sizeId)!;
   const bounds = useMemo(() => boundsAround(center[0], center[1], size.miles), [center, size]);
   const plan = useMemo(() => planDownload(bounds), [bounds]);
+  const place = useMemo(() => labelArea(bounds), [bounds]);
 
   // The areas you already have, shaded green, so you don't download the same place twice.
   const have = useMemo(
@@ -263,6 +265,12 @@ export function DownloadMap() {
             );
           })}
         </View>
+        <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }} numberOfLines={2}>
+          <Text style={{ color: t.text, fontSize: 15, fontWeight: '800' }}>
+            {place.covers.length ? 'Covers: ' : 'Around: '}
+          </Text>
+          {[place.title, ...place.covers].join(', ')}
+        </Text>
         <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
           About {plan.megabytes} MB · {plan.detail}. Wi-Fi is best.
         </Text>
@@ -281,12 +289,15 @@ export function DownloadMap() {
           ) : (
             <AppIcon name="download" size={24} color={t.accentText} />
           )}
-          <Text style={{ color: t.accentText, fontSize: 18, fontWeight: '800' }}>
-            {starting ? 'Starting…' : `Download ${areaName} · ${size.label}`}
+          <Text
+            style={{ color: t.accentText, fontSize: 18, fontWeight: '800', flexShrink: 1 }}
+            numberOfLines={1}
+          >
+            {starting ? 'Starting…' : `Download ${place.title}`}
           </Text>
         </Pressable>
         <Text style={{ color: t.muted, fontSize: 13, textAlign: 'center' }}>
-          Map data © OpenStreetMap contributors · OpenFreeMap
+          Map data © OpenStreetMap contributors · OpenFreeMap · Town names © GeoNames
         </Text>
       </View>
     </View>

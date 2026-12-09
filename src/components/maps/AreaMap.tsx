@@ -31,6 +31,8 @@ import {
 } from '../../lib/places-db';
 import { useTheme } from '../../lib/theme';
 import { AppIcon, Button, Text } from '../ui';
+import { labelArea } from '../../lib/area-names';
+import { areaLine, MapSwitcher } from './MapSwitcher';
 import { PlaceFilterSheet } from './PlaceFilters';
 import { PlaceLayers } from './PlaceLayers';
 
@@ -57,7 +59,9 @@ export function AreaMap() {
   const camera = useRef<CameraRef>(null);
   const others = useRef<GeoJSONSourceRef>(null);
   const hospitalsRef = useRef<GeoJSONSourceRef>(null);
-  useAreas(); // keeps the list fresh
+  const { areas } = useAreas(); // keeps the list fresh
+  const saved = areas.filter((a) => a.state === 'done');
+  const [switchOpen, setSwitchOpen] = useState(false);
 
   const point: LonLat | null =
     params.lon && params.lat ? [Number(params.lon), Number(params.lat)] : null;
@@ -69,6 +73,7 @@ export function AreaMap() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.area, params.lon, params.lat]);
   const plain = !area;
+  const label = area ? labelArea(area.bounds, area.name) : undefined;
 
   const startCenter: LonLat =
     point ??
@@ -119,7 +124,7 @@ export function AreaMap() {
     if (area && !inside(area.bounds, here)) {
       Alert.alert(
         'You’re outside this map',
-        `Where you are isn’t inside “${area.name}”, so it can’t be shown here.`,
+        `Where you are isn’t inside your “${label?.title}” map. Tap the map’s name at the top to switch to another one.`,
       );
       return;
     }
@@ -147,7 +152,11 @@ export function AreaMap() {
       const zoom = await source.current
         ?.getClusterExpansionZoom(Number(props.cluster_id))
         .catch(() => undefined);
-      camera.current?.flyTo({ center: coords, zoom: (zoom ?? 12) + 0.5, duration: 700 });
+      camera.current?.flyTo({
+        center: coords,
+        zoom: (zoom ?? 12) + 0.5,
+        duration: 700,
+      });
       return;
     }
     const p = placeById(Number(props.id));
@@ -188,7 +197,10 @@ export function AreaMap() {
               point
                 ? { center: point, zoom: 14 }
                 : area
-                  ? { bounds: area.bounds, padding: { top: 120, right: 20, bottom: 40, left: 20 } }
+                  ? {
+                      bounds: area.bounds,
+                      padding: { top: 120, right: 20, bottom: 40, left: 20 },
+                    }
                   : { center: startCenter, zoom: 4 }
             }
             // Stay inside the downloaded area, and no closer than its detail allows.
@@ -226,10 +238,32 @@ export function AreaMap() {
         >
           <AppIcon name="arrow-left" size={24} color={t.text} />
         </Pressable>
-        <View style={[s.title, { backgroundColor: t.sheet }]}>
-          <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }} numberOfLines={1}>
-            {area ? area.name : 'Emergency places'}
-          </Text>
+        <Pressable
+          onPress={saved.length ? () => setSwitchOpen(true) : undefined}
+          accessibilityRole={saved.length ? 'button' : undefined}
+          accessibilityHint={saved.length ? 'Switch to another downloaded map' : undefined}
+          style={({ pressed }) => [
+            s.title,
+            { backgroundColor: t.sheet },
+            pressed && { opacity: 0.85 },
+          ]}
+        >
+          <View style={s.badge}>
+            <Text
+              style={{
+                color: t.text,
+                fontSize: 17,
+                fontWeight: '800',
+                flexShrink: 1,
+              }}
+              numberOfLines={1}
+            >
+              {label ? label.title : 'Emergency places'}
+            </Text>
+            {saved.length > (area ? 1 : 0) && (
+              <AppIcon name="chevron-down" size={22} color={t.accent} />
+            )}
+          </View>
           <View style={s.badge}>
             <AppIcon
               name={area ? 'offline-pin' : 'cloud-off'}
@@ -245,10 +279,10 @@ export function AreaMap() {
               }}
               numberOfLines={1}
             >
-              {area ? 'Downloaded · works offline' : 'Streets not downloaded here'}
+              {area ? areaLine(area) : 'Streets not downloaded here'}
             </Text>
           </View>
-        </View>
+        </Pressable>
         <View style={{ gap: 8 }}>
           <Pressable
             onPress={() => setFiltersOpen(true)}
@@ -294,7 +328,14 @@ export function AreaMap() {
             </View>
             <View style={[s.direction, { backgroundColor: t.soft }]}>
               <AppIcon name="map-marker-path" size={22} color={t.accent} />
-              <Text style={{ color: t.text, fontSize: 17, fontWeight: '700', flex: 1 }}>
+              <Text
+                style={{
+                  color: t.text,
+                  fontSize: 17,
+                  fontWeight: '700',
+                  flex: 1,
+                }}
+              >
                 {formatMiles(milesBetween(from, [picked.lon, picked.lat]))}{' '}
                 {directionTo(from, [picked.lon, picked.lat])}{' '}
                 <Text style={{ color: t.text, fontSize: 15, fontWeight: '400' }}>
@@ -364,6 +405,17 @@ export function AreaMap() {
       </View>
 
       <PlaceFilterSheet open={filtersOpen} onClose={() => setFiltersOpen(false)} />
+      <MapSwitcher
+        open={switchOpen}
+        onClose={() => setSwitchOpen(false)}
+        areas={saved}
+        current={area?.id}
+        me={me}
+        onPick={(a) => {
+          setSwitchOpen(false);
+          if (a.id !== area?.id) router.replace({ pathname: '/map-view', params: { area: a.id } });
+        }}
+      />
     </View>
   );
 }
@@ -393,7 +445,13 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     ...shadow,
   },
-  title: { flex: 1, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 9, ...shadow },
+  title: {
+    flex: 1,
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    ...shadow,
+  },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
   panel: {
     paddingHorizontal: 16,
