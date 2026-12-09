@@ -32,7 +32,7 @@ const STEP_PICS: Record<string, (ShowPic | null)[]> = {
   ],
   dehydration: ['orsStirB', null, 'sipB', 'orsWait', 'orsPee', null, null, 'orsFresh'],
   wound: [
-    null,
+    'pressA',
     'washHandsB',
     'woundRinseB',
     'woundTweezers',
