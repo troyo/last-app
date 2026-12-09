@@ -3,3 +3,8 @@
 // on GitHub, so publishing new packs needs no app update.
 export const CATALOG_URL =
   'https://github.com/troyo/last-app/releases/latest/download/catalog.json';
+
+// The odds for the pack pop-up experiment (see pack-popup.ts). Read from the repo itself, so
+// changing config/pack-popup.json on GitHub changes what phones show, with no app update.
+export const POPUP_CONFIG_URL =
+  'https://raw.githubusercontent.com/troyo/last-app/main/config/pack-popup.json';

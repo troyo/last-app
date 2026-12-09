@@ -10,7 +10,17 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { largeStory, LargeStory, noteClosed, onPopup, PopupLook } from '../lib/pack-popup';
+import {
+  largeStory,
+  LargeStory,
+  noteBought,
+  noteClosed,
+  noteFaded,
+  noteTapped,
+  onPopup,
+  PopupLook,
+  refreshPopupConfig,
+} from '../lib/pack-popup';
 import { useTier } from '../lib/purchases';
 import { GRADIENTS, Hue, TOPIC_LOOK, useDark, useTheme } from '../lib/theme';
 import { AppIcon, Button, IconTile, IconName, Text } from './ui';
@@ -34,12 +44,26 @@ export function PackPopupHost() {
     [tier],
   );
 
+  // Pick up the latest odds for the experiment when there's internet.
+  useEffect(() => {
+    refreshPopupConfig();
+  }, []);
+
+  // A pack bought soon after tapping a pop-up is that pop-up's sale.
+  const before = useRef(tier);
+  useEffect(() => {
+    if (before.current !== tier && tier !== 'free') noteBought(before.current);
+    before.current = tier;
+  }, [tier]);
+
   if (!look || !story) return null;
   const close = (counts: boolean) => {
-    if (counts) noteClosed();
+    if (counts) noteClosed(tier, look);
+    else noteFaded(tier, look);
     setLook(null);
   };
   const go = () => {
+    noteTapped(tier, look);
     setLook(null);
     router.push('/packs');
   };
@@ -91,17 +115,20 @@ function Nudge(props: { story: LargeStory; onGo: () => void; onClose: (counts: b
   const insets = useSafeAreaInsets();
   const fade = useRef(new Animated.Value(0)).current;
   const { onClose } = props;
+  // The newest onClose, without restarting the timer below each time the host redraws.
+  const done = useRef(onClose);
+  done.current = onClose;
 
   useEffect(() => {
     Animated.timing(fade, { toValue: 1, duration: 260, useNativeDriver: true }).start();
     // Fades away by itself. That doesn't count as a close.
     const timer = setTimeout(() => {
       Animated.timing(fade, { toValue: 0, duration: 260, useNativeDriver: true }).start(() =>
-        onClose(false),
+        done.current(false),
       );
     }, NUDGE_SECONDS * 1000);
     return () => clearTimeout(timer);
-  }, [fade, onClose]);
+  }, [fade]);
 
   return (
     <Animated.View

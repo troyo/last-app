@@ -5,3 +5,4 @@ export async function askTrackingPermission(): Promise<void> {}
 export function logSetupDone(_savedFreeGuides: boolean) {}
 export function logCheckoutStarted(_productId: string, _price?: number | null, _currency?: string | null) {}
 export function logPurchase(_productId: string, _price?: number | null, _currency?: string | null) {}
+export function logPopup(_event: string, _tags: Record<string, string | number>) {}
