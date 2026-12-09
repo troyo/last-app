@@ -16,6 +16,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../../components/ui';
 import { HtmlView, HtmlViewHandle } from '../../components/HtmlView';
 import { findItem, getCatalog, Item } from '../../lib/catalog';
+import { noteGuideClosed, noteGuideOpened } from '../../lib/pack-popup';
+import { useTier } from '../../lib/purchases';
 import { cardForGuide, isEasy, otherVersion, plainTitle } from '../../lib/guide-rows';
 import { fileFor, isDownloaded } from '../../lib/library';
 import { buildReaderPage } from '../../lib/reader-page';
@@ -26,6 +28,17 @@ export default function ItemScreen() {
   const t = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const item = findItem(id);
+  const tier = useTier();
+  const tierNow = useRef(tier);
+  tierNow.current = tier;
+
+  // Counts guide visits, and gives the pack pop-up its chance once the guide is closed.
+  const topic = item?.topic;
+  useEffect(() => {
+    if (!topic) return;
+    noteGuideOpened();
+    return () => noteGuideClosed(tierNow.current, { topic });
+  }, [topic]);
 
   if (!item || !fileFor(item).exists) {
     return (

@@ -144,3 +144,11 @@ export function logPurchase(productId: string, price?: number | null, currency?:
     else AppEventsLogger.logEvent(AppEventsLogger.AppEvents?.Purchased ?? 'fb_mobile_purchase', params);
   });
 }
+
+/**
+ * Something happened with the pack pop-up (shown, tapped, closed, faded, bought). Shows up in
+ * Meta Events Manager under the event's name, split by look and timing. See pack-popup.ts.
+ */
+export function logPopup(event: string, tags: Record<string, string | number>) {
+  log(() => AppEventsLogger.logEvent(event, tags));
+}
