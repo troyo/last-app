@@ -98,6 +98,8 @@ export default function Home() {
   // "Not now" on the upgrade card puts it away for two weeks.
   const [upgradeAway, setUpgradeAway] = useState(isSnoozed);
   const [question, setQuestion] = useState('');
+  // How tall the typed question is, so the Ask box can grow to show all of it.
+  const [askTall, setAskTall] = useState(40);
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
@@ -326,10 +328,17 @@ export default function Home() {
             </Pressable>
           </View>
 
-          {/* Its own thing: a field to ask anything, answered offline. Same glass as a card. */}
+          {/* Its own thing: a field to ask anything, answered offline. Glass, with a green outline. */}
           <View style={{ marginTop: 12 }}>
-            <View style={[s.askBox, { backgroundColor: t.card, borderColor: t.cardEdge }]}>
-              <AppIcon name="forum" size={22} color={t.accent} />
+            <View
+              style={[
+                s.askBox,
+                { backgroundColor: t.card, borderColor: t.accent, shadowColor: t.accent },
+              ]}
+            >
+              <View style={s.askIcon}>
+                <AppIcon name="forum" size={22} color={t.accent} />
+              </View>
               <TextInput
                 value={question}
                 onChangeText={setQuestion}
@@ -337,8 +346,18 @@ export default function Home() {
                 placeholderTextColor={t.muted}
                 returnKeyType="send"
                 onSubmitEditing={askIt}
+                // A long question wraps onto more lines and the box grows with it, so the
+                // whole thing stays readable. Return still sends.
+                multiline
+                submitBehavior="submit"
+                onContentSizeChange={(e) => setAskTall(e.nativeEvent.contentSize.height)}
                 accessibilityLabel="Ask a question. Works offline"
-                style={[s.askInput, { color: t.text }]}
+                style={[
+                  s.askInput,
+                  { color: t.text, height: question ? Math.min(132, Math.max(40, askTall)) : 40 },
+                  // The browser preview draws its own focus box; phones don't.
+                  Platform.OS === 'web' && ({ outlineStyle: 'none' } as object),
+                ]}
               />
               <Pressable
                 onPress={askIt}
@@ -730,15 +749,30 @@ const s = StyleSheet.create({
   // above, below and to its right.
   askBox: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-end',
     gap: 10,
-    height: 56,
+    minHeight: 56,
     borderRadius: 28,
-    borderWidth: StyleSheet.hairlineWidth,
+    // A thin green outline and a soft green glow, so the field catches the eye.
+    borderWidth: 1.5,
+    shadowOpacity: 0.24,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
     paddingLeft: 18,
     paddingRight: 8,
+    paddingVertical: 6.5,
   },
-  askInput: { flex: 1, minWidth: 0, height: 56, fontSize: 17, paddingVertical: 0 },
+  askIcon: { height: 40, justifyContent: 'center' },
+  askInput: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 40,
+    maxHeight: 132,
+    fontSize: 17,
+    lineHeight: 22,
+    paddingTop: 9,
+    paddingBottom: 9,
+  },
   askGo: {
     width: 40,
     height: 40,

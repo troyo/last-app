@@ -137,11 +137,28 @@ export default function Search() {
             {recent.length > 0 && (
               <>
                 <Text style={[s.label, { color: t.muted }]}>Recent</Text>
-                <View style={s.chips}>{recent.map(chip)}</View>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  keyboardShouldPersistTaps="handled"
+                  style={s.chipRow}
+                  contentContainerStyle={s.chipRowIn}
+                >
+                  {recent.map(chip)}
+                </ScrollView>
               </>
             )}
             <Text style={[s.label, { color: t.muted }]}>People often look for</Text>
-            <View style={s.chips}>{SUGGESTED.map(chip)}</View>
+            {/* One slim row that slides sideways, so the suggestions take a single line. */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              style={s.chipRow}
+              contentContainerStyle={s.chipRowIn}
+            >
+              {SUGGESTED.map(chip)}
+            </ScrollView>
             {/* Search finds guides by a word. Ask answers a whole question. Offer both here. */}
             <Pressable
               onPress={() => router.push('/ask')}
@@ -389,8 +406,10 @@ const s = StyleSheet.create({
   input: { flex: 1, fontSize: 16, paddingVertical: 0 },
   idle: { padding: 18, gap: 10, paddingBottom: TAB_PAGE.bottom },
   label: { fontSize: 15, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
-  chip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999 },
+  // The row runs edge to edge so chips slide off the side of the screen, not a margin.
+  chipRow: { marginHorizontal: -18, flexGrow: 0, marginBottom: 6 },
+  chipRowIn: { paddingHorizontal: 18, gap: 8 },
+  chip: { paddingHorizontal: 13, paddingVertical: 7, borderRadius: 999 },
   // One per row, so no topic name has to break onto two lines.
   topics: { gap: 8 },
   topic: {
