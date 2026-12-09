@@ -78,7 +78,7 @@ The first release of Last App. Welcome, and stay ready.
 
 ## Screenshots
 
-Eight iPhone screenshots are in `store/screenshots/` at 6.9 inch (1320 x 2868) and 6.5 inch (1284 x 2778). Rebuild them with `node store/make-screenshots.js`.
+Ten iPhone screenshots (v3, app 1.0.5) are in `store/screenshots/` at 6.9 inch (1320 x 2868) and 6.5 inch (1284 x 2778): the cabin film backdrop going from night to morning. Raw captures are in `store/raw-v3/`. Rebuild them with `node store/make-screenshots-v3.js` (needs ffmpeg for the film frames).
 
 ## Still needed before submitting
 

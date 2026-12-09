@@ -1,3 +1,4 @@
+// Older v2 builder (Night background). The current set comes from make-screenshots-v3.js.
 // Builds the App Store screenshots from raw simulator captures in store/raw-v2
 // (iPhone 17 Pro Max, 1320x2868, status bar set to 9:41). Run: node store/make-screenshots.js
 // One bold headline per slide (no small print), Inter Display as the SF stand-in.
