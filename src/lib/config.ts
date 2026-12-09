@@ -8,3 +8,6 @@ export const CATALOG_URL =
 // changing config/pack-popup.json on GitHub changes what phones show, with no app update.
 export const POPUP_CONFIG_URL =
   'https://raw.githubusercontent.com/troyo/last-app/main/config/pack-popup.json';
+
+// The small server that gives each phone its own friend codes (see server/ in this repo).
+export const CODES_URL = 'https://last-app-codes.vercel.app/api/codes';
