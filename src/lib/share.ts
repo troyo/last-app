@@ -55,9 +55,8 @@ export function openRedeem(code?: string) {
 export function friendMessage(code: string = FRIEND_OFFER.code): string {
   const o = FRIEND_OFFER;
   return (
-    `I use Last App, a survival guide that works with no internet or phone service. ` +
-    `Here’s ${o.deal} the ${o.packName} pack (the whole library) with my code ${code}:\n${redeemLink(code)}\n\n` +
-    `Get the app: ${APP_LINK}`
+    `Last App: survival guides that work with no internet. My code gets you ${o.deal}:\n` +
+    `${redeemLink(code)}\n\nGet the app: ${APP_LINK}`
   );
 }
 
@@ -77,7 +76,7 @@ export async function sendFriendCode(code?: string): Promise<void> {
 
 /** "Share Last App" without a code. */
 export function appMessage(): string {
-  return `I use Last App, a survival guide that works with no internet or phone service. It’s worth having on your phone: ${APP_LINK}`;
+  return `Last App: survival guides that work with no internet. Get it here: ${APP_LINK}`;
 }
 
 /** Open the phone's share sheet. `url` is a picture file to send with the words (phones only). */

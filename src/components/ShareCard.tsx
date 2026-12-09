@@ -127,7 +127,7 @@ export function ShareRow({ content, label }: { content: ShareContent; label?: st
   const t = useTheme();
   const { picture, send } = useSharePicture(
     content,
-    `${content.title}, from Last App, a survival guide that works with no internet: ${APP_LINK}`,
+    `${content.title}. From Last App, the offline survival guide: ${APP_LINK}`,
   );
   return (
     <>

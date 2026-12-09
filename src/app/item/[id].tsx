@@ -139,7 +139,7 @@ function Article({ item }: { item: Item }) {
   // "Send this to someone": the share icon up top and the link at the end of the guide.
   const share = useSharePicture(
     { title: plainTitle(item), kind: 'Guide', lines: [], blurb: blurbOf(html ?? '') },
-    `${plainTitle(item)}, from Last App, a survival guide that works with no internet: ${APP_LINK}`,
+    `${plainTitle(item)}. From Last App, the offline survival guide: ${APP_LINK}`,
   );
 
   // Search as you type, after a short pause so long guides stay smooth.
