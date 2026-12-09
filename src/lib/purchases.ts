@@ -296,6 +296,15 @@ export async function restore(): Promise<'restored' | 'nothing' | 'offline'> {
   return tier === 'free' ? 'nothing' : 'restored';
 }
 
+/**
+ * Quietly ask the store again what this account owns (no sign-in prompt). Used when someone
+ * comes back from redeeming an offer code in the App Store.
+ */
+export async function checkStore(): Promise<void> {
+  if (TEST_MODE || !(await initPurchases())) return;
+  await syncOwned();
+}
+
 /** Web preview helper: lock the packs again. */
 export function resetForTesting() {
   if (!TEST_MODE) return;

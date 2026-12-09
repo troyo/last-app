@@ -3,6 +3,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { ShareAppCard } from '../../components/SharePrompt';
 import { Card, IconName, IconTile, TAB_PAGE, Text } from '../../components/ui';
 import { TabPage } from '../../components/ui';
 import { formatBytes, packBytes } from '../../lib/catalog';
@@ -37,6 +38,13 @@ export default function More() {
             ? `${packName} pack · ${formatBytes(packBytes(state.pack))} on this phone`
             : 'Get the free guides',
       to: '/packs',
+    },
+    {
+      icon: 'share-variant',
+      hue: 'blue',
+      title: 'Share and codes',
+      sub: 'Send Last App, or use a code',
+      to: '/give',
     },
     {
       icon: 'map-marker-radius',
@@ -108,6 +116,7 @@ export default function More() {
       <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: t.bg }}>
         <ScrollView contentContainerStyle={s.wrap}>
           <Text style={[s.h1, { color: t.text }]}>More</Text>
+          <ShareAppCard />
           {rows.map((r) => (
             <Card key={r.to} onPress={() => router.push(r.to as never)} style={s.row}>
               <IconTile name={r.icon} {...HUES[r.hue]} size={44} />

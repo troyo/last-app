@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { LaunchAnimation } from '../components/LaunchAnimation';
 import { PackPopupHost } from '../components/PackPopup';
+import { SharePopupHost } from '../components/SharePrompt';
 import { LibraryProvider } from '../lib/LibraryContext';
 import { View } from 'react-native';
 import { Backdrop, TitleBar } from '../components/ui';
@@ -84,6 +85,7 @@ export default function RootLayout() {
         <Stack.Screen name="about" options={{ title: 'How Last App works' }} />
         <Stack.Screen name="legal" options={{ title: 'Safety and terms' }} />
         <Stack.Screen name="sources" options={{ title: 'Sources' }} />
+        <Stack.Screen name="give" options={{ title: 'Share Last App' }} />
         <Stack.Screen name="topic/[id]" options={{ title: '' }} />
         <Stack.Screen name="item/[id]" options={{ title: '' }} />
         <Stack.Screen name="checklist/[id]" options={{ title: '' }} />
@@ -95,6 +97,7 @@ export default function RootLayout() {
       </Stack>
       {/* Now and then, after someone leaves a guide: "there's more in the library". */}
       <PackPopupHost />
+      <SharePopupHost />
       {opening && (
         <LaunchAnimation
           onReady={() => SplashScreen.hideAsync().catch(() => {})}

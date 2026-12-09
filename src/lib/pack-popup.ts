@@ -235,6 +235,11 @@ export function noteBought(tier: Tier, now = Date.now()) {
   save();
 }
 
+/** When the pack pop-up last showed, so the share pop-up never lands right after it. */
+export function lastPackPopupAt(): number {
+  return load().lastShownAt;
+}
+
 /** For testing on a phone: forget everything. */
 export function resetPopupForTesting() {
   state = { ...START };

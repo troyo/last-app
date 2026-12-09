@@ -4,6 +4,7 @@ import { WebView } from 'react-native-webview';
 
 const LINK_PREFIX = 'lastapp://item/';
 const HELP_PREFIX = 'lastapp://help/';
+const SHARE_LINK = 'lastapp://share';
 
 export type ReaderCommand =
   | { type: 'find'; query: string }
@@ -22,6 +23,8 @@ export const HtmlView = forwardRef<
     onOpenItem: (id: string) => void;
     /** A link to one of the app's own step-by-step cards. */
     onOpenHelp?: (id: string) => void;
+    /** The "Send this to someone" link at the end of a guide. */
+    onShare?: () => void;
     onMessage?: (msg: ReaderMessage) => void;
     onReady?: () => void;
   }
@@ -56,6 +59,10 @@ export const HtmlView = forwardRef<
       onShouldStartLoadWithRequest={(req) => {
         if (req.url.startsWith(LINK_PREFIX)) {
           props.onOpenItem(req.url.slice(LINK_PREFIX.length));
+          return false;
+        }
+        if (req.url === SHARE_LINK) {
+          props.onShare?.();
           return false;
         }
         if (req.url.startsWith(HELP_PREFIX)) {
