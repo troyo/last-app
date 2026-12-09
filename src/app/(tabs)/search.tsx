@@ -22,6 +22,9 @@ import {
 } from '../../lib/search';
 import { HUES, TOPIC_LOOK, useTheme } from '../../lib/theme';
 
+// The rest of the common searches, shown after tapping "More".
+const MORE_SEARCHES = ['CPR', 'burns', 'snake bite', 'broken bone', 'fever', 'canning', 'garden'];
+
 type Row =
   | { kind: 'help'; help: QuickHelp }
   | { kind: 'hazard'; hazard: Hazard }
@@ -43,6 +46,8 @@ export default function Search() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [version]);
   const [query, setQuery] = useState('');
+  // "More" under the common searches shows the full list in place.
+  const [allChips, setAllChips] = useState(false);
   // The box keeps its own letters, so fast typing is never lost while the list
   // catches up. `seed` only changes when the words come from somewhere else
   // (a chip, another screen), and then the box starts again from them.
@@ -137,28 +142,34 @@ export default function Search() {
             {recent.length > 0 && (
               <>
                 <Text style={[s.label, { color: t.muted }]}>Recent</Text>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  keyboardShouldPersistTaps="handled"
-                  style={s.chipRow}
-                  contentContainerStyle={s.chipRowIn}
-                >
-                  {recent.map(chip)}
-                </ScrollView>
+                <View style={s.chips}>{recent.slice(0, 4).map(chip)}</View>
               </>
             )}
             <Text style={[s.label, { color: t.muted }]}>People often look for</Text>
-            {/* One slim row that slides sideways, so the suggestions take a single line. */}
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              style={s.chipRow}
-              contentContainerStyle={s.chipRowIn}
-            >
-              {SUGGESTED.map(chip)}
-            </ScrollView>
+            {/* Two rows of the most common searches; "More" opens the rest right here. */}
+            <View style={s.chips}>
+              {(allChips ? [...SUGGESTED, ...MORE_SEARCHES] : SUGGESTED.slice(0, 4)).map(chip)}
+              <Pressable
+                onPress={() => setAllChips((v) => !v)}
+                accessibilityRole="button"
+                accessibilityLabel={allChips ? 'Show fewer searches' : 'Show more searches'}
+                style={({ pressed }) => [
+                  s.chip,
+                  s.moreChip,
+                  { borderColor: t.accent },
+                  pressed && { opacity: 0.7 },
+                ]}
+              >
+                <Text style={{ color: t.accent, fontSize: 15, fontWeight: '800' }}>
+                  {allChips ? 'Less' : 'More'}
+                </Text>
+                <Ionicons
+                  name={allChips ? 'chevron-up' : 'chevron-down'}
+                  size={16}
+                  color={t.accent}
+                />
+              </Pressable>
+            </View>
             {/* Search finds guides by a word. Ask answers a whole question. Offer both here. */}
             <Pressable
               onPress={() => router.push('/ask')}
@@ -406,9 +417,8 @@ const s = StyleSheet.create({
   input: { flex: 1, fontSize: 16, paddingVertical: 0 },
   idle: { padding: 18, gap: 10, paddingBottom: TAB_PAGE.bottom },
   label: { fontSize: 15, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5 },
-  // The row runs edge to edge so chips slide off the side of the screen, not a margin.
-  chipRow: { marginHorizontal: -18, flexGrow: 0, marginBottom: 6 },
-  chipRowIn: { paddingHorizontal: 18, gap: 8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 6 },
+  moreChip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1.5 },
   chip: { paddingHorizontal: 13, paddingVertical: 7, borderRadius: 999 },
   // One per row, so no topic name has to break onto two lines.
   topics: { gap: 8 },
