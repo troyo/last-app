@@ -1,6 +1,29 @@
-// The real App Store / Google Play connection (expo-iap, which talks to
-// Apple's StoreKit and Google Play Billing directly: no extra account, no
-// server, nothing about the buyer leaves the phone except what Apple or
-// Google already handle). The web preview uses store-iap.web.ts instead.
-export * from 'expo-iap';
+// The real App Store / Google Play connection, through RevenueCat
+// (react-native-purchases). RevenueCat still uses Apple's and Google's own payment sheets;
+// it adds a dashboard (sales, refunds, who owns what) and keeps a copy of each receipt on
+// its servers, tied to a random ID for this install, not to a name or email.
+// The web preview uses store-iap.web.ts instead.
+import { Platform } from 'react-native';
+import Purchases, {
+  LOG_LEVEL,
+  PURCHASES_ERROR_CODE,
+  PRODUCT_CATEGORY,
+} from 'react-native-purchases';
+import { REVENUECAT_KEYS } from './revenuecat-keys';
+
+export { Purchases, PURCHASES_ERROR_CODE, PRODUCT_CATEGORY };
 export const STORE_AVAILABLE = true;
+
+/** RevenueCat's public key for this platform ('' until it's filled in). */
+export const API_KEY = Platform.OS === 'ios' ? REVENUECAT_KEYS.ios : REVENUECAT_KEYS.android;
+
+let configured = false;
+/** Start RevenueCat once. False when there is no key for this platform yet. */
+export function configureStore(): boolean {
+  if (configured) return true;
+  if (!API_KEY) return false;
+  if (__DEV__) Purchases.setLogLevel(LOG_LEVEL.DEBUG);
+  Purchases.configure({ apiKey: API_KEY });
+  configured = true;
+  return true;
+}
