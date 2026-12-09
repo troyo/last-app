@@ -15,11 +15,11 @@ export default function Give() {
       {o.ready ? (
         <Card style={s.hero}>
           <IconTile name="gift" hue="sun" size={64} />
-          <Text style={[s.h1, { color: t.text }]}>Give a friend {o.percent}% off</Text>
+          <Text style={[s.h1, { color: t.text }]}>Give a friend {o.deal}</Text>
           <Text style={[s.body, { color: t.text }]}>
             Send them your code. They get{' '}
             <Text style={{ fontWeight: '800' }}>
-              {o.percent}% off the {o.packName} pack
+              {o.deal} the {o.packName} pack
             </Text>
             , the whole library.
           </Text>

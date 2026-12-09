@@ -15,13 +15,13 @@ export function sharePitch() {
   const o = FRIEND_OFFER;
   return o.ready
     ? {
-        title: `Give a friend ${o.percent}% off`,
-        body: `Send your code ${o.code}. They get ${o.percent}% off the ${o.packName} pack.`,
+        title: 'Give a friend a discount',
+        body: `Your code ${o.code} gets them ${o.packName} for less.`,
         send: () => shareSheet(friendMessage()),
       }
     : {
         title: 'Get your people ready too',
-        body: 'In an emergency it helps when the people around you know what to do. Send them Last App.',
+        body: 'Send them Last App.',
         send: () => shareSheet(appMessage()),
       };
 }

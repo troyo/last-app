@@ -116,7 +116,6 @@ export default function More() {
       <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: t.bg }}>
         <ScrollView contentContainerStyle={s.wrap}>
           <Text style={[s.h1, { color: t.text }]}>More</Text>
-          <ShareAppCard />
           {rows.map((r) => (
             <Card key={r.to} onPress={() => router.push(r.to as never)} style={s.row}>
               <IconTile name={r.icon} {...HUES[r.hue]} size={44} />
@@ -129,6 +128,7 @@ export default function More() {
               <Ionicons name="chevron-forward" size={18} color={t.muted} />
             </Card>
           ))}
+          <ShareAppCard />
         </ScrollView>
       </SafeAreaView>
     </TabPage>
