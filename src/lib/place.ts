@@ -18,6 +18,8 @@ export type HazardId =
   | 'winter'
   | 'heat';
 export type HomeType = 'apartment' | 'house' | 'rural';
+/** How long they are getting ready for. Matches the ids of the three checklists. */
+export type Goal = '3-days' | '2-weeks' | '1-year';
 
 export type Profile = {
   /** What we call the place on screen, e.g. "Florida". */
@@ -29,6 +31,8 @@ export type Profile = {
   home: HomeType;
   people: number;
   pets: number;
+  /** How long they are prepping for. Older profiles don't have it. */
+  goal?: Goal;
 };
 
 export const CLIMATES: Record<Climate, { title: string; blurb: string; icon: string }> = {
@@ -74,6 +78,24 @@ export const HOMES: Record<HomeType, { title: string; blurb: string; icon: strin
     title: 'Out in the country',
     blurb: 'Land, and neighbors far apart',
     icon: 'barn',
+  },
+};
+
+export const GOALS: Record<Goal, { title: string; blurb: string; icon: string }> = {
+  '3-days': {
+    title: 'A few days',
+    blurb: 'Storms, blackouts, a boil-water notice',
+    icon: 'calendar-today',
+  },
+  '2-weeks': {
+    title: 'A few weeks',
+    blurb: 'A big disaster where help is slow to come',
+    icon: 'calendar-week',
+  },
+  '1-year': {
+    title: 'A year or more',
+    blurb: 'Life without shops, taps or the grid',
+    icon: 'calendar-star',
   },
 };
 

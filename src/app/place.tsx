@@ -5,6 +5,8 @@ import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Card, IconName, IconTile, Text } from '../components/ui';
 import { HAZARDS } from '../lib/hazards';
+import { finishSetup } from '../lib/first-pack';
+import { FREE_PACK_BUILT_IN } from '../lib/free-pack';
 import { locate } from '../lib/locate';
 import {
   Climate,
@@ -12,6 +14,8 @@ import {
   CLIMATES,
   findState,
   getProfile,
+  Goal,
+  GOALS,
   HazardId,
   HOMES,
   HomeType,
@@ -28,11 +32,11 @@ import {
 } from '../lib/place';
 import { HUES, useTheme } from '../lib/theme';
 
-type Step = 'where' | 'near' | 'states' | 'quiz' | 'risks' | 'home';
+type Step = 'where' | 'near' | 'states' | 'quiz' | 'risks' | 'goal' | 'home';
 
 // "Make it fit where you live." Three ways in: let the phone find you, pick a
 // state, or answer two questions about your weather. Then confirm what can
-// happen there, and say who lives with you.
+// happen there, say how long you're getting ready for, and who lives with you.
 export default function Place() {
   const t = useTheme();
   const old = getProfile();
@@ -60,12 +64,18 @@ export default function Place() {
   const [home, setHome] = useState<HomeType>(old?.home ?? 'house');
   const [people, setPeople] = useState(old?.people ?? 2);
   const [pets, setPets] = useState(old?.pets ?? 0);
+  const [goal, setGoal] = useState<Goal | undefined>(old?.goal);
 
   const go = (next: Step) => {
     setTrail((tr) => [...tr, step]);
     setStep(next);
   };
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  // First time through, this is the end of setup: the free guides already came inside the
+  // app, so there's no separate "save your guides" step after it.
+  const endSetup = () => {
+    if (!old && FREE_PACK_BUILT_IN) finishSetup(true);
+  };
   const back = () => {
     if (trail.length === 0) return leave();
     setStep(trail[trail.length - 1]);
@@ -113,7 +123,8 @@ export default function Place() {
     setHazards((h) => (h.includes(id) ? h.filter((x) => x !== id) : [...h, id]));
 
   const done = () => {
-    saveProfile({ place, state, climate, hazards, home, people, pets });
+    saveProfile({ place, state, climate, hazards, home, people, pets, goal });
+    endSetup();
     leave();
   };
 
@@ -198,7 +209,7 @@ export default function Place() {
     </View>
   );
 
-  const stepNo = step === 'home' ? 3 : step === 'risks' ? 2 : 1;
+  const stepNo = step === 'home' ? 4 : step === 'goal' ? 3 : step === 'risks' ? 2 : 1;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }}>
@@ -207,7 +218,7 @@ export default function Place() {
           <Ionicons name="chevron-back" size={24} color={t.accent} />
         </Pressable>
         <View style={s.dots}>
-          {[1, 2, 3].map((n) => (
+          {[1, 2, 3, 4].map((n) => (
             <View
               key={n}
               style={[
@@ -226,6 +237,7 @@ export default function Place() {
           <Pressable
             onPress={() => {
               skipPlace();
+              endSetup();
               leave();
             }}
             hitSlop={10}
@@ -383,6 +395,35 @@ export default function Place() {
           </>
         )}
 
+        {step === 'goal' && (
+          <>
+            <Text style={[s.title, { color: t.text }]}>How long are you prepping for?</Text>
+            <Text style={[s.lead, { color: t.muted }]}>
+              There’s no wrong answer. We’ll start your checklists there, and you can change it any
+              time.
+            </Text>
+            {(Object.keys(GOALS) as Goal[]).map((k) => (
+              <Option
+                key={k}
+                icon={GOALS[k].icon as IconName}
+                title={GOALS[k].title}
+                sub={GOALS[k].blurb}
+                on={goal === k}
+                onPress={() => setGoal(k)}
+              />
+            ))}
+            <Button
+              label="Not sure yet"
+              kind="quiet"
+              onPress={() => {
+                // Everyone starts with a few days: it's the base the longer lists build on.
+                setGoal('3-days');
+                go('home');
+              }}
+            />
+          </>
+        )}
+
         {step === 'home' && (
           <>
             <Text style={[s.title, { color: t.text }]}>Who are we getting ready?</Text>
@@ -409,12 +450,13 @@ export default function Place() {
         )}
       </ScrollView>
 
-      {(step === 'quiz' || step === 'risks' || step === 'home') && (
+      {(step === 'quiz' || step === 'risks' || step === 'goal' || step === 'home') && (
         <View style={[s.footer, { borderTopColor: t.border }]}>
           {step === 'quiz' && (
             <Button label="Next" onPress={finishQuiz} disabled={!winter || !summer} />
           )}
-          {step === 'risks' && <Button label="Looks right" onPress={() => go('home')} />}
+          {step === 'risks' && <Button label="Looks right" onPress={() => go('goal')} />}
+          {step === 'goal' && <Button label="Next" onPress={() => go('home')} disabled={!goal} />}
           {step === 'home' && <Button label="Make it fit my home" onPress={done} />}
         </View>
       )}

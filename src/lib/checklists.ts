@@ -972,6 +972,11 @@ export const getChecklists = (): Checklist[] => {
   return built.lists;
 };
 export const findChecklist = (id: string) => getChecklists().find((c) => c.id === id);
+/** The list for how long they said they're prepping (set up in Place). Defaults to 3 days. */
+export const goalChecklist = (): Checklist =>
+  findChecklist(getProfile()?.goal ?? '3-days') ?? getChecklists()[0];
+/** True for the list they picked as their goal. Nobody has one until they've answered. */
+export const isGoal = (id: string) => getProfile()?.goal === id;
 export const itemKey = (listId: string, itemId: string) => `${listId}|${itemId}`;
 
 // ---------- Saved ticks ----------

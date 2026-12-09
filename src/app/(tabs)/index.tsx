@@ -19,11 +19,11 @@ import { TabPage } from '../../components/ui';
 import { UpgradeCard, UpgradeNudge } from '../../components/UpgradeCard';
 import { hasAgreed } from '../../lib/agreement';
 import { formatBytes, itemsForPack } from '../../lib/catalog';
-import { getChecklists, progressOf } from '../../lib/checklists';
+import { getChecklists, goalChecklist, isGoal, progressOf } from '../../lib/checklists';
 import { CLIMATE_TIPS, HAZARDS } from '../../lib/hazards';
 import { isDownloaded, remainingBytes } from '../../lib/library';
 import { useLibrary, useProgress } from '../../lib/LibraryContext';
-import { CLIMATES, getProfile, placeAsked } from '../../lib/place';
+import { CLIMATES, getProfile, GOALS, placeAsked } from '../../lib/place';
 import { packOffered } from '../../lib/first-pack';
 import { findQuickHelp, QUICK_HELP, QuickHelp } from '../../lib/quick-help';
 import { recentHelp } from '../../lib/recent';
@@ -129,8 +129,9 @@ export default function Home() {
   const ready = !!state.pack && state.complete && left === 0;
   const missing = state.pack ? itemsForPack(state.pack).length - onPhone.length : 0;
 
-  const threeDays = getChecklists()[0];
-  const threeDaysPct = threeDays ? progressOf(threeDays) : { done: 0, total: 0 };
+  // The kit they said they're prepping for (3 days if they haven't said).
+  const goalList = goalChecklist();
+  const goalPct = goalList ? progressOf(goalList) : { done: 0, total: 0 };
   const pct = (a: number, b: number) => `${b ? Math.round((a / b) * 100) : 0}%`;
   const hurt = SITUATIONS[0];
   const others = SITUATIONS.slice(1);
@@ -221,7 +222,11 @@ export default function Home() {
                 </View>
                 <View style={s.stats}>
                   <Stat big={onPhone.length.toLocaleString()} small="guides" />
-                  <Stat big={pct(threeDaysPct.done, threeDaysPct.total)} small="3-day kit" line />
+                  <Stat
+                    big={pct(goalPct.done, goalPct.total)}
+                    small={`${goalList.title.replace(/s$/, '').replace(' ', '-')} kit`}
+                    line
+                  />
                   <Stat big={pct(plan.done, plan.total)} small="year plan" line />
                 </View>
               </Card>
@@ -437,7 +442,7 @@ export default function Home() {
                   key={list.id}
                   onPress={() => router.push(`/checklist/${list.id}`)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Checklist: ready for ${list.title}. ${p.done} of ${p.total} done`}
+                  accessibilityLabel={`Checklist: ready for ${list.title}${isGoal(list.id) ? ', your goal' : ''}. ${p.done} of ${p.total} done`}
                   style={({ pressed }) => [
                     s.listRow,
                     i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.border },
@@ -462,9 +467,14 @@ export default function Home() {
                       />
                     </View>
                     <Text style={{ color: t.text, fontSize: 15 }}>
+                      {isGoal(list.id) && (
+                        <Text style={{ color: t.accent, fontSize: 15, fontWeight: '700' }}>
+                          Your goal ·{' '}
+                        </Text>
+                      )}
                       {p.done === 0
-                        ? `${p.total} things to tick off`
-                        : `${p.done} of ${p.total} ticked off`}
+                        ? `${p.total} ${isGoal(list.id) ? 'things' : 'things to tick off'}`
+                        : `${p.done} of ${p.total} ${isGoal(list.id) ? 'done' : 'ticked off'}`}
                     </Text>
                   </View>
                   <Ionicons name="chevron-forward" size={20} color={t.muted} />
@@ -474,7 +484,7 @@ export default function Home() {
           </Card>
           <Text style={[s.center, { color: t.text, marginTop: 10 }]}>
             {profile
-              ? `Lists written for ${profile.people === 1 ? 'you' : `your ${profile.people} people`} in ${profile.place}.`
+              ? `Lists written for ${profile.people === 1 ? 'you' : `your ${profile.people} people`} in ${profile.place}.${profile.goal ? ` You’re prepping for ${GOALS[profile.goal].title.toLowerCase()}.` : ''}`
               : 'How long could your home last with no power or shops?'}
           </Text>
 

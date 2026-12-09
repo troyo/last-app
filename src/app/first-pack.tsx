@@ -3,11 +3,8 @@ import { router } from 'expo-router';
 import { Image, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Text } from '../components/ui';
-import { formatBytes, packBytes } from '../lib/catalog';
-import { recordPackOffered } from '../lib/first-pack';
+import { finishSetup } from '../lib/first-pack';
 import { useLibrary } from '../lib/LibraryContext';
-import { logSetupDone } from '../lib/meta-ads';
-import { askForRatingOnce } from '../lib/rate';
 import { useTheme } from '../lib/theme';
 
 const POINTS = [
@@ -16,20 +13,16 @@ const POINTS = [
   'Free forever. Add bigger packs any time',
 ];
 
-// The last step of setup. Without guides on the phone the app can't help when the
-// signal is gone, so we ask for this while the internet still works.
+// The last step of setup, only where the free guides didn't come inside the app (the web
+// preview, or if unpacking them failed). Phones normally skip it: see free-pack.ts.
 export default function FirstPack() {
   const t = useTheme();
   const { start } = useLibrary();
-  const size = packBytes('small');
 
   const done = (save: boolean) => {
-    recordPackOffered();
     if (save) start('small');
     router.replace('/');
-    logSetupDone(save);
-    // Setup is finished: this is the one moment we ask for a star rating.
-    askForRatingOnce();
+    finishSetup(save);
   };
 
   return (
@@ -56,10 +49,7 @@ export default function FirstPack() {
         </View>
       </View>
       <View style={s.footer}>
-        <Button
-          label={size > 0 ? `Save the free guides (${formatBytes(size)})` : 'Save the free guides'}
-          onPress={() => done(true)}
-        />
+        <Button label="Save the free guides" onPress={() => done(true)} />
         <Button label="Not now" kind="quiet" onPress={() => done(false)} />
       </View>
     </SafeAreaView>

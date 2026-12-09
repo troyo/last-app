@@ -3,7 +3,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Card, IconName, IconTile, Text } from '../components/ui';
-import { getChecklists, progressOf } from '../lib/checklists';
+import { getChecklists, isGoal, progressOf } from '../lib/checklists';
 import { getProfile } from '../lib/place';
 import { HUES, useTheme } from '../lib/theme';
 
@@ -31,6 +31,11 @@ export default function Prep() {
             <View style={[s.row, { alignItems: 'flex-start' }]}>
               <IconTile name={list.icon as IconName} {...HUES[list.hue]} size={46} />
               <View style={{ flex: 1 }}>
+                {isGoal(list.id) && (
+                  <Text style={{ color: t.accent, fontSize: 15, fontWeight: '700' }}>
+                    Your goal
+                  </Text>
+                )}
                 <Text style={{ color: t.text, fontSize: 19, fontWeight: '800' }}>
                   Ready for {list.title}
                 </Text>

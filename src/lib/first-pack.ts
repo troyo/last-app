@@ -1,6 +1,8 @@
 // Remembers that we already offered the free guides during setup,
 // so the offer is made once and never nags.
 import { File, Paths } from './fs';
+import { logSetupDone } from './meta-ads';
+import { askForRatingOnce } from './rate';
 
 const FILE = new File(Paths.document, 'first-pack.json');
 
@@ -23,4 +25,13 @@ export function recordPackOffered() {
   } catch {
     // worst case we offer once more next time
   }
+}
+
+/** Setup is over: log it once and ask for the one star rating. Safe to call more than once. */
+export function finishSetup(saved: boolean) {
+  if (packOffered()) return;
+  recordPackOffered();
+  logSetupDone(saved);
+  // Setup is finished: this is the one moment we ask for a star rating.
+  askForRatingOnce();
 }
