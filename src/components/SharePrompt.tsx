@@ -27,7 +27,7 @@ export function sharePitch() {
       };
 }
 
-/** The share card at the top of More. */
+/** The share card at the bottom of More. */
 export function ShareAppCard() {
   const t = useTheme();
   const p = sharePitch();
