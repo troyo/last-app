@@ -45,6 +45,8 @@ export default function Emergency() {
         <ScrollView
           ref={scroller}
           contentContainerStyle={s.wrap}
+          // Leaves room for the floating tab bar, so the last card can scroll clear of it.
+          contentInsetAdjustmentBehavior="always"
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
         >
