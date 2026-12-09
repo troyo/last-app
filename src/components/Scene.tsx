@@ -10,7 +10,8 @@ import { IconName, AppIcon, Text } from './ui';
 
 export const NIGHT = '#1B3A4E'; // shown for the split second before the film starts
 
-const FILM_SECONDS = 8;
+// The film plays night to morning and then back again (16 s), so the loop has no hard cut.
+const FILM_SECONDS = 16;
 // Where the film was when a setup screen last looked, shared by every Scene.
 let seen: { at: number; when: number } | null = null;
 
@@ -32,7 +33,7 @@ export const ON = {
  * the soft fade at the bottom, as on the very first page).
  */
 export function Scene(props: { children: ReactNode; dim?: number }) {
-  const player = useVideoPlayer(require('../../assets/video/opening.mp4'), (p) => {
+  const player = useVideoPlayer(require('../../assets/video/opening-loop.mp4'), (p) => {
     p.loop = true;
     p.muted = true;
     // Carry on from where the last setup screen left the film, so moving between
