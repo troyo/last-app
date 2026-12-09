@@ -36,7 +36,8 @@ export function PackPopupHost() {
   useEffect(
     () =>
       onPopup((next) => {
-        const st = largeStory(tier);
+        // TEST BUILD ONLY (never merge): a Large owner is shown what a free person would see.
+        const st = largeStory(tier === 'large' ? 'free' : tier);
         if (!st) return;
         setStory(st);
         setLook(next);
@@ -78,7 +79,7 @@ export function PackPopupHost() {
       {look === 'sheet' ? (
         <Sheet story={story} onGo={go} onClose={() => close(true)} />
       ) : (
-        <Levels story={story} tier={tier} onGo={go} onClose={() => close(true)} />
+        <Levels story={story} tier={tier === 'large' ? 'free' : tier} onGo={go} onClose={() => close(true)} />
       )}
     </Modal>
   );

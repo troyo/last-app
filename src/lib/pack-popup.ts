@@ -198,7 +198,8 @@ export function noteGuideClosed(tier: Tier, item: Pick<Item, 'topic'>, now = Dat
   if (openGuides > 0) return;
   // TEST BUILD ONLY (never merge): show a pop-up every time a guide is closed, taking the
   // three looks in turn, so each one can be checked on a phone. First aid guides stay quiet.
-  if (tier === 'large' || item.topic === 'first-aid' || listeners.size === 0) return;
+  // Large owners see it too in this test build (Troy's phone owns Large).
+  if (item.topic === 'first-aid' || listeners.size === 0) return;
   const st = load();
   const look = LOOKS[st.shown % LOOKS.length];
   st.shown += 1;
