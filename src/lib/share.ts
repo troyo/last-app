@@ -50,12 +50,18 @@ export function openRedeem(code?: string) {
   });
 }
 
-/** The text that goes with a friend code. Short, friendly, everything they need. */
+/**
+ * The text that goes with a friend code. The app link comes first on purpose: Apple's code page
+ * can't be relied on to install the app for someone who doesn't have it yet (a friend of Troy's
+ * got "To redeem the offer, install the app" with an Install button that did nothing,
+ * 2026-12-09). So: get the app, then tap the code link.
+ */
 export function friendMessage(code: string): string {
   const o = FRIEND_OFFER;
   return (
-    `Last App: survival guides that work with no internet. My code gets you ${o.deal}:\n` +
-    `${redeemLink(code)}\n\nGet the app: ${APP_LINK}`
+    `Last App: survival guides that work with no internet.\n\n` +
+    `1. Get the app: ${APP_LINK}\n` +
+    `2. Then tap this for ${o.deal}: ${redeemLink(code)}`
   );
 }
 
