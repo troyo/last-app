@@ -141,30 +141,28 @@ export default function Search() {
               accessibilityLabel="Ask anything. Type a question in your own words. Works offline"
               style={({ pressed }) => [
                 s.ask,
-                { backgroundColor: t.ink },
+                { backgroundColor: t.card, borderColor: t.cardEdge },
                 pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
               ]}
             >
               <View style={s.askHead}>
-                <View style={s.askIcon}>
-                  <AppIcon name="forum" size={26} color="#7BE3B4" />
-                </View>
+                <IconTile name="forum" hue="green" size={48} />
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: '#FFFFFF', fontSize: 21, fontWeight: '800' }}>
+                  <Text style={{ color: t.text, fontSize: 21, fontWeight: '800' }}>
                     Ask anything
                   </Text>
-                  <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 15, lineHeight: 21 }}>
+                  <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
                     Get an answer, not a list. Works offline.
                   </Text>
                 </View>
               </View>
               {/* Looks like the box you type in, so it is plain what happens next. */}
-              <View style={s.askField}>
-                <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 16, flex: 1 }}>
+              <View style={[s.askField, { backgroundColor: t.soft }]}>
+                <Text style={{ color: t.muted, fontSize: 16, flex: 1 }} numberOfLines={1}>
                   How do I make water safe to drink?
                 </Text>
-                <View style={s.askGo}>
-                  <Ionicons name="arrow-up" size={20} color="#0E2A21" />
+                <View style={[s.askGo, { backgroundColor: t.accent }]}>
+                  <Ionicons name="arrow-up" size={20} color={t.accentText} />
                 </View>
               </View>
             </Pressable>
@@ -359,16 +357,8 @@ export default function Search() {
 }
 
 const s = StyleSheet.create({
-  ask: { borderRadius: 26, padding: 16, gap: 14, marginBottom: 10 },
+  ask: { borderRadius: 26, borderWidth: 1, padding: 16, gap: 14, marginBottom: 10 },
   askHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  askIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(123, 227, 180, 0.16)',
-  },
   askField: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -377,13 +367,11 @@ const s = StyleSheet.create({
     borderRadius: 26,
     paddingLeft: 18,
     paddingRight: 6,
-    backgroundColor: 'rgba(255,255,255,0.14)',
   },
   askGo: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#7BE3B4',
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import {
-  Image,
   NativeScrollEvent,
   NativeSyntheticEvent,
   Pressable,
@@ -12,25 +11,34 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Scene, SceneButton, SceneDots } from '../components/Scene';
-import { FadeIn, Float, Text } from '../components/ui';
+import { AppIcon, FadeIn, IconName, Text } from '../components/ui';
 import { hasAgreed } from '../lib/agreement';
 import { markWelcomeSeen } from '../lib/welcome';
 
-const SLIDES = [
+// Every page is the film with words on top, like the first one. No boxed pictures: the
+// scene itself is the picture. `tags` are small glass labels that sit above the headline.
+const SLIDES: { title: string; body: string; tags: { icon: IconName; label: string }[] }[] = [
   {
-    image: null, // the first page is the full-screen opening film instead of a picture
     title: 'Ready for anything',
     body: 'The guide you’ll want when the power, the phones and the shops are all down. Calm, clear steps for a bad night or a bad year.',
+    tags: [],
   },
   {
-    image: require('../../assets/illustrations/offline.png'),
     title: 'Works with zero signal',
     body: 'Your first guides are already on this phone. Everything opens instantly, even in airplane mode, with no internet and no account.',
+    tags: [
+      { icon: 'signal-off', label: 'No signal' },
+      { icon: 'wifi-off', label: 'No Wi-Fi' },
+      { icon: 'account-off', label: 'No account' },
+    ],
   },
   {
-    image: require('../../assets/illustrations/packs.png'),
     title: 'Start free, add more later',
     body: 'The essentials are free forever. Want field manuals, handbooks and thousands more guides? Add a bigger pack any time.',
+    tags: [
+      { icon: 'bag-personal', label: 'Free essentials' },
+      { icon: 'bookshelf', label: 'Thousands more' },
+    ],
   },
 ];
 
@@ -61,8 +69,7 @@ export default function Welcome() {
     (goal.current = Math.round(e.nativeEvent.contentOffset.x / width));
 
   return (
-    // The first page is all film; the pages with a picture dim it a little so they read well.
-    <Scene dim={page === 0 ? 0 : 0.5}>
+    <Scene>
       <SafeAreaView style={{ flex: 1 }}>
         <View style={s.skipRow}>
           {!last && (
@@ -83,24 +90,20 @@ export default function Welcome() {
           style={{ flex: 1 }}
         >
           {SLIDES.map((slide, i) => (
-            <View
-              key={slide.title}
-              style={[
-                s.slide,
-                { width, minHeight: tall },
-                !slide.image && { justifyContent: 'flex-end', paddingBottom: 8 },
-              ]}
-            >
-              {slide.image && (
-                <Float>
-                  <Image
-                    source={slide.image}
-                    style={[s.picture, { width: width - 72, height: (width - 72) * 0.8 }]}
-                    resizeMode="cover"
-                  />
-                </Float>
-              )}
+            <View key={slide.title} style={[s.slide, { width, minHeight: tall }]}>
               <FadeIn delay={i === 0 ? 600 : 0}>
+                {slide.tags.length > 0 && (
+                  <View style={s.tags}>
+                    {slide.tags.map((tag) => (
+                      <View key={tag.label} style={s.tag}>
+                        <AppIcon name={tag.icon} size={18} color="#FFFFFF" />
+                        <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700' }}>
+                          {tag.label}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
                 <Text style={s.title}>{slide.title}</Text>
                 <Text style={s.body}>{slide.body}</Text>
               </FadeIn>
@@ -128,8 +131,25 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 22,
   },
-  slide: { paddingHorizontal: 24, alignItems: 'center', justifyContent: 'center', gap: 8 },
-  picture: { borderRadius: 28 },
+  slide: {
+    paddingHorizontal: 24,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    paddingBottom: 8,
+    gap: 8,
+  },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
+  tag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 36,
+    paddingHorizontal: 12,
+    borderRadius: 18,
+    backgroundColor: 'rgba(8, 28, 22, 0.5)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.28)',
+  },
   title: {
     color: '#FFFFFF',
     fontSize: 38,

@@ -357,17 +357,17 @@ const PACK_COPY: Record<PackId, { goodFor: string; about: string }> = {
   small: {
     goodFor: 'For the first few days',
     about:
-      'The must-haves: first aid, safe water, fire, shelter and a basic kit. Small enough for any phone.',
+      'The must-haves: first aid, safe water, fire, shelter and a basic kit, plus 1 offline map. Small enough for any phone.',
   },
   medium: {
     goodFor: 'For weeks with no power or shops',
     about:
-      'How to keep going on your own: grow and store food, find and clean water, stay clean and well, fix what breaks, and use a radio. Comes with Army and FEMA survival manuals.',
+      'How to keep going on your own: grow and store food, find and clean water, stay clean and well, fix what breaks, and use a radio. Comes with Army and FEMA survival manuals, and unlimited offline maps.',
   },
   large: {
     goodFor: 'For a year or more',
     about:
-      'Our whole library. Deeper medical care for when no doctor is coming, building and repairs with hand tools, and hundreds more guides on growing, storing and cooking food.',
+      'Our whole library. Deeper medical care for when no doctor is coming, building and repairs with hand tools, and hundreds more guides on growing, storing and cooking food. Unlimited offline maps.',
   },
 };
 

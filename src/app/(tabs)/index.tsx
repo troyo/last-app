@@ -134,6 +134,12 @@ export default function Home() {
   const goalList = goalChecklist();
   const goalPct = goalList ? progressOf(goalList) : { done: 0, total: 0 };
   const pct = (a: number, b: number) => `${b ? Math.round((a / b) * 100) : 0}%`;
+  // Home shows the lists up to the length they're prepping for (each builds on the one
+  // before). The longer ones are a tap away under "See all".
+  const allLists = getChecklists();
+  const goalAt = profile?.goal ? allLists.findIndex((l) => l.id === profile.goal) : -1;
+  const myLists = goalAt >= 0 ? allLists.slice(0, goalAt + 1) : allLists;
+  const longHaul = profile?.goal === '1-year' || profile?.goal === '3-months';
   const hurt = SITUATIONS[0];
   const peopleWords = profile
     ? `${profile.people} ${profile.people === 1 ? 'person' : 'people'}${profile.pets ? ` · ${profile.pets} ${profile.pets === 1 ? 'pet' : 'pets'}` : ''}`
@@ -241,49 +247,51 @@ export default function Home() {
             )}
           </FadeIn>
 
-          {/* The hero: their own plan. How many people, how long, and how far along. */}
+          {/* The hero: their own plan. How many people, how long, and how far along. One calm
+              card in the same glass as the rest of Home, not a block of color. */}
           {!!profile && (
-            <Pressable
+            <Card
               onPress={() => router.push(`/checklist/${goalList.id}`)}
-              accessibilityRole="button"
-              accessibilityLabel={`Your ${goalList.title} plan for ${peopleWords}. ${goalPct.done} of ${goalPct.total} things ready`}
-              style={({ pressed }) => [s.widget, s.hero, pressed && s.pressed]}
+              style={{ gap: 10, marginTop: 10 }}
             >
-              <Gradient hue="green" />
-              <View style={s.heroChips}>
-                <HeroChip
-                  icon="account-group"
-                  label={peopleWords}
-                  onPress={() => router.push({ pathname: '/place', params: { only: 'home' } })}
-                />
-                <HeroChip
-                  icon="calendar-range"
-                  label={goalList.title}
-                  onPress={() => router.push({ pathname: '/place', params: { only: 'goal' } })}
-                />
+              <View style={s.row}>
+                <IconTile name="calendar-check" hue="green" size={44} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: t.text, fontSize: 19, fontWeight: '800' }}>
+                    Ready for {goalList.title}
+                  </Text>
+                  <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
+                    For {peopleWords}: {heroNeeds(profile, goalList.id)}
+                  </Text>
+                </View>
               </View>
-              <Text style={s.heroTitle}>
-                Getting {profile.people === 1 ? 'you' : `your ${profile.people} people`} ready for{' '}
-                {goalList.title}
-              </Text>
-              <Text style={s.heroSub}>{heroNeeds(profile, goalList.id)}</Text>
-              <View style={s.heroTrack}>
+              <View style={[s.listTrack, { backgroundColor: t.border }]}>
                 <View
                   style={[
-                    s.heroFill,
-                    { width: `${goalPct.total ? (goalPct.done / goalPct.total) * 100 : 0}%` },
+                    s.listFill,
+                    {
+                      width: `${goalPct.total ? (goalPct.done / goalPct.total) * 100 : 0}%`,
+                      backgroundColor: t.accent,
+                    },
                   ]}
                 />
               </View>
               <View style={s.row}>
-                <Text style={[s.heroSub, { flex: 1 }]}>
+                <Text style={{ color: t.text, fontSize: 15, flex: 1 }}>
                   {goalPct.done === 0
                     ? `${goalPct.total} things to get ready`
                     : `${goalPct.done} of ${goalPct.total} things ready`}
                 </Text>
-                <Ionicons name="chevron-forward" size={20} color="#FFFFFF" />
+                <Pressable
+                  onPress={() => router.push({ pathname: '/place', params: { only: 'home' } })}
+                  accessibilityRole="button"
+                  accessibilityLabel="Change your people and how long you are prepping for"
+                  hitSlop={12}
+                >
+                  <Text style={{ color: t.accent, fontSize: 16, fontWeight: '800' }}>Change</Text>
+                </Pressable>
               </View>
-            </Pressable>
+            </Card>
           )}
 
           {/* The two things people reach for first: help for someone hurt, and a question box. */}
@@ -300,27 +308,30 @@ export default function Home() {
             </View>
             <Ionicons name="chevron-forward" size={24} color="#FFFFFF" />
           </Pressable>
-          <View style={[s.askBox, { backgroundColor: t.ink }]}>
-            <AppIcon name="forum" size={24} color="#7BE3B4" />
+          <View style={[s.askBox, { backgroundColor: t.card, borderColor: t.cardEdge }]}>
+            <AppIcon name="forum" size={24} color={t.accent} />
             <TextInput
               value={question}
               onChangeText={setQuestion}
               placeholder="Ask a question…"
-              placeholderTextColor="rgba(255,255,255,0.72)"
+              placeholderTextColor={t.muted}
               returnKeyType="send"
               onSubmitEditing={askIt}
-              keyboardAppearance="dark"
               accessibilityLabel="Ask a question. Works offline"
-              style={s.askInput}
+              style={[s.askInput, { color: t.text }]}
             />
             <Pressable
               onPress={askIt}
               accessibilityRole="button"
               accessibilityLabel="Ask"
               hitSlop={8}
-              style={({ pressed }) => [s.askGo, pressed && { opacity: 0.8 }]}
+              style={({ pressed }) => [
+                s.askGo,
+                { backgroundColor: t.accent },
+                pressed && { opacity: 0.8 },
+              ]}
             >
-              <Ionicons name="arrow-up" size={22} color="#0E2A21" />
+              <Ionicons name="arrow-up" size={22} color={t.accentText} />
             </Pressable>
           </View>
 
@@ -421,7 +432,14 @@ export default function Home() {
                 icon="map-marker-path"
                 hue="green"
                 title="One-year plan"
-                sub={plan.done === 0 ? 'Start here' : `${plan.done} of ${plan.total} done`}
+                sub={
+                  plan.done > 0
+                    ? `${plan.done} of ${plan.total} done`
+                    : // Someone prepping for a few days isn't told to start a year plan.
+                      longHaul || !profile?.goal
+                      ? 'Start here'
+                      : 'For the long haul'
+                }
                 onPress={() => router.push('/plan')}
               />
             </View>
@@ -490,7 +508,7 @@ export default function Home() {
           />
           {/* One row per list, so it is plain these open: a tick box, how far along, an arrow. */}
           <Card style={{ paddingVertical: 4 }}>
-            {getChecklists().map((list, i) => {
+            {myLists.map((list, i) => {
               const p = progressOf(list);
               const share = p.total ? p.done / p.total : 0;
               const all = p.total > 0 && p.done === p.total;
@@ -638,29 +656,16 @@ export default function Home() {
   );
 }
 
-/** A see-through tag on the hero that opens the page to change that answer. */
-function HeroChip(p: { icon: string; label: string; onPress: () => void }) {
-  return (
-    <Pressable
-      onPress={p.onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${p.label}. Change`}
-      hitSlop={6}
-      style={({ pressed }) => [s.heroChip, pressed && { opacity: 0.75 }]}
-    >
-      <AppIcon name={p.icon} size={18} color="#FFFFFF" />
-      <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700' }}>{p.label}</Text>
-      <Ionicons name="pencil" size={14} color="#FFFFFF" />
-    </Pressable>
-  );
-}
-
 /** The headline amounts for this household and this length of time. */
 function heroNeeds(p: Profile, goal: string): string {
-  if (goal === '1-year') return 'Water you can renew, and food you can grow and store';
+  if (goal === '1-year') return 'water you can renew, food you can grow and store';
+  if (goal === '3-months') {
+    const month = Math.ceil(waterPerDay(p) * p.people * 30);
+    return `${month} gallons of water, food for 3 months`;
+  }
   const days = goal === '2-weeks' ? 14 : 3;
   const gallons = Math.ceil(waterPerDay(p) * p.people * days);
-  return `${gallons} gallons of water, and food for ${days} days`;
+  return `${gallons} gallons of water, food for ${days} days`;
 }
 
 /** One number in the "ready offline" widget. */
@@ -685,46 +690,27 @@ function Stat(p: { big: string; small: string; line?: boolean }) {
 const s = StyleSheet.create({
   sourcesLink: { marginTop: 12, paddingHorizontal: 8 },
   widget: { borderRadius: 26, overflow: 'hidden', padding: 16 },
-  hero: { gap: 8, padding: 18, marginTop: 10 },
-  heroChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 4 },
-  heroChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    height: 34,
-    paddingHorizontal: 12,
-    borderRadius: 17,
-    backgroundColor: 'rgba(255,255,255,0.22)',
-  },
-  heroTitle: { color: '#FFFFFF', fontSize: 24, fontWeight: '800', lineHeight: 29 },
-  heroSub: { color: '#FFFFFF', fontSize: 16, lineHeight: 22 },
-  heroTrack: {
-    height: 8,
-    borderRadius: 4,
-    overflow: 'hidden',
-    backgroundColor: 'rgba(255,255,255,0.3)',
-    marginTop: 4,
-  },
-  heroFill: { height: 8, borderRadius: 4, backgroundColor: '#FFFFFF' },
   hurt: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 84, marginTop: 10 },
   hurtTitle: { color: '#FFFFFF', fontSize: 21, fontWeight: '800', lineHeight: 26 },
   bigSub2: { color: 'rgba(255,255,255,0.94)', fontSize: 16 },
+  // The send button is a circle that sits evenly inside the rounded field: same gap
+  // above, below and to its right.
   askBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    height: 60,
-    borderRadius: 30,
+    height: 58,
+    borderRadius: 29,
+    borderWidth: 1,
     paddingLeft: 18,
-    paddingRight: 8,
+    paddingRight: 6,
     marginTop: 10,
   },
-  askInput: { flex: 1, height: 60, fontSize: 17, color: '#FFFFFF' },
+  askInput: { flex: 1, height: 56, fontSize: 17, paddingVertical: 0 },
   askGo: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#7BE3B4',
     alignItems: 'center',
     justifyContent: 'center',
   },

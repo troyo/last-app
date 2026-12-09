@@ -1,29 +1,33 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { Image, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Glass, ON, Scene, SceneButton, SceneDots, sceneType } from '../components/Scene';
-import { AppIcon, FadeIn, Float, IconName, Text } from '../components/ui';
+import { AppIcon, FadeIn, IconName, Text } from '../components/ui';
 import { itemsForPack } from '../lib/catalog';
 import { finishSetup } from '../lib/first-pack';
 import { useLibrary } from '../lib/LibraryContext';
 import { GOALS, getProfile } from '../lib/place';
 import { useTier } from '../lib/purchases';
-import { askForRatingNow } from '../lib/rate';
+import { askForRatingOnce } from '../lib/rate';
 import { whatPackAdds } from '../lib/upgrade';
 
 // The last two pages of setup, on the same film as the rest.
-//   1. "You're all set": the free guides are already on the phone, and a rating ask.
-//      The stars here are only a picture. Tapping the button opens Apple's own rating
-//      pop-up, which is the only kind Apple allows (and it never appears in TestFlight).
+//   1. "You're all set": the free guides are already on the phone. Apple's star rating
+//      overlay pops up over this page (the only kind of rating prompt Apple allows).
 //   2. A look at the Large pack. No prices here: those live on the packs page.
 export default function Ready() {
-  const { width } = useWindowDimensions();
   const { state, start, version } = useLibrary();
   const tier = useTier();
   const [page, setPage] = useState<'set' | 'more'>('set');
-  const busy = useRef(false);
+
+  // The star rating is Apple's own overlay (pick 1 to 5 stars, never leaves the app). It
+  // pops up over this page a moment after it settles. Apple decides whether it really
+  // shows: never in TestFlight builds, and at most three times a year per person.
+  useEffect(() => {
+    askForRatingOnce(1400);
+  }, []);
 
   // The free guides come inside the app. Where they couldn't be unpacked (the web preview),
   // fetch them quietly instead of asking.
@@ -49,15 +53,6 @@ export default function Ready() {
     if (toPacks) setTimeout(() => router.push('/packs'), 350);
   };
   const afterRating = () => (tier === 'large' ? leave(false) : setPage('more'));
-  const rate = async () => {
-    if (busy.current) return;
-    busy.current = true;
-    // Never leave anyone stuck here if the pop-up doesn't come back.
-    await Promise.race([askForRatingNow(), new Promise((r) => setTimeout(r, 8000))]);
-    busy.current = false;
-    afterRating();
-  };
-
   const Point = (p: { icon: IconName; text: string }) => (
     <View style={s.point}>
       <View style={s.pointIcon}>
@@ -88,29 +83,12 @@ export default function Ready() {
                   ? ` Everything is fitted to ${profile.people === 1 ? 'you' : `your ${profile.people} people`} in ${profile.place}${profile.goal ? `, ready for ${GOALS[profile.goal].title.toLowerCase()}` : ''}.`
                   : ''}
               </Text>
-              <Glass style={s.rate}>
-                <View style={s.stars} accessibilityLabel="Five stars">
-                  {[0, 1, 2, 3, 4].map((n) => (
-                    <Ionicons key={n} name="star" size={34} color="#FFD36B" />
-                  ))}
-                </View>
-                <Text style={[s.center, { color: ON.text, fontSize: 19, fontWeight: '800' }]}>
-                  Help more families get ready
-                </Text>
-                <Text style={[s.center, { color: ON.soft, fontSize: 16, lineHeight: 23 }]}>
-                  A quick star rating helps other people find Last App before they need it.
-                </Text>
-              </Glass>
             </FadeIn>
           ) : (
             <FadeIn key="more" style={s.page}>
-              <Float>
-                <Image
-                  source={require('../../assets/illustrations/upgrade-large.png')}
-                  style={{ width: width - 96, height: (width - 96) * 0.56, borderRadius: 26 }}
-                  resizeMode="cover"
-                />
-              </Float>
+              <View style={s.tick}>
+                <AppIcon name="bookshelf" size={42} color={ON.ink} />
+              </View>
               <Text style={[sceneType.title, s.center]}>Want the whole library?</Text>
               <Text style={[sceneType.lead, s.center]}>
                 You have the essentials. The Large pack is everything we have, for a bad month or a
@@ -124,21 +102,18 @@ export default function Ready() {
                 {adds.highlights.slice(0, 2).map((book) => (
                   <Point key={book} icon="shield-star" text={book} />
                 ))}
+                <Point icon="map-marker-multiple" text="Unlimited offline maps" />
                 {sections.length > 0 && (
                   <Point icon="sprout" text={`Big sections on ${sections.join(', ')}`} />
                 )}
               </Glass>
-              <Text style={[s.center, { color: ON.soft, fontSize: 15, lineHeight: 21 }]}>
-                Offline maps are already included with every pack.
-              </Text>
             </FadeIn>
           )}
         </ScrollView>
         <View style={s.footer}>
           {page === 'set' ? (
             <>
-              <SceneButton label="Rate Last App" onPress={rate} />
-              <SceneButton label="Maybe later" kind="quiet" onPress={afterRating} />
+              <SceneButton label="Continue" onPress={afterRating} />
             </>
           ) : (
             <>
@@ -172,8 +147,6 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 4,
   },
-  rate: { alignSelf: 'stretch', alignItems: 'center', gap: 8, marginTop: 8, paddingVertical: 20 },
-  stars: { flexDirection: 'row', gap: 6, marginBottom: 4 },
   point: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   pointIcon: {
     width: 36,

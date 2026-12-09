@@ -22,6 +22,7 @@ import {
   outlineOf,
   planDownload,
 } from '../../lib/map-areas';
+import { checkMapLimit } from '../../lib/map-limit';
 import { downloadArea, getAreas } from '../../lib/offline-maps';
 import { findState, getProfile } from '../../lib/place';
 import { useTheme } from '../../lib/theme';
@@ -104,6 +105,8 @@ export function DownloadMap() {
 
   const begin = async () => {
     if (starting) return;
+    // The last check: the free pack keeps one map (see map-limit.ts).
+    if (!checkMapLimit()) return;
     setStarting(true);
     // "Home · Town", and "Home · Town 2" if there is one already.
     const base = `${areaName} · ${size.label}`;

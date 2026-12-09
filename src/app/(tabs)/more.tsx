@@ -70,7 +70,7 @@ export default function More() {
       icon: 'clipboard-check',
       hue: 'coral',
       title: 'Get ready checklists',
-      sub: '3 days, 2 weeks and 1 year',
+      sub: '3 days, 2 weeks, 3 months and 1 year',
       to: '/prep',
     },
     {

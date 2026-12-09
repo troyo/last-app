@@ -86,6 +86,9 @@ function computeTier(): Tier {
 }
 let tier: Tier = computeTier();
 
+/** What this person owns right now (for code that isn't a screen). */
+export const getTier = (): Tier => tier;
+
 /** Does this pack still need to be bought? */
 export function needsUnlock(pack: PackId): boolean {
   if (pack === 'small') return false;
@@ -138,14 +141,18 @@ export function initPurchases(): Promise<boolean> {
         // Transactions the store replays on its own don't count.
         const fresh =
           !owned.has(p.productId) &&
-          ((waiting && PRODUCTS[waiting.key] === p.productId && p.transactionDate >= waiting.since - 60 * 60_000) ||
+          ((waiting &&
+            PRODUCTS[waiting.key] === p.productId &&
+            p.transactionDate >= waiting.since - 60 * 60_000) ||
             awaitingApproval === p.productId);
         addOwned([p.productId]);
         try {
           await Store.finishTransaction({ purchase: p, isConsumable: false });
         } catch {}
         if (fresh) {
-          const key = (Object.keys(PRODUCTS) as ProductKey[]).find((k) => PRODUCTS[k] === p.productId);
+          const key = (Object.keys(PRODUCTS) as ProductKey[]).find(
+            (k) => PRODUCTS[k] === p.productId,
+          );
           const price = key ? prices[key] : undefined;
           logPurchase(p.productId, price?.amount, price?.currency);
         }

@@ -38,6 +38,10 @@ import {
   WINTERS,
 } from '../lib/place';
 
+const GOAL_TITLES = Object.fromEntries(
+  (Object.keys(GOALS) as Goal[]).map((k) => [k, GOALS[k].title]),
+) as Record<Goal, string>;
+
 type Step = 'where' | 'near' | 'states' | 'quiz' | 'risks' | 'goal' | 'home';
 
 // "Make it fit where you live." Three ways in: let the phone find you, pick a
@@ -53,6 +57,8 @@ export default function Place() {
   const [finding, setFinding] = useState(false);
   const [note, setNote] = useState('');
   const [near, setNear] = useState<USState[]>([]);
+  // True when GPS put them inside the first state, not just close to it.
+  const [inside, setInside] = useState(false);
   const [filter, setFilter] = useState('');
   const shownStates = useMemo(() => {
     const want = filter.trim().toLowerCase();
@@ -95,12 +101,13 @@ export default function Place() {
       return;
     }
     const found = statesNear(fix.lat, fix.lon);
-    if (found.length === 0) {
+    if (found.states.length === 0) {
       setNote('Looks like you’re outside the US. Two quick questions will do it.');
       go('quiz');
       return;
     }
-    setNear(found);
+    setNear(found.states);
+    setInside(found.inside);
     go('near');
   };
 
@@ -249,16 +256,22 @@ export default function Place() {
 
             {step === 'near' && (
               <>
-                <Text style={sceneType.title}>Found you. Which one is it?</Text>
-                <Text style={sceneType.lead}>
-                  You’re in or close to these. Tap the one you live in.
+                <Text style={sceneType.title}>
+                  {inside ? `Found you in ${near[0].name}` : 'Found you. Which one is it?'}
                 </Text>
-                {near.map((st) => (
+                <Text style={sceneType.lead}>
+                  {inside
+                    ? near.length > 1
+                      ? 'Tap it to keep going. You’re close to a border, so the next state over is here too.'
+                      : 'Tap it to keep going.'
+                    : 'You’re close to these. Tap the one you live in.'}
+                </Text>
+                {near.map((st, i) => (
                   <SceneOption
                     key={st.code}
                     icon="map-marker"
                     title={st.name}
-                    sub={CLIMATES[st.climate].title}
+                    sub={inside && i === 0 ? 'You’re here' : CLIMATES[st.climate].title}
                     onPress={() => chooseState(st)}
                   />
                 ))}
@@ -420,6 +433,13 @@ export default function Place() {
                     onPress={() => setHome(k)}
                   />
                 ))}
+                {/* Opened from Home's "Change": the prep length is right here too. */}
+                {only && (
+                  <>
+                    <Text style={sceneType.q}>How long are you prepping for?</Text>
+                    <Chips options={GOAL_TITLES} value={goal ?? null} onChange={setGoal} />
+                  </>
+                )}
               </>
             )}
           </FadeIn>
