@@ -655,7 +655,7 @@ function markNear(g: ReadyGraph, x: number, y: number, reach: number) {
 
 /** One landmark to look out for along a long stretch, and which side it's on. */
 function markAlong(g: ReadyGraph, points: number[], leg: Leg, used: Set<number>) {
-  if (leg.meters < 250 || !g.mx.length) return undefined;
+  if (leg.meters < 200 || !g.mx.length) return undefined;
   let best = -1;
   let bestScore = Infinity;
   let bestSide = '';
@@ -668,7 +668,7 @@ function markAlong(g: ReadyGraph, points: number[], leg: Leg, used: Set<number>)
     walked += Math.hypot(dx, dy);
     // Not right at the start or end: the turn itself already names those.
     if (walked < 80 || walked > leg.meters - 80) continue;
-    const i = markNear(g, g.x[q], g.y[q], 35);
+    const i = markNear(g, g.x[q], g.y[q], 50);
     if (i < 0 || used.has(i)) continue;
     const d = Math.hypot(g.mx[i] - g.x[q], g.my[i] - g.y[q]);
     // Prefer close ones near the middle of the stretch.
@@ -744,7 +744,7 @@ function makeSteps(g: ReadyGraph, points: number[], edges: number[]): Step[] {
             : [`Make a sharp ${side} onto`, side === 'left' ? 'sharp-left' : 'sharp-right'];
     // Name something you can see at the corner, if there is one.
     const corner = points[legs[i].from];
-    const m = markNear(g, g.x[corner], g.y[corner], 45);
+    const m = markNear(g, g.x[corner], g.y[corner], 60);
     if (m >= 0) used.add(m);
     const at = m >= 0 ? ` at ${g.marks!.name[m]}` : '';
     steps.push({
