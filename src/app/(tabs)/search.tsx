@@ -160,7 +160,7 @@ export default function Search() {
                     Ask anything
                   </Text>
                   <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
-                    Get an answer, not a list. Works offline.
+                    Get an answer, not a list of guides.
                   </Text>
                 </View>
               </View>

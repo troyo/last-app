@@ -10,6 +10,7 @@ import {
   FadeIn,
   Gradient,
   IconTile,
+  IconName,
   PageTitle,
   TAB_PAGE,
   Text,
@@ -169,7 +170,18 @@ export default function Home() {
         }}
       >
         <View style={s.body}>
-          <PageTitle>{greeting()}</PageTitle>
+          <View style={s.row}>
+            <PageTitle style={{ flex: 1 }}>{greeting()}</PageTitle>
+            <Pressable
+              onPress={() => router.push('/settings')}
+              accessibilityRole="button"
+              accessibilityLabel="Settings"
+              hitSlop={10}
+              style={[s.gear, { backgroundColor: t.card, borderColor: t.cardEdge }]}
+            >
+              <Ionicons name="settings-sharp" size={22} color={t.text} />
+            </Pressable>
+          </View>
 
           {/* What's on the phone right now. Everything here works with no signal. */}
           <FadeIn style={{ marginTop: 14 }}>
@@ -247,44 +259,62 @@ export default function Home() {
             )}
           </FadeIn>
 
-          {/* The hero: their own plan, in the same white stat card Home has always opened with.
-              Who it's for and how long, then three numbers that matter for that. */}
+          {/* The hero: their own plan, one fact per line so it reads at a glance:
+              who and how long, what to store, and how far along the kit is. */}
           {!!profile && (
             <Card
               onPress={() => router.push(`/checklist/${goalList.id}`)}
-              style={{ gap: 14, marginTop: 10 }}
+              style={{ gap: 0, marginTop: 10, paddingVertical: 18 }}
             >
-              <View style={s.row}>
-                <Text style={{ color: t.text, fontSize: 17, fontWeight: '700', flex: 1 }}>
-                  {peopleWords}, ready for {goalList.title}
-                </Text>
-                <Pressable
-                  onPress={() => router.push({ pathname: '/place', params: { only: 'home' } })}
-                  accessibilityRole="button"
-                  accessibilityLabel="Change your people and how long you are prepping for"
-                  hitSlop={12}
-                >
-                  <Text style={{ color: t.accent, fontSize: 16, fontWeight: '800' }}>Change</Text>
-                </Pressable>
+              <View style={[s.row, { marginBottom: 14 }]}>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: t.text, fontSize: 20, fontWeight: '800' }}>
+                    Your plan for {goalList.title}
+                  </Text>
+                  <Text style={{ color: t.muted, fontSize: 16, marginTop: 2 }}>
+                    For {peopleWords}
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={20} color={t.muted} />
               </View>
-              <View style={s.stats}>
-                {heroStats(profile, goalList.id).map((st, i) => (
-                  <Stat key={st.small} big={st.big} small={st.small} line={i > 0} />
-                ))}
-                <Stat big={pct(goalPct.done, goalPct.total)} small="kit ready" line />
+              {heroStats(profile, goalList.id).map((st) => (
+                <View key={st.label} style={[s.planLine, { borderTopColor: t.border }]}>
+                  <AppIcon name={st.icon} size={22} color={t.accent} />
+                  <Text style={{ color: t.text, fontSize: 17, flex: 1 }}>{st.label}</Text>
+                  <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>{st.value}</Text>
+                </View>
+              ))}
+              <View style={[s.planLine, { borderTopColor: t.border, paddingBottom: 0 }]}>
+                <View style={{ flex: 1, gap: 8 }}>
+                  <View style={s.row}>
+                    <Text style={{ color: t.text, fontSize: 17, flex: 1 }}>Kit packed</Text>
+                    <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>
+                      {goalPct.done} of {goalPct.total} items
+                    </Text>
+                  </View>
+                  <View style={[s.planTrack, { backgroundColor: t.soft }]}>
+                    <View
+                      style={{
+                        height: 6,
+                        borderRadius: 3,
+                        backgroundColor: t.accent,
+                        width: `${goalPct.total ? Math.round((goalPct.done / goalPct.total) * 100) : 0}%`,
+                      }}
+                    />
+                  </View>
+                </View>
               </View>
             </Card>
           )}
 
-          {/* The two things people reach for first, built as one piece: help for someone hurt,
-              and a box to ask anything, sharing a single card. Red is the only strong color. */}
-          <Card style={{ gap: 8, padding: 8, marginTop: 10 }}>
+          {/* The emergency button stands alone: red is the only strong color up here. */}
+          <View style={{ marginTop: 12 }}>
             <Pressable
               onPress={() => router.push(`/situation/${hurt.id}`)}
               accessibilityRole="button"
               style={({ pressed }) => [s.hurt, pressed && s.pressed]}
             >
-              <Gradient hue="red" radius={20} />
+              <Gradient hue="red" radius={24} />
               {/* In its own box so it draws above the color behind it. */}
               <View>
                 <AppIcon name={hurt.icon} size={34} color="#FFFFFF" />
@@ -295,12 +325,16 @@ export default function Home() {
               </View>
               <Ionicons name="chevron-forward" size={22} color="#FFFFFF" />
             </Pressable>
-            <View style={[s.askBox, { backgroundColor: t.soft }]}>
+          </View>
+
+          {/* Its own thing: a field to ask anything, answered offline. Same glass as a card. */}
+          <View style={{ marginTop: 12 }}>
+            <View style={[s.askBox, { backgroundColor: t.card, borderColor: t.cardEdge }]}>
               <AppIcon name="forum" size={22} color={t.accent} />
               <TextInput
                 value={question}
                 onChangeText={setQuestion}
-                placeholder="Or ask a question…"
+                placeholder="Ask any question…"
                 placeholderTextColor={t.muted}
                 returnKeyType="send"
                 onSubmitEditing={askIt}
@@ -321,7 +355,7 @@ export default function Home() {
                 <Ionicons name="arrow-up" size={20} color={t.accentText} />
               </Pressable>
             </View>
-          </Card>
+          </View>
 
           <Section title="What’s happening?" />
           {/* Start from the situation, not the topic. Each one opens a short plan. */}
@@ -644,25 +678,20 @@ export default function Home() {
   );
 }
 
-/** Two headline numbers for this household and this length of time. */
-function heroStats(p: Profile, goal: string): { big: string; small: string }[] {
+/** What to store for this household and this length of time, one line each. */
+function heroStats(p: Profile, goal: string): { icon: IconName; label: string; value: string }[] {
   const perDay = waterPerDay(p) * p.people;
-  const gallons = (days: number) => Math.ceil(perDay * days).toLocaleString();
-  if (goal === '1-year')
-    return [
-      { big: `${gallons(1)} gal`, small: 'water a day' },
-      { big: '1 year', small: 'of food' },
-    ];
-  if (goal === '3-months')
-    return [
-      { big: `${gallons(30)} gal`, small: 'of water' },
-      { big: '3 months', small: 'of food' },
-    ];
+  const gallons = (days: number) => `${Math.ceil(perDay * days).toLocaleString()} gallons`;
+  const water = (label: string, days: number) => ({
+    icon: 'water' as IconName,
+    label,
+    value: gallons(days),
+  });
+  const food = (value: string) => ({ icon: 'pot' as IconName, label: 'Food to store', value });
+  if (goal === '1-year') return [water('Water each day', 1), food('1 year')];
+  if (goal === '3-months') return [water('Water to store', 30), food('3 months')];
   const days = goal === '2-weeks' ? 14 : 3;
-  return [
-    { big: `${gallons(days)} gal`, small: 'of water' },
-    { big: `${days} days`, small: 'of food' },
-  ];
+  return [water('Water to store', days), food(`${days} days`)];
 }
 
 /** One number in the "ready offline" widget. */
@@ -692,8 +721,8 @@ const s = StyleSheet.create({
     alignItems: 'center',
     gap: 14,
     minHeight: 76,
-    paddingHorizontal: 16,
-    borderRadius: 20,
+    paddingHorizontal: 18,
+    borderRadius: 24,
     overflow: 'hidden',
   },
   hurtTitle: { color: '#FFFFFF', fontSize: 20, fontWeight: '800', lineHeight: 25 },
@@ -704,16 +733,17 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    height: 52,
-    borderRadius: 20,
-    paddingLeft: 16,
-    paddingRight: 6,
+    height: 56,
+    borderRadius: 28,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingLeft: 18,
+    paddingRight: 8,
   },
-  askInput: { flex: 1, minWidth: 0, height: 52, fontSize: 17, paddingVertical: 0 },
+  askInput: { flex: 1, minWidth: 0, height: 56, fontSize: 17, paddingVertical: 0 },
   askGo: {
     width: 40,
     height: 40,
-    borderRadius: 14,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -823,6 +853,22 @@ const s = StyleSheet.create({
   },
   today: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 20 },
   path: { width: 148, padding: 14, gap: 8, alignItems: 'center' },
+  planLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 13,
+    marginTop: 0,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  gear: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: StyleSheet.hairlineWidth,
+  },
   planTrack: { height: 6, borderRadius: 3, overflow: 'hidden', marginTop: 2 },
   halfGrow: { flexBasis: '50%', flexGrow: 1, padding: 5 },
   helpChip: {
