@@ -65,9 +65,15 @@ export function WalkPanel(props: {
             ]}
           >
             <AppIcon name={TURN_ICON[st.turn]} size={24} color={t.accent} />
-            <Text style={{ color: t.text, fontSize: 16, fontWeight: '600', flex: 1 }}>
-              {st.text}
-            </Text>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ color: t.text, fontSize: 16, fontWeight: '600' }}>{st.text}</Text>
+              {st.pass && (
+                <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+                  <AppIcon name="eye" size={16} color={t.accent} />
+                  <Text style={{ color: t.text, fontSize: 15, flex: 1 }}>{st.pass}</Text>
+                </View>
+              )}
+            </View>
             {st.meters > 0 && (
               <Text style={{ color: t.text, fontSize: 15 }}>{formatWalk(st.meters)}</Text>
             )}

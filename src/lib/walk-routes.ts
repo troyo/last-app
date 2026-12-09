@@ -10,6 +10,7 @@ import {
   buildGraph,
   findRoute,
   prepare,
+  RawMark,
   RawName,
   RawWay,
   ReadyGraph,
@@ -142,6 +143,7 @@ export async function getWalkRoutes(id: string, area: Bounds): Promise<boolean> 
       for (let y = tileY(b[3]); y <= tileY(b[1]); y++) jobs.push([x, y]);
     const ways: RawWay[] = [];
     const names: RawName[] = [];
+    const marks: RawMark[] = [];
     let done = 0;
     let next = 0;
     const worker = async () => {
@@ -150,7 +152,7 @@ export async function getWalkRoutes(id: string, area: Bounds): Promise<boolean> 
         const buf = await fetchTile(
           url.replace('{z}', String(Z)).replace('{x}', String(x)).replace('{y}', String(y)),
         );
-        if (buf) readTile(buf, x, y, ways, names);
+        if (buf) readTile(buf, x, y, ways, names, marks);
         done++;
         // Leave the last few percent for joining everything up.
         if (done % 10 === 0)
@@ -160,7 +162,13 @@ export async function getWalkRoutes(id: string, area: Bounds): Promise<boolean> 
     await Promise.all(Array.from({ length: 6 }, worker));
     set(id, { state: 'building', percent: 92 });
     await new Promise((r) => setTimeout(r, 30)); // let the screen show it
-    const graph = await buildGraph(ways, names, b, () => new Promise((r) => setTimeout(r, 0)));
+    const graph = await buildGraph(
+      ways,
+      names,
+      b,
+      marks,
+      () => new Promise((r) => setTimeout(r, 0)),
+    );
     if (!DIR.exists) DIR.create({ intermediates: true });
     fileFor(id).writeSync(JSON.stringify(graph));
     metaFor(id).writeSync(JSON.stringify({ bounds: b, builtAt: new Date().toISOString() }));

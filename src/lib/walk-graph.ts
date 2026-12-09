@@ -52,6 +52,9 @@ export type RawWay = { coords: LonLat[]; way: WayCode; bridge?: boolean };
 /** A named street line from the tiles' "transportation_name" layer. */
 export type RawName = { coords: LonLat[]; name: string };
 
+/** Something easy to spot from the street: a school, gas station, church, park... */
+export type RawMark = { at: LonLat; name: string };
+
 /** The saved network. Points are stored as whole numbers (millionths of a degree). */
 export type WalkGraph = {
   v: 1;
@@ -63,6 +66,8 @@ export type WalkGraph = {
   w: string; // way code of each edge, one letter each
   n: number[]; // street name of each edge (index into names, -1 = none)
   names: string[];
+  // Landmarks to mention in the steps (older saves have none).
+  marks?: { lon: number[]; lat: number[]; name: string[] };
 };
 
 // ---------- Building ----------
@@ -148,6 +153,7 @@ export async function buildGraph(
   ways: RawWay[],
   names: RawName[],
   bounds: [number, number, number, number],
+  marks: RawMark[] = [],
   // Called now and then, so a phone can keep its screen moving during a big build.
   breathe: () => Promise<void> = async () => {},
 ): Promise<WalkGraph> {
@@ -365,6 +371,24 @@ export async function buildGraph(
     out.n.push(name);
   }
   out.w = wl.join('');
+  // Landmarks: one per name within 60 m, so a chain store isn't listed twice in a row.
+  const m = { lon: [] as number[], lat: [] as number[], name: [] as string[] };
+  const markGrid = new Grid(60);
+  const kept: { x: number; y: number; name: string }[] = [];
+  for (const mk of marks) {
+    const [x, y] = P.to(mk.at);
+    if (
+      kept.length &&
+      markGrid.near(x - 60, y - 60, x + 60, y + 60).some((i) => kept[i].name === mk.name)
+    )
+      continue;
+    markGrid.add(x, y, kept.length);
+    kept.push({ x, y, name: mk.name });
+    m.lon.push(Math.round(mk.at[0] * 1e6));
+    m.lat.push(Math.round(mk.at[1] * 1e6));
+    m.name.push(mk.name);
+  }
+  if (m.name.length) out.marks = m;
   return out;
 }
 
@@ -374,6 +398,8 @@ export type Step = {
   text: string; // "Turn left onto Main Street"
   meters: number; // how far this step goes
   turn: 'start' | 'straight' | 'left' | 'right' | 'sharp-left' | 'sharp-right' | 'arrive';
+  /** Something to look out for on the way: "You’ll pass Lincoln Elementary on your left". */
+  pass?: string;
 };
 export type WalkRoute = {
   line: LonLat[];
@@ -394,6 +420,9 @@ export type ReadyGraph = WalkGraph & {
   comp: Int32Array; // which connected piece each point is in
   grid: Grid;
   proj: ReturnType<typeof projector>;
+  mx: Float64Array; // landmarks, in meters
+  my: Float64Array;
+  markGrid: Grid;
 };
 
 export function prepare(g: WalkGraph): ReadyGraph {
@@ -442,7 +471,17 @@ export function prepare(g: WalkGraph): ReadyGraph {
     }
     c++;
   }
-  return { ...g, x, y, first, next, edge, comp, grid, proj };
+  const M = g.marks?.name.length ?? 0;
+  const mx = new Float64Array(M);
+  const my = new Float64Array(M);
+  const markGrid = new Grid(100);
+  for (let i = 0; i < M; i++) {
+    const [px, py] = proj.to([g.marks!.lon[i] / 1e6, g.marks!.lat[i] / 1e6]);
+    mx[i] = px;
+    my[i] = py;
+    markGrid.add(px, py, i);
+  }
+  return { ...g, x, y, first, next, edge, comp, grid, proj, mx, my, markGrid };
 }
 
 /** Points near a spot, closest first. */
@@ -590,7 +629,61 @@ const COMPASS = [
   'southeast',
 ];
 
-type Leg = { name: string; meters: number; inAng: number; outAng: number; key: string };
+type Leg = {
+  name: string;
+  meters: number;
+  inAng: number;
+  outAng: number;
+  key: string;
+  from: number; // where in the route's point list this stretch starts and ends
+  to: number;
+};
+
+/** The landmark closest to a spot, within `reach` meters. */
+function markNear(g: ReadyGraph, x: number, y: number, reach: number) {
+  let best = -1;
+  let bestD = reach;
+  for (const i of g.markGrid.near(x - reach, y - reach, x + reach, y + reach)) {
+    const d = Math.hypot(g.mx[i] - x, g.my[i] - y);
+    if (d < bestD) {
+      bestD = d;
+      best = i;
+    }
+  }
+  return best;
+}
+
+/** One landmark to look out for along a long stretch, and which side it's on. */
+function markAlong(g: ReadyGraph, points: number[], leg: Leg, used: Set<number>) {
+  if (leg.meters < 250 || !g.mx.length) return undefined;
+  let best = -1;
+  let bestScore = Infinity;
+  let bestSide = '';
+  let walked = 0;
+  for (let k = leg.from; k < leg.to; k++) {
+    const p = points[k];
+    const q = points[k + 1];
+    const dx = g.x[q] - g.x[p];
+    const dy = g.y[q] - g.y[p];
+    walked += Math.hypot(dx, dy);
+    // Not right at the start or end: the turn itself already names those.
+    if (walked < 80 || walked > leg.meters - 80) continue;
+    const i = markNear(g, g.x[q], g.y[q], 35);
+    if (i < 0 || used.has(i)) continue;
+    const d = Math.hypot(g.mx[i] - g.x[q], g.my[i] - g.y[q]);
+    // Prefer close ones near the middle of the stretch.
+    const score = d + Math.abs(walked - leg.meters / 2) / 10;
+    if (score < bestScore) {
+      bestScore = score;
+      best = i;
+      const cross = dx * (g.my[i] - g.y[p]) - dy * (g.mx[i] - g.x[p]);
+      bestSide = cross > 0 ? 'left' : 'right';
+    }
+  }
+  if (best < 0) return undefined;
+  used.add(best);
+  return `You’ll pass ${g.marks!.name[best]} on your ${bestSide}`;
+}
 
 /** Group the route into stretches along one street, and say how to turn between them. */
 function makeSteps(g: ReadyGraph, points: number[], edges: number[]): Step[] {
@@ -609,26 +702,31 @@ function makeSteps(g: ReadyGraph, points: number[], edges: number[]): Step[] {
     const last = legs[legs.length - 1];
     if (last && last.key === key) {
       last.meters += len;
+      last.to = i + 1;
       if (len > 2) last.outAng = ang;
-    } else legs.push({ name, meters: len, inAng: ang, outAng: ang, key });
+    } else legs.push({ name, meters: len, inAng: ang, outAng: ang, key, from: i, to: i + 1 });
   }
-  // Fold tiny unnamed bits (a few meters joining two lines) into the stretch before.
-  for (let i = 1; i < legs.length; i++) {
-    if (legs[i].meters < 15 && legs[i].key.startsWith('w')) {
-      legs[i - 1].meters += legs[i].meters;
-      legs[i - 1].outAng = legs[i].outAng;
-      legs.splice(i, 1);
-      i--;
-      if (i >= 1 && legs[i + 1] && legs[i + 1].key === legs[i].key) {
-        legs[i].meters += legs[i + 1].meters;
-        legs[i].outAng = legs[i + 1].outAng;
-        legs.splice(i + 1, 1);
-      }
-    }
+  // Fold tiny unnamed bits (a few meters joining two lines) into the stretch before,
+  // then join stretches that end up side by side on the same street.
+  const folded: Leg[] = [];
+  for (const leg of legs) {
+    const prev = folded[folded.length - 1];
+    if (prev && (prev.key === leg.key || (leg.meters < 15 && leg.key.startsWith('w')))) {
+      prev.meters += leg.meters;
+      prev.outAng = leg.outAng;
+      prev.to = leg.to;
+    } else folded.push({ ...leg });
   }
+  legs.splice(0, legs.length, ...folded);
   const steps: Step[] = [];
   const head = COMPASS[Math.round(((legs[0].inAng * 180) / Math.PI + 360) / 45) % 8];
-  steps.push({ text: `Head ${head} on ${legs[0].name}`, meters: legs[0].meters, turn: 'start' });
+  const used = new Set<number>();
+  steps.push({
+    text: `Head ${head} on ${legs[0].name}`,
+    meters: legs[0].meters,
+    turn: 'start',
+    pass: markAlong(g, points, legs[0], used),
+  });
   for (let i = 1; i < legs.length; i++) {
     let d = ((legs[i].inAng - legs[i - 1].outAng) * 180) / Math.PI;
     while (d > 180) d -= 360;
@@ -644,7 +742,17 @@ function makeSteps(g: ReadyGraph, points: number[], edges: number[]): Step[] {
           : a < 135
             ? [`Turn ${side} onto`, side]
             : [`Make a sharp ${side} onto`, side === 'left' ? 'sharp-left' : 'sharp-right'];
-    steps.push({ text: `${verb} ${legs[i].name}`, meters: legs[i].meters, turn });
+    // Name something you can see at the corner, if there is one.
+    const corner = points[legs[i].from];
+    const m = markNear(g, g.x[corner], g.y[corner], 45);
+    if (m >= 0) used.add(m);
+    const at = m >= 0 ? ` at ${g.marks!.name[m]}` : '';
+    steps.push({
+      text: `${verb} ${legs[i].name}${at}`,
+      meters: legs[i].meters,
+      turn,
+      pass: markAlong(g, points, legs[i], used),
+    });
   }
   return steps;
 }
