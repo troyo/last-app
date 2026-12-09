@@ -2,6 +2,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useEffect, useMemo } from 'react';
 import { Alert, Image, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { AppIcon, Button, Card, Text } from '../components/ui';
+import { openRedeem } from '../lib/share';
 import { Chips, Highlights, UPGRADE_ART } from '../components/UpgradeCard';
 import { formatBytes, getCatalog, itemsForPack, packBytes, PackId } from '../lib/catalog';
 import { freeSpaceBytes, remainingBytes } from '../lib/library';
@@ -283,7 +284,14 @@ export default function Packs() {
       </Card>
 
       {tier !== 'large' && (
-        <Button label="Already bought a pack? Restore it" onPress={restorePurchase} kind="quiet" />
+        <>
+          <Button
+            label="Already bought a pack? Restore it"
+            onPress={restorePurchase}
+            kind="quiet"
+          />
+          <Button label="Got a code? Use it" onPress={() => openRedeem()} kind="quiet" />
+        </>
       )}
 
       {TEST_MODE && (

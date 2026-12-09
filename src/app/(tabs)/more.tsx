@@ -10,6 +10,7 @@ import { getProfile } from '../../lib/place';
 import { useLibrary } from '../../lib/LibraryContext';
 import { useTier } from '../../lib/purchases';
 import { pitchFor } from '../../lib/upgrade';
+import { FRIEND_OFFER } from '../../lib/share';
 import { HUES, Hue, useTheme } from '../../lib/theme';
 
 // Everything you set up once and rarely touch: your packs, and the fine print.
@@ -37,6 +38,15 @@ export default function More() {
             ? `${packName} pack · ${formatBytes(packBytes(state.pack))} on this phone`
             : 'Get the free guides',
       to: '/packs',
+    },
+    {
+      icon: 'gift',
+      hue: 'sun',
+      title: FRIEND_OFFER.ready ? `Give a friend ${FRIEND_OFFER.percent}% off` : 'Share Last App',
+      sub: FRIEND_OFFER.ready
+        ? `Your code for the ${FRIEND_OFFER.packName} pack`
+        : 'Get your people ready too',
+      to: '/give',
     },
     {
       icon: 'map-marker-radius',

@@ -23,6 +23,7 @@ import { fileFor, isDownloaded } from '../../lib/library';
 import { buildReaderPage } from '../../lib/reader-page';
 import { getTextSize, stepTextSize, TEXT_SIZE_NAMES, TEXT_SIZES } from '../../lib/text-size';
 import { useTheme } from '../../lib/theme';
+import { blurbOf, ShareIcon } from '../../components/ShareCard';
 
 export default function ItemScreen() {
   const t = useTheme();
@@ -161,6 +162,14 @@ function Article({ item }: { item: Item }) {
         options={{
           headerRight: () => (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18, paddingRight: 4 }}>
+              <ShareIcon
+                content={{
+                  title: plainTitle(item),
+                  kind: 'Guide',
+                  lines: [],
+                  blurb: blurbOf(html ?? ''),
+                }}
+              />
               <Pressable
                 onPress={() => (finding ? stopFinding() : setFinding(true))}
                 hitSlop={12}

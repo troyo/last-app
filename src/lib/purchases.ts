@@ -138,14 +138,18 @@ export function initPurchases(): Promise<boolean> {
         // Transactions the store replays on its own don't count.
         const fresh =
           !owned.has(p.productId) &&
-          ((waiting && PRODUCTS[waiting.key] === p.productId && p.transactionDate >= waiting.since - 60 * 60_000) ||
+          ((waiting &&
+            PRODUCTS[waiting.key] === p.productId &&
+            p.transactionDate >= waiting.since - 60 * 60_000) ||
             awaitingApproval === p.productId);
         addOwned([p.productId]);
         try {
           await Store.finishTransaction({ purchase: p, isConsumable: false });
         } catch {}
         if (fresh) {
-          const key = (Object.keys(PRODUCTS) as ProductKey[]).find((k) => PRODUCTS[k] === p.productId);
+          const key = (Object.keys(PRODUCTS) as ProductKey[]).find(
+            (k) => PRODUCTS[k] === p.productId,
+          );
           const price = key ? prices[key] : undefined;
           logPurchase(p.productId, price?.amount, price?.currency);
         }
@@ -240,6 +244,15 @@ export async function restore(): Promise<'restored' | 'nothing' | 'offline'> {
   } catch {}
   if (!(await syncOwned())) return 'offline';
   return tier === 'free' ? 'nothing' : 'restored';
+}
+
+/**
+ * Quietly ask the store again what this account owns (no sign-in prompt). Used when someone
+ * comes back from redeeming an offer code in the App Store.
+ */
+export async function checkStore(): Promise<void> {
+  if (TEST_MODE || !(await initPurchases())) return;
+  await syncOwned();
 }
 
 /** Web preview helper: lock the packs again. */
