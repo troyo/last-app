@@ -37,7 +37,8 @@ import { PlaceFilterSheet } from './PlaceFilters';
 import { PlaceLayers } from './PlaceLayers';
 import { WalkPanel } from './WalkPanel';
 import { WalkRoute } from '../../lib/walk-graph';
-import { getWalkRoutes, useWalkState, useWarmWalk, walkRoute } from '../../lib/walk-routes';
+import { useWalkState, useWarmWalk, walkRoute } from '../../lib/walk-routes';
+import { addWalking } from './WalkLine';
 
 type LonLat = [number, number];
 const inside = (b: Bounds, [lon, lat]: LonLat) =>
@@ -441,21 +442,21 @@ export function AreaMap() {
                 />
               ) : walk.state === 'building' ? (
                 <Button
-                  label={`Saving routes ${walk.percent}%`}
+                  label={`Saving directions ${walk.percent}%`}
                   disabled
                   onPress={() => {}}
                   style={{ flex: 1 }}
                 />
               ) : (
                 <Button
-                  label="Get walking routes"
+                  label="Add walking directions"
                   onPress={() =>
                     Alert.alert(
-                      'Get walking routes?',
+                      'Add walking directions?',
                       'This saves the streets and footpaths of this map so you can get walking directions with no internet. It needs internet once, and takes a minute or two.',
                       [
                         { text: 'Not now', style: 'cancel' },
-                        { text: 'Get them', onPress: () => getWalkRoutes(area.id, area.bounds) },
+                        { text: 'Get them', onPress: () => addWalking(area) },
                       ],
                     )
                   }

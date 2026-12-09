@@ -19,6 +19,7 @@ import { AreaPreview } from './maps/AreaPreview';
 import { areaLine, howFar } from './maps/MapSwitcher';
 import { KindBadge, PlaceFilterList } from './maps/PlaceFilters';
 import { AppIcon, Card, IconTile, PageTitle, TAB_PAGE, Text } from './ui';
+import { WalkLine } from './maps/WalkLine';
 
 type LonLat = [number, number];
 
@@ -394,6 +395,8 @@ function AreaRow(props: {
         </View>
         {a.state === 'done' ? <AppIcon name="chevron-right" size={26} color={t.muted} /> : null}
       </View>
+
+      {a.state === 'done' && <WalkLine area={a} />}
 
       {a.state !== 'done' && (
         <View style={[s.barBg, { backgroundColor: t.soft }]}>

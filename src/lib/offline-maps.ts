@@ -97,7 +97,7 @@ const onError = (pack: OfflinePack) => {
 export const setStoppedHandler = (fn: (area: Area) => void) => (onStopped = fn);
 
 /** Start downloading an area. Resolves once the download has started. */
-export async function downloadArea(bounds: Bounds, name: string) {
+export async function downloadArea(bounds: Bounds, name: string, opts: { walk?: boolean } = {}) {
   const plan = planDownload(bounds);
   const pack = await OfflineManager.createPack(
     {
@@ -113,7 +113,7 @@ export async function downloadArea(bounds: Bounds, name: string) {
   areas = [...areas.filter((a) => a.id !== pack.id), toArea(pack, 0, 'downloading')];
   emit();
   // Its streets and footpaths too, for walking directions with no internet.
-  getWalkRoutes(pack.id, bounds);
+  if (opts.walk !== false) getWalkRoutes(pack.id, bounds);
 }
 
 /** Carry on with a download that stopped part way. */

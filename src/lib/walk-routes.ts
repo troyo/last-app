@@ -124,9 +124,14 @@ async function fetchTile(url: string, tries = 3): Promise<ArrayBuffer | null> {
 
 const running = new Set<string>();
 
+/** Rough size of a map's walking directions on the phone, in MB (for the save panel). */
+export function walkMegabytes(area: Bounds) {
+  return Math.max(1, Math.round(tilesAt(routeBounds(area), Z) * 0.006));
+}
+
 /** Fetch and save walking routes for a map. Needs internet; safe to call twice. */
-export async function getWalkRoutes(id: string, area: Bounds) {
-  if (running.has(id)) return;
+export async function getWalkRoutes(id: string, area: Bounds): Promise<boolean> {
+  if (running.has(id)) return true;
   running.add(id);
   set(id, { state: 'building', percent: 0 });
   try {
@@ -161,8 +166,10 @@ export async function getWalkRoutes(id: string, area: Bounds) {
     metaFor(id).writeSync(JSON.stringify({ bounds: b, builtAt: new Date().toISOString() }));
     loaded = { id, graph: prepare(graph) };
     set(id, { state: 'ready', bounds: b });
+    return true;
   } catch {
     set(id, { state: 'failed' });
+    return false;
   } finally {
     running.delete(id);
   }
