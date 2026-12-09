@@ -4,11 +4,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { ReactNode } from 'react';
+import { ReactNode, useEffect } from 'react';
 import { Image, Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { IconName, AppIcon, Text } from './ui';
 
 export const NIGHT = '#1B3A4E'; // shown for the split second before the film starts
+
+const FILM_SECONDS = 8;
+// Where the film was when a setup screen last looked, shared by every Scene.
+let seen: { at: number; when: number } | null = null;
 
 /** Colors for anything drawn on top of the film. */
 export const ON = {
@@ -31,8 +35,21 @@ export function Scene(props: { children: ReactNode; dim?: number }) {
   const player = useVideoPlayer(require('../../assets/video/opening.mp4'), (p) => {
     p.loop = true;
     p.muted = true;
+    // Carry on from where the last setup screen left the film, so moving between
+    // screens feels like one continuous scene instead of night starting over.
+    if (seen) p.currentTime = (seen.at + (Date.now() - seen.when) / 1000) % FILM_SECONDS;
     p.play();
   });
+  useEffect(() => {
+    const tick = setInterval(() => {
+      try {
+        seen = { at: player.currentTime, when: Date.now() };
+      } catch {
+        // the player is gone: keep the last spot we saw
+      }
+    }, 250);
+    return () => clearInterval(tick);
+  }, [player]);
   return (
     <View style={{ flex: 1, backgroundColor: NIGHT }}>
       <StatusBar style="light" />

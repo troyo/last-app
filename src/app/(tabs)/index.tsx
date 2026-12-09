@@ -155,6 +155,8 @@ export default function Home() {
         // the page's backdrop sits ahead of this list, and iOS only does it on its own for a
         // screen's first scroll view.
         contentInsetAdjustmentBehavior="always"
+        // So the send arrow on the question box works on the first tap, keyboard up or not.
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingTop: (Platform.OS === 'ios' ? 0 : insets.top) + TAB_PAGE.top,
           paddingBottom: (Platform.OS === 'ios' ? 0 : insets.bottom) + TAB_PAGE.bottom,
