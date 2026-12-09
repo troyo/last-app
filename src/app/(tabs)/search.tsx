@@ -134,6 +134,14 @@ export default function Search() {
             keyboardShouldPersistTaps="handled"
             contentInsetAdjustmentBehavior="always"
           >
+            {recent.length > 0 && (
+              <>
+                <Text style={[s.label, { color: t.muted }]}>Recent</Text>
+                <View style={s.chips}>{recent.map(chip)}</View>
+              </>
+            )}
+            <Text style={[s.label, { color: t.muted }]}>People often look for</Text>
+            <View style={s.chips}>{SUGGESTED.map(chip)}</View>
             {/* Search finds guides by a word. Ask answers a whole question. Offer both here. */}
             <Pressable
               onPress={() => router.push('/ask')}
@@ -166,14 +174,6 @@ export default function Search() {
                 </View>
               </View>
             </Pressable>
-            {recent.length > 0 && (
-              <>
-                <Text style={[s.label, { color: t.muted }]}>Recent</Text>
-                <View style={s.chips}>{recent.map(chip)}</View>
-              </>
-            )}
-            <Text style={[s.label, { color: t.muted }]}>People often look for</Text>
-            <View style={s.chips}>{SUGGESTED.map(chip)}</View>
             <View style={{ marginTop: 14 }}>
               <UpgradeNudge where="guides" />
             </View>
@@ -357,7 +357,7 @@ export default function Search() {
 }
 
 const s = StyleSheet.create({
-  ask: { borderRadius: 26, borderWidth: 1, padding: 16, gap: 14, marginBottom: 10 },
+  ask: { borderRadius: 26, borderWidth: 1, padding: 16, gap: 14, marginTop: 16, marginBottom: 4 },
   askHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   askField: {
     flexDirection: 'row',

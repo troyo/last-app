@@ -10,14 +10,16 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Scene, SceneButton, SceneDots } from '../components/Scene';
+import { Glass, ON, Scene, SceneButton, SceneDots } from '../components/Scene';
 import { AppIcon, FadeIn, IconName, Text } from '../components/ui';
 import { hasAgreed } from '../lib/agreement';
 import { markWelcomeSeen } from '../lib/welcome';
 
 // Every page is the film with words on top, like the first one. No boxed pictures: the
-// scene itself is the picture. `tags` are small glass labels that sit above the headline.
-const SLIDES: { title: string; body: string; tags: { icon: IconName; label: string }[] }[] = [
+// scene itself is the picture. `tags` are small glass labels that sit above the headline;
+// `gets` is a short list of what the app gives you (never prices).
+type Line = { icon: IconName; label: string };
+const SLIDES: { title: string; body: string; tags: Line[]; gets?: Line[] }[] = [
   {
     title: 'Ready for anything',
     body: 'The guide you’ll want when the power, the phones and the shops are all down. Calm, clear steps for a bad night or a bad year.',
@@ -33,11 +35,16 @@ const SLIDES: { title: string; body: string; tags: { icon: IconName; label: stri
     ],
   },
   {
-    title: 'Add more any time',
-    body: 'The essentials are already here. Want field manuals, handbooks and thousands more guides? Add a bigger pack whenever you like.',
-    tags: [
-      { icon: 'bag-personal', label: 'Essentials included' },
-      { icon: 'bookshelf', label: 'Thousands more' },
+    title: 'Everything in one place',
+    body: '',
+    tags: [],
+    gets: [
+      { icon: 'medical-bag', label: 'First aid steps for when no help is coming' },
+      { icon: 'forum', label: 'Ask any question and get an answer, offline' },
+      { icon: 'clipboard-check', label: 'Checklists sized for your home and family' },
+      { icon: 'map', label: 'Offline maps with hospitals, shelters and water' },
+      { icon: 'weather-hurricane', label: 'Plans for the disasters where you live' },
+      { icon: 'bookshelf', label: 'A library of survival guides and field manuals' },
     ],
   },
 ];
@@ -105,7 +112,19 @@ export default function Welcome() {
                   </View>
                 )}
                 <Text style={s.title}>{slide.title}</Text>
-                <Text style={s.body}>{slide.body}</Text>
+                {!!slide.body && <Text style={s.body}>{slide.body}</Text>}
+                {slide.gets && (
+                  <Glass style={s.gets}>
+                    {slide.gets.map((g) => (
+                      <View key={g.label} style={s.get}>
+                        <AppIcon name={g.icon} size={22} color={ON.glow} />
+                        <Text style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 22, flex: 1 }}>
+                          {g.label}
+                        </Text>
+                      </View>
+                    ))}
+                  </Glass>
+                )}
               </FadeIn>
             </View>
           ))}
@@ -138,6 +157,8 @@ const s = StyleSheet.create({
     paddingBottom: 8,
     gap: 8,
   },
+  gets: { gap: 12, marginTop: 16, alignSelf: 'stretch' },
+  get: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
   tag: {
     flexDirection: 'row',

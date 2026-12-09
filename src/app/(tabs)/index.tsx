@@ -247,40 +247,16 @@ export default function Home() {
             )}
           </FadeIn>
 
-          {/* The hero: their own plan. How many people, how long, and how far along. One calm
-              card in the same glass as the rest of Home, not a block of color. */}
+          {/* The hero: their own plan, in the same white stat card Home has always opened with.
+              Who it's for and how long, then three numbers that matter for that. */}
           {!!profile && (
             <Card
               onPress={() => router.push(`/checklist/${goalList.id}`)}
-              style={{ gap: 10, marginTop: 10 }}
+              style={{ gap: 14, marginTop: 10 }}
             >
               <View style={s.row}>
-                <IconTile name="calendar-check" hue="green" size={44} />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: t.text, fontSize: 19, fontWeight: '800' }}>
-                    Ready for {goalList.title}
-                  </Text>
-                  <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
-                    For {peopleWords}: {heroNeeds(profile, goalList.id)}
-                  </Text>
-                </View>
-              </View>
-              <View style={[s.listTrack, { backgroundColor: t.border }]}>
-                <View
-                  style={[
-                    s.listFill,
-                    {
-                      width: `${goalPct.total ? (goalPct.done / goalPct.total) * 100 : 0}%`,
-                      backgroundColor: t.accent,
-                    },
-                  ]}
-                />
-              </View>
-              <View style={s.row}>
-                <Text style={{ color: t.text, fontSize: 15, flex: 1 }}>
-                  {goalPct.done === 0
-                    ? `${goalPct.total} things to get ready`
-                    : `${goalPct.done} of ${goalPct.total} things ready`}
+                <Text style={{ color: t.text, fontSize: 17, fontWeight: '700', flex: 1 }}>
+                  {peopleWords}, ready for {goalList.title}
                 </Text>
                 <Pressable
                   onPress={() => router.push({ pathname: '/place', params: { only: 'home' } })}
@@ -291,52 +267,61 @@ export default function Home() {
                   <Text style={{ color: t.accent, fontSize: 16, fontWeight: '800' }}>Change</Text>
                 </Pressable>
               </View>
+              <View style={s.stats}>
+                {heroStats(profile, goalList.id).map((st, i) => (
+                  <Stat key={st.small} big={st.big} small={st.small} line={i > 0} />
+                ))}
+                <Stat big={pct(goalPct.done, goalPct.total)} small="kit ready" line />
+              </View>
             </Card>
           )}
 
-          {/* The two things people reach for first: help for someone hurt, and a question box. */}
-          <Pressable
-            onPress={() => router.push(`/situation/${hurt.id}`)}
-            accessibilityRole="button"
-            style={({ pressed }) => [s.widget, s.hurt, s.redGlow, pressed && s.pressed]}
-          >
-            <Gradient hue="red" />
-            {/* In its own box so it draws above the color behind it. */}
-            <View>
-              <AppIcon name={hurt.icon} size={38} color="#FFFFFF" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={s.hurtTitle}>{hurt.title}</Text>
-              <Text style={s.bigSub2}>First aid steps, right now</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={24} color="#FFFFFF" />
-          </Pressable>
-          <View style={[s.askBox, { backgroundColor: t.card, borderColor: t.cardEdge }]}>
-            <AppIcon name="forum" size={24} color={t.accent} />
-            <TextInput
-              value={question}
-              onChangeText={setQuestion}
-              placeholder="Ask a question…"
-              placeholderTextColor={t.muted}
-              returnKeyType="send"
-              onSubmitEditing={askIt}
-              accessibilityLabel="Ask a question. Works offline"
-              style={[s.askInput, { color: t.text }]}
-            />
+          {/* The two things people reach for first, built as one piece: help for someone hurt,
+              and a box to ask anything, sharing a single card. Red is the only strong color. */}
+          <Card style={{ gap: 8, padding: 8, marginTop: 10 }}>
             <Pressable
-              onPress={askIt}
+              onPress={() => router.push(`/situation/${hurt.id}`)}
               accessibilityRole="button"
-              accessibilityLabel="Ask"
-              hitSlop={8}
-              style={({ pressed }) => [
-                s.askGo,
-                { backgroundColor: t.accent },
-                pressed && { opacity: 0.8 },
-              ]}
+              style={({ pressed }) => [s.hurt, pressed && s.pressed]}
             >
-              <Ionicons name="arrow-up" size={22} color={t.accentText} />
+              <Gradient hue="red" radius={20} />
+              {/* In its own box so it draws above the color behind it. */}
+              <View>
+                <AppIcon name={hurt.icon} size={34} color="#FFFFFF" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={s.hurtTitle}>{hurt.title}</Text>
+                <Text style={s.bigSub2}>First aid steps, right now</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={22} color="#FFFFFF" />
             </Pressable>
-          </View>
+            <View style={[s.askBox, { backgroundColor: t.soft }]}>
+              <AppIcon name="forum" size={22} color={t.accent} />
+              <TextInput
+                value={question}
+                onChangeText={setQuestion}
+                placeholder="Or ask a question…"
+                placeholderTextColor={t.muted}
+                returnKeyType="send"
+                onSubmitEditing={askIt}
+                accessibilityLabel="Ask a question. Works offline"
+                style={[s.askInput, { color: t.text }]}
+              />
+              <Pressable
+                onPress={askIt}
+                accessibilityRole="button"
+                accessibilityLabel="Ask"
+                hitSlop={8}
+                style={({ pressed }) => [
+                  s.askGo,
+                  { backgroundColor: t.accent },
+                  pressed && { opacity: 0.8 },
+                ]}
+              >
+                <Ionicons name="arrow-up" size={20} color={t.accentText} />
+              </Pressable>
+            </View>
+          </Card>
 
           <Section title="What’s happening?" />
           {/* Start from the situation, not the topic. Each one opens a short plan. */}
@@ -659,16 +644,25 @@ export default function Home() {
   );
 }
 
-/** The headline amounts for this household and this length of time. */
-function heroNeeds(p: Profile, goal: string): string {
-  if (goal === '1-year') return 'water you can renew, food you can grow and store';
-  if (goal === '3-months') {
-    const month = Math.ceil(waterPerDay(p) * p.people * 30);
-    return `${month} gallons of water, food for 3 months`;
-  }
+/** Two headline numbers for this household and this length of time. */
+function heroStats(p: Profile, goal: string): { big: string; small: string }[] {
+  const perDay = waterPerDay(p) * p.people;
+  const gallons = (days: number) => Math.ceil(perDay * days).toLocaleString();
+  if (goal === '1-year')
+    return [
+      { big: gallons(1), small: 'gallons a day' },
+      { big: '1 year', small: 'of food' },
+    ];
+  if (goal === '3-months')
+    return [
+      { big: gallons(30), small: 'gallons stored' },
+      { big: '3 months', small: 'of food' },
+    ];
   const days = goal === '2-weeks' ? 14 : 3;
-  const gallons = Math.ceil(waterPerDay(p) * p.people * days);
-  return `${gallons} gallons of water, food for ${days} days`;
+  return [
+    { big: gallons(days), small: 'gallons of water' },
+    { big: `${days} days`, small: 'of food' },
+  ];
 }
 
 /** One number in the "ready offline" widget. */
@@ -693,8 +687,16 @@ function Stat(p: { big: string; small: string; line?: boolean }) {
 const s = StyleSheet.create({
   sourcesLink: { marginTop: 12, paddingHorizontal: 8 },
   widget: { borderRadius: 26, overflow: 'hidden', padding: 16 },
-  hurt: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 84, marginTop: 10 },
-  hurtTitle: { color: '#FFFFFF', fontSize: 21, fontWeight: '800', lineHeight: 26 },
+  hurt: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    minHeight: 76,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    overflow: 'hidden',
+  },
+  hurtTitle: { color: '#FFFFFF', fontSize: 20, fontWeight: '800', lineHeight: 25 },
   bigSub2: { color: 'rgba(255,255,255,0.94)', fontSize: 16 },
   // The send button is a circle that sits evenly inside the rounded field: same gap
   // above, below and to its right.
@@ -702,18 +704,16 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    height: 58,
-    borderRadius: 29,
-    borderWidth: 1,
-    paddingLeft: 18,
+    height: 52,
+    borderRadius: 20,
+    paddingLeft: 16,
     paddingRight: 6,
-    marginTop: 10,
   },
-  askInput: { flex: 1, height: 56, fontSize: 17, paddingVertical: 0 },
+  askInput: { flex: 1, height: 52, fontSize: 17, paddingVertical: 0 },
   askGo: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 40,
+    height: 40,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
