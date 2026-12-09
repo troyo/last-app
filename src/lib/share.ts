@@ -12,10 +12,11 @@
 // Setting up the code (App Store Connect, once):
 //   Apps > Last App > In-App Purchases > Large pack (pack_large) > Offer Codes >
 //   Created 2026-12-09: paid offer $24.99 (US), custom code PREPFRIEND, any customer,
-//   25,000 uses, no end date. A new code needs a new custom code there, then change it here.
+//   25,000 uses, no end date. That shared code still works at Apple but the app never shows or
+//   sends it: each phone only hands out its own one-time codes (lib/friend-codes.ts).
 
 import { AppState, Linking, Platform, Share } from 'react-native';
-import { markSent, nextCode } from './friend-codes';
+import { fetchMyCodes, markSent, nextCode } from './friend-codes';
 import { checkStore } from './purchases';
 
 /** The app's App Store page. Opens the App Store app on iPhones. */
@@ -25,8 +26,6 @@ export const APP_LINK = `https://apps.apple.com/app/id${APP_STORE_ID}`;
 export const FRIEND_OFFER = {
   /** Flip to true only once the custom code exists in App Store Connect and works. */
   ready: true,
-  /** Custom code on the "Friend 20 off Large" offer (pack_large), 25,000 uses, no end date. */
-  code: 'PREPFRIEND',
   /** What the friend saves. Apple's price list has no $23.99, so it's $24.99 instead of $30. */
   deal: '$5 off',
   /** The pack the code is attached to. Apple ties each code to one product. */
@@ -52,7 +51,7 @@ export function openRedeem(code?: string) {
 }
 
 /** The text that goes with a friend code. Short, friendly, everything they need. */
-export function friendMessage(code: string = FRIEND_OFFER.code): string {
+export function friendMessage(code: string): string {
   const o = FRIEND_OFFER;
   return (
     `Last App: survival guides that work with no internet. My code gets you ${o.deal}:\n` +
@@ -61,13 +60,19 @@ export function friendMessage(code: string = FRIEND_OFFER.code): string {
 }
 
 /**
- * Send a friend code. Uses one of this phone's own codes (each works for one friend) and
- * remembers it went out. With none left or none yet, it sends the shared code instead.
+ * Send a friend code. Only ever one of this phone's own codes (each works for one friend), and
+ * it remembers the code went out. If the phone has no code yet it asks the server once more;
+ * with still none (offline, or all three already sent) it sends the app without a code.
+ * The app never shows or sends a code shared by everyone (Troy, 2026-12-09).
  */
 export async function sendFriendCode(code?: string): Promise<void> {
-  const mine = code ?? nextCode()?.code;
+  let mine = code ?? nextCode()?.code;
   if (!mine) {
-    await shareSheet(friendMessage());
+    await fetchMyCodes(true);
+    mine = nextCode()?.code;
+  }
+  if (!mine) {
+    await shareSheet(appMessage());
     return;
   }
   const done = await shareSheet(friendMessage(mine));
