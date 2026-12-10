@@ -13,7 +13,7 @@ import { sceneHTML, skyHTML } from './src/scene.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..');
 const dist = path.join(here, 'dist');
-const SITE = (process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'https://last-app.vercel.app')).replace(/\/$/, '');
+const SITE = (process.env.SITE_URL || 'https://trylastapp.com').replace(/\/$/, '');
 const APP = 'https://apps.apple.com/us/app/id6836123951';
 const APP_ID = '6836123951';
 const TODAY = new Date().toISOString().slice(0, 10);

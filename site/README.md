@@ -10,5 +10,5 @@ The marketing homepage plus about 100 guide pages, built as plain HTML.
 Run it: `cd site && npm install && npm run build`, then open `dist/index.html` through any
 static server (for example `npx serve dist`).
 
-Hosting: Vercel project with Root Directory set to `site`. Set `SITE_URL` there if the
+Hosting: Vercel project with Root Directory set to `site`. The address is https://trylastapp.com. Set `SITE_URL` if the
 address changes (it is used for canonical links, the sitemap and llms.txt).
