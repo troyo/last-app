@@ -286,3 +286,41 @@ ul.have { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
 .gloss dd { margin: 6px 0 0; }
 .gloss a, .prose a { color: var(--green); font-weight: 600; }
 ol.steps .us { display: block; margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: #dff3ea; font-weight: 500; font-size: 17px; }
+
+/* ---------- Blue Hour: the cabin photographed through the day ---------- */
+.stage.photo, .stage.closer { --hero-ink: #fff; --accent: #ffc978; background: #0c1a2a; }
+.photos { position: absolute; inset: 0; z-index: -3; }
+.ph { position: absolute; inset: 0; opacity: 0; transition: opacity 3.2s ease; }
+.ph img { width: 100%; height: 100%; object-fit: cover; object-position: 72% 60%; display: block; }
+[data-phase='night'] .ph-night, [data-phase='dawn'] .ph-dawn, [data-phase='morning'] .ph-morning, [data-phase='day'] .ph-day, [data-phase='dusk'] .ph-dusk { opacity: 1; }
+.shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8, 18, 34, 0.86) 0%, rgba(8, 18, 34, 0.7) 34%, rgba(8, 18, 34, 0.12) 62%, rgba(8, 18, 34, 0.35) 100%); }
+.hero.photo .hero-in { padding: 96px 0 44svh; align-items: flex-start; text-align: left; }
+.hero.photo h1 { font-size: clamp(38px, 10.6vw, 56px); line-height: 1.04; text-shadow: 0 2px 24px rgba(8, 18, 34, 0.45); }
+.hero.photo .lede { color: #e8eef6; text-shadow: 0 1px 14px rgba(8, 18, 34, 0.5); }
+.hero.photo .cta-row { justify-content: flex-start; }
+.hero.photo .hero-text { width: 100%; }
+.hero.photo .top .get { background: #fff; color: #0c1a2a; }
+@media (max-width: 760px) {
+  .ph img { object-position: 50% 100%; }
+  .shade { background: linear-gradient(180deg, rgba(8, 18, 34, 0.5) 0%, rgba(8, 18, 34, 0.32) 44%, rgba(8, 18, 34, 0) 60%, rgba(8, 18, 34, 0) 82%, rgba(8, 18, 34, 0.45) 100%); }
+  [data-phase='morning'] .shade, [data-phase='day'] .shade { background: linear-gradient(180deg, rgba(8, 18, 34, 0.6) 0%, rgba(8, 18, 34, 0.5) 44%, rgba(8, 18, 34, 0.05) 62%, rgba(8, 18, 34, 0) 82%, rgba(8, 18, 34, 0.4) 100%); }
+  .shade { transition: background 3.2s ease; }
+  .hero.photo .hero-in { padding: 88px 0 40svh; }
+}
+}
+@media (min-width: 761px) {
+  .shade { background: linear-gradient(90deg, rgba(8, 18, 34, 0.84) 0%, rgba(8, 18, 34, 0.58) 40%, rgba(8, 18, 34, 0) 68%), linear-gradient(0deg, rgba(8, 18, 34, 0.55), transparent 30%); }
+  .hero.photo .hero-in { justify-content: center; padding: 110px 0 90px; }
+  .hero.photo .hero-text { max-width: min(680px, 56vw); }
+  .hero.photo h1 { font-size: clamp(48px, 5.2vw, 78px); }
+}
+.closer { padding: 96px 0 110px; }
+.closer .ph { opacity: 1; }
+.closer .ph img { object-position: 72% 55%; }
+.closer .shade { background: linear-gradient(180deg, rgba(8, 18, 34, 0.78), rgba(8, 18, 34, 0.5) 60%, rgba(8, 18, 34, 0.7)); }
+@media (max-width: 760px) { .closer { padding: 72px 0 84px; } }
+.srcstrip { background: #fff; border-bottom: 1px solid var(--line); padding: 18px 0; font-size: 16px; }
+.srcstrip .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 28px; }
+.srcstrip b { font-size: 18px; letter-spacing: -0.01em; }
+.srcstrip a { color: var(--green); font-weight: 700; }
+@media (max-width: 760px) { .srcstrip span { flex-basis: 100%; text-align: center; } .srcstrip .wrap { gap: 6px 18px; } .srcstrip b { font-size: 16px; } }

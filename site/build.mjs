@@ -8,7 +8,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { loadData } from './load-data.mjs';
-import { sceneHTML, skyHTML } from './src/scene.mjs';
 import { EXTRAS, HAZARD_SOURCES, HAZARD_EXTRAS, GLOSSARY } from './src/extras.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -163,7 +162,7 @@ function head({ title, desc, url, image = '/img/og.jpg', extra = '' }) {
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${SITE}${url}">
 <meta name="apple-itunes-app" content="app-id=${APP_ID}">
-<meta name="google-site-verification" content="zs2p4HVCddx9OJ1yzch1R9APnDbcr68HX2c2_2Ii618">
+<meta name="google-site-verification" content="TQ18BcWtZMLxUO6Uf_GuZG5cr7TEb2vV7c5IuUnNfk0">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Last App">
 <meta property="og:title" content="${esc(title)}">
@@ -249,8 +248,11 @@ ${stick()}
   write(url === '/' ? 'index.html' : url.replace(/^\//, '') + 'index.html', html);
 }
 
+// The cabin, photographed at five times of day. The page fades from one to the next.
+const PHASES = ['night', 'dawn', 'morning', 'day', 'dusk'];
+const photoHTML = (only) => `<div class="photos" aria-hidden="true">${(only ? [only] : PHASES).map((p, i) => `<picture class="ph ph-${p}"><source media="(max-width: 760px)" srcset="/img/hero/${p}-m.webp"><img src="/img/hero/${p}.webp" alt="" width="2200" height="1228" ${only ? 'loading="lazy"' : i === 0 ? 'fetchpriority="high"' : 'fetchpriority="low"'} decoding="async"></picture>`).join('')}<div class="shade"></div></div>`;
 const closer = (phase = 'night') => `<section class="stage closer" data-phase="${phase}">
-  ${skyHTML()}${sceneHTML()}
+  ${photoHTML(phase)}
   <div class="wrap">
     <h2>Be ready before you need it</h2>
     <p>Download Last App while you have signal. After that, it works anywhere, even in airplane mode.</p>
@@ -270,7 +272,9 @@ fs.copyFileSync(path.join(here, 'src/styles.css'), path.join(dist, 'styles.css')
 fs.copyFileSync(path.join(here, 'src/site.js'), path.join(dist, 'site.js'));
 fs.copyFileSync(path.join(here, 'src/tools.js'), path.join(dist, 'tools.js'));
 // Files served as they are from the site root (search engine ownership checks).
-for (const f of fs.readdirSync(path.join(here, 'src/static'))) fs.copyFileSync(path.join(here, 'src/static', f), path.join(dist, f));
+for (const f of fs.readdirSync(path.join(here, 'src/static')).filter((x) => !x.startsWith('.'))) fs.copyFileSync(path.join(here, 'src/static', f), path.join(dist, f));
+fs.mkdirSync(path.join(dist, 'img/hero'), { recursive: true });
+for (const f of fs.readdirSync(path.join(here, 'src/hero'))) fs.copyFileSync(path.join(here, 'src/hero', f), path.join(dist, 'img/hero', f));
 if (fs.existsSync(path.join(here, 'src/og.jpg'))) fs.copyFileSync(path.join(here, 'src/og.jpg'), path.join(dist, 'img/og.jpg'));
 const iconSrc = path.join(root, 'assets/icon.png');
 await sharp(iconSrc).resize(180).png().toFile(path.join(dist, 'img/icon-180.png'));
@@ -773,8 +777,8 @@ const home = `${head({
   ].map(ld).join('\n'),
 })}
 <body>
-<div class="stage split hero" data-phase="night" data-cycle>
-  ${skyHTML()}${sceneHTML()}
+<div class="stage hero photo" data-phase="night" data-cycle>
+  ${photoHTML()}
   ${topbar()}
   <div class="hero-in"><div class="hero-text">
     <h1 aria-label="Is your family prepared for whatever comes next?"><span class="ask" aria-hidden="true">Is your family prepared for</span><span class="line" aria-hidden="true"><span class="swap" data-words='${esc(JSON.stringify(WORDS))}'>${WORDS[0]}</span>?</span></h1>
@@ -783,6 +787,7 @@ const home = `${head({
   </div></div>
 </div>
 <main>
+<div class="srcstrip"><div class="wrap"><span>Guides follow published guidance from</span><b>CDC</b><b>FEMA</b><b>American Red Cross</b><b>National Weather Service</b><a href="/sources/">See all sources</a></div></div>
 <div class="trust"><div class="wrap"><ul><li>${TICK}Works in airplane mode</li><li>${TICK}No account, no ads</li><li>${TICK}Sources on every medical guide</li><li>${TICK}Free to download</li></ul></div></div>
 
 <section class="aurora"><div class="wrap">

@@ -36,7 +36,7 @@
     var line = swap.parentNode;
     line.style.fontSize = '';
     var room = line.parentNode.clientWidth;
-    if (line.scrollWidth > room) line.style.fontSize = Math.floor((room / line.scrollWidth) * 100) + '%';
+    if (line.scrollWidth > room - 6) line.style.fontSize = Math.floor((room / line.scrollWidth) * 96) + '%';
   };
   if (swap) { fit(); window.addEventListener('resize', fit); if (document.fonts) document.fonts.ready.then(fit); }
   if (swap && !calm) {
