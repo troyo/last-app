@@ -860,7 +860,9 @@ const home = `${head({
   </div></div>
 </div>
 <main>
-<div class="srcstrip"><div class="wrap"><span>Guides follow published guidance from</span><b>CDC</b><b>FEMA</b><b>American Red Cross</b><b>National Weather Service</b><a href="/sources/">See all sources</a></div></div>
+<div class="srcstrip"><div class="wrap"><span class="lab">Guides follow published guidance from</span>
+  <ul>${[['CDC', 'Health and safe water'], ['FEMA', 'Disaster readiness'], ['American Red Cross', 'First aid and CPR'], ['National Weather Service', 'Storms, heat and cold']].map(([n, w]) => `<li><b>${n}</b><span>${w}</span></li>`).join('')}</ul>
+  <a href="/sources/">See all sources</a></div></div>
 <div class="trust"><div class="wrap"><ul><li>${TICK}Works in airplane mode</li><li>${TICK}No account, no ads</li><li>${TICK}Sources on every medical guide</li><li>${TICK}Free to download</li></ul></div></div>
 
 <section class="aurora"><div class="wrap">
