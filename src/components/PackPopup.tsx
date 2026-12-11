@@ -2,13 +2,22 @@
 // decided in src/lib/pack-popup.ts; this file only draws it. Three looks take turns:
 //
 // - nudge:  a small glass card above the tab bar. No dimming, fades away by itself.
-// - sheet:  a glass sheet from the bottom with four tiles of what Large has.
-// - levels: a card with Small / Medium / Large side by side, Large marked "Biggest".
+// - sheet:  a sheet from the bottom with the cabin picture: "Before the next hurricane in
+//           Florida", their count now vs with Unlimited, and three things they get.
+// - levels: a card with "You have 74 of 3,494 guides" and a bar.
 //
 // No prices here (Troy): the button goes to the packs page, where prices are shown.
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import {
+  Animated,
+  Image,
+  Modal,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   largeStory,
@@ -22,10 +31,11 @@ import {
   refreshPopupConfig,
 } from '../lib/pack-popup';
 import { openPaywall } from '../lib/paywall';
+import { findState, getProfile, HazardId } from '../lib/place';
 import { tryLabel } from './UpgradeCard';
 import { useTier } from '../lib/purchases';
-import { GRADIENTS, Hue, TOPIC_LOOK, useDark, useTheme } from '../lib/theme';
-import { AppIcon, Button, IconTile, IconName, Text } from './ui';
+import { useDark, useTheme } from '../lib/theme';
+import { AppIcon, Button, IconTile, Text } from './ui';
 
 const NUDGE_SECONDS = 8;
 
@@ -156,7 +166,7 @@ function Nudge(props: { story: LargeStory; onGo: () => void; onClose: (counts: b
         >
           <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>Liking these?</Text>
           <Text style={{ color: t.text, fontSize: 15 }} numberOfLines={1}>
-            {props.story.extra.toLocaleString()} more in Large
+            {props.story.extra.toLocaleString()} more guides
           </Text>
         </Pressable>
         <Pressable
@@ -185,20 +195,67 @@ function Nudge(props: { story: LargeStory; onGo: () => void; onClose: (counts: b
 }
 
 // ---------------------------------------------------------------------------
-// A sheet from the bottom with four tiles of what Large has.
+// The honest urgency both big looks lean on (Troy asked for some): downloads only work while
+// there is still internet, so the time to save the library is before it is needed. No timers,
+// no fake "offer ends": that would be untrue and Apple rejects it.
 
-const SHEET_TILES: { topic: string; label: string }[] = [
-  { topic: 'grow', label: 'Grow food' },
-  { topic: 'water', label: 'Clean water' },
-  { topic: 'manuals', label: 'Field manuals' },
-  { topic: 'power', label: 'Power' },
-];
+/** "7 days free. Cancel anytime." under the button, only when the button offers the trial. */
+function TrialLine() {
+  const t = useTheme();
+  if (!/free/i.test(tryLabel())) return null;
+  return (
+    <Text style={{ color: t.text, fontSize: 15, textAlign: 'center', marginTop: 8 }}>
+      Nothing to pay today. Cancel anytime.
+    </Text>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// A sheet from the bottom with the cabin picture on top. It is about this person: the
+// disaster and state they picked at setup ("Before the next hurricane in Florida"), why now
+// (no downloads once power and signal are gone), and how much they get (74 now, 3,494 with
+// Unlimited, plus three things those guides let them do).
+
+const NEXT: Record<HazardId, string> = {
+  hurricane: 'hurricane',
+  tornado: 'tornado',
+  earthquake: 'earthquake',
+  wildfire: 'wildfire',
+  flood: 'flood',
+  winter: 'winter storm',
+  heat: 'heat wave',
+};
+
+/** "Before the next\nhurricane in Florida", from what they told us. Plain fallback if not. */
+function sheetHeadline(): string {
+  const p = getProfile();
+  const what = p?.hazards?.length ? NEXT[p.hazards[0]] : undefined;
+  if (!what) return 'Before the next\nbig emergency';
+  const where = findState(p?.state)?.name;
+  return where ? `Before the next\n${what} in ${where}` : `Before the\nnext ${what}`;
+}
+
+// "765 guides on first aid and medicine": real counts of what Unlimited adds.
+const ON: Record<string, string> = {
+  'first-aid': 'first aid and medicine',
+  food: 'food and cooking',
+  diy: 'building and repair',
+  grow: 'growing your own food',
+  prep: 'getting ready',
+  shelter: 'shelter and warmth',
+  power: 'power and light',
+  security: 'staying safe',
+  sanitation: 'staying clean',
+  water: 'clean water',
+};
 
 function Sheet(props: { story: LargeStory; onGo: () => void; onClose: () => void }) {
   const t = useTheme();
   const panel = usePanel();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  const all = props.story.counts.large;
+  const have = all - props.story.extra;
   return (
     <View
       pointerEvents="box-none"
@@ -211,44 +268,67 @@ function Sheet(props: { story: LargeStory; onGo: () => void; onClose: () => void
           { marginBottom: Math.max(insets.bottom, 8), width: Math.min(width - 16, 520) },
         ]}
       >
-        <View style={[s.grab, { backgroundColor: t.border }]} />
+        {/* No room for the picture on short phones. */}
+        {height >= 780 && (
+          <Image
+            source={require('../../assets/illustrations/paywall-cabin.png')}
+            style={s.pic}
+            resizeMode="cover"
+          />
+        )}
         <CloseButton onPress={props.onClose} />
-        <IconTile name="bookshelf" hue="sun" size={68} />
-        <Text style={[s.h, { color: t.text }]}>{'Unlock every\nguide we have'}</Text>
-        <Text style={[s.body, { color: t.text }]}>
-          Unlimited adds{' '}
-          <Text style={{ fontWeight: '800', color: t.text }}>
-            {props.story.extra.toLocaleString()} guides
+        <View style={[s.sheetBody, height < 780 && { paddingTop: 30 }]}>
+          <Text style={[s.h, { color: t.text, marginTop: 0 }]}>{sheetHeadline()}</Text>
+          <Text style={[s.body, { color: t.text, marginBottom: 12 }]}>
+            When power and cell service go down, you can’t download. Get it all on your phone now.
           </Text>
-          , our whole library. All offline.
-        </Text>
-        <View style={s.grid}>
-          {SHEET_TILES.map((tile) => {
-            const look = TOPIC_LOOK[tile.topic];
-            return <MiniTile key={tile.topic} icon={look.icon} hue={look.hue} label={tile.label} />;
-          })}
+          <View style={[s.gain, { backgroundColor: t.soft }]}>
+            <View style={s.gainSide}>
+              <Text style={{ color: t.text, fontSize: 24, fontWeight: '800' }}>
+                {have.toLocaleString()}
+              </Text>
+              <Text style={{ color: t.text, fontSize: 15 }}>guides now</Text>
+            </View>
+            <AppIcon name="arrow-right" size={24} color={t.accent} />
+            <View style={s.gainSide}>
+              <Text style={{ color: t.accent, fontSize: 24, fontWeight: '800' }}>
+                {all.toLocaleString()}
+              </Text>
+              <Text style={{ color: t.text, fontSize: 15 }}>with Unlimited</Text>
+            </View>
+          </View>
+          {props.story.topics.map((topic) => (
+            <View key={topic.id} style={s.get}>
+              <AppIcon name="check-circle" size={22} color={t.accent} />
+              <Text style={{ color: t.text, fontSize: 16.5, flex: 1 }}>
+                <Text style={{ color: t.text, fontWeight: '800' }}>
+                  {topic.count.toLocaleString()} guides
+                </Text>{' '}
+                on {ON[topic.id] ?? topic.title.toLowerCase()}
+              </Text>
+            </View>
+          ))}
+          {/* Free saves one map; Unlimited saves as many as you like. Directions are on foot. */}
+          <View style={s.get}>
+            <AppIcon name="check-circle" size={22} color={t.accent} />
+            <Text style={{ color: t.text, fontSize: 16.5, flex: 1 }}>
+              <Text style={{ color: t.text, fontWeight: '800' }}>Unlimited offline maps</Text> with
+              walking directions
+            </Text>
+          </View>
+          <View style={{ height: 8 }} />
+          <Button label={tryLabel()} onPress={props.onGo} style={s.wide} />
+          <TrialLine />
+          <Button label="Not now" kind="quiet" onPress={props.onClose} style={s.wide} />
         </View>
-        <Button label={tryLabel()} onPress={props.onGo} style={s.wide} />
-        <Button label="Not now" kind="quiet" onPress={props.onClose} style={s.wide} />
       </View>
     </View>
   );
 }
 
-function MiniTile(props: { icon: IconName; hue: Hue; label: string }) {
-  const t = useTheme();
-  return (
-    <View style={[s.mini, { backgroundColor: t.solid, borderColor: t.border }]}>
-      <IconTile name={props.icon} hue={props.hue} size={44} />
-      <Text style={{ color: t.text, fontSize: 16, fontWeight: '700' }} numberOfLines={1}>
-        {props.label}
-      </Text>
-    </View>
-  );
-}
-
 // ---------------------------------------------------------------------------
-// Small / Medium / Large side by side, with Large marked as the biggest.
+// "You have 74 of 3,494 guides" with a bar, the same picture My library uses. The small
+// filled part of the bar does the talking.
 
 function Levels(props: {
   story: LargeStory;
@@ -259,8 +339,10 @@ function Levels(props: {
   const t = useTheme();
   const panel = usePanel();
   const { width } = useWindowDimensions();
-  const { counts, times } = props.story;
-  const mine = props.tier === 'medium' ? 'medium' : 'small';
+  const { counts } = props.story;
+  const have = props.tier === 'medium' ? counts.medium : counts.small;
+  const all = counts.large;
+  const missing = all - have;
   return (
     <View
       pointerEvents="box-none"
@@ -268,87 +350,30 @@ function Levels(props: {
     >
       <View style={[panel, s.levels, { width: Math.min(width - 28, 480) }]}>
         <CloseButton onPress={props.onClose} />
-        <Text style={[s.h, { color: t.text, marginTop: 18 }]}>
-          {mine === 'small' ? 'You’ve got the essentials' : 'You’ve got a big library'}
+        <IconTile name="bookshelf" hue="sun" size={56} />
+        <Text style={[s.h, { color: t.text }]}>
+          {`You have ${have.toLocaleString()} of\n${all.toLocaleString()} guides`}
         </Text>
-        <Text style={[s.body, { color: t.text }]}>
-          {times > 1
-            ? `Large has our whole library, ${times} times what you have now.`
-            : 'Large has our whole library.'}
-        </Text>
-        <View style={s.lvls}>
-          <Level
-            icon="bag-personal"
-            hue="green"
-            n={counts.small}
-            name="Small"
-            note=""
-            mine={mine === 'small'}
-          />
-          <Level
-            icon="book-open-variant"
-            hue="blue"
-            n={counts.medium}
-            name="Medium"
-            note="Long haul"
-            mine={mine === 'medium'}
-          />
-          <Level
-            icon="bookshelf"
-            hue="sun"
-            n={counts.large}
-            name="Unlimited"
-            note="Everything"
-            biggest
+        <View style={[s.track, { backgroundColor: t.soft }]}>
+          <View
+            style={[
+              s.fill,
+              { backgroundColor: t.accent, width: `${Math.max(4, (have / all) * 100)}%` },
+            ]}
           />
         </View>
+        <Text style={[s.body, { color: t.text }]}>
+          {props.tier === 'medium'
+            ? 'That covers a few weeks. '
+            : 'That covers the first few days. '}
+          Save the other{' '}
+          <Text style={{ fontWeight: '800', color: t.text }}>{missing.toLocaleString()}</Text> while
+          you still have internet.
+        </Text>
         <Button label={tryLabel()} onPress={props.onGo} style={s.wide} />
+        <TrialLine />
         <Button label="Maybe later" kind="quiet" onPress={props.onClose} style={s.wide} />
       </View>
-    </View>
-  );
-}
-
-function Level(props: {
-  icon: IconName;
-  hue: Hue;
-  n: number;
-  name: string;
-  note: string;
-  mine?: boolean;
-  biggest?: boolean;
-}) {
-  const t = useTheme();
-  const ring = props.biggest ? GRADIENTS.sun[1] : props.mine ? GRADIENTS.green[1] : t.cardEdge;
-  return (
-    <View
-      style={[
-        s.lvl,
-        { backgroundColor: t.solid, borderColor: ring === t.cardEdge ? t.border : ring },
-        (props.biggest || props.mine) && { borderWidth: 2 },
-        props.biggest && { transform: [{ scale: 1.05 }] },
-      ]}
-    >
-      {props.biggest && (
-        <View style={[s.badge, { backgroundColor: GRADIENTS.sun[1] }]}>
-          <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }}>Biggest</Text>
-        </View>
-      )}
-      <IconTile name={props.icon} hue={props.hue} size={44} />
-      <Text style={{ color: t.text, fontSize: 21, fontWeight: '800', marginTop: 6 }}>
-        {props.n.toLocaleString()}
-      </Text>
-      <Text style={{ color: t.text, fontSize: 15, fontWeight: '700' }}>{props.name}</Text>
-      {props.mine ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-          <AppIcon name="check-circle" size={15} color={t.accent} />
-          <Text style={{ color: t.accent, fontSize: 15, fontWeight: '700' }}>Yours</Text>
-        </View>
-      ) : (
-        <Text style={{ color: t.muted, fontSize: 15 }} numberOfLines={1}>
-          {props.note}
-        </Text>
-      )}
     </View>
   );
 }
@@ -399,52 +424,33 @@ const s = StyleSheet.create({
   },
   see: { height: 42, paddingHorizontal: 18, borderRadius: 21, justifyContent: 'center' },
   // sheet
-  sheet: {
-    alignItems: 'center',
-    borderRadius: 40,
-    paddingTop: 10,
-    paddingHorizontal: 20,
-    paddingBottom: 12,
-  },
-  grab: { width: 40, height: 5, borderRadius: 3, marginBottom: 14 },
-  grid: {
+  sheet: { borderRadius: 40, overflow: 'hidden' },
+  pic: { width: '100%', height: 130 },
+  gain: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-    alignSelf: 'stretch',
-    marginBottom: 16,
-  },
-  mini: {
-    flexBasis: '47%',
-    flexGrow: 1,
     alignItems: 'center',
-    gap: 8,
-    paddingVertical: 14,
-    borderRadius: 22,
-    borderWidth: 1,
+    alignSelf: 'stretch',
+    borderRadius: 18,
+    paddingVertical: 10,
+    marginBottom: 12,
   },
+  gainSide: { flex: 1, alignItems: 'center' },
+  get: {
+    flexDirection: 'row',
+    gap: 10,
+    alignItems: 'center',
+    alignSelf: 'stretch',
+    marginBottom: 8,
+  },
+  sheetBody: { alignItems: 'center', paddingTop: 18, paddingHorizontal: 20, paddingBottom: 12 },
   // levels
   levels: {
     alignItems: 'center',
     borderRadius: 36,
-    paddingTop: 24,
-    paddingHorizontal: 18,
+    paddingTop: 26,
+    paddingHorizontal: 20,
     paddingBottom: 12,
   },
-  lvls: { flexDirection: 'row', gap: 9, alignSelf: 'stretch', marginTop: 6, marginBottom: 18 },
-  lvl: {
-    flex: 1,
-    alignItems: 'center',
-    paddingTop: 14,
-    paddingBottom: 12,
-    borderRadius: 22,
-    borderWidth: 1,
-  },
-  badge: {
-    position: 'absolute',
-    top: -11,
-    paddingHorizontal: 9,
-    paddingVertical: 2,
-    borderRadius: 10,
-  },
+  track: { alignSelf: 'stretch', height: 14, borderRadius: 7, marginTop: 16, overflow: 'hidden' },
+  fill: { height: 14, borderRadius: 7 },
 });
