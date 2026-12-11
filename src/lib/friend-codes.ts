@@ -46,6 +46,14 @@ function save(next: Saved) {
   listeners.forEach((l) => l());
 }
 
+/** The random name of this install (made up on first use, never tied to a person). */
+export function installId(): string {
+  const st = load();
+  // Keep it, so it's the same next time the app opens.
+  if (!FILE.exists) save(st);
+  return st.id;
+}
+
 const today = () => new Date().toISOString().slice(0, 10);
 const live = (c: FriendCode) => c.expires >= today();
 

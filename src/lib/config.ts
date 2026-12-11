@@ -16,6 +16,10 @@ export const PAYWALL_CONFIG_URL =
 
 // The small server that gives each phone its own friend codes (see server/ in this repo).
 export const CODES_URL = 'https://last-app-codes.vercel.app/api/codes';
+/** Invite a friend: codes, who joined, free months earned (server/api/invite.js). */
+export const INVITE_URL = 'https://last-app-codes.vercel.app/api/invite';
+/** The page a friend opens from an invite link: add the invite code to the end. */
+export const INVITE_PAGE = 'https://last-app-codes.vercel.app/i/';
 
 // The support form in Settings (src/app/support.tsx) posts here. Web3Forms turns the post into
 // an email to the support inbox. The inbox address is set on their side and is never in the
