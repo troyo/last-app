@@ -4,6 +4,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image, Linking, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { openPaywall, PaywallSource } from '../lib/paywall';
+import { guideCount } from '../lib/card-tiers';
 import { priceOf, trialDays, usePlan, useTier } from '../lib/purchases';
 import { useTheme } from '../lib/theme';
 import { Pitch, pitchFor } from '../lib/upgrade';
@@ -125,6 +126,33 @@ export function TrialBanner() {
         />
         <Button label="Go Lifetime" onPress={() => openPaywall('trial')} style={{ flex: 1 }} />
       </View>
+    </Card>
+  );
+}
+
+/**
+ * After a free trial (or a free month) ends without paying, the guides it opened lock again.
+ * Home says so plainly and offers the way back. Paying members never see this: what they
+ * saved stays open.
+ */
+export function TrialOverBanner() {
+  const t = useTheme();
+  const plan = usePlan();
+  if (!plan.trialOver) return null;
+  const locked = guideCount('large') - guideCount(plan.tier === 'medium' ? 'medium' : 'small');
+  return (
+    <Card style={{ gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <AppIcon name="lock" size={24} color={t.accent} />
+        <Text style={{ color: t.text, fontSize: 18, fontWeight: '800', flex: 1 }}>
+          Your free time with Unlimited ended
+        </Text>
+      </View>
+      <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
+        {locked.toLocaleString()} guides are locked again. Your free guides still work. Get
+        Unlimited to open the rest and keep them.
+      </Text>
+      <Button label="Get them back" onPress={() => openPaywall('trial')} />
     </Card>
   );
 }

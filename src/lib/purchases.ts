@@ -242,6 +242,8 @@ export type Plan = {
   endsAt: number;
   /** Was a paying member: keeps reading what's on the phone, can't save new guides. */
   keeps: boolean;
+  /** A free trial ended without paying: what it opened is locked again. */
+  trialOver: boolean;
 };
 let snapshot: Plan | null = null;
 /** The full picture of this person's plan (for code that isn't a screen). */
@@ -255,6 +257,7 @@ export function getPlan(): Plan {
     trial: !life && active && !!sub?.trial,
     endsAt: !life && active && sub ? sub.expiresAt : 0,
     keeps: everPaid && tier !== 'large',
+    trialOver: !life && !active && !everPaid && !!sub?.ended && tier !== 'large',
   };
   return snapshot;
 }
