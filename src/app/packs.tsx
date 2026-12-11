@@ -370,25 +370,39 @@ function PlanCard({ plan }: { plan: Plan }) {
       </Card>
     );
   const days = trialDays();
+  // The pitch is the real gap: how many guides they can open against how many there are.
+  const all = itemsForPack('large').length;
+  const have = itemsForPack(plan.kind === 'medium' ? 'medium' : 'small').length;
+  const more = (all - have).toLocaleString();
   return (
     <Card style={{ gap: 12 }}>
-      <Row
-        icon="book-open-page-variant"
-        title={
-          plan.kind === 'medium'
-            ? 'You own the Medium pack'
+      <View style={{ gap: 6 }}>
+        <Text style={{ color: t.text, fontSize: 22, fontWeight: '800', lineHeight: 27 }}>
+          {plan.keeps
+            ? 'Your membership has ended'
+            : `You have ${have.toLocaleString()} of ${all.toLocaleString()} guides`}
+        </Text>
+        {!plan.keeps && (
+          <View style={[s.barBg, { backgroundColor: t.soft }]}>
+            <View
+              style={[
+                s.bar,
+                {
+                  width: `${Math.max(3, Math.round((have / all) * 100))}%`,
+                  backgroundColor: t.sun,
+                },
+              ]}
+            />
+          </View>
+        )}
+        <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
+          {plan.kind === 'medium'
+            ? `Medium is yours for good. Unlimited opens the other ${more}, and Lifetime is ${priceOf('lifetimeUpgrade')} for you, not ${priceOf('lifetime')}.`
             : plan.keeps
-              ? 'Your membership has ended'
-              : 'You’re on the free plan'
-        }
-        body={
-          plan.kind === 'medium'
-            ? `It’s yours for good. Unlimited adds the rest of the library, and Lifetime is ${priceOf('lifetimeUpgrade')} for you instead of ${priceOf('lifetime')}.`
-            : plan.keeps
-              ? 'Everything you saved is still on your phone and still works. Rejoin to save new guides and more maps.'
-              : 'The essentials and 1 offline map. Unlimited opens every guide and as many maps as you like.'
-        }
-      />
+              ? 'Everything you saved still works. Rejoin to save new guides and more maps.'
+              : `Unlimited opens the other ${more}: medical care, food, repairs and more. Plus as many offline maps as you like.`}
+        </Text>
+      </View>
       <Button
         label={days > 0 ? `Try Unlimited free for ${days} days` : 'See Unlimited'}
         onPress={() => openPaywall('packs')}
