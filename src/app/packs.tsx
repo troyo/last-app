@@ -271,6 +271,7 @@ function Inside({ sel, v }: { sel: PackId; v: string }) {
   const t = useTheme();
   const catalog = getCatalog();
   const [tab, setTab] = useState<'topics' | 'books'>('topics');
+  const [open, setOpen] = useState(false);
   const base = whatPackAdds(sel);
   // The built-in car and power cards count too, once they are in the app.
   const cards = cardCounts(sel);
@@ -292,6 +293,99 @@ function Inside({ sel, v }: { sel: PackId; v: string }) {
       <Text style={{ color: t.text, fontSize: 15 }}>{PACK_COPY[sel].goodFor}</Text>
     </View>
   );
+  if (v === 'd') {
+    // D: three plain promises with one quiet check each. Topics hide behind one link.
+    return (
+      <View style={[s.inside, { borderTopColor: t.border }]}>
+        {head}
+        <View style={{ gap: 10 }}>
+          {CAN_DO[sel].map((line) => (
+            <View key={line} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
+              <View style={{ marginTop: 1 }}>
+                <AppIcon name="check-circle" size={22} color={t.accent} />
+              </View>
+              <Text style={{ color: t.text, fontSize: 17, lineHeight: 23, flex: 1 }}>{line}</Text>
+            </View>
+          ))}
+        </View>
+        <Pressable onPress={() => setOpen(!open)} accessibilityRole="button">
+          <Text style={{ color: t.accent, fontSize: 16, fontWeight: '800' }}>
+            {open ? 'Hide topics' : 'See all topics'}
+          </Text>
+        </Pressable>
+        {open && (
+          <View style={{ gap: 6 }}>
+            {adds.topics.map((tp) => (
+              <View key={tp.id} style={{ flexDirection: 'row' }}>
+                <Text style={{ color: t.text, fontSize: 16, flex: 1 }}>{tp.title}</Text>
+                <Text style={{ color: t.text, fontSize: 16 }}>{tp.count.toLocaleString()}</Text>
+              </View>
+            ))}
+          </View>
+        )}
+      </View>
+    );
+  }
+  if (v === 'e') {
+    // E: one meter. How much of the whole library this size holds, and what it leaves out.
+    const total = itemsForPack('large').length;
+    const mine = itemsForPack(sel).length;
+    const share = Math.max(3, Math.round((mine / total) * 100));
+    return (
+      <View style={[s.inside, { borderTopColor: t.border }]}>
+        <View style={{ gap: 1 }}>
+          <Text style={{ color: t.text, fontSize: 19, fontWeight: '800' }}>
+            {sel === 'large'
+              ? 'Large is the whole library'
+              : `${title} holds ${mine.toLocaleString()} of ${total.toLocaleString()} guides`}
+          </Text>
+          <Text style={{ color: t.text, fontSize: 15 }}>{PACK_COPY[sel].goodFor}</Text>
+        </View>
+        <View style={[s.barBg, { backgroundColor: t.soft, height: 12 }]}>
+          <View style={[s.bar, { width: `${share}%`, backgroundColor: t.accent }]} />
+        </View>
+        <Text style={{ color: t.text, fontSize: 17, lineHeight: 23 }}>
+          {sel === 'large'
+            ? 'Nothing left out: every guide and every whole book, saved on your phone.'
+            : `Leaves out ${(total - mine).toLocaleString()} guides, like ${MISSING[sel]}.`}
+        </Text>
+      </View>
+    );
+  }
+  if (v === 'f') {
+    // F: one short story and three plain facts. No lists to scan.
+    const facts = [
+      [itemsForPack(sel).length.toLocaleString(), 'guides'],
+      [String(adds.topics.length), 'topics'],
+      [formatBytes(packBytes(sel)), 'download'],
+    ];
+    return (
+      <View style={[s.inside, { borderTopColor: t.border }]}>
+        <View style={{ gap: 4 }}>
+          <Text style={{ color: t.text, fontSize: 19, fontWeight: '800' }}>
+            {title}: {PACK_COPY[sel].goodFor.toLowerCase()}
+          </Text>
+          <Text style={{ color: t.text, fontSize: 17, lineHeight: 23 }}>{STORY[sel]}</Text>
+        </View>
+        <View style={{ flexDirection: 'row' }}>
+          {facts.map(([n, label], i) => (
+            <View
+              key={label}
+              style={{
+                flex: 1,
+                alignItems: 'center',
+                borderLeftWidth: i ? 1 : 0,
+                borderLeftColor: t.border,
+              }}
+            >
+              <Text style={{ color: t.text, fontSize: 20, fontWeight: '800' }}>{n}</Text>
+              <Text style={{ color: t.text, fontSize: 15 }}>{label}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+    );
+  }
   if (v !== 'a' && v !== 'b' && v !== 'c') {
     // Today's layout: one icon row per topic, then the books.
     return (
@@ -627,6 +721,37 @@ const PREVIOUS_NAME: Record<PackId, string> = { small: '', medium: 'Small', larg
 
 // Plain words for each pack: who it is for, then what is in it. (The catalog carries its own
 // summaries too; these are the ones people read here.)
+// PREVIEW copy for the calmer "What's in" ideas.
+const CAN_DO: Record<PackId, string[]> = {
+  small: [
+    'Stop bleeding, do CPR and treat burns',
+    'Make water safe to drink',
+    'Stay warm, build a fire and a shelter',
+  ],
+  medium: [
+    'Everything in Small',
+    'Grow, store and cook your own food',
+    'Fix what breaks and keep the lights on',
+    'Army and FEMA survival manuals',
+  ],
+  large: [
+    'Everything in Medium',
+    'Deeper medical care for when no doctor is coming',
+    'Build and repair with hand tools',
+    'Whole books, like the Army Ranger medic handbook',
+  ],
+};
+const MISSING: Record<PackId, string> = {
+  small: 'growing food, repairs and deeper medical care',
+  medium: 'deeper medical care and whole field manuals',
+  large: '',
+};
+const STORY: Record<PackId, string> = {
+  small: 'The must-haves for an emergency: first aid, safe water, fire and shelter.',
+  medium: 'How to keep going on your own: food, water, repairs and radio.',
+  large: 'Our whole library, with deeper medical care, building and whole books.',
+};
+
 const PACK_COPY: Record<PackId, { goodFor: string; about: string }> = {
   small: {
     goodFor: 'For the first few days',
