@@ -185,3 +185,12 @@
     requestAnimationFrame(step);
   });
 })();
+
+// Common questions: only one answer open at a time. Opening one closes the last.
+document.querySelectorAll('.faq').forEach(function (box) {
+  box.addEventListener('toggle', function (e) {
+    var d = e.target;
+    if (d.tagName !== 'DETAILS' || !d.open) return;
+    box.querySelectorAll('details[open]').forEach(function (o) { if (o !== d) o.open = false; });
+  }, true);
+});

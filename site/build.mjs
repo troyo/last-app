@@ -839,14 +839,6 @@ const home = `${head({
   <div class="center"><a class="more-link" href="/guides/">See all ${CARDS.length} guides</a></div>
 </div></section>
 
-<section><div class="wrap">
-  <div class="center reveal"><h2 class="kick">Free to start. Pay once if you want more.</h2><p class="sub">No subscription. Pick the library size that fits your phone and your plans.</p></div>
-  <div class="plans reveal">
-    <div class="plan"><h3>Small</h3><div class="price">Free</div><ul><li>75 how-to guides</li><li>All first aid and disaster guides</li><li>Prep lists for your home</li><li>1 saved offline map</li></ul></div>
-    <div class="plan"><h3>Medium</h3><div class="price">$15 <small>once</small></div><ul><li>1,937 how-to guides</li><li>Unlimited offline maps</li><li>Everything in Small</li></ul></div>
-    <div class="plan best"><h3>Large</h3><div class="price">$30 <small>once</small></div><ul><li>3,499 how-to guides</li><li>Army field manuals included</li><li>Unlimited offline maps</li><li>Own Medium? Upgrade for $15</li></ul></div>
-  </div>
-</div></section>
 
 <section class="aurora" id="faq"><div class="wrap">
   <div class="center reveal"><h2 class="kick">Questions people ask</h2></div>
