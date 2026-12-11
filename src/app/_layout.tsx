@@ -105,6 +105,7 @@ export default function RootLayout() {
         <Stack.Screen name="legal" options={{ title: 'Safety and terms' }} />
         <Stack.Screen name="sources" options={{ title: 'Sources' }} />
         <Stack.Screen name="give" options={{ title: 'Share Last App' }} />
+        <Stack.Screen name="support" options={{ title: 'Contact support' }} />
         <Stack.Screen name="topic/[id]" options={{ title: '' }} />
         <Stack.Screen name="item/[id]" options={{ title: '' }} />
         <Stack.Screen name="checklist/[id]" options={{ title: '' }} />

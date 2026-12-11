@@ -16,3 +16,7 @@ export const PAYWALL_CONFIG_URL =
 
 // The small server that gives each phone its own friend codes (see server/ in this repo).
 export const CODES_URL = 'https://last-app-codes.vercel.app/api/codes';
+
+// The "Contact support" form sends here (server/api/support.js), which emails Troy.
+// The support email address is never in the app.
+export const SUPPORT_URL = 'https://last-app-codes.vercel.app/api/support';
