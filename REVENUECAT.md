@@ -51,22 +51,22 @@ Purchases only work in a native build (Xcode / TestFlight), not the web preview 
 In the Xcode simulator, use a StoreKit configuration file or a sandbox account. In TestFlight,
 purchases are free sandbox purchases and show up in RevenueCat with "Sandbox data" switched on.
 
-## All-Access pricing (December 2026)
+## Unlimited pricing (December 2026)
 
-The app now sells All-Access instead of the Medium and Large packs. Before a build with this
+The app now sells Unlimited instead of the Medium and Large packs. Before a build with this
 change can sell anything, these products must exist in App Store Connect (and be attached to
 the app in RevenueCat under Products). The IDs must match `src/lib/purchases.ts` exactly.
 
 | Product ID | Type | Price | Notes |
 |---|---|---|---|
-| `allaccess_yearly` | Auto-renewable subscription, 1 year | $19.99 | Subscription group "All-Access". Add an introductory offer: free trial, 1 week, new subscribers. |
-| `allaccess_lifetime` | Non-consumable | $49.99 | |
-| `allaccess_lifetime_upgrade` | Non-consumable | $34.99 | Only shown to people who own the old Medium pack. |
+| `unlimited_yearly` | Auto-renewable subscription, 1 year | $19.99 | Subscription group "Last App Unlimited Plan". Add an introductory offer: free trial, 1 week, new subscribers. |
+| `unlimited_lifetime` | Non-consumable | $49.99 | |
+| `unlimited_lifetime_upgrade` | Non-consumable | $34.99 | Only shown to people who own the old Medium pack. |
 
 Keep `pack_medium`, `pack_large` and `pack_large_upgrade` in App Store Connect but remove them
 from sale, so earlier buyers can still restore them. The app never sells them again.
 
-What earlier buyers get: Large owners have All-Access for life. Medium owners keep Medium and
+What earlier buyers get: Large owners have Unlimited for life. Medium owners keep Medium and
 are offered Lifetime at the upgrade price.
 
 The subscription also needs, in App Store Connect: a subscription display name and
@@ -81,4 +81,4 @@ with `source` (where it opened) and the test versions.
 Not done yet: a real push notification for "your trial ends soon" (needs
 `npx expo install expo-notifications` on the Mac). Today the reminder is the card on Home.
 Friend codes still discount the old Large pack and need new Apple offer codes for
-`allaccess_lifetime`.
+`unlimited_lifetime`.

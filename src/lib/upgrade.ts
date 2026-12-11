@@ -1,4 +1,4 @@
-// What All-Access would add for this person, so an upgrade prompt can show real guides
+// What Unlimited would add for this person, so an upgrade prompt can show real guides
 // instead of a sales line.
 //
 // Also remembers "Not now" on the home screen, so the prompt steps aside for a while and
@@ -9,7 +9,7 @@ import { File, Paths } from './fs';
 import { Tier } from './purchases';
 
 export type Pitch = {
-  /** What's offered is always All-Access: the whole library (the Large pack). */
+  /** What's offered is always Unlimited: the whole library (the Large pack). */
   target: 'large';
   /** Guides in the full library that this person can't open yet. */
   extra: number;
@@ -144,7 +144,7 @@ function pickHighlights(extra: Item[]): string[] {
   return out;
 }
 
-/** Locked guides in one topic that All-Access would open, for a topic page footer. */
+/** Locked guides in one topic that Unlimited would open, for a topic page footer. */
 export function lockedInTopic(tier: Tier, topic: string): number {
   if (tier === 'large') return 0;
   const cat = getCatalog();

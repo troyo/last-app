@@ -225,8 +225,8 @@ export function MapsScreen() {
         {tier === 'free' && loaded && (
           <Text style={{ color: t.text, fontSize: 15, lineHeight: 21, textAlign: 'center' }}>
             {areas.length >= FREE_MAPS
-              ? 'Your free map is saved. All-Access lets you save as many as you like.'
-              : 'Free includes 1 saved map. All-Access has no limit.'}
+              ? 'Your free map is saved. Unlimited lets you save as many as you like.'
+              : 'Free includes 1 saved map. Unlimited lets you save as many as you like.'}
           </Text>
         )}
 

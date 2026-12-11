@@ -236,7 +236,7 @@ export default function Search() {
                             ? `${cardsForTopic(topic.id).length} step-by-step guides`
                             : Object.keys(savedCount).length === 0
                               ? 'Not saved yet'
-                              : 'In All-Access'}
+                              : 'In Unlimited'}
                       </Text>
                     </View>
                     <Ionicons name="chevron-forward" size={18} color={t.text} />
@@ -366,7 +366,7 @@ export default function Search() {
                         style={{ color: t.warn, fontSize: 15, fontWeight: '700', lineHeight: 21 }}
                       >
                         {needsUnlock(item.tier)
-                          ? 'In All-Access'
+                          ? 'In Unlimited'
                           : `In the ${PACK_NAME[item.tier]} pack`}
                       </Text>
                     )}

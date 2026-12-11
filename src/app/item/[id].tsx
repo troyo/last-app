@@ -56,18 +56,18 @@ export default function ItemScreen() {
   }
 
   // Saved during a free trial that ended without paying: it's on the phone, but part of
-  // All-Access again. (People who paid at least once keep reading what they saved.)
+  // Unlimited again. (People who paid at least once keep reading what they saved.)
   if (!canOpen(item.tier)) {
     return (
       <View style={[s.pad, { backgroundColor: t.bg, flex: 1, gap: 14 }]}>
         <Text style={{ color: t.text, fontSize: 22, fontWeight: '800' }}>
-          This guide is part of All-Access
+          This guide is part of Unlimited
         </Text>
         <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>
-          Your free guides still open as always. All-Access opens this one and the rest of the
+          Your free guides still open as always. Unlimited opens this one and the rest of the
           library.
         </Text>
-        <Button label="See All-Access" onPress={() => openPaywall('guide')} />
+        <Button label="See Unlimited" onPress={() => openPaywall('guide')} />
       </View>
     );
   }

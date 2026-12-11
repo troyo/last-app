@@ -1,4 +1,4 @@
-// The friendly "there's more" card and its smaller cousins. They show what All-Access adds
+// The friendly "there's more" card and its smaller cousins. They show what Unlimited adds
 // (real numbers and real books from the catalog) and open the paywall, each telling it where
 // it was tapped so the paywall's headline fits. Never shown to people who have everything.
 import { Ionicons } from '@expo/vector-icons';
@@ -17,7 +17,7 @@ const MORE_GUIDES_ART = require('../../assets/illustrations/more-guides.png');
 
 // One plain sentence on what the full library is for.
 const WHY =
-  'Your free guides cover the first few days. All-Access covers the long haul: deeper medical care, growing and storing food, building and repairs. With whole books like:';
+  'Your free guides cover the first few days. Unlimited covers the long haul: deeper medical care, growing and storing food, building and repairs. With whole books like:';
 
 /** "Get the whole library: 3,424 more guides" */
 export function headline(p: Pitch) {
@@ -35,7 +35,7 @@ export function priceLine() {
 /** What the button that opens the paywall says. */
 export const tryLabel = () => {
   const days = trialDays();
-  return days > 0 ? `Try free for ${days} days` : 'See All-Access';
+  return days > 0 ? `Try free for ${days} days` : 'See Unlimited';
 };
 
 /**
@@ -113,7 +113,7 @@ export function TrialBanner() {
         </Text>
       </View>
       <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
-        On {when} your first year of All-Access starts at {priceOf('yearly')}. Nothing to do if you
+        On {when} your first year of Unlimited starts at {priceOf('yearly')}. Nothing to do if you
         want to stay. To stop, cancel before then and you pay nothing.
       </Text>
       <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -189,7 +189,7 @@ export function UpgradeNudge(props: { where: 'home' | 'guides'; from?: PaywallSo
     <Pressable
       onPress={() => openPaywall(props.from ?? (props.where === 'home' ? 'home' : 'topic'))}
       accessibilityRole="button"
-      accessibilityLabel={`${title.replace('\n', ' ')} See All-Access.`}
+      accessibilityLabel={`${title.replace('\n', ' ')} See Unlimited.`}
       style={({ pressed }) => [s.nudge, pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] }]}
     >
       {/* Bright green, like the other colored widgets, so it reads as an offer, not an alarm. */}
@@ -221,8 +221,8 @@ export function UpgradeRow(props: { count: number; from?: PaywallSource }) {
         </Text>
         <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>
           {days > 0
-            ? `They come with All-Access. Try it free for ${days} days.`
-            : `They come with All-Access, ${priceOf('yearly')} a year or pay once.`}
+            ? `They come with Unlimited. Try it free for ${days} days.`
+            : `They come with Unlimited, ${priceOf('yearly')} a year or pay once.`}
         </Text>
       </View>
       <Ionicons name="chevron-forward" size={20} color={t.accent} />

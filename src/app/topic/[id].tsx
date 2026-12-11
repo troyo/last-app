@@ -216,7 +216,7 @@ export default function TopicScreen() {
                   </Text>
                   <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
                     {state.pack
-                      ? 'They come with All-Access.'
+                      ? 'They come with Unlimited.'
                       : 'Save a pack and they are yours offline.'}
                   </Text>
                 </View>
@@ -233,7 +233,7 @@ export default function TopicScreen() {
               <Text style={[s.emptyTitle, { color: t.text }]}>Nothing saved here yet</Text>
               <Text style={[s.emptyBody, { color: t.text }]}>
                 {state.pack
-                  ? 'These guides come with All-Access, or your download is still finishing.'
+                  ? 'These guides come with Unlimited, or your download is still finishing.'
                   : 'Grab the free pack and this fills up in a minute.'}
               </Text>
               <Button

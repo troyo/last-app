@@ -22,7 +22,7 @@ export default function More() {
   const { state, downloading } = useLibrary();
   const profile = getProfile();
   const packName = state.pack ? state.pack[0].toUpperCase() + state.pack.slice(1) : '';
-  // A gentle nudge on the library row: what All-Access would add.
+  // A gentle nudge on the library row: what Unlimited would add.
   const pitch = pitchFor(useTier());
 
   const rows: { icon: IconName; hue: Hue; title: string; sub: string; to: string }[] = [
@@ -33,7 +33,7 @@ export default function More() {
       sub: downloading
         ? 'Saving your guides…'
         : state.pack && pitch && pitch.extra > 0
-          ? `${packName} pack · All-Access adds ${pitch.extra.toLocaleString()} guides`
+          ? `${packName} pack · Unlimited adds ${pitch.extra.toLocaleString()} guides`
           : state.pack
             ? `${packName} pack · ${formatBytes(packBytes(state.pack))} on this phone`
             : 'Get the free guides',

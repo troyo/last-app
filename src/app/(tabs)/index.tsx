@@ -401,7 +401,7 @@ export default function Home() {
             </View>
           </View>
 
-          {/* All-Access, always in sight but small: emergencies stay on the first screen. In the
+          {/* Unlimited, always in sight but small: emergencies stay on the first screen. In the
               last days of a free trial, the reminder we promised takes its place. */}
           {!!state.pack && !downloading && (
             <View style={{ marginTop: 12, gap: 12 }}>

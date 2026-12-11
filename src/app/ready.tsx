@@ -42,7 +42,7 @@ export default function Ready() {
   const guides = state.pack ? itemsForPack('small').length : 0;
   void version; // re-count once the guides have landed
 
-  // Setup ends on Home. People who don't have All-Access see the paywall once on the way
+  // Setup ends on Home. People who don't have Unlimited see the paywall once on the way
   // (install day is when most people decide), unless this phone is in the "skip" test group.
   const afterRating = () => {
     finishSetup(!!state.pack);

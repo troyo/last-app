@@ -1,12 +1,12 @@
-// Paying for All-Access.
+// Paying for Unlimited.
 //
 //   Free        the Small pack and 1 offline map
-//   All-Access  every guide and unlimited maps, bought one of two ways:
+//   Unlimited  every guide and unlimited maps, bought one of two ways:
 //                 Yearly    a subscription (about $19.99 a year, first 7 days free)
 //                 Lifetime  a one-time purchase (about $49.99)
 //
 // People who bought the old packs keep what they paid for, forever:
-//   Large owners   have All-Access for life, nothing more to pay
+//   Large owners   have Unlimited for life, nothing more to pay
 //   Medium owners  keep the Medium pack, and can move up to Lifetime for a lower
 //                  price (about $34.99, so their $15 still counts)
 // The old pack products are no longer sold, but their IDs stay here so "restore" works.
@@ -15,7 +15,7 @@
 //   "What you save while you're a paying member stays on your phone and keeps working
 //    offline, even if you cancel."
 //   - A subscriber who has paid at least once keeps reading everything already on the
-//     phone after the subscription ends (`keeps`). Only saving NEW guides needs All-Access.
+//     phone after the subscription ends (`keeps`). Only saving NEW guides needs Unlimited.
 //   - A free trial that ends without paying goes back to the free guides (Troy's call).
 //   - Nothing is ever locked because the phone is offline: an expiry date is only trusted
 //     when the store confirmed it, and without a connection there's a long grace period.
@@ -40,10 +40,10 @@ import * as Store from './store-iap';
 export const TEST_MODE = !Store.STORE_AVAILABLE;
 
 export const PRODUCTS = {
-  yearly: 'allaccess_yearly',
-  lifetime: 'allaccess_lifetime',
+  yearly: 'unlimited_yearly',
+  lifetime: 'unlimited_lifetime',
   /** Lifetime at a lower price, only for people who own the old Medium pack. */
-  lifetimeUpgrade: 'allaccess_lifetime_upgrade',
+  lifetimeUpgrade: 'unlimited_lifetime_upgrade',
   // The old packs. Not sold any more; kept so earlier buyers stay unlocked.
   medium: 'pack_medium',
   large: 'pack_large',
@@ -174,7 +174,7 @@ function setSub(next: Sub | null, paid = false) {
 }
 
 const has = (k: ProductKey) => owned.has(PRODUCTS[k]);
-/** All-Access for life: Lifetime, or the old Large pack. */
+/** Unlimited for life: Lifetime, or the old Large pack. */
 const ownsForLife = () =>
   has('lifetime') || has('large') || (has('medium') && (has('lifetimeUpgrade') || has('upgrade')));
 /** Is the yearly subscription (or its free trial) running right now? */

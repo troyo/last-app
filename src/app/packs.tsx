@@ -139,7 +139,7 @@ export default function Packs() {
                 <View style={[s.ribbon, { backgroundColor: t.sun }]}>
                   <AppIcon name="star-four-points" size={15} color="#3A2A00" />
                   <Text style={{ color: '#3A2A00', fontSize: 15, fontWeight: '700' }}>
-                    All-Access
+                    Unlimited
                   </Text>
                 </View>
               </View>
@@ -218,8 +218,8 @@ export default function Packs() {
                 <Button
                   label={
                     trialDays() > 0
-                      ? `Unlock with All-Access · ${trialDays()} days free`
-                      : 'Unlock with All-Access'
+                      ? `Unlock with Unlimited · ${trialDays()} days free`
+                      : 'Unlock with Unlimited'
                   }
                   onPress={() => openPaywall('packs')}
                   kind={featured ? 'primary' : 'secondary'}
@@ -295,7 +295,7 @@ export default function Packs() {
   );
 }
 
-/** Top right of each pack: Free, part of All-Access, or already yours. */
+/** Top right of each pack: Free, part of Unlimited, or already yours. */
 function PriceTag(props: { pack: PackId; locked: boolean }) {
   const t = useTheme();
   const yours = props.pack !== 'small' && !props.locked;
@@ -303,7 +303,7 @@ function PriceTag(props: { pack: PackId; locked: boolean }) {
     <View style={[s.tag, { backgroundColor: t.soft }]}>
       {yours && <Ionicons name="checkmark" size={16} color={t.accent} />}
       <Text style={{ color: t.accent, fontSize: 15, fontWeight: '700' }}>
-        {yours ? 'Yours' : props.pack === 'small' ? 'Free' : 'All-Access'}
+        {yours ? 'Yours' : props.pack === 'small' ? 'Free' : 'Unlimited'}
       </Text>
     </View>
   );
@@ -336,7 +336,7 @@ function PlanCard({ plan }: { plan: Plan }) {
       <Card>
         <Row
           icon="infinity"
-          title="All-Access, for life"
+          title="Unlimited, for life"
           body="Every guide and unlimited maps are yours. Nothing renews and nothing more to pay."
         />
       </Card>
@@ -346,7 +346,7 @@ function PlanCard({ plan }: { plan: Plan }) {
       <Card style={{ gap: 12 }}>
         <Row
           icon={plan.trial ? 'gift' : 'check-decagram'}
-          title={plan.trial ? 'All-Access free trial' : 'All-Access, yearly'}
+          title={plan.trial ? 'Unlimited free trial' : 'Unlimited, yearly'}
           body={
             plan.trial
               ? `Free until ${day(plan.endsAt)}. Then ${priceOf('yearly')} a year unless you cancel before that.`
@@ -383,14 +383,14 @@ function PlanCard({ plan }: { plan: Plan }) {
         }
         body={
           plan.kind === 'medium'
-            ? `It’s yours for good. All-Access adds the rest of the library, and Lifetime is ${priceOf('lifetimeUpgrade')} for you instead of ${priceOf('lifetime')}.`
+            ? `It’s yours for good. Unlimited adds the rest of the library, and Lifetime is ${priceOf('lifetimeUpgrade')} for you instead of ${priceOf('lifetime')}.`
             : plan.keeps
               ? 'Everything you saved is still on your phone and still works. Rejoin to save new guides and more maps.'
-              : 'The essentials and 1 offline map. All-Access opens every guide and unlimited maps.'
+              : 'The essentials and 1 offline map. Unlimited opens every guide and as many maps as you like.'
         }
       />
       <Button
-        label={days > 0 ? `Try All-Access free for ${days} days` : 'See All-Access'}
+        label={days > 0 ? `Try Unlimited free for ${days} days` : 'See Unlimited'}
         onPress={() => openPaywall('packs')}
       />
     </Card>
@@ -442,7 +442,7 @@ const PROMISES: {
   {
     icon: 'refresh',
     title: 'New guides as we add them',
-    body: 'All-Access includes every guide we add and every improvement to the old ones.',
+    body: 'Unlimited includes every guide we add and every improvement to the old ones.',
   },
   {
     icon: 'book-check',

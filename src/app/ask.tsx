@@ -158,7 +158,7 @@ export default function Ask() {
               >
                 <Text style={[s.body, { color: t.text }]}>
                   I couldn’t find that in your saved guides. Try fewer, simpler words, like “burn”
-                  or “clean water”. All-Access also gives me more to look through.
+                  or “clean water”. Unlimited also gives me more to look through.
                 </Text>
                 <Pressable
                   onPress={() => router.push({ pathname: '/search', params: { q: turn.question } })}

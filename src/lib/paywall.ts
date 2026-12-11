@@ -158,7 +158,7 @@ function log(event: string, t: Record<string, string | number>) {
   trackPopup(event, t);
 }
 
-/** Open the paywall. People who already have All-Access go to their library instead. */
+/** Open the paywall. People who already have Unlimited go to their library instead. */
 export function openPaywall(source: PaywallSource) {
   if (getPlan().tier === 'large') {
     router.push('/packs');
@@ -224,13 +224,13 @@ export function copyFor(source: PaywallSource, n: { extra: number; medium: boole
   // Short on purpose (Troy: nobody reads much): a headline and one line under it.
   switch (source) {
     case 'map':
-      return { title: 'Save more maps', lead: 'All-Access lets you keep as many as you like.' };
+      return { title: 'Save more maps', lead: 'Unlimited lets you keep as many as you like.' };
     case 'guide':
-      return { title: 'Unlock this guide', lead: `It’s in All-Access, with ${more} more.` };
+      return { title: 'Unlock this guide', lead: `It’s in Unlimited, with ${more} more.` };
     case 'search':
-      return { title: 'Find more answers', lead: `All-Access opens ${more} more guides.` };
+      return { title: 'Find more answers', lead: `Unlimited opens ${more} more guides.` };
     case 'topic':
-      return { title: 'There’s more on this', lead: `All-Access opens ${more} more guides.` };
+      return { title: 'There’s more on this', lead: `Unlimited opens ${more} more guides.` };
     case 'onboarding':
       return { title: 'Be ready for anything', lead: `${more} more guides for the long haul.` };
     case 'trial':

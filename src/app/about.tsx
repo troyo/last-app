@@ -32,7 +32,7 @@ const PROMISES = [
   },
   {
     icon: 'gift-outline',
-    text: 'The Small pack is free forever. All-Access opens the whole library: by the year, or pay once and own it for life. What you save as a paying member stays on your phone even if you cancel.',
+    text: 'The Small pack is free forever. Unlimited opens the whole library: by the year, or pay once and own it for life. What you save as a paying member stays on your phone even if you cancel.',
   },
 ] as const;
 

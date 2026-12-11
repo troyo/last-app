@@ -152,7 +152,7 @@ function Nudge(props: { story: LargeStory; onGo: () => void; onClose: (counts: b
           onPress={props.onGo}
           style={{ flex: 1 }}
           accessibilityRole="button"
-          accessibilityLabel={`Liking these? ${props.story.extra.toLocaleString()} more guides in All-Access.`}
+          accessibilityLabel={`Liking these? ${props.story.extra.toLocaleString()} more guides in Unlimited.`}
         >
           <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>Liking these?</Text>
           <Text style={{ color: t.text, fontSize: 15 }} numberOfLines={1}>
@@ -216,7 +216,7 @@ function Sheet(props: { story: LargeStory; onGo: () => void; onClose: () => void
         <IconTile name="bookshelf" hue="sun" size={68} />
         <Text style={[s.h, { color: t.text }]}>{'Unlock every\nguide we have'}</Text>
         <Text style={[s.body, { color: t.text }]}>
-          All-Access adds{' '}
+          Unlimited adds{' '}
           <Text style={{ fontWeight: '800', color: t.text }}>
             {props.story.extra.toLocaleString()} guides
           </Text>
@@ -297,7 +297,7 @@ function Levels(props: {
             icon="bookshelf"
             hue="sun"
             n={counts.large}
-            name="All-Access"
+            name="Unlimited"
             note="Everything"
             biggest
           />

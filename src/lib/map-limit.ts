@@ -1,4 +1,4 @@
-// How many offline maps someone can keep. Free includes one saved map; All-Access (and the
+// How many offline maps someone can keep. Free includes one saved map; Unlimited (and the
 // old Medium and Large packs) lifts the limit. Maps saved before this rule stay: nothing is
 // ever taken away, a free user at the limit just can't add another until one is deleted.
 import { getAreas } from './offline-maps';

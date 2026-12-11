@@ -119,7 +119,7 @@ export default function Paywall() {
     bought.current = true;
     const trial = key === 'yearly' && days > 0;
     Alert.alert(
-      trial ? 'Your free trial has started' : 'All-Access is yours',
+      trial ? 'Your free trial has started' : 'Unlimited is yours',
       'Save the full library to your phone now, so it’s there when you need it? Wi-Fi is best.',
       [
         { text: 'Later', style: 'cancel', onPress: () => router.back() },
@@ -200,7 +200,7 @@ export default function Paywall() {
           </Text>
           <Text style={[s.lead, { color: t.text, textAlign: 'center' }]}>
             {other === 'lifetime'
-              ? `Pay ${lifetime} once and All-Access is yours for life. No renewals, nothing to cancel.`
+              ? `Pay ${lifetime} once and Unlimited is yours for life. No renewals, nothing to cancel.`
               : days > 0
                 ? `Use everything free for ${days} days. If it’s not for you, cancel and pay nothing.`
                 : `Get everything for ${yearly} a year. Cancel anytime.`}
