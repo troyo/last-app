@@ -4,6 +4,7 @@ import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Glass, ON, Scene, SceneButton, sceneType } from '../components/Scene';
 import { AppIcon, FadeIn, IconName, Text } from '../components/ui';
+import { guideCount } from '../lib/card-tiers';
 import { itemsForPack } from '../lib/catalog';
 import { finishSetup } from '../lib/first-pack';
 import { useLibrary } from '../lib/LibraryContext';
@@ -39,7 +40,8 @@ export default function Ready() {
   }, [state.pack]);
 
   const profile = getProfile();
-  const guides = state.pack ? itemsForPack('small').length : 0;
+  // One number everywhere: library guides plus the built-in cards for this tier.
+  const guides = state.pack && itemsForPack('small').length > 0 ? guideCount('small') : 0;
   void version; // re-count once the guides have landed
 
   // Setup ends on Home. People who don't have Unlimited see the paywall once on the way
