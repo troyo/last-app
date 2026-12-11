@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Alert, Image, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppIcon, Button, Card, IconName, Text } from '../components/ui';
+import { AppIcon, IconName, Text } from '../components/ui';
 import { itemsForPack } from '../lib/catalog';
 import {
   copyFor,
@@ -33,10 +33,56 @@ import { whatPackAdds } from '../lib/upgrade';
 const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 const PRIVACY_URL = 'https://troyo.github.io/last-app/privacy.html';
 
+// Two looks, same content. "plain" opens with the small library badge. "cabin" opens with the
+// cabin picture from the welcome film across the top. Which one a phone gets is an A/B test
+// (lib/paywall.ts).
+const useLook = useTheme;
+
+/** A panel: frosted glass on the plain look, dark glass on the film. */
+function Box(props: { children: ReactNode; style?: object }) {
+  const t = useLook();
+  return (
+    <View
+      style={[
+        { backgroundColor: t.card, borderColor: t.border, borderWidth: 1, borderRadius: 22 },
+        props.style,
+      ]}
+    >
+      {props.children}
+    </View>
+  );
+}
+
+function Cta(props: { label: string; onPress: () => void; disabled?: boolean; quiet?: boolean }) {
+  const t = useLook();
+  return (
+    <Pressable
+      onPress={props.onPress}
+      disabled={props.disabled}
+      accessibilityRole="button"
+      style={({ pressed }) => [
+        s.cta,
+        !props.quiet && { backgroundColor: t.accent },
+        (pressed || props.disabled) && { opacity: props.disabled ? 0.45 : 0.85 },
+      ]}
+    >
+      <Text
+        style={{
+          color: props.quiet ? t.text : t.accentText,
+          fontSize: props.quiet ? 16 : 18,
+          fontWeight: props.quiet ? '700' : '800',
+        }}
+      >
+        {props.label}
+      </Text>
+    </Pressable>
+  );
+}
+
 // The one paywall. Short on purpose: a headline that matches what the person was doing,
 // what they get, the promise, two plans, one button. See lib/paywall.ts for the tests.
 export default function Paywall() {
-  const t = useTheme();
+  const t = useLook();
   const insets = useSafeAreaInsets();
   const { from } = useLocalSearchParams<{ from?: string }>();
   const source = (from || 'more') as PaywallSource;
@@ -67,6 +113,7 @@ export default function Paywall() {
   const medical = itemsForPack('large').filter((i) => i.topic === 'first-aid').length;
   const copy = copyFor(source, { extra, medium });
   const layout = variant('layout');
+  const cabin = variant('look') === 'cabin';
 
   const done = (key: PlanKey) => {
     bought.current = true;
@@ -166,7 +213,7 @@ export default function Paywall() {
             { paddingBottom: insets.bottom + 10, backgroundColor: t.solid, borderTopWidth: 0 },
           ]}
         >
-          <Button
+          <Cta
             label={
               other === 'lifetime'
                 ? `Get Lifetime · ${lifetime}`
@@ -184,25 +231,38 @@ export default function Paywall() {
                 : 'Renews each year. Cancel anytime.'}
             </Text>
           )}
-          <Button label="No thanks" kind="quiet" onPress={close} />
+          <Cta label="No thanks" quiet onPress={close} />
         </View>
       </View>
     );
   }
 
   return (
-    <View style={[s.page, { backgroundColor: t.solid, paddingTop: insets.top + 8 }]}>
-      <View style={s.head}>
-        <View style={{ width: 38 }} />
-        <Image source={require('../../assets/illustrations/library-badge.png')} style={s.art} />
-        <CloseButton onPress={close} />
-      </View>
+    <View style={[s.page, { backgroundColor: t.solid, paddingTop: cabin ? 0 : insets.top + 8 }]}>
+      {cabin ? (
+        <View>
+          <Image
+            source={require('../../assets/illustrations/paywall-cabin.png')}
+            style={[s.hero, { height: insets.top + 176 }]}
+            resizeMode="cover"
+          />
+          <View style={[s.heroClose, { top: insets.top + 8 }]}>
+            <CloseButton onPress={close} onPicture />
+          </View>
+        </View>
+      ) : (
+        <View style={s.head}>
+          <View style={{ width: 38 }} />
+          <Image source={require('../../assets/illustrations/library-badge.png')} style={s.art} />
+          <CloseButton onPress={close} />
+        </View>
+      )}
       <ScrollView contentContainerStyle={s.wrap} showsVerticalScrollIndicator={false}>
         <Text style={[s.h1, { color: t.text, textAlign: 'center' }]}>{copy.title}</Text>
         <Text style={[s.lead, { color: t.text, textAlign: 'center' }]}>{copy.lead}</Text>
 
         {layout === 'timeline' && trial ? (
-          <Card style={s.box}>
+          <Box style={s.box}>
             <Text style={[s.label, { color: t.text, marginBottom: 8 }]}>
               How your free trial works
             </Text>
@@ -218,9 +278,9 @@ export default function Paywall() {
               body={`Your year starts at ${yearly}.`}
               last
             />
-          </Card>
+          </Box>
         ) : (
-          <Card style={[s.box, { gap: 9 }]}>
+          <Box style={[s.box, { gap: 9 }]}>
             <Benefit
               icon="book-open-page-variant"
               text={`All ${total.toLocaleString()} guides, offline`}
@@ -235,7 +295,7 @@ export default function Paywall() {
             />
             <Benefit icon="shield-star" text="Army survival and medic manuals" />
             <Benefit icon="map-marker-multiple" text="Unlimited offline maps" />
-          </Card>
+          </Box>
         )}
 
         <View style={{ gap: 10 }}>
@@ -280,7 +340,7 @@ export default function Paywall() {
           { paddingBottom: insets.bottom + 10, backgroundColor: t.solid, borderTopColor: t.border },
         ]}
       >
-        <Button
+        <Cta
           label={
             picked === 'lifetime'
               ? `Get Lifetime · ${lifetime}`
@@ -303,24 +363,24 @@ export default function Paywall() {
   );
 }
 
-function CloseButton({ onPress }: { onPress: () => void }) {
-  const t = useTheme();
+function CloseButton({ onPress, onPicture }: { onPress: () => void; onPicture?: boolean }) {
+  const t = useLook();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel="Close"
       hitSlop={12}
-      style={[s.close, { backgroundColor: t.soft }]}
+      style={[s.close, { backgroundColor: onPicture ? 'rgba(8,28,24,0.55)' : t.soft }]}
     >
-      <Ionicons name="close" size={22} color={t.text} />
+      <Ionicons name="close" size={22} color={onPicture ? '#FFFFFF' : t.text} />
     </Pressable>
   );
 }
 
 /** The promise, in the same words everywhere it appears. */
 export function KeepPromise() {
-  const t = useTheme();
+  const t = useLook();
   return (
     <View style={[s.promise, { backgroundColor: t.soft }]}>
       <AppIcon name="shield-check" size={26} color={t.accent} />
@@ -335,7 +395,7 @@ export function KeepPromise() {
 }
 
 function Benefit({ icon, text }: { icon: IconName; text: string }) {
-  const t = useTheme();
+  const t = useLook();
   return (
     <View style={s.benefit}>
       <AppIcon name={icon} size={20} color={t.accent} />
@@ -345,7 +405,7 @@ function Benefit({ icon, text }: { icon: IconName; text: string }) {
 }
 
 function Step(p: { icon: IconName; title: string; body: string; last?: boolean }) {
-  const t = useTheme();
+  const t = useLook();
   // Three even columns: the dot, the day, what happens. Each row is one line, so the days
   // line up down the card.
   return (
@@ -374,7 +434,7 @@ function PlanRow(p: {
   badge?: string;
   gold?: boolean;
 }) {
-  const t = useTheme();
+  const t = useLook();
   return (
     <Pressable
       onPress={p.onPress}
@@ -417,7 +477,7 @@ function PlanRow(p: {
 }
 
 function Link({ label, onPress }: { label: string; onPress: () => void }) {
-  const t = useTheme();
+  const t = useLook();
   return (
     <Pressable onPress={onPress} hitSlop={10} accessibilityRole="link">
       <Text style={{ color: t.accent, fontSize: 15, fontWeight: '700' }}>{label}</Text>
@@ -427,6 +487,20 @@ function Link({ label, onPress }: { label: string; onPress: () => void }) {
 
 const s = StyleSheet.create({
   page: { flex: 1 },
+  hero: {
+    width: '100%',
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+    marginBottom: 12,
+  },
+  heroClose: { position: 'absolute', right: 14 },
+  cta: {
+    minHeight: 54,
+    borderRadius: 27,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 18,
+  },
   wrap: { paddingHorizontal: 18, paddingTop: 0, paddingBottom: 14, gap: 11 },
   box: { paddingVertical: 13, paddingHorizontal: 14, gap: 0 },
   close: {

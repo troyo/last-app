@@ -22,6 +22,7 @@
 //   onboarding  show the paywall at the end of setup (paywall) or not (skip)
 //   layout      explain the free trial as a timeline, or show a plain list of what you get
 //   second      offer the other plan once when someone closes the paywall (on / off)
+//   look        the small library badge on top (plain), or the cabin picture from the welcome film
 
 import { router } from 'expo-router';
 import { trackPopup } from './analytics';
@@ -48,6 +49,7 @@ export const TESTS = {
   onboarding: ['paywall', 'skip'],
   layout: ['timeline', 'benefits'],
   second: ['on', 'off'],
+  look: ['plain', 'cabin'],
 } as const;
 export type TestName = keyof typeof TESTS;
 type Odds = Partial<Record<TestName, Record<string, number>>>;
@@ -58,6 +60,7 @@ const DEFAULT_ODDS: Odds = {
   onboarding: { paywall: 1, skip: 0 },
   layout: { timeline: 1, benefits: 0 },
   second: { on: 1, off: 0 },
+  look: { plain: 1, cabin: 0 },
 };
 
 type State = {
@@ -146,6 +149,7 @@ function tags(source: PaywallSource): Record<string, string | number> {
     layout: variant('layout'),
     onboarding: variant('onboarding'),
     second: variant('second'),
+    look: variant('look'),
     views: st.views[source] ?? 0,
   };
 }
