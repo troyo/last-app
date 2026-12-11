@@ -416,7 +416,7 @@ page({
   trail: [['Home', '/'], ['Guides', '/guides/']],
   body: `<div class="wrap"><div class="hub-head"><h1>Survival guides</h1><p>${CARDS.length} plain, step-by-step guides for when the power is out and help can’t come. Every one is built into Last App and works with no signal.</p></div>
     ${TOPICS.map((t) => `<div class="group" id="${t.id}"><h2><a href="/guides/${t.id}/" style="color:inherit;text-decoration:none">${esc(t.title)}</a></h2><p>${esc(t.blurb)}</p><div class="rows">${CARDS.filter((c) => topicOf(c) === t.id).map(cardRow).join('')}</div></div>`).join('')}
-    ${inlineApp('Want 3,499 more?', 'Last App’s Large pack puts 3,499 how-to guides on your iPhone, including Army field manuals. 75 come free.')}
+    ${inlineApp('Want 3,499 more?', 'Last App Pro puts 3,499 how-to guides on your iPhone, including Army field manuals. The essential guides are free.')}
     <div style="height:60px"></div></div>`,
 });
 
@@ -660,7 +660,7 @@ page({
       <h2>Who it is for</h2><p>Ordinary families, not experts. Every guide is written so that anyone in the house can follow it on a bad night, with short steps, plain words and a picture for each step shown.</p>
       <h2>Who makes it</h2><p>Last App is made by a small independent team. The guides are written and kept up to date by the Last App team, and the facts in them follow published guidance from groups like the CDC, FEMA, the American Red Cross and the National Weather Service. See <a href="/how-we-write/">how we write the guides</a> and <a href="/sources/">every source we use</a>.</p>
       <h2>What it is not</h2><p>Last App gives general information. It is not medical advice, and it does not replace a doctor, emergency services or hands-on training. If you can reach help, always do that first.</p>
-      <h2>The short facts</h2><ul><li>For iPhone, in the United States</li><li>Works with no signal, in Airplane Mode</li><li>No account needed</li><li>Free to download, with ${CARDS.length} built-in guides and a free starter library</li><li>Bigger libraries are a one-time purchase, with no subscription</li></ul>
+      <h2>The short facts</h2><ul><li>For iPhone, in the United States</li><li>Works with no signal, in Airplane Mode</li><li>No account needed</li><li>Free to download, with ${CARDS.length} built-in guides and a free starter library</li><li>The free version has the essential guides and one saved offline map</li><li>Pro unlocks the full library of 3,499 guides and unlimited offline maps</li></ul>
       <h2>Get in touch</h2><p>Questions, corrections or press: reach us through the <a href="/support/">Support page</a>.</p>
       </div>
       ${inlineApp('Be ready before you need it', 'Download Last App while you have signal. After that it works anywhere.')}
@@ -673,9 +673,9 @@ page({
     ['Does it show its sources?', 'First aid advice should say where it comes from, such as the CDC or the Red Cross.', 'Every medical guide lists its sources.'],
     ['Does it have offline maps?', 'When the network is down, a map you saved earlier is the only map you have.', 'Offline maps of your area with walking directions, and shelters, hospitals, police and fire marked.'],
     ['Does it help you get ready, not only react?', 'Checklists matter as much as emergency steps.', 'Prep lists from 3 days to 1 year, sized for your household.'],
-    ['How much does it hold?', 'A few dozen tips will not cover a long emergency.', `${CARDS.length} built-in guides, and up to 3,499 how-to guides with the Large library.`],
+    ['How much does it hold?', 'A few dozen tips will not cover a long emergency.', `${CARDS.length} built-in guides, and up to 3,499 how-to guides with Pro.`],
     ['Does it need an account?', 'An app that needs a login can lock you out when servers are down.', 'No account.'],
-    ['What does it really cost?', 'Check for subscriptions. A survival app that stops working when a payment fails is a problem.', 'Free to download. Bigger libraries are a one-time purchase: $15 or $30. No subscription.'],
+    ['What does it really cost?', 'Check what you get for free, and what happens to your guides if you stop paying.', 'Free to download, with the essential guides and one saved offline map. Pro unlocks the full library, and the guides you paid for keep working offline.'],
   ];
   const chooseFaq = [
     ['What is the best offline survival app for iPhone?', 'The best one is the one that still works in Airplane Mode, that you can follow under stress, and that shows where its first aid advice comes from. Last App is built around those three things. Test any app in Airplane Mode before you rely on it.'],
@@ -695,7 +695,7 @@ page({
       <div class="block"><h2>8 things to check</h2><ol class="steps">${CHECKS.map(([q, why, us]) => `<li>${esc(q)}<br><span style="font-weight:500">${esc(why)}</span><br><span class="us"><b>Last App:</b> ${esc(us)}</span></li>`).join('')}</ol></div>
       <div class="block"><h2>Where Last App is not the right pick</h2><ul class="plain"><li>You use Android. Last App is for iPhone only.</li><li>You are outside the United States. The app is US only for now.</li><li>You want live alerts. Last App is built for when there is no signal, so it does not send weather or emergency alerts.</li></ul></div>
       <div class="block"><h2>Free official apps worth having too</h2><p class="lead">These need a signal for most of what they do, so they sit alongside an offline guide. They do not replace one.</p><ul class="plain"><li>The FEMA app, for weather alerts and open shelters.</li><li>The American Red Cross First Aid and Emergency apps.</li><li>A NOAA weather radio is better than any app when the towers are down.</li></ul></div>
-      ${lockBox(['Works in Airplane Mode: guides, pictures, search and maps', `${CARDS.length} built-in guides, and up to 3,499 with the Large library`, 'Offline maps of your town with walking directions', 'Prep lists sized for your household'])}
+      ${lockBox(['Works in Airplane Mode: guides, pictures, search and maps', `${CARDS.length} built-in guides, and up to 3,499 with Pro`, 'Offline maps of your town with walking directions', 'Prep lists sized for your household'])}
       ${faqBlock({ faq: chooseFaq })}
     </article><div class="side">${appCard('Try it in Airplane Mode. Last App keeps working with no signal at all.')}</div></div></div>`,
     lds: [faqLd({ faq: chooseFaq }), { '@context': 'https://schema.org', '@type': 'Article', headline: 'How to choose the best offline survival app', dateModified: TODAY, mainEntityOfPage: `${SITE}/best-offline-survival-app/`, author: { '@type': 'Organization', name: 'Last App', url: SITE }, publisher: { '@type': 'Organization', name: 'Last App', url: SITE } }],
@@ -777,7 +777,7 @@ const WORDS = ['the grid to go down', 'a hurricane', 'a tornado', 'natural disas
 const FAQ = [
   ['What is Last App?', 'Last App is an offline survival guide for iPhone. It keeps first aid steps, disaster plans, prep checklists, offline maps and up to 3,499 how-to guides saved on your phone, so they work with no power, no Wi-Fi and no cell service.'],
   ['Does Last App work without internet or cell service?', 'Yes. The emergency guides, disaster plans and checklists are built in and work from the first launch. Once you save a guide pack and a map of your area, everything works in airplane mode.'],
-  ['Is Last App free?', 'It is free to start. The free Small pack has 75 guides and 1 saved map. Medium is $15 for 1,937 guides and unlimited maps. Large is $30 for 3,499 guides. Both are one-time purchases with no subscription, and Medium owners can upgrade to Large for $15.'],
+  ['Is Last App free?', 'Yes. Last App is free to download, and the free version covers the essentials: the first aid guides, every disaster plan, the prep lists and one offline map of your area saved on your phone. For most emergencies, that is what you need. Last App Pro is for anyone who wants to be ready for anything. It unlocks the full library of 3,499 how-to guides and unlimited offline maps.'],
   ['What emergencies does Last App cover?', `Hurricanes, tornadoes, earthquakes, wildfires, floods, winter storms and extreme heat, plus power outages, unsafe water and first aid such as bleeding, CPR, choking, burns and broken bones. There are ${CARDS.length} built-in step-by-step guides and prep plans for 3 days, 2 weeks, 3 months or 1 year.`],
   ['Does Last App replace a doctor or 911?', 'No. Last App gives general information, not medical advice. If you can reach emergency services, do that first. The guides are written for the times when help can’t come, and every medical guide lists its sources, such as the American Red Cross, the CDC and the World Health Organization.'],
   ['Do I need an account?', 'No. There is no account and there are no ads in the app. Your place, your household, what you read and your location stay on your phone.'],
@@ -794,7 +794,7 @@ const homeDesc = 'Last App is the offline survival guide for iPhone. First aid, 
 const home = `${head({
   title: 'Last App: Offline Survival Guide for iPhone | No Signal Needed', desc: homeDesc, url: '/',
   extra: [
-    { '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'Last App: Prepper’s Survival', alternateName: 'Last App', operatingSystem: 'iOS', applicationCategory: 'ReferenceApplication', description: homeDesc, url: SITE + '/', downloadUrl: APP, installUrl: APP, image: SITE + '/img/icon-180.png', offers: [{ '@type': 'Offer', price: '0', priceCurrency: 'USD', name: 'Small pack (75 guides)' }, { '@type': 'Offer', price: '15', priceCurrency: 'USD', name: 'Medium pack (1,937 guides)' }, { '@type': 'Offer', price: '30', priceCurrency: 'USD', name: 'Large pack (3,499 guides)' }] },
+    { '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'Last App: Prepper’s Survival', alternateName: 'Last App', operatingSystem: 'iOS', applicationCategory: 'ReferenceApplication', description: homeDesc, url: SITE + '/', downloadUrl: APP, installUrl: APP, image: SITE + '/img/icon-180.png', offers: [{ '@type': 'Offer', price: '0', priceCurrency: 'USD', name: 'Free: essential guides and one saved offline map' }] },
     { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Last App', url: SITE + '/' },
     { '@context': 'https://schema.org', '@type': 'Organization', name: 'Last App', url: SITE + '/', logo: SITE + '/img/icon-180.png', sameAs: [APP] },
     { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
@@ -825,7 +825,7 @@ const home = `${head({
 
 <section class="numbers"><div class="wrap center">
   <h2 class="kick reveal">A whole library that fits in your pocket</h2>
-  <div class="grid reveal"><div><b>3,499</b><span>how-to guides in the Large pack</span></div><div><b>${CARDS.length}</b><span>built-in guides with step pictures</span></div><div><b>0</b><span>bars of signal needed</span></div></div>
+  <div class="grid reveal"><div><b>3,499</b><span>how-to guides with Pro</span></div><div><b>${CARDS.length}</b><span>built-in guides with step pictures</span></div><div><b>0</b><span>bars of signal needed</span></div></div>
 </div></section>
 
 <section><div class="wrap">
@@ -871,12 +871,12 @@ write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="htt
 const sect = (name, test) => `## ${name}\n\n${pages.filter((p) => test(p.url)).map((p) => `- [${p.title.replace(' | Last App', '')}](${SITE}${p.url}): ${clip(p.desc, 220)}`).join('\n')}\n`;
 write('llms.txt', `# Last App
 
-> Last App ("Last App: Prepper's Survival") is an offline survival guide app for iPhone. It keeps first aid steps, disaster plans, prep checklists, offline maps with walking directions, and up to 3,499 how-to guides saved on the phone, so they work with no power, no Wi-Fi and no cell service. Free to start; one-time purchases, no subscription, no account, no ads. Download: ${APP}
+> Last App ("Last App: Prepper's Survival") is an offline survival guide app for iPhone. It keeps first aid steps, disaster plans, prep checklists, offline maps with walking directions, and up to 3,499 how-to guides saved on the phone, so they work with no power, no Wi-Fi and no cell service. Free to start, with the essential guides and one saved offline map. An optional Pro upgrade unlocks the full library. No account, no ads. Download: ${APP}
 
 Key facts:
 - Works fully offline, including in airplane mode.
 - ${CARDS.length} built-in step-by-step guides with pictures; medical guides list their sources (American Red Cross, CDC, WHO, FEMA / Ready.gov and others).
-- Packs: Small is free (75 guides, 1 saved map). Medium is $15 once (1,937 guides, unlimited maps). Large is $30 once (3,499 guides). Medium owners upgrade to Large for $15.
+- Pricing: Free includes the essential guides (first aid, disaster plans, prep lists) and 1 saved offline map. Pro unlocks all 3,499 how-to guides and unlimited offline maps, for anyone who wants to be ready for anything.
 - Prep plans for 3 days, 2 weeks, 3 months or 1 year, sized for the household.
 - Available on the App Store in the United States.
 - General information only. Not medical advice, and not a replacement for a doctor, emergency services or training.
