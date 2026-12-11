@@ -32,7 +32,7 @@ import { useTheme } from '../lib/theme';
 import { whatPackAdds } from '../lib/upgrade';
 
 const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
-const PRIVACY_URL = 'https://troyo.github.io/last-app/privacy.html';
+const PRIVACY_URL = 'https://trylastapp.com/privacy/';
 
 // Two looks, same content. "plain" opens with the small library badge. "cabin" opens with the
 // cabin picture from the welcome film across the top. Which one a phone gets is an A/B test
