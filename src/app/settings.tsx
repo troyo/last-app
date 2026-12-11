@@ -54,6 +54,13 @@ export default function Settings() {
       sub: FRIEND_OFFER.ready ? 'Give them a discount code' : 'Send them Last App',
       to: '/give',
     },
+    {
+      icon: 'lifebuoy',
+      hue: 'blue',
+      title: 'Contact support',
+      sub: 'Questions, problems or a mistake in a guide',
+      to: '/support',
+    },
   ];
 
   return (
