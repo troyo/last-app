@@ -23,6 +23,7 @@ export { SYMBOL_NAME, SYMBOL_PATH } from './src/lib/symbol-paths';
 export { GRADIENTS } from './src/lib/theme';
 export { setCatalog } from './src/lib/catalog';
 export { guideCount, cardLocked, cardTier } from './src/lib/card-tiers';
+export { TERMS } from './src/lib/agreement';
 `;
 
 const stubs = {
