@@ -1,5 +1,5 @@
 // Invite a friend (Troy, 2026-12-11): you get 1 free month of Unlimited for every friend who
-// joins with your invite code, up to 12 months. The friend gets a longer free trial.
+// joins with your invite code, and the 10th friend makes it a full year (12 months). The friend gets a longer free trial.
 //
 // POST /api/invite  { "id": "<random install id>", "action": "me" }
 //   -> { code, friends, months, giftUntil, max, friendOffer, joined }
@@ -25,6 +25,8 @@ import { createHash, randomInt } from 'node:crypto';
 import { get, list, put } from '@vercel/blob';
 
 const MAX_MONTHS = 12;
+// This many friends earns all 12 months.
+const FULL_YEAR_FRIENDS = 10;
 const MONTH_MS = 30 * 24 * 3600 * 1000;
 // A friend has to be new: they join within this long of first opening the app.
 const NEW_INSTALL_DAYS = 30;
@@ -82,13 +84,18 @@ async function joinTimes(code) {
 
 /**
  * The reward: each friend adds 30 days, starting when they joined or when the months already
- * earned run out, whichever is later. Capped at MAX_MONTHS friends.
+ * earned run out, whichever is later. The 10th friend tops it up to a full year (Troy's
+ * headline: "10 friends is a whole year"). Friends after the 10th don't add more.
  */
 export function rewardFrom(times) {
   let until = 0;
-  const counted = times.slice(0, MAX_MONTHS);
-  for (const t of counted) until = Math.max(until, t) + MONTH_MS;
-  return { friends: times.length, months: counted.length, giftUntil: until };
+  const counted = times.slice(0, FULL_YEAR_FRIENDS);
+  counted.forEach((t, i) => {
+    const add = i === FULL_YEAR_FRIENDS - 1 ? MAX_MONTHS - (FULL_YEAR_FRIENDS - 1) : 1;
+    until = Math.max(until, t) + add * MONTH_MS;
+  });
+  const months = counted.length === FULL_YEAR_FRIENDS ? MAX_MONTHS : counted.length;
+  return { friends: times.length, months, giftUntil: until };
 }
 
 async function me(id) {

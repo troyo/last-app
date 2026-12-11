@@ -259,6 +259,11 @@ export type Plan = {
   endsAt: number;
   /** Was a paying member: keeps reading what's on the phone, can't save new guides. */
   keeps: boolean;
+  /**
+   * Free months from inviting friends ran out at this moment and nothing was bought since
+   * (0 otherwise). What they saved is locked again, like after an unpaid trial.
+   */
+  giftEndedAt: number;
 };
 let snapshot: Plan | null = null;
 /** The full picture of this person's plan (for code that isn't a screen). */
@@ -273,6 +278,7 @@ export function getPlan(): Plan {
     trial: !life && active && !!sub?.trial,
     endsAt: !life && active && sub ? sub.expiresAt : gift ? giftUntil : 0,
     keeps: everPaid && tier !== 'large',
+    giftEndedAt: tier !== 'large' && giftUntil > 0 && !giftActive() ? giftUntil : 0,
   };
   return snapshot;
 }
@@ -622,6 +628,7 @@ export function setForTesting(
             ? y(Date.now() - day, true, true)
             : null;
   everPaid = to === 'yearly' || to === 'lapsed';
+  giftUntil = 0;
   save();
   refresh(true);
 }

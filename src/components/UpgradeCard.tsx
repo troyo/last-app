@@ -2,6 +2,7 @@
 // (real numbers and real books from the catalog) and open the paywall, each telling it where
 // it was tapped so the paywall's headline fits. Never shown to people who have everything.
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { Image, Linking, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { openPaywall, PaywallSource } from '../lib/paywall';
 import { priceOf, trialDays, usePlan, useTier } from '../lib/purchases';
@@ -124,6 +125,47 @@ export function TrialBanner() {
           style={{ flex: 1 }}
         />
         <Button label="Go Lifetime" onPress={() => openPaywall('trial')} style={{ flex: 1 }} />
+      </View>
+    </Card>
+  );
+}
+
+/**
+ * The same kind of reminder for free months earned by inviting friends (Troy, 2026-12-11):
+ * a heads-up in the last days, and for a week after they end, a note that what was saved is
+ * locked until they get Unlimited. Nothing shows the rest of the time.
+ */
+export function GiftBanner() {
+  const t = useTheme();
+  const plan = usePlan();
+  const now = Date.now();
+  const ending = plan.kind === 'gift' && plan.endsAt - now <= 2.5 * DAY_MS;
+  const ended = plan.giftEndedAt > 0 && now - plan.giftEndedAt < 7 * DAY_MS;
+  if (!ending && !ended) return null;
+  const days = Math.max(1, Math.round((plan.endsAt - now) / DAY_MS));
+  return (
+    <Card style={{ gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <AppIcon name={ended ? 'lock' : 'bell-ring'} size={24} color={t.accent} />
+        <Text style={{ color: t.text, fontSize: 18, fontWeight: '800', flex: 1 }}>
+          {ended
+            ? 'Your free months have ended'
+            : `Your free months end ${days === 1 ? 'tomorrow' : `in ${days} days`}`}
+        </Text>
+      </View>
+      <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
+        {ended
+          ? 'The Unlimited guides you saved are locked. Get Unlimited to open them again.'
+          : 'After that, the Unlimited guides you saved lock. Get Unlimited to keep them open.'}
+      </Text>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Button
+          label="Invite a friend"
+          kind="secondary"
+          onPress={() => router.push('/give')}
+          style={{ flex: 1 }}
+        />
+        <Button label="Get Unlimited" onPress={() => openPaywall('home')} style={{ flex: 1 }} />
       </View>
     </Card>
   );

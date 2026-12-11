@@ -18,7 +18,7 @@ address down (this happened on 2026-12-09).
 ## Invite a friend (`api/invite.js`, `api/i.js`)
 
 Each install gets a 6-letter invite code. Every friend who joins with it earns the inviter
-30 days of Unlimited, up to 12 friends. The app reads the end date from here and keeps it on
+30 days of Unlimited, and the 10th friend tops it up to a full year (12 months). The app reads the end date from here and keeps it on
 the phone. `/i/<CODE>` is the page an invite link opens (get the app, then use the invite).
 
 - A phone can join with one invite, ever, and only within 30 days of first opening the app.

@@ -3,6 +3,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Card, IconName, IconTile, Text } from '../components/ui';
+import { SUPPORT_FORM_KEY } from '../lib/config';
 import { getProfile, GOALS } from '../lib/place';
 import { HUES, Hue, useTheme } from '../lib/theme';
 
@@ -53,6 +54,18 @@ export default function Settings() {
       sub: 'Get a free month for each friend',
       to: '/give',
     },
+    // Hidden until the form has somewhere to send to.
+    ...(SUPPORT_FORM_KEY
+      ? [
+          {
+            icon: 'forum' as IconName,
+            hue: 'blue' as Hue,
+            title: 'Support',
+            sub: 'Send us a message',
+            to: '/support',
+          },
+        ]
+      : []),
   ];
 
   return (
