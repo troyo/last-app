@@ -4,7 +4,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image, Linking, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { openPaywall, PaywallSource } from '../lib/paywall';
-import { priceOf, trialDays, usePlan, useTier } from '../lib/purchases';
+import { dismissGiftEnded, priceOf, trialDays, usePlan, useTier } from '../lib/purchases';
 import { useTheme } from '../lib/theme';
 import { Pitch, pitchFor } from '../lib/upgrade';
 import { AppIcon, Button, Card, Gradient, Text } from './ui';
@@ -151,6 +151,16 @@ export function GiftBanner() {
             ? 'Your free months have ended'
             : `Your free months end ${days === 1 ? 'tomorrow' : `in ${days} days`}`}
         </Text>
+        {ended ? (
+          <Pressable
+            onPress={dismissGiftEnded}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+          >
+            <AppIcon name="close" size={20} color={t.text} />
+          </Pressable>
+        ) : null}
       </View>
       <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
         {ended

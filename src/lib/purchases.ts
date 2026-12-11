@@ -94,7 +94,13 @@ type Sub = {
   /** The store itself told us it is over (cancelled and run out, or refunded). */
   ended: boolean;
 };
-type Saved = { owned: string[]; sub: Sub | null; everPaid: boolean; giftUntil: number };
+type Saved = {
+  owned: string[];
+  sub: Sub | null;
+  everPaid: boolean;
+  giftUntil: number;
+  giftDismissed: number;
+};
 
 const first = readSaved();
 let owned = new Set<string>(first.owned);
@@ -106,6 +112,8 @@ let everPaid = first.everPaid;
 // date is known up front, so it needs no connection and no grace period. Like a trial, it locks
 // again when it runs out.
 let giftUntil = first.giftUntil;
+// The end date whose "your free months have ended" reminder the person closed with the X.
+let giftDismissed = first.giftDismissed;
 // What the store told us about each product: the price as shown ("$19.99"), the amount and
 // currency behind it for the ads measurement, and the free trial if there is one.
 type Price = {
@@ -119,7 +127,7 @@ let prices: Partial<Record<ProductKey, Price>> = {};
 let trialEligible: boolean | null = null;
 
 function readSaved(): Saved {
-  const none: Saved = { owned: [], sub: null, everPaid: false, giftUntil: 0 };
+  const none: Saved = { owned: [], sub: null, everPaid: false, giftUntil: 0, giftDismissed: 0 };
   try {
     if (!SAVED.exists) return none;
     const v = JSON.parse(SAVED.textSync());
@@ -140,6 +148,7 @@ function readSaved(): Saved {
       sub,
       everPaid: !!v.everPaid,
       giftUntil: typeof v.giftUntil === 'number' ? v.giftUntil : 0,
+      giftDismissed: typeof v.giftDismissed === 'number' ? v.giftDismissed : 0,
     };
   } catch {
     return none;
@@ -147,7 +156,7 @@ function readSaved(): Saved {
 }
 function save() {
   try {
-    SAVED.writeSync(JSON.stringify({ owned: [...owned], sub, everPaid, giftUntil }));
+    SAVED.writeSync(JSON.stringify({ owned: [...owned], sub, everPaid, giftUntil, giftDismissed }));
   } catch {
     // Disk full or similar: it still counts for this session, and restore brings it back.
   }
@@ -195,6 +204,14 @@ const giftActive = (now = Date.now()) => now < giftUntil;
 export function setGiftUntil(until: number) {
   if (!Number.isFinite(until) || until === giftUntil) return;
   giftUntil = until;
+  save();
+  refresh(true);
+}
+
+/** The person closed the "your free months have ended" reminder: don't show it again. */
+export function dismissGiftEnded() {
+  if (giftDismissed === giftUntil) return;
+  giftDismissed = giftUntil;
   save();
   refresh(true);
 }
@@ -278,7 +295,10 @@ export function getPlan(): Plan {
     trial: !life && active && !!sub?.trial,
     endsAt: !life && active && sub ? sub.expiresAt : gift ? giftUntil : 0,
     keeps: everPaid && tier !== 'large',
-    giftEndedAt: tier !== 'large' && giftUntil > 0 && !giftActive() ? giftUntil : 0,
+    giftEndedAt:
+      tier !== 'large' && giftUntil > 0 && !giftActive() && giftDismissed !== giftUntil
+        ? giftUntil
+        : 0,
   };
   return snapshot;
 }
@@ -629,6 +649,7 @@ export function setForTesting(
             : null;
   everPaid = to === 'yearly' || to === 'lapsed';
   giftUntil = 0;
+  giftDismissed = 0;
   save();
   refresh(true);
 }
