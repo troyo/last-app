@@ -17,6 +17,7 @@
 
 import { createHash } from 'node:crypto';
 import { get, put } from '@vercel/blob';
+import { RC_OK, writeJson } from '../lib/blob.js';
 
 const PER_USER = 3;
 const IP_PER_DAY = 30; // 5 was too low: one home or office wifi shares an address
@@ -56,6 +57,9 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   const id = typeof req.body?.id === 'string' ? req.body.id : '';
   if (!ID_OK.test(id)) return res.status(400).json({ error: 'bad id' });
+  // The install's RevenueCat id, so its free year for inviting friends can be granted to it
+  // (lib/referrals.js). Optional: older app versions don't send it.
+  const rc = typeof req.body?.rc === 'string' && RC_OK.test(req.body.rc) ? req.body.rc : undefined;
 
   try {
     const p = await loadPool();
@@ -63,7 +67,10 @@ export default async function handler(req, res) {
 
     // Already has codes from this batch: hand back the same ones.
     const mine = await readJson(`users/${id}.json`);
-    if (mine?.codes?.length && mine.expires === p.expires) return res.json(mine);
+    if (mine?.codes?.length && mine.expires === p.expires) {
+      if (rc && mine.rc !== rc) await writeJson(`users/${id}.json`, { ...mine, rc });
+      return res.json({ expires: mine.expires, codes: mine.codes });
+    }
 
     // A new install (or a new batch): one of this address's daily slots.
     const ip = String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim();
@@ -85,12 +92,8 @@ export default async function handler(req, res) {
     if (!got.length) return res.status(503).json({ error: 'out of codes' });
 
     const out = { expires: p.expires, codes: got.map((code) => ({ code, expires: p.expires })) };
-    await put(`users/${id}.json`, JSON.stringify(out), {
-      access: 'private',
-      allowOverwrite: true,
-      addRandomSuffix: false,
-      contentType: 'application/json',
-    });
+    const keepRc = rc ?? mine?.rc;
+    await writeJson(`users/${id}.json`, { ...out, ...(keepRc ? { rc: keepRc } : {}) });
     return res.json(out);
   } catch (e) {
     console.error(e);

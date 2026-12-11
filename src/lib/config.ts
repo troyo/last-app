@@ -16,3 +16,9 @@ export const PAYWALL_CONFIG_URL =
 
 // The small server that gives each phone its own friend codes (see server/ in this repo).
 export const CODES_URL = 'https://last-app-codes.vercel.app/api/codes';
+
+// The same server keeps score for "invite 3 friends, get a year free" (see lib/referrals.ts).
+export const FRIEND_URL = 'https://last-app-codes.vercel.app/api/friend';
+export const REFERRALS_URL = 'https://last-app-codes.vercel.app/api/referrals';
+/** The web page a friend's code link opens: it hands the code to the app. */
+export const FRIEND_LINK = 'https://last-app-codes.vercel.app/api/f';

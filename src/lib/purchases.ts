@@ -94,7 +94,14 @@ type Sub = {
   /** The store itself told us it is over (cancelled and run out, or refunded). */
   ended: boolean;
 };
-type Saved = { owned: string[]; sub: Sub | null; everPaid: boolean };
+type Saved = { owned: string[]; sub: Sub | null; everPaid: boolean; promoUntil: number };
+
+/**
+ * A free year earned by inviting friends (lib/referrals.ts). Our server grants it as a
+ * RevenueCat promotional entitlement with this id; it is not an App Store purchase. Set up
+ * once in RevenueCat: an entitlement named exactly this.
+ */
+export const PROMO_ENTITLEMENT = 'unlimited';
 
 const first = readSaved();
 let owned = new Set<string>(first.owned);
@@ -102,6 +109,8 @@ let sub: Sub | null = first.sub;
 // True once a subscription payment has gone through (not just a trial). From then on,
 // everything already saved on the phone stays readable. See the promise at the top.
 let everPaid = first.everPaid;
+// End of a free year earned by inviting friends (0 = none). See PROMO_ENTITLEMENT.
+let promoUntil = first.promoUntil;
 // What the store told us about each product: the price as shown ("$19.99"), the amount and
 // currency behind it for the ads measurement, and the free trial if there is one.
 type Price = {
@@ -115,7 +124,7 @@ let prices: Partial<Record<ProductKey, Price>> = {};
 let trialEligible: boolean | null = null;
 
 function readSaved(): Saved {
-  const none: Saved = { owned: [], sub: null, everPaid: false };
+  const none: Saved = { owned: [], sub: null, everPaid: false, promoUntil: 0 };
   try {
     if (!SAVED.exists) return none;
     const v = JSON.parse(SAVED.textSync());
@@ -135,6 +144,7 @@ function readSaved(): Saved {
         : [],
       sub,
       everPaid: !!v.everPaid,
+      promoUntil: typeof v.promoUntil === 'number' ? v.promoUntil : 0,
     };
   } catch {
     return none;
@@ -142,7 +152,7 @@ function readSaved(): Saved {
 }
 function save() {
   try {
-    SAVED.writeSync(JSON.stringify({ owned: [...owned], sub, everPaid }));
+    SAVED.writeSync(JSON.stringify({ owned: [...owned], sub, everPaid, promoUntil }));
   } catch {
     // Disk full or similar: it still counts for this session, and restore brings it back.
   }
@@ -183,8 +193,11 @@ function subActive(now = Date.now()): boolean {
   return now < sub.expiresAt + OFFLINE_GRACE_MS;
 }
 
+/** Is a free year earned by inviting friends running right now? */
+const promoActive = (now = Date.now()) => now < promoUntil + OFFLINE_GRACE_MS;
+
 function computeTier(): Tier {
-  if (ownsForLife() || subActive()) return 'large';
+  if (ownsForLife() || subActive() || promoActive()) return 'large';
   if (has('medium')) return 'medium';
   return 'free';
 }
@@ -293,6 +306,7 @@ function ownedFrom(info: CustomerInfo | null | undefined): string[] {
 function takeIn(info: CustomerInfo | null | undefined) {
   if (!info) return;
   addOwned(ownedFrom(info));
+  takeInPromo(info);
   const id = PRODUCTS.yearly;
   const detail = info.subscriptionsByProductIdentifier?.[id];
   const active = (info.activeSubscriptions ?? []).includes(id) || !!detail?.isActive;
@@ -323,6 +337,31 @@ function takeIn(info: CustomerInfo | null | undefined) {
       { product: id, expiresAt: Number.isFinite(expires) ? expires : 0, trial: false, ended: true },
       true,
     );
+  }
+}
+
+/** The free year from inviting friends, as the store reports it (granted by our server). */
+function takeInPromo(info: CustomerInfo) {
+  const e = info.entitlements?.all?.[PROMO_ENTITLEMENT];
+  // Only a promotional grant counts here; a real purchase is already handled above.
+  if (!e || e.store !== 'PROMOTIONAL') return;
+  const until = e.isActive
+    ? (Date.parse(e.expirationDate ?? '') || Date.now() + 365 * 24 * 3600 * 1000)
+    : 0;
+  if (until === promoUntil) return;
+  promoUntil = until;
+  save();
+  refresh(true);
+}
+
+/** This install's RevenueCat id, so our server can grant the free year to the right person. */
+export async function storeUserId(): Promise<string | null> {
+  if (TEST_MODE) return null;
+  try {
+    if (!(await initPurchases())) return null;
+    return await Store.Purchases.getAppUserID();
+  } catch {
+    return null;
   }
 }
 

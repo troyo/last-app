@@ -1,9 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Card, IconTile, Text } from '../components/ui';
 import { fetchMyCodes, useMyCodes } from '../lib/friend-codes';
-import { appMessage, FRIEND_OFFER, openRedeem, sendFriendCode, shareSheet } from '../lib/share';
+import { refreshReferrals, useReferrals } from '../lib/referrals';
+import { appMessage, FRIEND_OFFER, sendFriendCode, shareSheet } from '../lib/share';
 import { useTheme } from '../lib/theme';
 
 // Share Last App: hand friends a discount code (made in App Store Connect, see lib/share.ts),
@@ -12,6 +14,7 @@ export default function Give() {
   const t = useTheme();
   const o = FRIEND_OFFER;
   const codes = useMyCodes();
+  const refs = useReferrals();
   // Opening this page fetches this phone's codes, if it has none yet. Until they arrive the
   // page says so; it never shows a code shared by everyone (Troy, 2026-12-09).
   const [getting, setGetting] = useState(o.ready && codes.length === 0);
@@ -20,7 +23,9 @@ export default function Give() {
     fetchMyCodes(true).finally(() => setGetting(false));
   }, []);
   useEffect(() => {
-    if (o.ready) getCodes();
+    if (!o.ready) return;
+    getCodes();
+    refreshReferrals();
   }, [o.ready, getCodes]);
 
   return (
@@ -35,10 +40,31 @@ export default function Give() {
           <Text style={[s.body, { color: t.text }]}>
             These codes are yours alone. Each one gets one friend{' '}
             <Text style={{ fontWeight: '800' }}>
-              {o.deal} the {o.packName} pack
+              {o.deal} of {o.packName}
             </Text>
-            .
+            .{' '}
+            {refs.rewarded
+              ? 'Thank you: your free year is on.'
+              : `When ${refs.goal} friends start ${o.packName}, you get a year free.`}
           </Text>
+          {!refs.rewarded && (
+            <View style={{ alignSelf: 'stretch', gap: 6 }}>
+              <View style={[s.track, { backgroundColor: t.soft }]}>
+                <View
+                  style={[
+                    s.fill,
+                    {
+                      backgroundColor: t.accent,
+                      width: `${Math.max(4, (Math.min(refs.friends, refs.goal) / refs.goal) * 100)}%`,
+                    },
+                  ]}
+                />
+              </View>
+              <Text style={{ color: t.text, fontSize: 15, textAlign: 'center' }}>
+                {Math.min(refs.friends, refs.goal)} of {refs.goal} friends so far
+              </Text>
+            </View>
+          )}
           <View style={{ alignSelf: 'stretch', gap: 8 }}>
             {codes.map((c) => (
               <View
@@ -124,7 +150,7 @@ export default function Give() {
           <Ionicons name="chevron-forward" size={18} color={t.muted} />
         </Card>
       )}
-      <Card onPress={() => openRedeem()} style={s.row}>
+      <Card onPress={() => router.push('/friend')} style={s.row}>
         <IconTile name="ticket-percent" hue="green" size={44} />
         <View style={{ flex: 1 }}>
           <Text style={[s.rowText, { color: t.text }]}>Got a code? Use it</Text>
@@ -168,6 +194,8 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  track: { height: 10, borderRadius: 5, overflow: 'hidden' },
+  fill: { height: 10, borderRadius: 5 },
   rowText: { fontSize: 16, fontWeight: '800', flex: 1 },
   note: { fontSize: 15, lineHeight: 21, paddingHorizontal: 4, marginTop: 4 },
 });

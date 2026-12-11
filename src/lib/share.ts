@@ -17,6 +17,7 @@
 
 import { AppState, Linking, Platform, Share } from 'react-native';
 import { trackShare } from './analytics';
+import { FRIEND_LINK } from './config';
 import { fetchMyCodes, markSent, nextCode } from './friend-codes';
 import { checkStore } from './purchases';
 
@@ -26,15 +27,17 @@ export const APP_LINK = `https://apps.apple.com/app/id${APP_STORE_ID}`;
 
 export const FRIEND_OFFER = {
   /**
-   * Off since 1.0.6 (Troy, 2026-12-11): the codes discount the old Large pack, which now equals
-   * Lifetime Unlimited at half price. Turn back on only once new codes exist for
-   * unlimited_lifetime and `deal` / `packName` below say Unlimited.
+   * Off until the referral setup is done (Troy, 2026-12-11: "invite 3 friends, get a year
+   * free"; see lib/referrals.ts and server/README.md for the steps). Turn on only once:
+   *  - App Store Connect has one-time offer codes for unlimited_yearly giving 1 month free,
+   *    uploaded to the server's pool (the old $5-off Large pack codes must not be handed out),
+   *  - RevenueCat has the "unlimited" entitlement and the webhook to our server.
    */
   ready: false,
-  /** What the friend saves. Apple's price list has no $23.99, so it's $24.99 instead of $30. */
-  deal: '$5 off',
-  /** The pack the code is attached to. Apple ties each code to one product. */
-  packName: 'Large',
+  /** What one code gives a friend (the Apple offer it was made for). */
+  deal: '30 days free',
+  /** What the friend gets for free. */
+  packName: 'Unlimited',
 };
 
 /** Apple's page for typing in (or, with a code, pre-filling) an offer code for this app. */
@@ -66,9 +69,15 @@ export function friendMessage(code: string): string {
   return (
     `Last App: survival guides that work with no internet.\n\n` +
     `1. Get the app: ${APP_LINK}\n` +
-    `2. Then tap this for ${o.deal}: ${redeemLink(code)}`
+    `2. Then tap this for ${o.deal} of ${o.packName}: ${friendLink(code)}`
   );
 }
+
+/**
+ * The link a friend taps. It opens our page, which hands the code to the app (so the inviter
+ * gets credit, see lib/referrals.ts) and falls back to Apple's code page.
+ */
+export const friendLink = (code: string) => `${FRIEND_LINK}?code=${encodeURIComponent(code)}`;
 
 /**
  * Send a friend code. Only ever one of this phone's own codes (each works for one friend), and

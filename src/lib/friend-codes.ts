@@ -11,6 +11,7 @@
 import { useSyncExternalStore } from 'react';
 import { CODES_URL } from './config';
 import { File, Paths } from './fs';
+import { storeUserId } from './purchases';
 
 export type FriendCode = { code: string; expires: string; sentAt?: number };
 type Saved = { id: string; codes: FriendCode[]; askedAt: number };
@@ -57,6 +58,9 @@ export function myCodes(): FriendCode[] {
 }
 
 /** The next code to hand out: one not sent yet, or null if there is none. */
+/** This install's random id (the one the server knows its codes by). */
+export const installId = () => load().id;
+
 export function nextCode(): FriendCode | null {
   return myCodes().find((c) => !c.sentAt) ?? null;
 }
@@ -83,7 +87,8 @@ export function fetchMyCodes(force = false): Promise<void> {
       const res = await fetch(CODES_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: st.id }),
+        // `rc` lets the server give this phone its free year once 3 friends join.
+        body: JSON.stringify({ id: st.id, rc: (await storeUserId()) ?? undefined }),
       });
       const json = res.ok ? await res.json() : null;
       const codes: FriendCode[] = Array.isArray(json?.codes)
