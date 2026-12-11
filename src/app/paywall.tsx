@@ -31,7 +31,7 @@ import {
 import { useTheme } from '../lib/theme';
 import { whatPackAdds } from '../lib/upgrade';
 
-const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
+const TERMS_URL = 'https://trylastapp.com/terms/';
 const PRIVACY_URL = 'https://trylastapp.com/privacy/';
 
 // Two looks, same content. "plain" opens with the small library badge. "cabin" opens with the
