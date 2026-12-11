@@ -21,6 +21,7 @@ export { SHOW_ME } from './src/lib/show-me';
 export { DIAGRAMS } from './src/lib/diagrams';
 export { SYMBOL_NAME, SYMBOL_PATH } from './src/lib/symbol-paths';
 export { GRADIENTS } from './src/lib/theme';
+export { setCatalog, itemsForPack } from './src/lib/catalog';
 `;
 
 const stubs = {

@@ -25,14 +25,35 @@ const d = await loadData();
 // (Our judgment of demand, not measured search volume.) Everything that lists guides follows this order.
 const RANK = ['water', 'cpr', 'bleeding', 'choking', 'power', 'food-cold', 'store-water', 'burn', 'warm', 'heat', 'cold', 'fire',
   'shelter', 'wound', 'dehydration', 'broken-bone', 'allergy', 'seizure', 'snake-bite', 'find-water', 'cook', 'light', 'toilet', 'cool',
-  'phone', 'lost', 'signal', 'keep-food', 'ration', 'garden', 'sick', 'firewood', 'forage', 'soap', 'latrine', 'find-way', 'trap',
-  'birth', 'tooth', 'chickens', 'watch', 'mend', 'death', 'germs', 'remedies', 'meat', 'staples', 'save-seed', 'well', 'grain', 'soil',
+  'phone', 'lost', 'signal', 'generator', 'elec-safe', 'car-no-start', 'jump-start', 'flat-tire', 'car-charge', 'radio-listen', 'lithium', 'keep-food', 'ration', 'garden', 'sick', 'firewood', 'forage', 'soap', 'latrine', 'find-way', 'trap',
+  'birth', 'tooth', 'chickens', 'watch', 'mend', 'death', 'germs', 'remedies', 'meat', 'staples', 'save-seed', 'well', 'overheat', 'car-stuck', 'car-battery', 'car-check', 'solar-phone', 'battery-test', 'flashlight', 'walkie', 'fuel', 'siphon', 'bike-flat', 'solar-12v', 'inverter', 'wire-join', 'car-layup', 'bike-care', 'grain', 'soil',
   'goats', 'charcoal', 'rope', 'cloth', 'clay-pots', 'mud-brick', 'tan', 'lime', 'forge', 'teach', 'calendar', 'meeting', 'morale', 'elders'];
 const rankOf = (id) => { const i = RANK.indexOf(id); return i < 0 ? RANK.length : i; };
 const CARDS = [...d.QUICK_HELP].sort((a, b) => rankOf(a.id) - rankOf(b.id));
 const missing = CARDS.filter((c) => !RANK.includes(c.id)).map((c) => c.id);
 if (missing.length) console.warn('Guides with no rank (listed last):', missing.join(', '));
 const LISTS = d.getChecklists();
+
+// Guide counts are never typed by hand. The built-in count is the number of cards, and the
+// library count comes from the published pack list (the same one the app reads), with the
+// same items hidden that the app hides. If the pack list cannot be fetched, the last
+// number we saw (site/src/library-count.json) is used.
+const CATALOG_URL = 'https://github.com/troyo/last-app/releases/latest/download/catalog.json';
+const countFile = path.join(here, 'src', 'library-count.json');
+let libraryCount = JSON.parse(fs.readFileSync(countFile, 'utf8')).large;
+try {
+  const res = await fetch(CATALOG_URL, { signal: AbortSignal.timeout(20000) });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  d.setCatalog(await res.json());
+  const large = d.itemsForPack('large').length;
+  if (large > 0) {
+    if (large !== libraryCount) fs.writeFileSync(countFile, JSON.stringify({ large }) + '\n');
+    libraryCount = large;
+  }
+} catch (e) {
+  console.warn('Could not read the pack list (' + e.message + '). Using the saved library count: ' + libraryCount);
+}
+const LIB = libraryCount.toLocaleString('en-US');
 
 // ---------- small helpers ----------
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -382,7 +403,7 @@ function guidePage(c) {
         nPics > nShownPics ? `The other ${plural(nPics - nShownPics, 'picture')}${hasShow(c) ? ', and every step read out loud' : ''}` : hasShow(c) ? 'Every step as a big picture, read out loud' : '',
         c.next?.length ? (med ? `Looking after them over the next hours and days (${plural(c.next.length, 'tip')})` : `What to do after (${plural(c.next.length, 'tip')})`) : '',
         !firstAid && c.dont?.length ? `${plural(c.dont.length, 'mistake')} to avoid` : '',
-        `${CARDS.length - 1} more built-in guides, and up to 3,499 how-to guides`,
+        `${CARDS.length - 1} more built-in guides, and up to ${LIB} how-to guides`,
         'Offline maps of your town with walking directions',
       ])}
       ${faqBlock(x)}
@@ -428,7 +449,7 @@ page({
   trail: [['Home', '/'], ['Guides', '/guides/']],
   body: `<div class="wrap"><div class="hub-head"><h1>Survival guides</h1><p>${CARDS.length} plain, step-by-step guides for when the power is out and help can’t come. Every one is built into Last App and works with no signal.</p></div>
     ${TOPICS.map((t) => `<div class="group" id="${t.id}"><h2><a href="/guides/${t.id}/" style="color:inherit;text-decoration:none">${esc(t.title)}</a></h2><p>${esc(t.blurb)}</p><div class="rows">${CARDS.filter((c) => topicOf(c) === t.id).map(cardRow).join('')}</div></div>`).join('')}
-    ${inlineApp('Want 3,499 more?', 'Last App Unlimited puts 3,499 how-to guides on your iPhone, including Army field manuals. The essential guides are free.')}
+    ${inlineApp(`Want ${LIB} more?`, `Last App Unlimited puts ${LIB} how-to guides on your iPhone, including Army field manuals. The essential guides are free.`)}
     <div style="height:60px"></div></div>`,
 });
 
@@ -672,7 +693,7 @@ page({
       <h2>Who it is for</h2><p>Ordinary families, not experts. Every guide is written so that anyone in the house can follow it on a bad night, with short steps, plain words and a picture for each step shown.</p>
       <h2>Who makes it</h2><p>Last App is made by a small independent team. The guides are written and kept up to date by the Last App team, and the facts in them follow published guidance from groups like the CDC, FEMA, the American Red Cross and the National Weather Service. See <a href="/how-we-write/">how we write the guides</a> and <a href="/sources/">every source we use</a>.</p>
       <h2>What it is not</h2><p>Last App gives general information. It is not medical advice, and it does not replace a doctor, emergency services or hands-on training. If you can reach help, always do that first.</p>
-      <h2>The short facts</h2><ul><li>For iPhone, in the United States</li><li>Works with no signal, in Airplane Mode</li><li>No account needed</li><li>Free to download, with ${CARDS.length} built-in guides and a free starter library</li><li>The free version has the essential guides and one saved offline map</li><li>The Last App Unlimited Plan unlocks the full library of 3,499 guides and as many offline maps as you want</li></ul>
+      <h2>The short facts</h2><ul><li>For iPhone, in the United States</li><li>Works with no signal, in Airplane Mode</li><li>No account needed</li><li>Free to download, with ${CARDS.length} built-in guides and a free starter library</li><li>The free version has the essential guides and one saved offline map</li><li>The Last App Unlimited Plan unlocks the full library of ${LIB} guides and as many offline maps as you want</li></ul>
       <h2>Get in touch</h2><p>Questions, corrections or press: reach us through the <a href="/support/">Support page</a>.</p>
       </div>
       ${inlineApp('Be ready before you need it', 'Download Last App while you have signal. After that it works anywhere.')}
@@ -685,7 +706,7 @@ page({
     ['Does it show its sources?', 'First aid advice should say where it comes from, such as the CDC or the Red Cross.', 'Every medical guide lists its sources.'],
     ['Does it have offline maps?', 'When the network is down, a map you saved earlier is the only map you have.', 'Offline maps of your area with walking directions, and shelters, hospitals, police and fire marked.'],
     ['Does it help you get ready, not only react?', 'Checklists matter as much as emergency steps.', 'Prep lists from 3 days to 1 year, sized for your household.'],
-    ['How much does it hold?', 'A few dozen tips will not cover a long emergency.', `${CARDS.length} built-in guides, and up to 3,499 how-to guides with the Unlimited Plan.`],
+    ['How much does it hold?', 'A few dozen tips will not cover a long emergency.', `${CARDS.length} built-in guides, and up to ${LIB} how-to guides with the Unlimited Plan.`],
     ['Does it need an account?', 'An app that needs a login can lock you out when servers are down.', 'No account.'],
     ['What does it really cost?', 'Check what you get for free, and what happens to your guides if you stop paying.', 'Free to download, with the essential guides and one saved offline map. The Last App Unlimited Plan unlocks the full library, and the guides you paid for keep working offline.'],
   ];
@@ -707,7 +728,7 @@ page({
       <div class="block"><h2>8 things to check</h2><ol class="steps">${CHECKS.map(([q, why, us]) => `<li>${esc(q)}<br><span style="font-weight:500">${esc(why)}</span><br><span class="us"><b>Last App:</b> ${esc(us)}</span></li>`).join('')}</ol></div>
       <div class="block"><h2>Where Last App is not the right pick</h2><ul class="plain"><li>You use Android. Last App is for iPhone only.</li><li>You are outside the United States. The app is US only for now.</li><li>You want live alerts. Last App is built for when there is no signal, so it does not send weather or emergency alerts.</li></ul></div>
       <div class="block"><h2>Free official apps worth having too</h2><p class="lead">These need a signal for most of what they do, so they sit alongside an offline guide. They do not replace one.</p><ul class="plain"><li>The FEMA app, for weather alerts and open shelters.</li><li>The American Red Cross First Aid and Emergency apps.</li><li>A NOAA weather radio is better than any app when the towers are down.</li></ul></div>
-      ${lockBox(['Works in Airplane Mode: guides, pictures, search and maps', `${CARDS.length} built-in guides, and up to 3,499 with the Unlimited Plan`, 'Offline maps of your town with walking directions', 'Prep lists sized for your household'])}
+      ${lockBox(['Works in Airplane Mode: guides, pictures, search and maps', `${CARDS.length} built-in guides, and up to ${LIB} with the Unlimited Plan`, 'Offline maps of your town with walking directions', 'Prep lists sized for your household'])}
       ${faqBlock({ faq: chooseFaq })}
     </article><div class="side">${appCard('Try it in Airplane Mode. Last App keeps working with no signal at all.')}</div></div></div>`,
     lds: [faqLd({ faq: chooseFaq }), { '@context': 'https://schema.org', '@type': 'Article', headline: 'How to choose the best offline survival app', dateModified: TODAY, mainEntityOfPage: `${SITE}/best-offline-survival-app/`, author: { '@type': 'Organization', name: 'Last App', url: SITE }, publisher: { '@type': 'Organization', name: 'Last App', url: SITE } }],
@@ -787,9 +808,9 @@ for (const [name, title] of [['privacy', 'Privacy Policy'], ['support', 'Support
 // ---------- homepage ----------
 const WORDS = ['the grid to go down', 'a hurricane', 'a tornado', 'natural disasters', 'a fire', 'a blizzard', 'an earthquake', 'a flood', 'a heat wave', 'a week with no power', 'no cell service', 'whatever comes next'];
 const FAQ = [
-  ['What is Last App?', 'Last App is an offline survival guide for iPhone. It keeps first aid steps, disaster plans, prep checklists, offline maps and up to 3,499 how-to guides saved on your phone, so they work with no power, no Wi-Fi and no cell service.'],
+  ['What is Last App?', `Last App is an offline survival guide for iPhone. It keeps first aid steps, disaster plans, prep checklists, offline maps and up to ${LIB} how-to guides saved on your phone, so they work with no power, no Wi-Fi and no cell service.`],
   ['Does Last App work without internet or cell service?', 'Yes. The emergency guides, disaster plans and checklists are built in and work from the first launch. Once you save a guide pack and a map of your area, everything works in airplane mode.'],
-  ['Is Last App free?', 'Yes. Last App is free to download, and the free version covers the essentials: the first aid guides, every disaster plan, the prep lists and one offline map of your area saved on your phone. For most emergencies, that is what you need. The Last App Unlimited Plan is for anyone who wants to be ready for anything. It unlocks the full library of 3,499 how-to guides and as many offline maps as you want.'],
+  ['Is Last App free?', `Yes. Last App is free to download, and the free version covers the essentials: the first aid guides, every disaster plan, the prep lists and one offline map of your area saved on your phone. For most emergencies, that is what you need. The Last App Unlimited Plan is for anyone who wants to be ready for anything. It unlocks the full library of ${LIB} how-to guides and as many offline maps as you want.`],
   ['What emergencies does Last App cover?', `Hurricanes, tornadoes, earthquakes, wildfires, floods, winter storms and extreme heat, plus power outages, unsafe water and first aid such as bleeding, CPR, choking, burns and broken bones. There are ${CARDS.length} built-in step-by-step guides and prep plans for 3 days, 2 weeks, 3 months or 1 year.`],
   ['Does Last App replace a doctor or 911?', 'No. Last App gives general information, not medical advice. If you can reach emergency services, do that first. The guides are written for the times when help can’t come, and every medical guide lists its sources, such as the American Red Cross, the CDC and the World Health Organization.'],
   ['Do I need an account?', 'No. There is no account and there are no ads in the app. Your place, your household, what you read and your location stay on your phone.'],
@@ -802,7 +823,7 @@ const feat = (shot, bg, flip, h, p, pts) => `<div class="feature reveal${flip ? 
 </div>`;
 
 const popular = RANK.slice(0, 12).map((id) => byId[id]);
-const homeDesc = 'Last App is the offline survival guide for iPhone. First aid, disaster plans, prep lists, offline maps and 3,499 how-to guides that work with no power and no signal.';
+const homeDesc = `Last App is the offline survival guide for iPhone. First aid, disaster plans, prep lists, offline maps and ${LIB} how-to guides that work with no power and no signal.`;
 const home = `${head({
   title: 'Last App: Offline Survival Guide for iPhone | No Signal Needed', desc: homeDesc, url: '/',
   extra: [
@@ -831,13 +852,13 @@ const home = `${head({
   ${feat('help', 'sky-a', false, 'First aid, step by step', 'Big, plain steps for bleeding, CPR, choking, burns and more. Written for when you are on your own.', ['One action per step', 'Sources on every medical guide', 'Timers built into the steps'])}
   ${feat('show-compressions', 'night-a', true, 'Pictures that show you how', 'Tap “Show me” and the app plays each step as a big picture and reads it out loud, so your hands stay free.', ['Read aloud, hands free', 'Keeps the beat for CPR', 'Clear enough for kids to follow'])}
   ${feat('walk', 'dusk-a', false, 'Walk to safety. No signal needed.', 'Save a map of your town and get walking directions to the nearest hospital or shelter, even in airplane mode.', ['Hospitals, shelters, police and fire marked', 'Turn-by-turn walking directions', 'Works with no service'])}
-  ${feat('ask', '', true, 'Ask a question, get clear steps', 'Type what you need in your own words. Last App answers from its guides right on your phone, with no internet.', ['Answers, not a list of links', 'Nothing leaves your phone', 'Search 3,499 guides in a moment'])}
+  ${feat('ask', '', true, 'Ask a question, get clear steps', 'Type what you need in your own words. Last App answers from its guides right on your phone, with no internet.', ['Answers, not a list of links', 'Nothing leaves your phone', `Search ${LIB} guides in a moment`])}
   ${feat('checklist', 'sky-a', false, 'Prep lists made for your home', 'Tell it how many people you have and where you live. It works out the water, food and supplies for 3 days, 2 weeks, 3 months or 1 year.', ['Amounts sized for your household', 'A plain reason for every item', 'Extra items for your local disasters'])}
 </div></section>
 
 <section class="numbers"><div class="wrap center">
   <h2 class="kick reveal">A whole library that fits in your pocket</h2>
-  <div class="grid reveal"><div><b>3,499</b><span>how-to guides with the Unlimited Plan</span></div><div><b>${CARDS.length}</b><span>built-in guides with step pictures</span></div><div><b>0</b><span>bars of signal needed</span></div></div>
+  <div class="grid reveal"><div><b>${LIB}</b><span>how-to guides with the Unlimited Plan</span></div><div><b>${CARDS.length}</b><span>built-in guides with step pictures</span></div><div><b>0</b><span>bars of signal needed</span></div></div>
 </div></section>
 
 <section><div class="wrap">
@@ -883,12 +904,12 @@ write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="htt
 const sect = (name, test) => `## ${name}\n\n${pages.filter((p) => test(p.url)).map((p) => `- [${p.title.replace(' | Last App', '')}](${SITE}${p.url}): ${clip(p.desc, 220)}`).join('\n')}\n`;
 write('llms.txt', `# Last App
 
-> Last App ("Last App: Prepper's Survival") is an offline survival guide app for iPhone. It keeps first aid steps, disaster plans, prep checklists, offline maps with walking directions, and up to 3,499 how-to guides saved on the phone, so they work with no power, no Wi-Fi and no cell service. Free to start, with the essential guides and one saved offline map. The optional Last App Unlimited Plan unlocks the full library. No account, no ads. Download: ${APP}
+> Last App ("Last App: Prepper's Survival") is an offline survival guide app for iPhone. It keeps first aid steps, disaster plans, prep checklists, offline maps with walking directions, and up to ${LIB} how-to guides saved on the phone, so they work with no power, no Wi-Fi and no cell service. Free to start, with the essential guides and one saved offline map. The optional Last App Unlimited Plan unlocks the full library. No account, no ads. Download: ${APP}
 
 Key facts:
 - Works fully offline, including in airplane mode.
 - ${CARDS.length} built-in step-by-step guides with pictures; medical guides list their sources (American Red Cross, CDC, WHO, FEMA / Ready.gov and others).
-- Pricing: Free includes the essential guides (first aid, disaster plans, prep lists) and 1 saved offline map. The Last App Unlimited Plan unlocks all 3,499 how-to guides and unlimited offline maps, for anyone who wants to be ready for anything.
+- Pricing: Free includes the essential guides (first aid, disaster plans, prep lists) and 1 saved offline map. The Last App Unlimited Plan unlocks all ${LIB} how-to guides and unlimited offline maps, for anyone who wants to be ready for anything.
 - Prep plans for 3 days, 2 weeks, 3 months or 1 year, sized for the household.
 - Available on the App Store in the United States.
 - General information only. Not medical advice, and not a replacement for a doctor, emergency services or training.
