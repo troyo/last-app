@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
@@ -12,6 +12,7 @@ import { useTheme } from '../lib/theme';
 import { hasSeenWelcome } from '../lib/welcome';
 import { hasAgreed } from '../lib/agreement';
 import { askTrackingPermission, startMetaAds } from '../lib/meta-ads';
+import { trackScreen } from '../lib/analytics';
 
 // Hold the splash screen until the first screen is ready to draw.
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -32,6 +33,9 @@ const NO_TITLE_BAR = new Set([
 
 export default function RootLayout() {
   const t = useTheme();
+  // Google Analytics: which screens people use (the address, like /maps or /help/cpr).
+  const path = usePathname();
+  useEffect(() => trackScreen(path), [path]);
   // On the very first launch the welcome film is the opening; two in a row is too much.
   const [opening, setOpening] = useState(hasSeenWelcome);
   // With the opening animation, the launch screen is only let go once the animation has drawn

@@ -2,6 +2,7 @@
 // are shown once and never again.
 import { File, Paths } from './fs';
 import { logSetupDone } from './meta-ads';
+import { trackSetupDone } from './analytics';
 
 const FILE = new File(Paths.document, 'first-pack.json');
 
@@ -27,4 +28,5 @@ export function finishSetup(saved: boolean) {
   }
   done = true;
   logSetupDone(saved);
+  trackSetupDone(saved);
 }

@@ -6,6 +6,8 @@
 // inside the app). It comes from developers.facebook.com > the app > App settings > Advanced >
 // Client token.
 
+const fs = require('fs');
+const path = require('path');
 const { withInfoPlist } = require('expo/config-plugins');
 
 const META_APP_ID = '1467205934981583';
@@ -21,10 +23,37 @@ const withIPhoneLoggingOffUntilAsked = (config) =>
     return c;
   });
 
+// Google Analytics (Firebase). GoogleService-Info.plist comes from Firebase (Project settings >
+// Your apps > Last App iOS). It isn't a secret: it ships inside the app. Until it's in the repo
+// the Firebase setup is skipped, so builds still work; analytics.ts then quietly does nothing.
+const GOOGLE_PLIST = './GoogleService-Info.plist';
+const hasFirebase = fs.existsSync(path.join(__dirname, GOOGLE_PLIST));
+const firebasePlugins = hasFirebase
+  ? [
+      '@react-native-firebase/app',
+      // No advertising ID: Analytics is for understanding use, not ads, so it doesn't need the
+      // tracking question (Meta handles ads).
+      ['@react-native-firebase/analytics', { ios: { withoutAdIdSupport: true } }],
+    ]
+  : [];
+
 module.exports = ({ config }) => ({
   ...config,
+  ios: hasFirebase
+    ? {
+        ...config.ios,
+        googleServicesFile: GOOGLE_PLIST,
+        // analytics.ts logs each screen by its address (/maps, /help/cpr). Firebase's own
+        // screen tracking would add a second, meaningless screen_view (RNSScreen) for each.
+        infoPlist: { ...config.ios?.infoPlist, FirebaseAutomaticScreenReportingEnabled: false },
+      }
+    : config.ios,
   plugins: [
     ...(config.plugins ?? []),
+    // Firebase's iPhone SDK (v27+) only installs as dynamic frameworks. The Firebase packages
+    // are linked whether or not the plist is there, so this is always on.
+    ['expo-build-properties', { ios: { useFrameworks: 'dynamic' } }],
+    ...firebasePlugins,
     // Listed before the Meta plugin on purpose: Expo applies these in reverse, so this one gets
     // the last word on the key the Meta plugin also writes.
     withIPhoneLoggingOffUntilAsked,
