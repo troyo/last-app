@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 // Builds the Last App website into site/dist.
 //
 // The homepage is written here. Every guide, disaster and prep page is made from the
@@ -174,7 +175,7 @@ function head({ title, desc, url, image = '/img/og.jpg', extra = '' }) {
 <link rel="icon" href="/favicon.png">
 <link rel="apple-touch-icon" href="/img/icon-180.png">
 <link rel="preload" href="/fonts/InterDisplay-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/styles.css?v=${ver('styles.css')}">
 ${extra}
 </head>`;
 }
@@ -245,14 +246,17 @@ ${topbar()}
 ${closer()}
 ${footer()}
 ${stick()}
-<script src="/site.js" defer></script>
+<script src="/site.js?v=${ver('site.js')}" defer></script>
 </body></html>`;
   write(url === '/' ? 'index.html' : url.replace(/^\//, '') + 'index.html', html);
 }
 
 // The cabin, photographed at five times of day. The page fades from one to the next.
 const PHASES = ['night', 'dawn', 'morning', 'day', 'dusk'];
-const photoHTML = (only) => `<div class="photos" aria-hidden="true">${(only ? [only] : PHASES).map((p, i) => `<picture class="ph ph-${p}"><source media="(max-width: 760px)" srcset="/img/hero/${p}-m.webp"><img src="/img/hero/${p}.webp" alt="" width="2200" height="1228" ${only ? 'loading="lazy"' : i === 0 ? 'fetchpriority="high"' : 'fetchpriority="low"'} decoding="async"></picture>`).join('')}<div class="shade"></div></div>`;
+// Photos are cached for 30 days, so each link carries a fingerprint that changes when the file does.
+const ver = (rel) => crypto.createHash('md5').update(fs.readFileSync(path.join(here, 'src', rel))).digest('hex').slice(0, 8);
+const HV = Object.fromEntries(PHASES.flatMap((p) => [[p, ver(`hero/${p}.webp`)], [`${p}-m`, ver(`hero/${p}-m.webp`)]]));
+const photoHTML = (only) => `<div class="photos" aria-hidden="true">${(only ? [only] : PHASES).map((p, i) => `<picture class="ph ph-${p}"><source media="(max-width: 760px)" srcset="/img/hero/${p}-m.webp?v=${HV[`${p}-m`]}"><img src="/img/hero/${p}.webp?v=${HV[p]}" alt="" width="2200" height="1228" ${only ? 'loading="lazy"' : i === 0 ? 'fetchpriority="high"' : 'fetchpriority="low"'} decoding="async"></picture>`).join('')}<div class="shade"></div></div>`;
 const closer = (phase = 'night') => `<section class="stage closer" data-phase="${phase}">
   ${photoHTML(phase)}
   <div class="wrap">
@@ -839,13 +843,13 @@ const home = `${head({
 </main>
 ${closer('dusk')}
 ${footer()}
-<script src="/site.js" defer></script>
+<script src="/site.js?v=${ver('site.js')}" defer></script>
 </body></html>`;
 write('index.html', home);
 pages.unshift({ url: '/', title: 'Last App: Offline Survival Guide for iPhone', desc: homeDesc, priority: 1 });
 
 // ---------- 404, robots, sitemap, llms.txt ----------
-write('404.html', `${head({ title: 'Page not found | Last App', desc: 'That page is not here.', url: '/404' })}<body class="page">${topbar()}<main><div class="wrap"><div class="hub-head"><h1>We couldn’t find that page</h1><p>Try the guides instead.</p></div><div class="rows" style="margin:30px 0 80px">${TOPICS.map((x) => row(x.icon, x.hue, x.title, x.blurb, `/guides/${x.id}/`)).join('')}</div></div></main>${footer()}<script src="/site.js" defer></script></body></html>`);
+write('404.html', `${head({ title: 'Page not found | Last App', desc: 'That page is not here.', url: '/404' })}<body class="page">${topbar()}<main><div class="wrap"><div class="hub-head"><h1>We couldn’t find that page</h1><p>Try the guides instead.</p></div><div class="rows" style="margin:30px 0 80px">${TOPICS.map((x) => row(x.icon, x.hue, x.title, x.blurb, `/guides/${x.id}/`)).join('')}</div></div></main>${footer()}<script src="/site.js?v=${ver('site.js')}" defer></script></body></html>`);
 write('robots.txt', `User-agent: *\nAllow: /\n\n# AI assistants and AI search are welcome to read and cite these guides.\nUser-agent: GPTBot\nAllow: /\nUser-agent: OAI-SearchBot\nAllow: /\nUser-agent: ChatGPT-User\nAllow: /\nUser-agent: ClaudeBot\nAllow: /\nUser-agent: Claude-SearchBot\nAllow: /\nUser-agent: PerplexityBot\nAllow: /\nUser-agent: Google-Extended\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `<url><loc>${SITE}${p.url}</loc><lastmod>${TODAY}</lastmod><priority>${p.priority.toFixed(1)}</priority></url>`).join('\n')}\n</urlset>\n`);
 const sect = (name, test) => `## ${name}\n\n${pages.filter((p) => test(p.url)).map((p) => `- [${p.title.replace(' | Last App', '')}](${SITE}${p.url}): ${clip(p.desc, 220)}`).join('\n')}\n`;
