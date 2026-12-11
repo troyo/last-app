@@ -56,12 +56,22 @@ OFFLINE MAPS
 - Save the area around you and use it with no signal
 - Find hospitals, shelters, police, fire stations, water and fuel near you
 
-FULLY OFFLINE, FULLY PRIVATE
+FULLY OFFLINE
 - Works in airplane mode
-- No account and no ads
+- No account and no ads inside the app
 - Your location stays on your phone
 
-Start free with the Small pack: the essentials for first aid, water, fire and shelter. Go bigger with the Medium or Large pack, each a one-time purchase. Own Medium? Upgrade to Large for the difference. No subscription, ever.
+Start free with the essentials: first aid, water, fire and shelter, plus 1 offline map. Last App Unlimited opens the whole library and as many offline maps as you like.
+
+LAST APP UNLIMITED PLAN
+- Yearly: $19.99 a year after a 7-day free trial
+- Lifetime: $49.99, paid once, yours for life
+- Guides you save while you are a paying member stay on your phone, even if you cancel
+
+The yearly plan renews automatically each year until you cancel. Payment is charged to your Apple Account. Cancel at least 24 hours before the end of the trial or the year in your Apple Account settings and you will not be charged again. Prices are in US dollars and may differ in other countries.
+
+Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Privacy Policy: https://troyo.github.io/last-app/privacy.html
 
 Whether you are a seasoned prepper, getting ready for storm season, heading off-grid, or just want your family to be ready for anything, Last App is the one app to have when everything else stops working.
 

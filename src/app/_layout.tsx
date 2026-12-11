@@ -1,6 +1,9 @@
 import { Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
+import { refreshPaywallConfig } from '../lib/paywall';
+import { checkStore } from '../lib/purchases';
 import { StatusBar } from 'expo-status-bar';
 import { LaunchAnimation } from '../components/LaunchAnimation';
 import { PackPopupHost } from '../components/PackPopup';
@@ -21,6 +24,7 @@ startMetaAds();
 
 // Full-screen pages with no back arrow and title at the top.
 const NO_TITLE_BAR = new Set([
+  'paywall',
   '(tabs)',
   'welcome',
   'agree',
@@ -43,6 +47,16 @@ export default function RootLayout() {
   useEffect(() => {
     if (!opening) SplashScreen.hideAsync().catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Tests for the paywall are read from GitHub when there's internet, and the store is asked
+  // again whenever the app comes back to the front (a trial may have ended meanwhile).
+  useEffect(() => {
+    refreshPaywallConfig();
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active') checkStore();
+    });
+    return () => sub.remove();
   }, []);
 
   return (
@@ -85,7 +99,8 @@ export default function RootLayout() {
         <Stack.Screen name="group" options={{ title: 'Your group' }} />
         <Stack.Screen name="skills/[id]" options={{ title: 'Skill path' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
-        <Stack.Screen name="packs" options={{ title: 'My packs' }} />
+        <Stack.Screen name="packs" options={{ title: 'My library' }} />
+        <Stack.Screen name="paywall" options={{ headerShown: false, presentation: 'modal' }} />
         <Stack.Screen name="about" options={{ title: 'How Last App works' }} />
         <Stack.Screen name="legal" options={{ title: 'Safety and terms' }} />
         <Stack.Screen name="sources" options={{ title: 'Sources' }} />

@@ -12,6 +12,7 @@ export const Purchases = {
   purchaseStoreProduct: no,
   restorePurchases: no,
   syncPurchases: no,
+  checkTrialOrIntroductoryPriceEligibility: no,
   addCustomerInfoUpdateListener: () => {},
 };
 export const PURCHASES_ERROR_CODE = {
@@ -19,4 +20,11 @@ export const PURCHASES_ERROR_CODE = {
   PRODUCT_ALREADY_PURCHASED_ERROR: '6',
   PAYMENT_PENDING_ERROR: '20',
 } as const;
-export const PRODUCT_CATEGORY = { NON_SUBSCRIPTION: 'NON_SUBSCRIPTION' } as const;
+export const PRODUCT_CATEGORY = {
+  NON_SUBSCRIPTION: 'NON_SUBSCRIPTION',
+  SUBSCRIPTION: 'SUBSCRIPTION',
+} as const;
+export const INTRO_ELIGIBILITY_STATUS = {
+  INTRO_ELIGIBILITY_STATUS_INELIGIBLE: 1,
+  INTRO_ELIGIBILITY_STATUS_ELIGIBLE: 2,
+} as const;

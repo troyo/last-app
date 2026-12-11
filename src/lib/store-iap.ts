@@ -5,13 +5,14 @@
 // The web preview uses store-iap.web.ts instead.
 import { Platform } from 'react-native';
 import Purchases, {
+  INTRO_ELIGIBILITY_STATUS,
   LOG_LEVEL,
   PURCHASES_ERROR_CODE,
   PRODUCT_CATEGORY,
 } from 'react-native-purchases';
 import { REVENUECAT_KEYS } from './revenuecat-keys';
 
-export { Purchases, PURCHASES_ERROR_CODE, PRODUCT_CATEGORY };
+export { Purchases, PURCHASES_ERROR_CODE, PRODUCT_CATEGORY, INTRO_ELIGIBILITY_STATUS };
 export const STORE_AVAILABLE = true;
 
 /** RevenueCat's public key for this platform ('' until it's filled in). */
