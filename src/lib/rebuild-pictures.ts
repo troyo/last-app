@@ -12,6 +12,15 @@ export const REBUILD_PICS: Record<string, Record<number, number>> = {
     7: require('../../assets/show/ai/rb-calendar-7.webp'),
     8: require('../../assets/show/ai/rb-calendar-8.webp'),
   },
+  'car-no-start': {
+    0: require('../../assets/show/ai/rb-car-no-start-0.webp'),
+    1: require('../../assets/show/ai/rb-car-no-start-1.webp'),
+    2: require('../../assets/show/ai/rb-car-no-start-2.webp'),
+    3: require('../../assets/show/ai/rb-car-no-start-3.webp'),
+    4: require('../../assets/show/ai/rb-car-no-start-4.webp'),
+    5: require('../../assets/show/ai/rb-car-no-start-5.webp'),
+    7: require('../../assets/show/ai/rb-car-no-start-7.webp'),
+  },
   'charcoal': {
     0: require('../../assets/show/ai/rb-charcoal-0.webp'),
     1: require('../../assets/show/ai/rb-charcoal-1.webp'),
@@ -102,6 +111,14 @@ export const REBUILD_PICS: Record<string, Record<number, number>> = {
     7: require('../../assets/show/ai/rb-grain-7.webp'),
     8: require('../../assets/show/ai/rb-grain-8.webp'),
     9: require('../../assets/show/ai/rb-grain-9.webp'),
+  },
+  'jump-start': {
+    2: require('../../assets/show/ai/rb-jump-start-2.webp'),
+    4: require('../../assets/show/ai/rb-jump-start-4.webp'),
+    5: require('../../assets/show/ai/rb-jump-start-5.webp'),
+    6: require('../../assets/show/ai/rb-jump-start-6.webp'),
+    7: require('../../assets/show/ai/rb-jump-start-7.webp'),
+    8: require('../../assets/show/ai/rb-jump-start-8.webp'),
   },
   'lime': {
     0: require('../../assets/show/ai/rb-lime-0.webp'),
