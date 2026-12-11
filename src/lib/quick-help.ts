@@ -1,4 +1,5 @@
 import { REBUILD_CARDS } from './rebuild-cards';
+import { TECH_CARDS } from './tech-cards';
 import type { DiagramId } from './diagrams';
 import type { Hue } from './theme';
 
@@ -33,8 +34,12 @@ export type QuickHelp = {
   danger?: string[];
   /** One extra thing worth knowing. */
   know?: string;
-  /** 'outage' = do-it-yourself fixes for life with no power. 'long' = skills for the weeks and months after. Each is shown as its own group. */
-  group?: 'outage' | 'long' | 'rebuild';
+  /**
+   * 'outage' = do-it-yourself fixes for life with no power. 'long' = skills for the weeks and months after.
+   * 'vehicle' = cars, fuel and bicycles. 'electric' = batteries, solar, generators and radios.
+   * Each is shown as its own group.
+   */
+  group?: 'outage' | 'long' | 'rebuild' | 'vehicle' | 'electric';
   /** How much it asks of you. Basic: anyone, today, with what is around. Advanced: practice, special tools or a helper. */
   level?: 'basic' | 'advanced';
   /** A short safety warning. Kept apart from the level: "Basic" never means "safe". */
@@ -1395,9 +1400,43 @@ const LEVELS: Record<string, 'basic' | 'advanced'> = {
 export const QUICK_HELP: QuickHelp[] = [
   ...CARDS.map((c) => (LEVELS[c.id] ? { ...c, level: LEVELS[c.id] } : c)),
   ...REBUILD_CARDS,
+  ...TECH_CARDS,
 ];
 
 const WORDS: Record<string, string> = {
+  'car-no-start':
+    'car wont start dead car engine not starting clicking key ignition starter truck vehicle no start cranks',
+  'jump-start': 'jump start jumper cables dead battery boost car battery flat battery jump leads',
+  'flat-tire': 'flat tire tyre puncture spare wheel jack lug nuts blowout change a tire',
+  overheat:
+    'overheating overheat engine hot steam radiator coolant temperature gauge red antifreeze hose leak',
+  'car-stuck': 'stuck car mud snow sand spinning wheels traction tow unstuck ditch',
+  'car-check':
+    'car maintenance oil dipstick coolant tire pressure tread check engine belts hoses leak service',
+  'car-battery':
+    'car battery dead flat corrosion terminals disconnect store charge trickle maintain',
+  fuel: 'gas gasoline petrol diesel fuel storage old gas bad gas stabilizer jerry can stale fuel shelf life',
+  siphon: 'siphon syphon fuel gas gasoline transfer hose drain tank scavenge pump',
+  'car-layup': 'store car storage park long term winterize sitting car mothball',
+  'bike-flat': 'bicycle bike puncture flat tire tube patch kit pump cycle',
+  'bike-care': 'bicycle bike chain brakes oil maintenance repair gears cycle transport',
+  'elec-safe':
+    'electricity electric shock electrocuted downed power line wires safety live wire breaker electrical',
+  generator:
+    'generator genset portable generator carbon monoxide backup power fridge watts extension cord',
+  'battery-test': 'multimeter voltmeter test battery volts voltage aa dead battery check meter',
+  'car-charge':
+    'charge phone car battery usb cigarette lighter 12v socket power bank no power charging',
+  'solar-phone': 'solar panel charger usb sun charge phone power bank solar charger',
+  'solar-12v': 'solar panel 12v battery charge controller off grid power system deep cycle wiring',
+  inverter: 'inverter 110v 120v plug wall power car battery laptop cpap ac power outlet',
+  flashlight:
+    'flashlight torch lantern not working broken fix corrosion batteries leaked dead light repair',
+  'wire-join': 'wire broken cut splice join repair cable tape solder fuse electrical fix',
+  lithium: 'lithium battery swollen bulging hot fire smoking phone power bank ebike e-bike explode',
+  'radio-listen':
+    'radio news am fm weather radio noaa shortwave broadcast information emergency broadcast station',
+  walkie: 'walkie talkie two way radio frs gmrs cb ham channel communicate handheld comms',
   germs: 'germ bacteria virus hygiene disease infection why wash hands boil clean sick spread',
   'save-seed': 'seeds seed saving next year plant garden heirloom store seed',
   grain: 'wheat flour bread corn thresh winnow grind mill bake harvest oats barley sourdough',

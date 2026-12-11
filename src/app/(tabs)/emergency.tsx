@@ -6,8 +6,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { IconName, IconTile, PageTitle, TAB_PAGE, Text } from '../../components/ui';
 import { TabPage } from '../../components/ui';
 import { UpgradeNudge } from '../../components/UpgradeCard';
+import { cardLocked } from '../../lib/card-tiers';
 import { HAZARDS } from '../../lib/hazards';
 import { getProfile } from '../../lib/place';
+import { useTier } from '../../lib/purchases';
 import { helpText, QUICK_HELP } from '../../lib/quick-help';
 import { HUES, useTheme } from '../../lib/theme';
 
@@ -29,6 +31,13 @@ export default function Emergency() {
   const cards = all.filter((h) => !h.group);
   // Do-it-yourself fixes for life with no power: light, cooking, toilet, food, phone.
   const outage = all.filter((h) => h.group === 'outage');
+  // Cars, fuel and bicycles; then batteries, solar, generators and radios.
+  // Free cards come first; the ones that need Unlimited follow, marked with a small pill.
+  useTier();
+  const freeFirst = (list: typeof all) =>
+    [...list].sort((a, b) => Number(cardLocked(a.id)) - Number(cardLocked(b.id)));
+  const vehicle = freeFirst(all.filter((h) => h.group === 'vehicle'));
+  const electric = freeFirst(all.filter((h) => h.group === 'electric'));
   // Skills for the weeks and months after: toilets, food, sickness, growing.
   const long = all.filter((h) => h.group === 'long');
   // For the years after: growing, making and running a community.
@@ -120,6 +129,74 @@ export default function Emergency() {
                     <Text style={[s.tileText, { color: t.text }]} numberOfLines={2}>
                       {h.title}
                     </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          )}
+
+          {vehicle.length > 0 && (
+            <>
+              <Text style={[s.h2, { color: t.text }]}>Vehicles and fuel</Text>
+              <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
+                Keep a car or a bike moving with no mechanic.
+              </Text>
+              <View style={s.grid}>
+                {vehicle.map((h) => (
+                  <Pressable
+                    key={h.id}
+                    onPress={() => router.push(`/help/${h.id}`)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${h.title}. ${h.when}${cardLocked(h.id) ? ' Needs Unlimited.' : ''}`}
+                    style={({ pressed }) => [
+                      s.tile,
+                      { backgroundColor: t.card, borderColor: t.cardEdge },
+                      pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
+                    ]}
+                  >
+                    <IconTile name={h.icon as IconName} {...HUES[h.hue]} size={48} />
+                    <Text style={[s.tileText, { color: t.text }]} numberOfLines={2}>
+                      {h.title}
+                    </Text>
+                    {cardLocked(h.id) && (
+                      <View style={[s.pill, { backgroundColor: t.sun }]}>
+                        <Text style={s.pillText}>Unlimited</Text>
+                      </View>
+                    )}
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          )}
+
+          {electric.length > 0 && (
+            <>
+              <Text style={[s.h2, { color: t.text }]}>Power, batteries and radio</Text>
+              <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
+                Make, store and use power from what’s around you.
+              </Text>
+              <View style={s.grid}>
+                {electric.map((h) => (
+                  <Pressable
+                    key={h.id}
+                    onPress={() => router.push(`/help/${h.id}`)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${h.title}. ${h.when}${cardLocked(h.id) ? ' Needs Unlimited.' : ''}`}
+                    style={({ pressed }) => [
+                      s.tile,
+                      { backgroundColor: t.card, borderColor: t.cardEdge },
+                      pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
+                    ]}
+                  >
+                    <IconTile name={h.icon as IconName} {...HUES[h.hue]} size={48} />
+                    <Text style={[s.tileText, { color: t.text }]} numberOfLines={2}>
+                      {h.title}
+                    </Text>
+                    {cardLocked(h.id) && (
+                      <View style={[s.pill, { backgroundColor: t.sun }]}>
+                        <Text style={s.pillText}>Unlimited</Text>
+                      </View>
+                    )}
                   </Pressable>
                 ))}
               </View>
@@ -261,11 +338,14 @@ const s = StyleSheet.create({
   },
   input: { flex: 1, fontSize: 17, paddingVertical: 0 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
+  // Marks a card that needs Unlimited. Sits under the title so it never covers the icon.
+  pill: { paddingHorizontal: 9, paddingVertical: 1, borderRadius: 999 },
+  pillText: { color: '#3A2A00', fontSize: 15, fontWeight: '700' },
   tile: {
     // Two to a row, always. An odd one out stays the same size instead of stretching.
     width: '48.5%',
-    // The same height for every tile, with room for a two-line name, so rows line up.
-    height: 132,
+    // The same height for every tile in a row; a tile with an Unlimited pill grows and its row follows.
+    minHeight: 132,
     paddingBottom: 14,
     borderRadius: 24,
     borderWidth: 1,

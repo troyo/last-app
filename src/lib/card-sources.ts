@@ -306,6 +306,81 @@ const S = {
     title: 'Small-scale farming and food guides',
     url: 'https://www.fao.org/',
   },
+  cpscGenerators: {
+    by: 'US Consumer Product Safety Commission (CPSC)',
+    title: 'Portable generators: what to know',
+    url: 'https://www.cpsc.gov/Safety-Education/Safety-Guides/Carbon-Monoxide-Home/Generators-and-Engine-Driven-Tools',
+  },
+  nhtsaTires: {
+    by: 'National Highway Traffic Safety Administration (NHTSA)',
+    title: 'Tires: age, tread and pressure',
+    url: 'https://www.nhtsa.gov/vehicle-safety/tires',
+  },
+  aaaJump: {
+    by: 'AAA',
+    title: 'How to jump a battery',
+    url: 'https://www.aaa.com/autorepair/articles/how-to-jump-a-battery-and-get-yourself-back-on-the-road',
+  },
+  aaaTire: {
+    by: 'AAA',
+    title: 'How to change a tire',
+    url: 'https://www.aaa.com/autorepair/articles/how-to-change-a-tire-in-11-easy-steps',
+  },
+  geicoOverheat: {
+    by: 'GEICO',
+    title: 'What to do if your car overheats',
+    url: 'https://www.geico.com/living/what-to-do-if-your-car-overheats/',
+  },
+  armyRecovery: {
+    by: 'US Army and US Marine Corps',
+    title: 'Battle Damage Assessment, Repair and Recovery, ATP 4-31',
+    url: 'https://www.marines.mil/Portals/1/Publications/MCRP%203-40E.1%20(SECURED).pdf',
+  },
+  forestDriver: {
+    by: 'USDA Forest Service',
+    title: 'Driver-Operator Guide',
+    url: 'https://www.fs.usda.gov/t-d/pubs/htmlpubs/htm07713801/page02.htm',
+  },
+  albertaFuel: {
+    by: 'Alberta Agriculture',
+    title: 'Farm fuel storage and handling',
+    url: 'https://www1.agric.gov.ab.ca/$Department/deptdocs.nsf/all/agdex12374',
+  },
+  wikibooksBicycles: {
+    by: 'Wikibooks',
+    title: 'Bicycles: maintenance and repair',
+    url: 'https://en.wikibooks.org/wiki/Bicycles',
+  },
+  esfiLines: {
+    by: 'Electrical Safety Foundation (ESFI)',
+    title: 'Power line safety',
+    url: 'https://www.esfi.org/power-lines-safety-tips/',
+  },
+  navyElectricity: {
+    by: 'US Navy',
+    title: 'Navy Electricity and Electronics Training Series',
+    url: 'https://archive.org/details/NEETSModules',
+  },
+  kuphaldt: {
+    by: 'Tony R. Kuphaldt',
+    title: 'Lessons in Electric Circuits',
+    url: 'https://ibiblio.org/kuphaldt/electricCircuits/index.htm',
+  },
+  fireBatteries: {
+    by: 'Fire and Rescue NSW',
+    title: 'What to do if a battery is smoking or on fire',
+    url: 'https://www.fire.nsw.gov.au/batteries/what-to-do',
+  },
+  fccFrs: {
+    by: 'Federal Communications Commission (FCC)',
+    title: 'Family Radio Service (FRS)',
+    url: 'https://www.fcc.gov/general/family-radio-service-frs',
+  },
+  nwsRadio: {
+    by: 'National Weather Service (NOAA)',
+    title: 'NOAA Weather Radio',
+    url: 'https://www.weather.gov/nwr/',
+  },
 } satisfies Record<string, Source>;
 
 type Key = keyof typeof S;
@@ -365,6 +440,32 @@ const CARDS: Record<string, Key[]> = {
   meat: ['usdaFoodSafety', 'homeFoodPreservation'],
   well: ['cdcWater', 'epaWater', 'hesperianDoctor'],
   staples: ['homeFoodPreservation', 'usda'],
+  // Vehicles and fuel
+  'car-no-start': ['aaaJump', 'armyRecovery'],
+  'jump-start': ['aaaJump'],
+  'flat-tire': ['aaaTire', 'nhtsaTires'],
+  overheat: ['geicoOverheat', 'armyRecovery'],
+  'car-stuck': ['forestDriver', 'cdcCarbonMonoxide'],
+  'car-check': ['nhtsaTires', 'forestDriver'],
+  'car-battery': ['aaaJump', 'navyElectricity'],
+  fuel: ['albertaFuel', 'readyPower'],
+  siphon: ['armyRecovery', 'albertaFuel'],
+  'car-layup': ['nhtsaTires', 'albertaFuel'],
+  'bike-flat': ['wikibooksBicycles'],
+  'bike-care': ['wikibooksBicycles'],
+  // Power, batteries and radio
+  'elec-safe': ['esfiLines', 'navyElectricity', 'kuphaldt'],
+  generator: ['cpscGenerators', 'cdcCarbonMonoxide', 'readyPower'],
+  'battery-test': ['navyElectricity', 'kuphaldt'],
+  'car-charge': ['readyPower', 'cdcCarbonMonoxide'],
+  'solar-phone': ['kuphaldt', 'readyPower'],
+  'solar-12v': ['navyElectricity', 'kuphaldt'],
+  inverter: ['kuphaldt', 'cdcCarbonMonoxide'],
+  flashlight: ['navyElectricity', 'readyKit'],
+  'wire-join': ['navyElectricity', 'kuphaldt'],
+  lithium: ['fireBatteries'],
+  'radio-listen': ['nwsRadio', 'readyKit'],
+  walkie: ['fccFrs'],
   // What's happening?
   'situation:hurt': ['redcrossFirstAid', 'medFirstAid', 'whoBasicCare'],
   'situation:power': ['readyPower', 'cdcCarbonMonoxide', 'usdaFoodSafety'],
