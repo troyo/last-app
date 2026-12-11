@@ -278,3 +278,114 @@ export const EXTRAS = {
     src: [S.readyPlan, S.readyKit],
   },
 };
+
+// ---------- disaster pages: intro and common questions ----------
+export const HAZARD_EXTRAS = {
+  hurricane: {
+    intro: 'A hurricane gives you days of warning, and that is its one gift. The wind is frightening, but water does most of the killing, from storm surge on the coast and flooding inland. The weeks without power afterwards are the long part, so your plan needs to cover both the storm and the month after it.',
+    faq: [
+      ['What is the difference between a hurricane watch and a warning?', 'A watch means hurricane conditions are possible in your area, usually within about 2 days. A warning means they are expected, usually within about a day and a half. Finish getting ready during the watch. By the warning you should be leaving or staying put.'],
+      ['Should I evacuate or stay for a hurricane?', 'If you live near the coast, in a flood zone or in a mobile home, plan to leave early. If officials tell your area to leave, go. Roads jam and flood, so the last moment is too late.'],
+      ['How much food and water do I need for a hurricane?', 'Aim for 2 weeks. That is 14 gallons of water per person, plus food that needs no cooking. Shops empty days before the storm.'],
+      ['What is the eye of the storm?', 'The calm in the middle. The sky can clear and the wind can drop, then the wind comes back from the other side. Stay inside until the whole storm has passed.'],
+      ['Is tap water safe after a hurricane?', 'Treat it as unsafe until you are told otherwise. Boil it for 1 minute or treat it with plain bleach.'],
+      ['What kills people after the storm has passed?', 'Floodwater, generators run indoors or too close to the house, and cleanup injuries. Stay out of floodwater, run generators outside far from windows, and wear boots and gloves.'],
+    ],
+  },
+  tornado: {
+    intro: 'A tornado gives you minutes, sometimes less. There is no time to make a plan when the siren goes, so the plan has to exist already: one safe spot that everyone in the house can reach in under a minute, with shoes and a flashlight waiting there.',
+    faq: [
+      ['What is the difference between a tornado watch and a warning?', 'A watch means tornadoes are possible, so stay alert and know where you will go. A warning means one has been seen or picked up on radar. Go to your safe spot right now.'],
+      ['Where is the safest place in a house during a tornado?', 'A basement. If you have none, a small inside room on the lowest floor with no windows, like a closet, hallway or bathroom. Get under something sturdy and cover your head and neck.'],
+      ['Should I open the windows before a tornado?', 'No. It does not protect the house and it wastes time you need to reach shelter.'],
+      ['What if I am in a car or outside?', 'Get into a sturdy building if you can. With no shelter, lie flat in a ditch or low spot and cover your head. Do not shelter under a highway bridge, and do not try to outrun it through traffic.'],
+      ['Is a mobile home safe in a tornado?', 'No. Find a sturdy building nearby that you can run to, and go as soon as a warning is given.'],
+      ['What are the signs a tornado is close?', 'A loud roar like a train, a dark green sky, large hail or a sudden calm.'],
+    ],
+  },
+  earthquake: {
+    intro: 'An earthquake comes with no warning at all, so everything that protects you is done on a calm day beforehand. Most injuries come from things that fall and break, not from buildings coming down. Strapping furniture and knowing three moves, drop, cover and hold on, covers most of the risk.',
+    faq: [
+      ['What should I do during an earthquake?', 'Drop to your hands and knees, cover your head and neck, and hold on until the shaking stops. Get under a sturdy table if one is close.'],
+      ['Should I stand in a doorway?', 'No. A doorway is no safer than the rest of the house, and it does not protect you from things that fall or fly.'],
+      ['Should I run outside when the shaking starts?', 'No. Falling glass and bricks near the outside of buildings hurt the most people. Stay in and take cover until the shaking stops.'],
+      ['What if I am in bed?', 'Stay there and cover your head with a pillow. Keep shoes and a flashlight under the bed for afterwards, because there will be broken glass.'],
+      ['What do I do after an earthquake?', 'Put on shoes, check everyone for injuries, and expect aftershocks. If you smell gas or hear hissing, shut the gas off and get out. Leave buildings with big cracks or leaning walls.'],
+      ['Can an earthquake cause a tsunami?', 'Yes. If you are near the coast and the shaking was strong or went on for a long time, walk to high ground right away. Do not wait for a warning.'],
+    ],
+  },
+  wildfire: {
+    intro: 'A wildfire can move faster than you can run, and the smoke arrives before the flames. Leaving early is the whole plan. The work you do beforehand is about two things: making the house harder to light, and making it possible to be out of the door in minutes.',
+    faq: [
+      ['When should I evacuate from a wildfire?', 'As soon as you see or smell it close, or as soon as you are told to. Do not wait for an official order if the fire is near. People who leave early get out.'],
+      ['How do I protect my house from wildfire?', 'Clear dry leaves, brush and firewood 5 feet back from the house, and clean dry leaves and needles off the roof and out of the gutters. That gap matters most.'],
+      ['What should I wear when leaving a wildfire?', 'Long cotton or wool clothes, sturdy shoes, and a mask or dry cloth over your nose. Do not wear synthetic clothes, which melt.'],
+      ['What if I am trapped by a wildfire in my car?', 'Park in a clear area away from brush, close the windows and vents, and lie on the floor under a wool blanket or coat.'],
+      ['Is it safe to go home after a wildfire?', 'Wait until it is fully burned out, because fires flare up again in wind. Watch for smoking stumps and ash pits, wet ash down before sweeping, and do not drink tap water until you know it is clean.'],
+    ],
+  },
+  flood: {
+    intro: 'Floods are the most common disaster there is, and they happen far from rivers and coasts too. Most people who die in floods are in cars. The rules are short: get to higher ground early, and never walk or drive into moving water.',
+    faq: [
+      ['How much water does it take to float a car?', 'About 1 foot of moving water can float a car, and 6 inches can knock a person over. You cannot tell how deep or fast water is by looking at it.'],
+      ['What is the difference between a flood watch and a flood warning?', 'A watch means flooding is possible. A warning means it is happening or about to. On a warning, move to higher ground now.'],
+      ['What should I do if my car stalls in floodwater?', 'Get out and move to higher ground. Do not stay with the car.'],
+      ['Should I turn off the power in a flood?', 'Yes, at the main switch, but only if you can reach it while dry. Never touch anything electrical while standing in water.'],
+      ['Is floodwater dangerous to touch?', 'Yes. Floodwater carries sewage and chemicals. Wash with soap and clean water after any contact, and do not let children play in it.'],
+      ['Can I eat food that touched floodwater?', 'No. Throw out any food that touched floodwater, even if it is sealed in cardboard or a screw-top jar.'],
+    ],
+  },
+  winter: {
+    intro: 'A winter storm can leave you with no heat and no power for days, and cold does its harm quietly, often indoors. The plan is to shrink your home down to one warm room and keep everyone dry, fed and together. The other danger is the heat source itself: fumes from stoves and generators kill people every winter.',
+    faq: [
+      ['How do I stay warm in a winter power outage?', 'Pick one small room and live in it. Close the doors, hang blankets over windows and doorways, wear layers and a hat, and sleep together in a tent or blanket fort inside that room.'],
+      ['Can I use a grill, oven or camp stove for heat?', 'No. A grill, camp stove, gas oven or generator used indoors for heat gives off fumes that kill without warning. Keep a battery carbon monoxide alarm.'],
+      ['What should I do if I am stuck in my car in a blizzard?', 'Stay with the car. Run the engine for 10 minutes each hour with a window cracked, and keep the tailpipe clear of snow.'],
+      ['How do I stop pipes from freezing?', 'Let taps drip and open the cabinet doors under sinks. If a pipe bursts, shut off the main water valve.'],
+      ['What are the signs of frostbite and hypothermia?', 'Numb, white skin is frostbite. Shivering with confusion is hypothermia. Both need warming right away. See our guide to warming someone up safely.'],
+      ['Can I eat snow for water?', 'Melt it first. Eating snow chills your body.'],
+    ],
+  },
+  heat: {
+    intro: 'Heat kills more people than storms do, and it does it slowly enough that people do not notice until they are in trouble. With no power there is no air conditioning, so you cool the body directly: water inside, water on the skin, shade and moving air.',
+    faq: [
+      ['How much water should I drink in extreme heat?', 'Drink before you are thirsty. When working, aim for a cup every 20 minutes. Store at least 1.5 gallons per person per day for a heat wave. Pale pee means you are doing well.'],
+      ['Do fans help in extreme heat?', 'A fan alone stops helping above about 95°F. Wet your skin and clothes as well, so the moving air can carry heat away.'],
+      ['How do I keep a house cool with no power?', 'Close windows and curtains by day and open everything at night. Stay in the coolest room, usually the lowest floor on the shady side.'],
+      ['Who is most at risk in a heat wave?', 'Babies, older people and pets overheat first. Check on them often. Never leave anyone in a parked car, even for a minute.'],
+      ['What are the warning signs of overheating?', 'Headache, cramps, dizziness or feeling sick. Stop, cool down and drink. Someone who is hot and confused needs cooling right now. See our guide to cooling someone down fast.'],
+    ],
+  },
+};
+
+// ---------- prepper glossary ----------
+export const GLOSSARY = [
+  ['Boil-water notice', 'An official warning that tap water may carry germs. Boil it at a full rolling boil for 1 minute before you drink it or cook with it.', '/guides/how-to-make-water-safe-to-drink/'],
+  ['Bug in', 'Staying at home to ride out an emergency. For most people and most disasters, this is the right plan.'],
+  ['Bug out', 'Leaving home fast because it is no longer safe, for example ahead of a wildfire, flood or hurricane.'],
+  ['Bug out bag (BOB)', 'A packed bag that lets you leave in minutes and get by for about 3 days. Also called a go bag or 72-hour bag.', '/prep/3-day-emergency-kit/'],
+  ['Bug out location (BOL)', 'The place you plan to go if you have to leave home, such as a relative’s house away from the danger.'],
+  ['Carbon monoxide (CO)', 'A gas with no smell or color, made by generators, grills, stoves and engines. It kills people in power outages. Never run those indoors or in a garage.'],
+  ['Deep pantry', 'A larger stock of the ordinary food your family already eats, used and replaced as you go.'],
+  ['EDC (everyday carry)', 'The few useful things you carry every day, like a small flashlight, a knife or multi-tool, and a lighter.'],
+  ['FIFO (first in, first out)', 'Eating your oldest stored food first and putting new food at the back, so nothing goes out of date.'],
+  ['Get home bag', 'A small bag kept at work or in the car with what you need to walk home if roads and transport stop.'],
+  ['Go bag', 'Another name for a bug out bag: a packed bag by the door for leaving in a hurry.', '/prep/3-day-emergency-kit/'],
+  ['Grid down', 'A long, wide power outage. When the grid is down, water pumps, fuel pumps, card payments and phone networks often stop too.', '/guides/power-is-out-what-to-do-first/'],
+  ['Heirloom seeds', 'Open-pollinated seeds. You can save seed from the plants and grow the same crop next year, which you cannot rely on with hybrid seeds.'],
+  ['MRE (meal, ready to eat)', 'A sealed military-style meal that keeps for years and needs no cooking.'],
+  ['Mylar bags', 'Foil-lined bags used with oxygen absorbers inside food-grade buckets to keep dry food like rice and beans for many years.', '/prep/1-year-prepper-supply-list/'],
+  ['NOAA weather radio', 'A radio that picks up the National Weather Service’s round-the-clock broadcasts and alerts. Battery and hand-crank models work when power and phones are out.'],
+  ['Off-grid', 'Living without public power, water or sewer, using your own sources instead.'],
+  ['Oxygen absorber', 'A small packet that removes oxygen from a sealed container so stored dry food lasts longer.'],
+  ['Potable water', 'Water that is safe to drink.', '/guides/how-to-make-water-safe-to-drink/'],
+  ['Prepper', 'Someone who gets ready ahead of time for emergencies, from a 3-day storm kit to a year of supplies.', '/prep/'],
+  ['Rule of threes', 'A rough guide to priorities: about 3 minutes without air, 3 hours without shelter in harsh weather, 3 days without water, 3 weeks without food.'],
+  ['Shelter in place', 'Staying indoors where you are because going outside is more dangerous.'],
+  ['SHTF', 'Short for “stuff hits the fan”: prepper slang for a serious, wide emergency.'],
+  ['Situational awareness', 'Paying attention to what is going on around you so you notice trouble early.'],
+  ['Storm surge', 'Sea water pushed onto land by a hurricane. It is the deadliest part of most hurricanes.', '/disasters/hurricane/'],
+  ['TEOTWAWKI', 'Short for “the end of the world as we know it”: prepper slang for a collapse that does not get fixed in weeks or months.', '/prep/first-year-plan/'],
+  ['Tourniquet', 'A tight band put high on an arm or leg to stop life-threatening bleeding.', '/guides/how-to-stop-bad-bleeding/'],
+  ['Water filter and water purifier', 'A filter strains out dirt and most germs. Purifying, by boiling or with bleach, kills germs. Neither removes fuel or chemicals.', '/guides/how-to-make-water-safe-to-drink/'],
+];

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { loadData } from './load-data.mjs';
 import { sceneHTML, skyHTML } from './src/scene.mjs';
-import { EXTRAS, HAZARD_SOURCES } from './src/extras.mjs';
+import { EXTRAS, HAZARD_SOURCES, HAZARD_EXTRAS, GLOSSARY } from './src/extras.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..');
@@ -45,8 +45,10 @@ function icon(name, hue, cls = '') {
 const GO = '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.3 5.3a1 1 0 0 1 1.4 0l6 6a1 1 0 0 1 0 1.4l-6 6a1 1 0 1 1-1.4-1.4l5.3-5.3-5.3-5.3a1 1 0 0 1 0-1.4z"/></svg>';
 const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.7 7.7-5.4 6a1 1 0 0 1-1.5 0l-2.5-2.6a1 1 0 1 1 1.4-1.4l1.8 1.8 4.7-5.2a1 1 0 0 1 1.5 1.4z"/></svg>';
 const APPLE = '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>';
+// Apple's official badge, served from Apple's own marketing tools (their standard embed).
+const BADGE_SRC = 'https://tools.applemediaservices.com/api/badges/download-on-the-app-store/black/en-us?size=250x83';
 const badge = (where) =>
-  `<a class="badge" href="${APP}" data-cta="${where}" aria-label="Download Last App on the App Store">${APPLE}<span>Download on the<strong>App Store</strong></span></a>`;
+  `<a class="badge" href="${APP}" data-cta="${where}"><img src="${BADGE_SRC}" alt="Download on the App Store" width="174" height="58"></a>`;
 
 // ---------- pictures ----------
 const copied = new Map();
@@ -161,6 +163,7 @@ function head({ title, desc, url, image = '/img/og.jpg', extra = '' }) {
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${SITE}${url}">
 <meta name="apple-itunes-app" content="app-id=${APP_ID}">
+<meta name="google-site-verification" content="zs2p4HVCddx9OJ1yzch1R9APnDbcr68HX2c2_2Ii618">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Last App">
 <meta property="og:title" content="${esc(title)}">
@@ -193,7 +196,7 @@ function footer() {
     <div><h4>Disasters</h4><ul>${d.HAZARDS.map((h) => li(h.title, hazUrl(h))).join('')}${li('All disaster guides', '/disasters/')}</ul></div>
     <div><h4>Get ready</h4><ul>${LISTS.map((l) => li(LIST[l.id].h1.replace(' checklist', ''), listUrl(l))).join('')}${li('First-year survival plan', YEAR_URL)}${li('All prep lists', '/prep/')}</ul></div>
     <div><h4>Survival skills</h4><ul>${pick(['water', 'find-water', 'fire', 'shelter', 'signal', 'lost'])}${TOPICS.slice(3).map((t) => li(t.title, `/guides/${t.id}/`)).join('')}${li('All survival guides', '/guides/')}</ul></div>
-    <div><h4>Last App</h4><ul>${li('Download for iPhone', APP)}${li('Home', '/')}${li('Learn a skill path', '/skills/')}${li('What’s happening?', '/help/')}${li('How we write these', '/how-we-write/')}${li('Sources', '/sources/')}${li('Support', '/support/')}${li('Privacy', '/privacy/')}</ul></div>
+    <div><h4>Last App</h4><ul>${li('Download for iPhone', APP)}${li('Home', '/')}${li('Learn a skill path', '/skills/')}${li('What’s happening?', '/help/')}${li('About', '/about/')}${li('Calculators', '/tools/')}${li('Prepper glossary', '/glossary/')}${li('Choosing a survival app', '/best-offline-survival-app/')}${li('How we write these', '/how-we-write/')}${li('Sources', '/sources/')}${li('Support', '/support/')}${li('Privacy', '/privacy/')}</ul></div>
   </div>
   <div class="legal">
     <a class="brand" href="/"><img src="/img/icon-96.png" alt="" width="38" height="38">Last App</a>
@@ -210,18 +213,18 @@ const appCard = (line) => `<aside class="appcard">
   <h2>Want all of this offline on your phone forever?</h2>
   <p>${esc(line)}</p>
   ${badge('side')}
-  <span class="fine">Free to start. No account, no ads.</span>
+  <span class="fine">Free to download.</span>
 </aside>`;
 
 // The site is a preview. What is held back is listed in a "lock" box that points to the app.
 const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3H9z"/></svg>';
-const lockBox = (items, where = 'lock') => `<div class="lock"><h2>Want all of this offline on your phone forever?</h2><p>The rest of this is in Last App:</p><ul>${items.filter(Boolean).map((x) => `<li>${LOCK}${esc(x)}</li>`).join('')}</ul><div class="cta-row">${badge(where)}<span class="fine">Free to start. Works with no signal.</span></div></div>`;
+const lockBox = (items, where = 'lock') => `<div class="lock"><h2>Want all of this offline on your phone forever?</h2><p>The rest of this is in Last App:</p><ul>${items.filter(Boolean).map((x) => `<li>${LOCK}${esc(x)}</li>`).join('')}</ul><div class="cta-row">${badge(where)}<span class="fine">Free to download. Works with no signal.</span></div></div>`;
 const moreLine = (n, what) => (n > 0 ? `<a class="more-in-app" href="${APP}" data-cta="more">${LOCK}<span>${n} more ${n === 1 ? what.replace(/s\b/, '') : what} in the app</span></a>` : '');
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 // Extra writing for the strongest pages: intro, what to have, common questions, sources.
 const mergeSrc = (...lists) => { const seen = new Set(); return lists.flat().filter((x) => x && !seen.has(x.url + x.title) && seen.add(x.url + x.title)); };
 const shortBy = (by) => (by.match(/\(([^)]+)\)\s*$/)?.[1] || by);
-const byline = (src) => `<p class="byline">${src.length ? `<a href="#sources">Sources: ${esc([...new Set(src.map((x) => shortBy(x.by)))].slice(0, 4).join(', '))}</a><span>·</span>` : ''}Updated ${UPDATED}<span>·</span><a href="/how-we-write/">How we write these</a></p>`;
+const byline = (src) => `<p class="byline">${src.length ? `<a href="#sources">Sources: ${esc([...new Set(src.map((x) => shortBy(x.by)))].slice(0, 4).join(', '))}</a><span>·</span>` : ''}<span>By the <a href="/about/">Last App team</a></span><span>·</span>Updated ${UPDATED}<span>·</span><a href="/how-we-write/">How we write these</a></p>`;
 const introBlock = (x) => (x?.intro ? `<p class="intro">${esc(x.intro)}</p>` : '');
 const haveBlock = (x) => (x?.have ? `<div class="block"><h2>What to have on hand</h2><p class="lead">None of it? The steps below still work with what is in most homes.</p><ul class="check have">${x.have.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '');
 const faqBlock = (x) => (x?.faq ? `<div class="block"><h2>Common questions</h2><div class="qa">${x.faq.map(([q, a]) => `<div><h3>${esc(q)}</h3><p>${esc(a)}</p></div>`).join('')}</div></div>` : '');
@@ -251,7 +254,7 @@ const closer = (phase = 'night') => `<section class="stage closer" data-phase="$
   <div class="wrap">
     <h2>Be ready before you need it</h2>
     <p>Download Last App while you have signal. After that, it works anywhere, even in airplane mode.</p>
-    <div class="cta-row">${badge('closer')}<span class="fine">Free to start. No account, no ads.</span></div>
+    <div class="cta-row">${badge('closer')}<span class="fine">Free to download.</span></div>
   </div>
 </section>`;
 
@@ -265,6 +268,9 @@ fs.mkdirSync(path.join(dist, 'fonts'), { recursive: true });
 for (const f of fs.readdirSync(path.join(here, 'src/fonts'))) fs.copyFileSync(path.join(here, 'src/fonts', f), path.join(dist, 'fonts', f));
 fs.copyFileSync(path.join(here, 'src/styles.css'), path.join(dist, 'styles.css'));
 fs.copyFileSync(path.join(here, 'src/site.js'), path.join(dist, 'site.js'));
+fs.copyFileSync(path.join(here, 'src/tools.js'), path.join(dist, 'tools.js'));
+// Files served as they are from the site root (search engine ownership checks).
+for (const f of fs.readdirSync(path.join(here, 'src/static'))) fs.copyFileSync(path.join(here, 'src/static', f), path.join(dist, f));
 if (fs.existsSync(path.join(here, 'src/og.jpg'))) fs.copyFileSync(path.join(here, 'src/og.jpg'), path.join(dist, 'img/og.jpg'));
 const iconSrc = path.join(root, 'assets/icon.png');
 await sharp(iconSrc).resize(180).png().toFile(path.join(dist, 'img/icon-180.png'));
@@ -274,6 +280,12 @@ const SHOTS = ['home', 'help', 'show-compressions', 'walk', 'ask', 'hazard', 'ch
 for (const s of SHOTS) {
   await sharp(path.join(root, 'store/raw-v3/light', `${s}.png`)).extract({ left: 0, top: 0, width: 1320, height: 2100 }).resize(640).webp({ quality: 82 }).toFile(path.join(dist, 'img', `shot-${s}.webp`));
 }
+
+const TOOLS = [
+  { url: '/tools/water-storage-calculator/', title: 'Water storage calculator', blurb: 'How many gallons to store for your household.', icon: 'water', hue: 'blue' },
+  { url: '/tools/food-storage-calculator/', title: 'Food storage calculator', blurb: 'How much rice, beans and other staples to store.', icon: 'food-apple', hue: 'orange' },
+  { url: '/tools/power-outage-food-safety/', title: 'Power outage food checker', blurb: 'Is the food in your fridge and freezer still safe?', icon: 'fridge', hue: 'teal' },
+];
 
 // ---------- guide pages ----------
 const hasShow = (c) => !!d.SHOW_ME[c.id];
@@ -398,6 +410,7 @@ for (const h of d.HAZARDS) {
     trail: [['Home', '/'], ['Disasters', '/disasters/'], [h.title, url]],
     body: `<div class="wrap"><div class="head">${icon(h.icon, h.hue)}<h1>${esc(m.h1)}</h1><p class="when">${esc(h.blurb)}</p>${byline(src)}</div>
     <div class="cols"><article>
+      ${introBlock(HAZARD_EXTRAS[h.id])}
       <div class="answer"><h2>The short answer</h2><p>${esc(`Before: ${h.before[0]} During: ${h.during[0]} After: ${h.after[0]}`)}</p></div>
       ${sec('Get ready', 'Do these on a calm day.', h.before, 'check', 3)}
       ${sec('It’s happening', 'What to do right now.', h.during)}
@@ -405,11 +418,12 @@ for (const h of d.HAZARDS) {
       ${sec('Afterwards', 'The hours and days after, on your own.', h.after, 'plain', 2)}
       ${sec('What not to do', 'These are the mistakes that hurt people.', h.dont, 'dont', 2, 'mistakes to avoid')}
       ${lockBox([`The full ${lc(h.title)} plan: every get-ready job, and the days after`, 'A prep list sized for your household and your area', 'Offline maps to shelters and hospitals, with walking directions', `${CARDS.length} built-in guides for power, water and first aid`])}
+      ${faqBlock(HAZARD_EXTRAS[h.id])}
       <div class="block"><h2>Guides you may need</h2><div class="rows">${['power', 'store-water', 'water', 'food-cold', 'bleeding', 'wound'].map((id) => cardRow(byId[id])).join('')}${row(LISTS[1].icon, LISTS[1].hue, LIST['2-weeks'].h1, LISTS[1].blurb, listUrl(LISTS[1]))}</div></div>
       <div class="block"><h2>Other disasters</h2><div class="rows">${d.HAZARDS.filter((x) => x.id !== h.id).map((x) => row(x.icon, x.hue, x.title, x.blurb, hazUrl(x))).join('')}</div></div>
       ${sourcesBlock(src, 'Official guidance to read alongside this page:')}
     </article><div class="side">${appCard('Last App has this plan ready offline, with prep lists sized for your home. No signal needed.')}</div></div></div>`,
-    lds: [{ '@context': 'https://schema.org', '@type': 'Article', headline: m.h1, description: desc, dateModified: TODAY, mainEntityOfPage: SITE + url, author: { '@type': 'Organization', name: 'Last App', url: SITE }, publisher: { '@type': 'Organization', name: 'Last App', url: SITE } }],
+    lds: [{ '@context': 'https://schema.org', '@type': 'Article', headline: m.h1, description: desc, dateModified: TODAY, mainEntityOfPage: SITE + url, author: { '@type': 'Organization', name: 'Last App', url: SITE }, publisher: { '@type': 'Organization', name: 'Last App', url: SITE } }, faqLd(HAZARD_EXTRAS[h.id])],
   });
 }
 page({
@@ -471,6 +485,7 @@ page({
   body: `<div class="wrap"><div class="hub-head"><h1>Get ready</h1><p>Pick how long you want to be ready for. Start small. Three days of supplies already puts you ahead of most homes.</p></div>
     <div class="rows" style="margin-top:30px">${LISTS.map((x) => row(x.icon, x.hue, LIST[x.id].h1, x.blurb, listUrl(x))).join('')}${row('calendar-month', 'green', 'First-year survival plan', 'What to do in the first hour, day, week, month and each season.', YEAR_URL)}</div>
     <div class="group"><h2>Learn a skill path</h2><p>Short sets of guides, in the order to learn them.</p><div class="rows">${d.SKILL_PATHS.map((p) => row(p.icon, p.hue, p.title, p.goal, skillUrl(p))).join('')}</div></div>
+    <div class="group"><h2>Calculators</h2><p>Quick answers for your own household.</p><div class="rows">${TOOLS.map((t) => row(t.icon, t.hue, t.title, t.blurb, t.url)).join('')}</div></div>
     ${inlineApp('Prep lists made for your home', 'Last App multiplies every amount for your household and adds what your area needs, like hurricane or deep-cold supplies.')}
     <div style="height:60px"></div></div>`,
 });
@@ -508,6 +523,157 @@ page({
   body: `<div class="wrap"><div class="hub-head"><h1>What’s happening?</h1><p>People in trouble think in situations, not topics. Pick yours and follow the steps.</p></div>
     <div class="rows" style="margin-top:30px">${d.SITUATIONS.map((s) => row(s.icon, s.hue, s.title, s.blurb, sitUrl(s))).join('')}</div><div style="height:60px"></div></div>`,
 });
+
+// ---------- calculators ----------
+{
+  const toolPage = ({ url, title, h1, desc, lead, form, how, faq, links, src }) => page({
+    url, title: `${title} | Last App`, desc, priority: 0.8,
+    trail: [['Home', '/'], ['Calculators', '/tools/'], [h1, url]],
+    body: `<div class="wrap"><div class="head"><h1>${esc(h1)}</h1><p class="when">${esc(lead)}</p>${byline(src)}</div>
+    <div class="cols"><article>
+      ${form}
+      <div class="block"><h2>How this is worked out</h2>${how}</div>
+      ${faqBlock({ faq })}
+      <div class="block"><h2>Next steps</h2><div class="rows">${links}</div></div>
+      ${sourcesBlock(src, 'The numbers follow published guidance from:')}
+    </article><div class="side">${appCard('Last App sizes every prep list for your household and keeps it on your iPhone. No signal needed.')}</div></div></div>
+    <script src="/tools.js" defer></script>`,
+    lds: [{ '@context': 'https://schema.org', '@type': 'WebApplication', name: h1, url: SITE + url, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } }, faqLd({ faq })],
+  });
+  const num = (id, label, val, min = 0, max = 999) => `<label class="fld"><span>${label}</span><input type="number" inputmode="numeric" id="${id}" value="${val}" min="${min}" max="${max}"></label>`;
+  const sel = (id, label, opts) => `<label class="fld"><span>${label}</span><select id="${id}">${opts.map(([v, t, on]) => `<option value="${v}"${on ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
+  const listRow = (id) => { const l = LISTS.find((x) => x.id === id); return row(l.icon, l.hue, LIST[id].h1, l.blurb, listUrl(l)); };
+  const S2 = (by, title, url) => ({ by, title, url });
+  const water = [S2('Ready.gov (FEMA)', 'Water', 'https://www.ready.gov/water'), S2('Centers for Disease Control and Prevention (CDC)', 'Making water safe in an emergency', 'https://www.cdc.gov/water-emergency/')];
+  const food = [S2('Ready.gov (FEMA)', 'Food', 'https://www.ready.gov/food'), S2('FoodSafety.gov', 'Food safety during a power outage', 'https://www.foodsafety.gov/food-safety-charts/food-safety-during-power-outage')];
+
+  toolPage({
+    url: TOOLS[0].url, title: 'Emergency water storage calculator: how much to store', h1: 'Water storage calculator',
+    desc: 'Work out how much emergency water to store for your household. Based on 1 gallon per person per day, with extra for hot weather.',
+    lead: 'How much water should your household store? Put in your numbers.', src: water,
+    form: `<form class="calc" data-calc="water" onsubmit="return false">
+      <div class="flds">${num('w-people', 'People', 4, 1, 50)}${sel('w-days', 'How long', [[3, '3 days'], [14, '2 weeks', 1], [30, '1 month'], [90, '3 months']])}${sel('w-hot', 'Weather', [[0, 'Normal', 1], [1, 'Hot, or no AC in summer']])}</div>
+      <div class="result" aria-live="polite"><p class="big"><b id="w-gal">56</b> gallons</p><p id="w-detail">That is 1 gallon per person per day for 4 people for 14 days.</p><ul class="plain" id="w-list"></ul></div>
+    </form>`,
+    how: `<p class="lead">The standard is 1 gallon per person per day, for drinking and cooking. In hot weather we use 1.5 gallons. Add more for pets, washing, and anyone who is sick, pregnant or nursing.</p><p class="lead">Past a month, most homes cannot store it all. Store what you can, and have a way to make more water safe.</p>`,
+    faq: [
+      ['How much water does one person need per day in an emergency?', 'Plan on 1 gallon per person per day for drinking and cooking. In hot weather, plan on 1.5 gallons.'],
+      ['How much water does a family of 4 need for 2 weeks?', '56 gallons: 4 people, 14 days, 1 gallon each per day.'],
+      ['How long does stored water last?', 'Store-bought bottled water keeps until its date if it stays sealed and out of the sun. Water you bottle yourself should be replaced about every 6 months.'],
+      ['What should I store water in?', 'Clean food-grade containers with tight lids. Never use containers that held chemicals, fuel or bleach.'],
+      ['What if I cannot store enough?', 'Keep plain unscented bleach or a filter, and know where you would get more: the water heater, rain, or a stream. Then make it safe before drinking.'],
+    ],
+    links: [cardRow(byId['store-water']), cardRow(byId.water), cardRow(byId['find-water']), listRow('2-weeks')].join(''),
+  });
+  toolPage({
+    url: TOOLS[1].url, title: 'Food storage calculator: how much food to store', h1: 'Food storage calculator',
+    desc: 'Work out how much rice, beans, oil, salt and other staples to store for your household, from 2 weeks to a full year.',
+    lead: 'How much food should your household store? Put in your numbers.', src: [food[0]],
+    form: `<form class="calc" data-calc="food" onsubmit="return false">
+      <div class="flds">${num('f-adults', 'Adults and children 7 and up', 2, 0, 50)}${num('f-kids', 'Children under 7', 0, 0, 50)}${sel('f-days', 'How long', [[14, '2 weeks'], [30, '1 month'], [90, '3 months', 1], [180, '6 months'], [365, '1 year']])}</div>
+      <div class="result" aria-live="polite"><p class="big"><b id="f-lb">270</b> lb of dry staples</p><p id="f-detail"></p><ul class="plain" id="f-list"></ul></div>
+    </form>`,
+    how: `<p class="lead">For one adult for a year, a simple staple store is about 400 lb of grains, 60 lb of dried beans and lentils, 60 lb of sugar or honey, 10 quarts of cooking oil, 8 lb of salt and 16 lb of powdered milk. The calculator scales that to your household and your time. Children under 7 count as half.</p><p class="lead">Staples are the base, not the whole meal. Add canned meat, fish, fruit and vegetables for variety, and a multivitamin. For a few days, ordinary shelf food that needs no cooking is all you need.</p>`,
+    faq: [
+      ['How much food does one person need for a year?', 'About 400 lb of grains, 60 lb of dried beans and lentils, 60 lb of sugar or honey, 10 quarts of cooking oil, 8 lb of salt and 16 lb of powdered milk, plus canned or dried fruit, vegetables and meat.'],
+      ['How much food for 3 months?', 'For one adult: about 100 lb of grains, 15 lb of beans and lentils, 15 lb of sugar or honey, 3 quarts of oil, 2 lb of salt and 4 lb of powdered milk.'],
+      ['What is the cheapest way to build a food store?', 'Buy a little extra of what you already eat every time you shop. Rice, beans, oats and pasta are cheap and keep well. Eat from your store and replace it, so nothing gets old.'],
+      ['How should I store dry food?', 'In a cool, dry, dark place. For long storage, use food-grade buckets with mylar bags and oxygen absorbers.'],
+    ],
+    links: [listRow('3-months'), listRow('1-year'), cardRow(byId['keep-food']), row('calendar-month', 'green', 'First-year survival plan', 'What to do in the first hour, day, week, month and each season.', YEAR_URL)].join(''),
+  });
+  toolPage({
+    url: TOOLS[2].url, title: 'Power outage food safety: is my fridge food still good?', h1: 'Power outage food checker',
+    desc: 'Power out? Check if the food in your fridge and freezer is still safe, based on how long the power has been off. 4 hours for a fridge, up to 2 days for a freezer.',
+    lead: 'The power is out. Is the food in your fridge and freezer still safe?', src: [food[1], food[0]],
+    form: `<form class="calc" data-calc="fridge" onsubmit="return false">
+      <div class="flds">${num('r-hours', 'Hours without power', 3, 0, 500)}${sel('r-door', 'Fridge door', [[1, 'Kept shut', 1], [0, 'Opened a lot']])}${sel('r-full', 'Freezer', [[48, 'Full', 1], [24, 'About half full']])}</div>
+      <div class="result" aria-live="polite"><div id="r-fridge"></div><div id="r-freezer" style="margin-top:14px"></div></div>
+    </form>`,
+    how: `<p class="lead">A fridge keeps food safe for about 4 hours with the door shut. A full freezer holds for about 2 days and a half-full one for about 1 day, if the door stays shut. These are the standard food safety numbers for a power outage.</p><p class="lead">Never taste food to check it. Food can make you sick and still smell and taste fine. When in doubt, throw it out.</p>`,
+    faq: [
+      ['How long is food good in the fridge without power?', 'About 4 hours with the door shut. After that, throw out meat, fish, milk, soft cheese, eggs and leftovers unless you moved them onto ice.'],
+      ['How long will a freezer keep food frozen without power?', 'About 2 days if it is full and about 1 day if it is half full, with the door kept shut.'],
+      ['Can I refreeze thawed food?', 'Yes, if it still has ice crystals or feels as cold as a fridge. If it has been warm for more than 2 hours, throw it out.'],
+      ['What can I keep after a long outage?', 'Hard cheese, butter, whole fruit and vegetables, bread, peanut butter, jam, ketchup and mustard are fine without a fridge.'],
+    ],
+    links: [cardRow(byId['food-cold']), cardRow(byId.power), cardRow(byId.cook), cardRow(byId['keep-food'])].join(''),
+  });
+  page({
+    url: '/tools/', title: 'Emergency prep calculators: water, food, fridge safety | Last App', priority: 0.8,
+    desc: 'Free calculators for emergency prep: how much water to store, how much food to store, and whether fridge food is safe after a power outage.',
+    trail: [['Home', '/'], ['Calculators', '/tools/']],
+    body: `<div class="wrap"><div class="hub-head"><h1>Calculators</h1><p>Quick answers for your own household. Free, with nothing to sign up for.</p></div>
+      <div class="rows" style="margin-top:30px">${TOOLS.map((t) => row(t.icon, t.hue, t.title, t.blurb, t.url)).join('')}</div>
+      ${inlineApp('Your whole plan, sized for your home', 'Last App works out every prep list for your household and keeps it offline on your iPhone.')}
+      <div style="height:60px"></div></div>`,
+  });
+}
+
+// ---------- glossary, about, choosing an app ----------
+{
+  const gid = (t) => slugify(t);
+  page({
+    url: '/glossary/', title: 'Prepper glossary: bug out bag, SHTF, EDC and more | Last App', priority: 0.7,
+    desc: `Plain definitions of ${GLOSSARY.length} prepper and survival terms: bug out bag, bug in, EDC, SHTF, TEOTWAWKI, grid down, rule of threes and more.`,
+    trail: [['Home', '/'], ['Prepper glossary', '/glossary/']],
+    body: `<div class="wrap"><div class="hub-head"><h1>Prepper glossary</h1><p>Prepping has its own slang. Here is what the common words mean, in plain English.</p></div>
+      <dl class="gloss">${GLOSSARY.map(([t, def, u]) => `<div id="${gid(t)}"><dt>${esc(t)}</dt><dd>${esc(def)}${u ? ` <a href="${u}">Read the guide</a>` : ''}</dd></div>`).join('')}</dl>
+      ${inlineApp('New to all this?', 'Last App starts you with a simple 3-day kit and plain steps. No jargon needed.')}
+      <div style="height:60px"></div></div>`,
+    lds: [{ '@context': 'https://schema.org', '@type': 'DefinedTermSet', name: 'Prepper glossary', url: `${SITE}/glossary/`, hasDefinedTerm: GLOSSARY.map(([t, def]) => ({ '@type': 'DefinedTerm', name: t, description: def, url: `${SITE}/glossary/#${gid(t)}` })) }],
+  });
+  page({
+    url: '/about/', title: 'About Last App: the offline survival guide | Last App', priority: 0.6,
+    desc: 'Last App is an offline survival guide for iPhone, made by a small independent team. What it is, who it is for, and how the guides are written.',
+    trail: [['Home', '/'], ['About', '/about/']],
+    body: `<div class="wrap"><div class="hub-head"><h1>About Last App</h1><p>Last App is an offline survival guide for iPhone. It is the calm friend in your pocket for the day the power, the phones and the shops are all down.</p></div>
+      <div class="prose">
+      <h2>Why we made it</h2><p>Almost everything we know how to do now lives on the internet. In a hurricane, a blackout or an ice storm, the internet is the first thing to go. We wanted one app that keeps the things that matter on your phone, where no outage can take them away: first aid, disaster plans, prep lists, maps and thousands of how-to guides.</p>
+      <h2>Who it is for</h2><p>Ordinary families, not experts. Every guide is written so that anyone in the house can follow it on a bad night, with short steps, plain words and a picture for each step shown.</p>
+      <h2>Who makes it</h2><p>Last App is made by a small independent team. The guides are written and kept up to date by the Last App team, and the facts in them follow published guidance from groups like the CDC, FEMA, the American Red Cross and the National Weather Service. See <a href="/how-we-write/">how we write the guides</a> and <a href="/sources/">every source we use</a>.</p>
+      <h2>What it is not</h2><p>Last App gives general information. It is not medical advice, and it does not replace a doctor, emergency services or hands-on training. If you can reach help, always do that first.</p>
+      <h2>The short facts</h2><ul><li>For iPhone, in the United States</li><li>Works with no signal, in Airplane Mode</li><li>No account needed</li><li>Free to download, with ${CARDS.length} built-in guides and a free starter library</li><li>Bigger libraries are a one-time purchase, with no subscription</li></ul>
+      <h2>Get in touch</h2><p>Questions, corrections or press: reach us through the <a href="/support/">Support page</a>.</p>
+      </div>
+      ${inlineApp('Be ready before you need it', 'Download Last App while you have signal. After that it works anywhere.')}
+      <div style="height:60px"></div></div>`,
+    lds: [{ '@context': 'https://schema.org', '@type': 'AboutPage', name: 'About Last App', url: `${SITE}/about/`, mainEntity: { '@type': 'Organization', name: 'Last App', url: SITE, logo: `${SITE}/img/icon-180.png`, sameAs: [APP] } }],
+  });
+  const CHECKS = [
+    ['Does it truly work offline?', 'Many “offline” apps still need the internet for search, pictures or maps. Test it: put your phone in Airplane Mode and try everything.', 'Yes. Guides, pictures, search and saved maps all work in Airplane Mode.'],
+    ['Can you follow it under stress?', 'Long manuals are hard to use when you are scared. Look for short steps, big type and pictures.', 'Short, plain steps with a picture for each one, and steps can be read out loud.'],
+    ['Does it show its sources?', 'First aid advice should say where it comes from, such as the CDC or the Red Cross.', 'Every medical guide lists its sources.'],
+    ['Does it have offline maps?', 'When the network is down, a map you saved earlier is the only map you have.', 'Offline maps of your area with walking directions, and shelters, hospitals, police and fire marked.'],
+    ['Does it help you get ready, not only react?', 'Checklists matter as much as emergency steps.', 'Prep lists from 3 days to 1 year, sized for your household.'],
+    ['How much does it hold?', 'A few dozen tips will not cover a long emergency.', `${CARDS.length} built-in guides, and up to 3,499 how-to guides with the Large library.`],
+    ['Does it need an account?', 'An app that needs a login can lock you out when servers are down.', 'No account.'],
+    ['What does it really cost?', 'Check for subscriptions. A survival app that stops working when a payment fails is a problem.', 'Free to download. Bigger libraries are a one-time purchase: $15 or $30. No subscription.'],
+  ];
+  const chooseFaq = [
+    ['What is the best offline survival app for iPhone?', 'The best one is the one that still works in Airplane Mode, that you can follow under stress, and that shows where its first aid advice comes from. Last App is built around those three things. Test any app in Airplane Mode before you rely on it.'],
+    ['Do survival apps work without cell service?', 'Only if they store their content on your phone. Check by turning on Airplane Mode and opening guides, search and maps.'],
+    ['Are free survival apps good enough?', 'Some are. Official apps from FEMA and the American Red Cross are free and worth having. Check which parts of any app work with no signal.'],
+    ['Should I still keep a paper manual?', 'Yes, if you can. A phone can break or run flat. A printed first aid guide and a paper map of your area are good backups.'],
+    ['Is Last App available on Android?', 'Not yet. Last App is for iPhone, in the United States.'],
+  ];
+  page({
+    url: '/best-offline-survival-app/', title: 'Best offline survival app: 8 things to check first | Last App', priority: 0.8,
+    desc: 'How to choose the best offline survival app for iPhone: 8 things to check before you rely on one, from true offline use to sources, maps and cost.',
+    trail: [['Home', '/'], ['Choosing a survival app', '/best-offline-survival-app/']],
+    body: `<div class="wrap"><div class="head"><h1>How to choose the best offline survival app</h1><p class="when">There are dozens of survival apps. Here are 8 things to check before you trust one with a real emergency, and how Last App answers each.</p>${byline([])}</div>
+    <div class="cols"><article>
+      <p class="intro">We make Last App, so we are not neutral, and you should know that up front. But these checks are fair ones to run on any app, ours included. The first one matters most: an app that needs the internet is no use when the internet is down.</p>
+      <div class="answer"><h2>The short answer</h2><p>Pick an app that works fully in Airplane Mode, gives short steps you can follow under stress, and shows sources for its first aid advice. Then test it before you need it.</p></div>
+      <div class="block"><h2>8 things to check</h2><ol class="steps">${CHECKS.map(([q, why, us]) => `<li>${esc(q)}<br><span style="font-weight:500">${esc(why)}</span><br><span class="us"><b>Last App:</b> ${esc(us)}</span></li>`).join('')}</ol></div>
+      <div class="block"><h2>Where Last App is not the right pick</h2><ul class="plain"><li>You use Android. Last App is for iPhone only.</li><li>You are outside the United States. The app is US only for now.</li><li>You want live alerts. Last App is built for when there is no signal, so it does not send weather or emergency alerts.</li></ul></div>
+      <div class="block"><h2>Free official apps worth having too</h2><p class="lead">These need a signal for most of what they do, so they sit alongside an offline guide. They do not replace one.</p><ul class="plain"><li>The FEMA app, for weather alerts and open shelters.</li><li>The American Red Cross First Aid and Emergency apps.</li><li>A NOAA weather radio is better than any app when the towers are down.</li></ul></div>
+      ${lockBox(['Works in Airplane Mode: guides, pictures, search and maps', `${CARDS.length} built-in guides, and up to 3,499 with the Large library`, 'Offline maps of your town with walking directions', 'Prep lists sized for your household'])}
+      ${faqBlock({ faq: chooseFaq })}
+    </article><div class="side">${appCard('Try it in Airplane Mode. Last App keeps working with no signal at all.')}</div></div></div>`,
+    lds: [faqLd({ faq: chooseFaq }), { '@context': 'https://schema.org', '@type': 'Article', headline: 'How to choose the best offline survival app', dateModified: TODAY, mainEntityOfPage: `${SITE}/best-offline-survival-app/`, author: { '@type': 'Organization', name: 'Last App', url: SITE }, publisher: { '@type': 'Organization', name: 'Last App', url: SITE } }],
+  });
+}
 
 // ---------- sources and how we write ----------
 {
@@ -613,11 +779,11 @@ const home = `${head({
   <div class="hero-in"><div class="hero-text">
     <h1 aria-label="Is your family prepared for whatever comes next?"><span class="ask" aria-hidden="true">Is your family prepared for</span><span class="line" aria-hidden="true"><span class="swap" data-words='${esc(JSON.stringify(WORDS))}'>${WORDS[0]}</span>?</span></h1>
     <p class="lede">Last App is the calm friend in your pocket. First aid, disaster plans and thousands of how-to guides, saved on your iPhone and ready with no power and no signal.</p>
-    <div class="cta-row">${badge('hero')}<span class="fine">Free to start. No account, no ads.</span></div>
+    <div class="cta-row">${badge('hero')}<span class="fine">Free to download.</span></div>
   </div></div>
 </div>
 <main>
-<div class="trust"><div class="wrap"><ul><li>${TICK}Works in airplane mode</li><li>${TICK}No account, no ads</li><li>${TICK}Sources on every medical guide</li><li>${TICK}Free to start</li></ul></div></div>
+<div class="trust"><div class="wrap"><ul><li>${TICK}Works in airplane mode</li><li>${TICK}No account, no ads</li><li>${TICK}Sources on every medical guide</li><li>${TICK}Free to download</li></ul></div></div>
 
 <section class="aurora"><div class="wrap">
   <div class="center reveal"><h2 class="kick">Know what to do, even when help can’t come</h2><p class="sub">Storms knock out power and cell towers right when you need answers. Last App keeps everything on your phone, written so anyone in the family can follow it.</p></div>
