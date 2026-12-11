@@ -11,7 +11,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { AppIcon, Button, Card, Text } from '../components/ui';
+import { AppIcon, Button, Card, IconTile, Text } from '../components/ui';
 import { openPaywall } from '../lib/paywall';
 import { openRedeem } from '../lib/share';
 import { Highlights } from '../components/UpgradeCard';
@@ -30,7 +30,7 @@ import {
   trialDays,
   usePlan,
 } from '../lib/purchases';
-import { useTheme } from '../lib/theme';
+import { TOPIC_LOOK, useTheme } from '../lib/theme';
 import { whatPackAdds } from '../lib/upgrade';
 
 const PACK_ART = {
@@ -160,33 +160,38 @@ export default function Packs() {
           })}
         </View>
 
-        {/* The size they tapped, in its own soft panel: who it's for, an even grid of the
-            biggest topics, then a few whole books. */}
-        <View style={[s.inside, { backgroundColor: t.soft }]}>
+        {/* The size they tapped: who it's for, its biggest topics as icon rows, then a few
+            whole books. No boxes, just a hairline above and tidy rows. */}
+        <View style={[s.inside, { borderTopColor: t.border }]}>
           <View style={{ gap: 1 }}>
-            <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>
+            <Text style={{ color: t.text, fontSize: 19, fontWeight: '800' }}>
               What’s in {selPack?.title}
             </Text>
             <Text style={{ color: t.text, fontSize: 15 }}>{PACK_COPY[sel].goodFor}</Text>
           </View>
-          <View style={s.grid}>
+          <View style={{ gap: 10 }}>
             {selAdds.topics.slice(0, 4).map((tp) => (
-              <View
-                key={tp.id}
-                style={[s.cell, { backgroundColor: t.card, borderColor: t.border }]}
-              >
-                <Text style={{ color: t.accent, fontSize: 20, fontWeight: '800' }}>
-                  {tp.count.toLocaleString()}
-                </Text>
-                <Text style={{ color: t.text, fontSize: 15 }} numberOfLines={1}>
+              <View key={tp.id} style={s.topicRow}>
+                <IconTile
+                  name={TOPIC_LOOK[tp.id]?.icon ?? 'book-open-variant'}
+                  hue={TOPIC_LOOK[tp.id]?.hue ?? 'green'}
+                  size={34}
+                />
+                <Text
+                  style={{ color: t.text, fontSize: 17, fontWeight: '700', flex: 1 }}
+                  numberOfLines={1}
+                >
                   {tp.title}
+                </Text>
+                <Text style={{ color: t.text, fontSize: 16 }}>
+                  {tp.count.toLocaleString()} guides
                 </Text>
               </View>
             ))}
           </View>
           {sel !== 'small' && selAdds.highlights.length > 0 && (
-            <View style={{ gap: 6 }}>
-              <Text style={{ color: t.text, fontSize: 15, fontWeight: '800' }}>
+            <View style={{ gap: 8 }}>
+              <Text style={{ color: t.text, fontSize: 16, fontWeight: '800' }}>
                 Whole books inside
               </Text>
               <Highlights p={selAdds} />
@@ -493,16 +498,8 @@ const s = StyleSheet.create({
     borderWidth: 2.5,
   },
   sizeArt: { width: 36, height: 38 },
-  inside: { borderRadius: 18, padding: 14, gap: 12 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  cell: {
-    flexBasis: '47%',
-    flexGrow: 1,
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-  },
+  inside: { borderTopWidth: 1, paddingTop: 14, gap: 14 },
+  topicRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   badge: { paddingHorizontal: 9, paddingVertical: 2, borderRadius: 999 },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   packArt: { width: 44, height: 47 },
