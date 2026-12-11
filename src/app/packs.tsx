@@ -1,10 +1,11 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Image,
   Linking,
+  Pressable,
   ScrollView,
   StyleSheet,
   useWindowDimensions,
@@ -13,7 +14,7 @@ import {
 import { AppIcon, Button, Card, Text } from '../components/ui';
 import { openPaywall } from '../lib/paywall';
 import { openRedeem } from '../lib/share';
-import { Chips, Highlights, UPGRADE_ART } from '../components/UpgradeCard';
+import { Chips, Highlights } from '../components/UpgradeCard';
 import { formatBytes, getCatalog, itemsForPack, packBytes, PackId } from '../lib/catalog';
 import { freeSpaceBytes, remainingBytes } from '../lib/library';
 import { useLibrary, useProgress } from '../lib/LibraryContext';
@@ -30,7 +31,7 @@ import {
   usePlan,
 } from '../lib/purchases';
 import { useTheme } from '../lib/theme';
-import { pitchFor, whatPackAdds } from '../lib/upgrade';
+import { whatPackAdds } from '../lib/upgrade';
 
 const PACK_ART = {
   small: require('../../assets/illustrations/pack-small.png'),
@@ -86,157 +87,132 @@ export default function Packs() {
       )
     : 0;
 
-  const pitch = pitchFor(tier);
-  // The picture fills the card's width (page padding is 18 on each side).
-  const artHeight = Math.round((Math.min(width, 700) - 36) * 0.56);
-  const onPhone = state.pack ? catalog.packs.find((p) => p.id === state.pack) : undefined;
+  // The size being looked at: what's on the phone, or the biggest one they can have.
+  const [sel, setSel] = useState<PackId>(
+    () => state.pack ?? (tier === 'large' ? 'large' : 'small'),
+  );
+  const selPack = catalog.packs.find((p) => p.id === sel);
+  const selAdds = whatPackAdds(sel);
+  const selCurrent = state.pack === sel;
+  const selLocked = needsUnlock(sel);
+  const selDone = selCurrent && state.complete && remainingBytes(sel) === 0;
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
-      {/* Where you stand, in one glance. */}
-      <View style={{ gap: 4, marginBottom: 2 }}>
-        <Text style={[s.h1, { color: t.text }]}>
-          {onPhone ? `The ${onPhone.title} pack is on your phone` : 'Pick your pack'}
-        </Text>
-        <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
-          {onPhone
-            ? 'Bigger packs include everything in the smaller ones. Pick the size that fits your phone.'
-            : 'Save one while you have internet and it works anywhere after that. Bigger packs include everything in the smaller ones.'}
-          {Number.isFinite(free) ? ` Your phone has ${formatBytes(free)} of free space.` : ''}
-        </Text>
-      </View>
-
       <PlanCard plan={plan} />
 
-      {catalog.packs.map((p) => {
-        const isCurrent = state.pack === p.id;
-        const count = itemsForPack(p.id).length;
-        const locked = needsUnlock(p.id);
-        const done = isCurrent && state.complete && remainingBytes(p.id) === 0;
-        // The next pack up gets the spotlight: the picture, and real books you'd get.
-        const featured = pitch?.target === p.id;
-        const adds = whatPackAdds(p.id, PREVIOUS[p.id]);
-        return (
-          <Card
-            key={p.id}
-            style={[
-              s.card,
-              {
-                borderWidth: 2,
-                borderColor: isCurrent ? t.accent : featured ? t.sun : t.card,
-              },
-            ]}
-          >
-            {featured && (
-              <View>
-                <View style={[s.art, { height: artHeight }]}>
-                  <Image
-                    source={UPGRADE_ART[p.id as 'medium' | 'large']}
-                    style={{ width: '100%', height: '100%' }}
-                    resizeMode="cover"
-                  />
-                </View>
-                <View style={[s.ribbon, { backgroundColor: t.sun }]}>
-                  <AppIcon name="star-four-points" size={15} color="#3A2A00" />
-                  <Text style={{ color: '#3A2A00', fontSize: 15, fontWeight: '700' }}>
-                    Unlimited
-                  </Text>
-                </View>
-              </View>
-            )}
-            <View style={s.inner}>
-              <View style={s.cardHead}>
-                <Image source={PACK_ART[p.id]} style={s.packArt} />
-                <View style={{ flex: 1 }}>
-                  <Text style={[s.title, { color: t.text }]}>{p.title}</Text>
-                  <Text style={{ color: t.text, fontSize: 15 }}>
-                    {count.toLocaleString()} guides · {formatBytes(packBytes(p.id))}
-                  </Text>
-                </View>
-                <PriceTag pack={p.id} locked={locked} />
-              </View>
-
-              <View style={{ gap: 2 }}>
-                {!!PACK_COPY[p.id] && (
-                  <Text style={{ color: t.accent, fontSize: 16, fontWeight: '700' }}>
-                    {PACK_COPY[p.id].goodFor}
-                  </Text>
-                )}
-                <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
-                  {PACK_COPY[p.id]?.about ?? p.summary}
-                </Text>
-              </View>
-
-              {adds.topics.length > 0 && (
-                <View style={{ gap: 8 }}>
-                  <Text style={[s.label, { color: t.text }]}>
-                    {PREVIOUS[p.id]
-                      ? `Everything in ${PREVIOUS_NAME[p.id]}, plus ${adds.extra.toLocaleString()} more guides`
-                      : 'What’s inside'}
-                  </Text>
-                  <Chips p={adds} max={featured ? 6 : 4} plus={!!PREVIOUS[p.id]} />
-                </View>
-              )}
-              {featured && adds.highlights.length > 0 && (
-                <View style={{ gap: 8 }}>
-                  <Text style={[s.label, { color: t.text }]}>Whole books inside, like</Text>
-                  <Highlights p={adds} />
-                </View>
-              )}
-
-              {isCurrent && downloading && progress ? (
-                <View style={{ gap: 8 }}>
-                  <View style={[s.barBg, { backgroundColor: t.soft }]}>
-                    <View style={[s.bar, { width: `${pct}%`, backgroundColor: t.accent }]} />
+      {/* One picker instead of three big cards: tap a size, see what's in it, one button. */}
+      <Card style={{ gap: 12 }}>
+        <View style={{ gap: 2 }}>
+          <Text style={[s.title, { color: t.text }]}>Choose your download size</Text>
+          <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
+            Bigger sizes include the smaller ones.
+            {Number.isFinite(free) ? ` You have ${formatBytes(free)} free.` : ''}
+          </Text>
+        </View>
+        <View style={{ gap: 8 }}>
+          {catalog.packs.map((p) => {
+            const on = sel === p.id;
+            const saved = state.pack === p.id && state.complete && remainingBytes(p.id) === 0;
+            return (
+              <Pressable
+                key={p.id}
+                onPress={() => setSel(p.id)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on }}
+                style={[s.size, { borderColor: on ? t.accent : t.border, backgroundColor: t.card }]}
+              >
+                <Image source={PACK_ART[p.id]} style={s.sizeArt} />
+                <View style={{ flex: 1, gap: 1 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <Text style={{ color: t.text, fontSize: 18, fontWeight: '800' }}>
+                      {p.title}
+                    </Text>
+                    {saved ? (
+                      <View style={[s.badge, { backgroundColor: t.soft }]}>
+                        <Text style={{ color: t.accent, fontSize: 15, fontWeight: '800' }}>
+                          Saved
+                        </Text>
+                      </View>
+                    ) : needsUnlock(p.id) ? (
+                      <View style={[s.badge, { backgroundColor: t.sun }]}>
+                        <Text style={{ color: '#3A2A00', fontSize: 15, fontWeight: '800' }}>
+                          Unlimited
+                        </Text>
+                      </View>
+                    ) : p.id === 'small' && tier === 'free' ? (
+                      <View style={[s.badge, { backgroundColor: t.soft }]}>
+                        <Text style={{ color: t.accent, fontSize: 15, fontWeight: '800' }}>
+                          Free
+                        </Text>
+                      </View>
+                    ) : null}
                   </View>
-                  <Text
-                    style={{ color: t.text, fontSize: 15, fontWeight: '700' }}
-                    numberOfLines={1}
-                  >
-                    {pct}% saved · {formatBytes(progress.doneBytes + progress.currentBytes)} of{' '}
-                    {formatBytes(progress.totalBytes)}
-                  </Text>
-                  <Button label="Pause" onPress={pause} kind="secondary" />
-                </View>
-              ) : done ? (
-                <View style={[s.doneRow, { backgroundColor: t.soft }]}>
-                  <Ionicons name="checkmark-circle" size={22} color={t.good} />
-                  <Text style={{ color: t.good, fontWeight: '700', fontSize: 16, flex: 1 }}>
-                    On your phone and ready offline
+                  <Text style={{ color: t.text, fontSize: 15 }}>
+                    {itemsForPack(p.id).length.toLocaleString()} guides
                   </Text>
                 </View>
-              ) : isCurrent ? (
-                <Button
-                  label={
-                    state.complete
-                      ? `Get the latest guides (${formatBytes(remainingBytes(p.id))})`
-                      : 'Finish saving'
-                  }
-                  onPress={() => choose(p.id)}
-                />
-              ) : locked ? (
-                <Button
-                  label={
-                    trialDays() > 0
-                      ? `Unlock with Unlimited · ${trialDays()} days free`
-                      : 'Unlock with Unlimited'
-                  }
-                  onPress={() => openPaywall('packs')}
-                  kind={featured ? 'primary' : 'secondary'}
-                />
-              ) : (
-                <Button
-                  label={`Save ${p.title} to my phone`}
-                  onPress={() => choose(p.id)}
-                  disabled={downloading}
-                  // A pack they paid for but haven't saved yet is the main thing to do here.
-                  kind={state.pack && p.id === 'small' ? 'secondary' : 'primary'}
-                />
-              )}
+                <Text style={{ color: t.text, fontSize: 16, fontWeight: '700' }}>
+                  {formatBytes(packBytes(p.id))}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {/* The size they tapped: who it's for, what's in it, and the one thing to do. */}
+        <View style={{ gap: 8 }}>
+          <Text style={{ color: t.accent, fontSize: 16, fontWeight: '700' }}>
+            {PACK_COPY[sel].goodFor}
+          </Text>
+          <Chips p={selAdds} max={4} plus={false} />
+          {sel !== 'small' && selAdds.highlights.length > 0 && <Highlights p={selAdds} />}
+        </View>
+
+        {selCurrent && downloading && progress ? (
+          <View style={{ gap: 8 }}>
+            <View style={[s.barBg, { backgroundColor: t.soft }]}>
+              <View style={[s.bar, { width: `${pct}%`, backgroundColor: t.accent }]} />
             </View>
-          </Card>
-        );
-      })}
+            <Text style={{ color: t.text, fontSize: 15, fontWeight: '700' }} numberOfLines={1}>
+              {pct}% saved · {formatBytes(progress.doneBytes + progress.currentBytes)} of{' '}
+              {formatBytes(progress.totalBytes)}
+            </Text>
+            <Button label="Pause" onPress={pause} kind="secondary" />
+          </View>
+        ) : selDone ? (
+          <View style={[s.doneRow, { backgroundColor: t.soft }]}>
+            <Ionicons name="checkmark-circle" size={22} color={t.good} />
+            <Text style={{ color: t.good, fontWeight: '700', fontSize: 16, flex: 1 }}>
+              On your phone and ready offline
+            </Text>
+          </View>
+        ) : selLocked ? (
+          <Button
+            label={
+              trialDays() > 0
+                ? `Get ${selPack?.title} · try free for ${trialDays()} days`
+                : `Get ${selPack?.title} with Unlimited`
+            }
+            onPress={() => openPaywall('packs')}
+          />
+        ) : selCurrent ? (
+          <Button
+            label={
+              state.complete
+                ? `Get the latest guides (${formatBytes(remainingBytes(sel))})`
+                : 'Finish saving'
+            }
+            onPress={() => choose(sel)}
+          />
+        ) : (
+          <Button
+            label={`Save ${selPack?.title} to my phone (${formatBytes(remainingBytes(sel))})`}
+            onPress={() => choose(sel)}
+            disabled={downloading}
+          />
+        )}
+      </Card>
 
       {lastFailed.length > 0 && !downloading && (
         <Card style={{ backgroundColor: t.soft }}>
@@ -482,6 +458,17 @@ const s = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 999,
   },
+  size: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 18,
+    borderWidth: 2.5,
+  },
+  sizeArt: { width: 36, height: 38 },
+  badge: { paddingHorizontal: 9, paddingVertical: 2, borderRadius: 999 },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   packArt: { width: 44, height: 47 },
   title: { fontSize: 22, fontWeight: '800', lineHeight: 27 },
