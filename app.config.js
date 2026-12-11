@@ -39,7 +39,15 @@ const firebasePlugins = hasFirebase
 
 module.exports = ({ config }) => ({
   ...config,
-  ios: hasFirebase ? { ...config.ios, googleServicesFile: GOOGLE_PLIST } : config.ios,
+  ios: hasFirebase
+    ? {
+        ...config.ios,
+        googleServicesFile: GOOGLE_PLIST,
+        // analytics.ts logs each screen by its address (/maps, /help/cpr). Firebase's own
+        // screen tracking would add a second, meaningless screen_view (RNSScreen) for each.
+        infoPlist: { ...config.ios?.infoPlist, FirebaseAutomaticScreenReportingEnabled: false },
+      }
+    : config.ios,
   plugins: [
     ...(config.plugins ?? []),
     // Firebase's iPhone SDK (v27+) only installs as dynamic frameworks. The Firebase packages
