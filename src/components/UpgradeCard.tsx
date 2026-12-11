@@ -148,7 +148,7 @@ export function GiftBanner() {
         <AppIcon name={ended ? 'lock' : 'bell-ring'} size={24} color={t.accent} />
         <Text style={{ color: t.text, fontSize: 18, fontWeight: '800', flex: 1 }}>
           {ended
-            ? 'Your free months have ended'
+            ? 'Your free months ended'
             : `Your free months end ${days === 1 ? 'tomorrow' : `in ${days} days`}`}
         </Text>
         {ended ? (
