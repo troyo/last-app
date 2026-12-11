@@ -24,8 +24,13 @@
       var eq = adults + kids / 2, f = (eq * days) / 365;
       var grains = up(400 * f, 1), beans = up(60 * f, 1), sugar = up(60 * f, 1), oil = up(10 * f, 0.5), salt = up(8 * f, 0.5), milk = up(16 * f, 0.5);
       $('f-lb').textContent = fmt(grains + beans + sugar + salt + milk);
-      $('f-detail').textContent = 'For ' + plural(adults, 'adult') + (kids ? ' and ' + plural(kids, 'young child').replace('childs', 'children') : '') + ' for ' + plural(days, 'day') + ', plus ' + fmt(oil) + ' quarts of cooking oil.';
-      items($('f-list'), ['<b>' + fmt(grains) + ' lb</b> of grains: rice, oats, pasta, flour', '<b>' + fmt(beans) + ' lb</b> of dried beans and lentils', '<b>' + fmt(sugar) + ' lb</b> of sugar or honey', '<b>' + fmt(oil) + ' quarts</b> of cooking oil or other fats', '<b>' + fmt(salt) + ' lb</b> of salt', '<b>' + fmt(milk) + ' lb</b> of powdered milk', 'Plus canned meat, fish, fruit and vegetables for variety, and multivitamins']);
+      var q = function (v) { return fmt(v) + (v === 1 ? ' quart' : ' quarts'); };
+      // Rough food energy: grains 1,650 kcal/lb, beans 1,550, sugar 1,750, powdered milk 1,600, oil 7,700 per quart.
+      var kcal = Math.round((grains * 1650 + beans * 1550 + sugar * 1750 + milk * 1600 + oil * 7700) / Math.max(0.5, eq) / days / 100) * 100;
+      $('f-detail').textContent = 'For ' + plural(adults, 'adult') + (kids ? ' and ' + plural(kids, 'young child').replace('childs', 'children') : '') + ' for ' + plural(days, 'day') + ', plus ' + q(oil) + ' of cooking oil. That is about ' + fmt(kcal) + ' calories per adult per day.';
+      var rows = ['<b>' + fmt(grains) + ' lb</b> of grains: rice, oats, pasta, flour', '<b>' + fmt(beans) + ' lb</b> of dried beans and lentils', '<b>' + fmt(sugar) + ' lb</b> of sugar or honey', '<b>' + q(oil) + '</b> of cooking oil or other fats', '<b>' + fmt(salt) + ' lb</b> of salt', '<b>' + fmt(milk) + ' lb</b> of powdered milk', 'Plus canned meat, fish, fruit and vegetables for variety, and multivitamins'];
+      if (days <= 30) rows.push('Short emergency? These staples need water and a way to cook. For the first days, also keep food you can eat cold: canned meals, peanut butter, crackers, dried fruit.');
+      items($('f-list'), rows);
     },
     fridge: function () {
       var h = n('r-hours', 0, 500), shut = n('r-door', 0, 1), lim = n('r-full', 24, 48);
