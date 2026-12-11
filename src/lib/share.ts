@@ -25,8 +25,12 @@ export const APP_STORE_ID = '6836123951';
 export const APP_LINK = `https://apps.apple.com/app/id${APP_STORE_ID}`;
 
 export const FRIEND_OFFER = {
-  /** Flip to true only once the custom code exists in App Store Connect and works. */
-  ready: true,
+  /**
+   * Off since 1.0.6 (Troy, 2026-12-11): the codes discount the old Large pack, which now equals
+   * Lifetime Unlimited at half price. Turn back on only once new codes exist for
+   * unlimited_lifetime and `deal` / `packName` below say Unlimited.
+   */
+  ready: false,
   /** What the friend saves. Apple's price list has no $23.99, so it's $24.99 instead of $30. */
   deal: '$5 off',
   /** The pack the code is attached to. Apple ties each code to one product. */
