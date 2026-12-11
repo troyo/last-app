@@ -249,7 +249,7 @@ function footer() {
     <div><h4>Disasters</h4><ul>${d.HAZARDS.map((h) => li(h.title, hazUrl(h))).join('')}${li('All disaster guides', '/disasters/')}</ul></div>
     <div><h4>Get ready</h4><ul>${LISTS.map((l) => li(LIST[l.id].h1.replace(' checklist', ''), listUrl(l))).join('')}${li('First-year survival plan', YEAR_URL)}${li('All prep lists', '/prep/')}</ul></div>
     <div><h4>Survival skills</h4><ul>${pick(['water', 'find-water', 'fire', 'shelter', 'signal', 'lost'])}${TOPICS.slice(3).map((t) => li(t.title, `/guides/${t.id}/`)).join('')}${li('All survival guides', '/guides/')}</ul></div>
-    <div><h4>Last App</h4><ul>${li('Download for iPhone', APP)}${li('Home', '/')}${li('Learn a skill path', '/skills/')}${li('What’s happening?', '/help/')}${li('About', '/about/')}${li('Calculators', '/tools/')}${li('Prepper glossary', '/glossary/')}${li('Choosing a survival app', '/best-offline-survival-app/')}${li('How we write these', '/how-we-write/')}${li('Sources', '/sources/')}${li('Support', '/support/')}${li('Privacy', '/privacy/')}</ul></div>
+    <div><h4>Last App</h4><ul>${li('Download for iPhone', APP)}${li('Home', '/')}${li('Learn a skill path', '/skills/')}${li('What’s happening?', '/help/')}${li('About', '/about/')}${li('Calculators', '/tools/')}${li('Prepper glossary', '/glossary/')}${li('Choosing a survival app', '/best-offline-survival-app/')}${li('How we write these', '/how-we-write/')}${li('Sources', '/sources/')}${li('Support', '/support/')}${li('Privacy', '/privacy/')}${li('Terms', '/terms/')}</ul></div>
   </div>
   <div class="legal">
     <a class="brand" href="/"><img src="/img/icon-96.png" alt="" width="38" height="38">Last App</a>
@@ -805,6 +805,21 @@ for (const [name, title] of [['privacy', 'Privacy Policy'], ['support', 'Support
   if (name === 'privacy') html += '<h2>This website</h2><p>This website (trylastapp.com) uses Google Analytics to count visits and see which pages and links people use, such as taps on the App Store button. Google may set cookies in your browser to do this. We do not ask for your name or email on this website, and this does not change how the app works: what you read and save in the app stays on your phone. You can block this with your browser settings or Google’s Analytics opt-out add-on.</p>';
   page({ url: `/${name}/`, title: `${title} | Last App`, desc: name === 'privacy' ? 'How Last App handles your information. No account, no ads in the app, and what you read and save stays on your phone.' : 'Help with Last App: restoring purchases, upgrades, downloads and using it offline.', trail: [['Home', '/'], [title, `/${name}/`]], body: `<div class="wrap"><div class="prose">${html}</div></div>`, priority: 0.3 });
 }
+
+// ---------- terms: the same words people agree to in the app ----------
+page({
+  url: '/terms/', title: 'Terms of Use | Last App',
+  desc: 'The terms for using Last App, in plain words: general information only, use at your own risk, and how purchases work.',
+  trail: [['Home', '/'], ['Terms of Use', '/terms/']],
+  body: `<div class="wrap"><div class="prose"><h1>Terms of Use</h1>
+    <p>These are the terms you agree to when you first open Last App. They are written in plain words on purpose. By using the app or this website, you agree to them.</p>
+    ${d.TERMS.map((t) => `<h2>${esc(t.title)}</h2><p>${esc(t.body)}</p>`).join('')}
+    <h2>This website</h2><p>The guides on trylastapp.com are previews of what is in the app. The same terms apply to them: general information only, used at your own risk.</p>
+    <h2>Purchases and subscriptions</h2><p>Last App is free to download. Last App Unlimited is sold through Apple’s App Store, either as a yearly subscription or as a one-time Lifetime purchase. A yearly subscription renews each year until you cancel it in your iPhone’s Settings, under your name, then Subscriptions. Apple handles payments and refunds. Your use of the app is also covered by <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Apple’s standard licence agreement for apps</a>.</p>
+    <h2>Your privacy</h2><p>See the <a href="/privacy/">Privacy Policy</a>.</p>
+    <h2>Questions</h2><p>Visit the <a href="/support/">Support page</a>.</p>
+    </div></div>`, priority: 0.3,
+});
 
 // ---------- homepage ----------
 const WORDS = ['the grid to go down', 'a hurricane', 'a tornado', 'natural disasters', 'a fire', 'a blizzard', 'an earthquake', 'a flood', 'a heat wave', 'a week with no power', 'no cell service', 'whatever comes next'];

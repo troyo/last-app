@@ -15,9 +15,9 @@ Steps marked **Troy** need your Apple login or your decision. Everything else is
 GitHub → troyo/last-app → **Settings → Pages** → Source: **Deploy from a branch** → Branch: **main**, folder **/docs** → Save.
 
 In a minute or two these will be live (Apple needs the first two):
-- Privacy policy: https://troyo.github.io/last-app/privacy.html
-- Support: https://troyo.github.io/last-app/support.html
-- Marketing page: https://troyo.github.io/last-app/
+- Privacy policy: https://trylastapp.com/privacy/
+- Support: https://trylastapp.com/support/
+- Marketing page: https://trylastapp.com/
 
 ## 3. Create the app in App Store Connect (Troy, ~5 minutes)
 
@@ -47,14 +47,14 @@ On the first app submission, tick all three purchases under **In-App Purchases**
 
 ## 5. App Privacy (Troy, 2 minutes)
 
-App → **App Privacy** → Privacy Policy URL: `https://troyo.github.io/last-app/privacy.html` → Data collection: since RevenueCat (1.0.5) and the Meta SDK, this is no longer "No data collected". See `REVENUECAT.md` for the purchase part.
+App → **App Privacy** → Privacy Policy URL: `https://trylastapp.com/privacy/` → Data collection: since RevenueCat (1.0.5) and the Meta SDK, this is no longer "No data collected". See `REVENUECAT.md` for the purchase part.
 
 ## 6. Version page fields
 
 Copy from `store/listing.md`:
 - Promotional text, Description, Keywords, Subtitle, What's New
-- Support URL: `https://troyo.github.io/last-app/support.html`
-- Marketing URL: `https://troyo.github.io/last-app/`
+- Support URL: `https://trylastapp.com/support/`
+- Marketing URL: `https://trylastapp.com/`
 - Screenshots: `store/screenshots/` (6.9" and 6.5"). iPad screenshots are not needed: v1 is iPhone only.
 - Category: Reference (primary), Lifestyle (secondary)
 - Copyright: `2026 8MB LLC`
