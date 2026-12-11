@@ -10,6 +10,9 @@ const FR = process.env.FRAMES || '/tmp/film-frames';
 const b64 = (p) => fs.readFileSync(p).toString('base64');
 const font = (f) => `data:font/otf;base64,${b64(`${__dirname}/fonts/${f}`)}`;
 const png = (p) => `data:image/png;base64,${b64(p)}`;
+// The guide count is never typed by hand: the website build computes it (library + built-in
+// cards) and saves it here. Run `node site/build.mjs` first if guides were added.
+const GUIDES = JSON.parse(fs.readFileSync(`${__dirname}/../site/src/library-count.json`)).large.toLocaleString('en-US');
 
 // Pull 10 frames from the opening film, night (0) to full morning (9).
 if (!fs.existsSync(`${FR}/s9.png`)) {
@@ -27,7 +30,7 @@ const S = (process.env.SLIDES ? JSON.parse(process.env.SLIDES) : [
   ['help', 'First aid,<br>step by step'],
   ['show-compressions', 'Pictures that<br>show you how'],
   ['ask', 'Ask a question,<br>get clear steps'],
-  ['search', '3,499 survival<br>how-to guides'],
+  ['search', `${GUIDES} survival<br>how-to guides`],
   ['maps-saved', 'Offline maps<br>of your town'],
   ['hazard', 'Ready for your<br>local disasters'],
   ['checklist', 'Prep lists made<br>for your home'],
