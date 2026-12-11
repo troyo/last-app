@@ -281,6 +281,8 @@ export type Plan = {
    * (0 otherwise). What they saved is locked again, like after an unpaid trial.
    */
   giftEndedAt: number;
+  /** A free trial ended without paying: what it opened is locked again. */
+  trialOver: boolean;
 };
 let snapshot: Plan | null = null;
 /** The full picture of this person's plan (for code that isn't a screen). */
@@ -299,6 +301,7 @@ export function getPlan(): Plan {
       tier !== 'large' && giftUntil > 0 && !giftActive() && giftDismissed !== giftUntil
         ? giftUntil
         : 0,
+    trialOver: !life && !active && !everPaid && !!sub?.ended && tier !== 'large',
   };
   return snapshot;
 }

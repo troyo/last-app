@@ -4,6 +4,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image, Linking, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { openPaywall, PaywallSource } from '../lib/paywall';
+import { guideCount } from '../lib/card-tiers';
 import { dismissGiftEnded, priceOf, trialDays, usePlan, useTier } from '../lib/purchases';
 import { useTheme } from '../lib/theme';
 import { Pitch, pitchFor } from '../lib/upgrade';
@@ -139,7 +140,8 @@ export function GiftBanner() {
   const plan = usePlan();
   const now = Date.now();
   const ending = plan.kind === 'gift' && plan.endsAt - now <= 2.5 * DAY_MS;
-  const ended = plan.giftEndedAt > 0 && now - plan.giftEndedAt < 7 * DAY_MS;
+  // If a trial also ended unpaid, TrialOverBanner already says it: one card, not two.
+  const ended = !plan.trialOver && plan.giftEndedAt > 0 && now - plan.giftEndedAt < 7 * DAY_MS;
   if (!ending && !ended) return null;
   const days = Math.max(1, Math.round((plan.endsAt - now) / DAY_MS));
   return (
@@ -168,6 +170,33 @@ export function GiftBanner() {
           : 'After that, the Unlimited guides you saved lock. Get Unlimited to keep them open.'}
       </Text>
       <Button label="Get Unlimited" onPress={() => openPaywall('home')} />
+    </Card>
+  );
+}
+
+/**
+ * After a free trial (or a free month) ends without paying, the guides it opened lock again.
+ * Home says so plainly and offers the way back. Paying members never see this: what they
+ * saved stays open.
+ */
+export function TrialOverBanner() {
+  const t = useTheme();
+  const plan = usePlan();
+  if (!plan.trialOver) return null;
+  const locked = guideCount('large') - guideCount(plan.tier === 'medium' ? 'medium' : 'small');
+  return (
+    <Card style={{ gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <AppIcon name="lock" size={24} color={t.accent} />
+        <Text style={{ color: t.text, fontSize: 18, fontWeight: '800', flex: 1 }}>
+          Your free time with Unlimited ended
+        </Text>
+      </View>
+      <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
+        {locked.toLocaleString()} guides are locked again. Your free guides still work. Get
+        Unlimited to open the rest and keep them.
+      </Text>
+      <Button label="Get them back" onPress={() => openPaywall('trial')} />
     </Card>
   );
 }

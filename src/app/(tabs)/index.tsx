@@ -17,7 +17,13 @@ import {
   Tile,
 } from '../../components/ui';
 import { TabPage } from '../../components/ui';
-import { GiftBanner, TrialBanner, UpgradeCard, UpgradeNudge } from '../../components/UpgradeCard';
+import {
+  GiftBanner,
+  TrialBanner,
+  TrialOverBanner,
+  UpgradeCard,
+  UpgradeNudge,
+} from '../../components/UpgradeCard';
 import { hasAgreed } from '../../lib/agreement';
 import { formatBytes, itemsForPack } from '../../lib/catalog';
 import { getChecklists, goalChecklist, isGoal, progressOf } from '../../lib/checklists';
@@ -407,6 +413,7 @@ export default function Home() {
             <View style={{ marginTop: 12, gap: 12 }}>
               <TrialBanner />
               <GiftBanner />
+              <TrialOverBanner />
               <UpgradeNudge where="home" />
             </View>
           )}
