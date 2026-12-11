@@ -1,13 +1,6 @@
 import Constants from 'expo-constants';
-import { useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  View,
-} from 'react-native';
+import { ComponentRef, useRef, useState } from 'react';
+import { Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Button, Card, IconTile, Text } from '../components/ui';
 import { SUPPORT_FORM_KEY, SUPPORT_FORM_URL } from '../lib/config';
 import { useTier } from '../lib/purchases';
@@ -25,6 +18,9 @@ export default function Support() {
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
+  // Keeps the Send button in view while the keyboard is up (it used to sit half under it).
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const showSend = () => setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 350);
   const ready = okEmail(email) && message.trim().length >= 5 && state !== 'sending';
 
   const send = async () => {
@@ -66,12 +62,14 @@ export default function Support() {
     );
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={90}
-    >
-      <ScrollView contentContainerStyle={s.wrap} keyboardShouldPersistTaps="handled">
+    <>
+      <ScrollView
+        ref={scroll}
+        contentContainerStyle={s.wrap}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        automaticallyAdjustKeyboardInsets
+      >
         <Text style={[s.h1, { color: t.text, textAlign: 'left' }]}>How can we help?</Text>
         <Text style={[s.body, { color: t.text, textAlign: 'left' }]}>
           Tell us what’s wrong or what you’d like to see. A real person reads every message.
@@ -99,6 +97,7 @@ export default function Support() {
             placeholder="What happened, or what do you need?"
             placeholderTextColor={t.muted}
             multiline
+            onFocus={showSend}
             textAlignVertical="top"
             maxLength={4000}
             style={[input, s.big]}
@@ -120,7 +119,7 @@ export default function Support() {
           to answer you.
         </Text>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </>
   );
 }
 
@@ -137,5 +136,5 @@ const s = StyleSheet.create({
     paddingVertical: 12,
     fontSize: 17,
   },
-  big: { minHeight: 150 },
+  big: { minHeight: 120, maxHeight: 180 },
 });
