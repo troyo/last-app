@@ -156,7 +156,7 @@ function Nudge(props: { story: LargeStory; onGo: () => void; onClose: (counts: b
         >
           <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>Liking these?</Text>
           <Text style={{ color: t.text, fontSize: 15 }} numberOfLines={1}>
-            {props.story.extra.toLocaleString()} more in Large
+            {props.story.extra.toLocaleString()} more guides
           </Text>
         </Pressable>
         <Pressable
@@ -214,13 +214,13 @@ function Sheet(props: { story: LargeStory; onGo: () => void; onClose: () => void
         <View style={[s.grab, { backgroundColor: t.border }]} />
         <CloseButton onPress={props.onClose} />
         <IconTile name="bookshelf" hue="sun" size={68} />
-        <Text style={[s.h, { color: t.text }]}>{'Unlock every\nguide we have'}</Text>
+        <Text style={[s.h, { color: t.text }]}>{'Be ready\nfor anything'}</Text>
         <Text style={[s.body, { color: t.text }]}>
-          Unlimited adds{' '}
+          You have the basics. Unlimited adds{' '}
           <Text style={{ fontWeight: '800', color: t.text }}>
-            {props.story.extra.toLocaleString()} guides
-          </Text>
-          , our whole library. All offline.
+            {props.story.extra.toLocaleString()} more guides
+          </Text>{' '}
+          for the long haul. All offline.
         </Text>
         <View style={s.grid}>
           {SHEET_TILES.map((tile) => {
@@ -248,7 +248,8 @@ function MiniTile(props: { icon: IconName; hue: Hue; label: string }) {
 }
 
 // ---------------------------------------------------------------------------
-// Small / Medium / Large side by side, with Large marked as the biggest.
+// What you have now (Free, or the old Medium pack) next to Unlimited. Two tiles only:
+// Troy found a third "Medium" tile confusing now that Medium is not sold.
 
 function Levels(props: {
   story: LargeStory;
@@ -269,36 +270,28 @@ function Levels(props: {
       <View style={[panel, s.levels, { width: Math.min(width - 28, 480) }]}>
         <CloseButton onPress={props.onClose} />
         <Text style={[s.h, { color: t.text, marginTop: 18 }]}>
-          {mine === 'small' ? 'You’ve got the essentials' : 'You’ve got a big library'}
+          {mine === 'small' ? 'You have the basics' : 'You have a big library'}
         </Text>
         <Text style={[s.body, { color: t.text }]}>
           {times > 1
-            ? `Large has our whole library, ${times} times what you have now.`
-            : 'Large has our whole library.'}
+            ? `${mine === 'small' ? 'Enough for the first few days. ' : ''}Unlimited is the whole library, ${times} times more, for the long haul.`
+            : 'Unlimited is the whole library, for the long haul.'}
         </Text>
         <View style={s.lvls}>
           <Level
-            icon="bag-personal"
-            hue="green"
-            n={counts.small}
-            name="Small"
+            icon={mine === 'small' ? 'bag-personal' : 'book-open-variant'}
+            hue={mine === 'small' ? 'green' : 'blue'}
+            n={mine === 'small' ? counts.small : counts.medium}
+            name={mine === 'small' ? 'Free' : 'Medium pack'}
             note=""
-            mine={mine === 'small'}
-          />
-          <Level
-            icon="book-open-variant"
-            hue="blue"
-            n={counts.medium}
-            name="Medium"
-            note="Long haul"
-            mine={mine === 'medium'}
+            mine
           />
           <Level
             icon="bookshelf"
             hue="sun"
             n={counts.large}
             name="Unlimited"
-            note="Everything"
+            note="Every guide"
             biggest
           />
         </View>
@@ -331,7 +324,7 @@ function Level(props: {
     >
       {props.biggest && (
         <View style={[s.badge, { backgroundColor: GRADIENTS.sun[1] }]}>
-          <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }}>Biggest</Text>
+          <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }}>Whole library</Text>
         </View>
       )}
       <IconTile name={props.icon} hue={props.hue} size={44} />
