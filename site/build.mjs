@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 // Builds the Last App website into site/dist.
 //
 // The homepage is written here. Every guide, disaster and prep page is made from the
@@ -8,7 +9,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { loadData } from './load-data.mjs';
-import { sceneHTML, skyHTML } from './src/scene.mjs';
 import { EXTRAS, HAZARD_SOURCES, HAZARD_EXTRAS, GLOSSARY } from './src/extras.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -21,7 +21,17 @@ const TODAY = new Date().toISOString().slice(0, 10);
 const UPDATED = new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 const d = await loadData();
-const CARDS = d.QUICK_HELP;
+// Order guides by how much they matter in a real emergency and how often people search for them.
+// (Our judgment of demand, not measured search volume.) Everything that lists guides follows this order.
+const RANK = ['water', 'cpr', 'bleeding', 'choking', 'power', 'food-cold', 'store-water', 'burn', 'warm', 'heat', 'cold', 'fire',
+  'shelter', 'wound', 'dehydration', 'broken-bone', 'allergy', 'seizure', 'snake-bite', 'find-water', 'cook', 'light', 'toilet', 'cool',
+  'phone', 'lost', 'signal', 'keep-food', 'ration', 'garden', 'sick', 'firewood', 'forage', 'soap', 'latrine', 'find-way', 'trap',
+  'birth', 'tooth', 'chickens', 'watch', 'mend', 'death', 'germs', 'remedies', 'meat', 'staples', 'save-seed', 'well', 'grain', 'soil',
+  'goats', 'charcoal', 'rope', 'cloth', 'clay-pots', 'mud-brick', 'tan', 'lime', 'forge', 'teach', 'calendar', 'meeting', 'morale', 'elders'];
+const rankOf = (id) => { const i = RANK.indexOf(id); return i < 0 ? RANK.length : i; };
+const CARDS = [...d.QUICK_HELP].sort((a, b) => rankOf(a.id) - rankOf(b.id));
+const missing = CARDS.filter((c) => !RANK.includes(c.id)).map((c) => c.id);
+if (missing.length) console.warn('Guides with no rank (listed last):', missing.join(', '));
 const LISTS = d.getChecklists();
 
 // ---------- small helpers ----------
@@ -39,8 +49,8 @@ function write(rel, html) {
 const FALLBACK_ICON = 'M480-80q-83 0-156-31.500T197-197q-54-54-85.500-127T80-480q0-83 31.500-156T197-763q54-54 127-85.500T480-880q83 0 156 31.500T763-763q54 54 85.500 127T880-480q0 83-31.500 156T763-197q-54 54-127 85.500T480-80Z';
 function icon(name, hue, cls = '') {
   const p = d.SYMBOL_PATH[d.SYMBOL_NAME[name]] || FALLBACK_ICON;
-  const [a, b] = d.GRADIENTS[hue] || d.GRADIENTS.green;
-  return `<span class="ico ${cls}" style="background:linear-gradient(150deg,${a},${b})"><svg viewBox="0 -960 960 960" aria-hidden="true"><path d="${p}"/></svg></span>`;
+  // One quiet icon style. Red stays for emergencies only.
+  return `<span class="ico ${cls}${hue === 'red' ? ' em' : ''}"><svg viewBox="0 -960 960 960" aria-hidden="true"><path d="${p}"/></svg></span>`;
 }
 const GO = '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.3 5.3a1 1 0 0 1 1.4 0l6 6a1 1 0 0 1 0 1.4l-6 6a1 1 0 1 1-1.4-1.4l5.3-5.3-5.3-5.3a1 1 0 0 1 0-1.4z"/></svg>';
 const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.7 7.7-5.4 6a1 1 0 0 1-1.5 0l-2.5-2.6a1 1 0 1 1 1.4-1.4l1.8 1.8 4.7-5.2a1 1 0 0 1 1.5 1.4z"/></svg>';
@@ -157,13 +167,20 @@ function head({ title, desc, url, image = '/img/og.jpg', extra = '' }) {
   return `<!doctype html>
 <html lang="en">
 <head>
+<!-- Google tag -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5WTGV8HN"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${SITE}${url}">
 <meta name="apple-itunes-app" content="app-id=${APP_ID}">
-<meta name="google-site-verification" content="zs2p4HVCddx9OJ1yzch1R9APnDbcr68HX2c2_2Ii618">
+<meta name="google-site-verification" content="TQ18BcWtZMLxUO6Uf_GuZG5cr7TEb2vV7c5IuUnNfk0">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Last App">
 <meta property="og:title" content="${esc(title)}">
@@ -175,15 +192,17 @@ function head({ title, desc, url, image = '/img/og.jpg', extra = '' }) {
 <link rel="icon" href="/favicon.png">
 <link rel="apple-touch-icon" href="/img/icon-180.png">
 <link rel="preload" href="/fonts/InterDisplay-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/styles.css?v=${ver('styles.css')}">
 ${extra}
 </head>`;
 }
 
 const topbar = () => `<header class="top"><div class="wrap">
   <a class="brand" href="/"><img src="/img/icon-96.png" alt="" width="38" height="38">Last App</a>
-  <nav aria-label="Main"><a href="/guides/">Guides</a><a href="/disasters/">Disasters</a><a href="/prep/">Get ready</a></nav>
+  <nav class="main" aria-label="Main"><a href="/guides/">Guides</a><a href="/disasters/">Disasters</a><a href="/prep/">Get ready</a><a href="/tools/">Calculators</a></nav>
   <a class="get" href="${APP}" data-cta="top">Get the app</a>
+  <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></summary>
+    <nav aria-label="Menu"><a href="/guides/">Guides</a><a href="/disasters/">Disasters</a><a href="/prep/">Get ready</a><a href="/tools/">Calculators</a><a href="/help/">What’s happening?</a><a href="/about/">About</a></nav></details>
 </div></header>`;
 
 const li = (t, u) => `<li><a href="${u}">${esc(t)}</a></li>`;
@@ -244,13 +263,19 @@ ${topbar()}
 ${closer()}
 ${footer()}
 ${stick()}
-<script src="/site.js" defer></script>
+<script src="/site.js?v=${ver('site.js')}" defer></script>
 </body></html>`;
   write(url === '/' ? 'index.html' : url.replace(/^\//, '') + 'index.html', html);
 }
 
+// The cabin, photographed at five times of day. The page fades from one to the next.
+const PHASES = ['night', 'dawn', 'morning', 'day', 'dusk'];
+// Photos are cached for 30 days, so each link carries a fingerprint that changes when the file does.
+const ver = (rel) => crypto.createHash('md5').update(fs.readFileSync(path.join(here, 'src', rel))).digest('hex').slice(0, 8);
+const HV = Object.fromEntries(PHASES.flatMap((p) => [[p, ver(`hero/${p}.webp`)], [`${p}-m`, ver(`hero/${p}-m.webp`)]]));
+const photoHTML = (only) => `<div class="photos" aria-hidden="true">${(only ? [only] : PHASES).map((p, i) => `<picture class="ph ph-${p}"><source media="(max-width: 760px)" srcset="/img/hero/${p}-m.webp?v=${HV[`${p}-m`]}"><img src="/img/hero/${p}.webp?v=${HV[p]}" alt="" width="2200" height="1228" ${only ? 'loading="lazy"' : i === 0 ? 'fetchpriority="high"' : 'fetchpriority="low"'} decoding="async"></picture>`).join('')}<div class="shade"></div></div>`;
 const closer = (phase = 'night') => `<section class="stage closer" data-phase="${phase}">
-  ${skyHTML()}${sceneHTML()}
+  ${photoHTML(phase)}
   <div class="wrap">
     <h2>Be ready before you need it</h2>
     <p>Download Last App while you have signal. After that, it works anywhere, even in airplane mode.</p>
@@ -270,7 +295,9 @@ fs.copyFileSync(path.join(here, 'src/styles.css'), path.join(dist, 'styles.css')
 fs.copyFileSync(path.join(here, 'src/site.js'), path.join(dist, 'site.js'));
 fs.copyFileSync(path.join(here, 'src/tools.js'), path.join(dist, 'tools.js'));
 // Files served as they are from the site root (search engine ownership checks).
-for (const f of fs.readdirSync(path.join(here, 'src/static'))) fs.copyFileSync(path.join(here, 'src/static', f), path.join(dist, f));
+for (const f of fs.readdirSync(path.join(here, 'src/static')).filter((x) => !x.startsWith('.'))) fs.copyFileSync(path.join(here, 'src/static', f), path.join(dist, f));
+fs.mkdirSync(path.join(dist, 'img/hero'), { recursive: true });
+for (const f of fs.readdirSync(path.join(here, 'src/hero'))) fs.copyFileSync(path.join(here, 'src/hero', f), path.join(dist, 'img/hero', f));
 if (fs.existsSync(path.join(here, 'src/og.jpg'))) fs.copyFileSync(path.join(here, 'src/og.jpg'), path.join(dist, 'img/og.jpg'));
 const iconSrc = path.join(root, 'assets/icon.png');
 await sharp(iconSrc).resize(180).png().toFile(path.join(dist, 'img/icon-180.png'));
@@ -364,7 +391,7 @@ function guidePage(c) {
     author: { '@type': 'Organization', name: 'Last App', url: SITE }, publisher: { '@type': 'Organization', name: 'Last App', url: SITE },
     citation: src.map((s) => ({ '@type': 'CreativeWork', name: `${s.by}: ${s.title}`, url: s.url })),
   };
-  page({ url, title: clip(`${h1} | Last App`, 64), desc, summary: `${c.when} ${answer}`, trail: [['Home', '/'], ['Guides', '/guides/'], [topic.title, `/guides/${topic.id}/`], [c.title, url]], body, lds: [howto, article, faqLd(x)], image: pics.find(Boolean)?.src, priority: FIRST_AID.has(c.id) ? 0.9 : 0.7 });
+  page({ url, priority: rankOf(c.id) < 27 ? 0.9 : rankOf(c.id) < 43 ? 0.7 : 0.5, title: clip(`${h1} | Last App`, 64), desc, summary: `${c.when} ${answer}`, trail: [['Home', '/'], ['Guides', '/guides/'], [topic.title, `/guides/${topic.id}/`], [c.title, url]], body, lds: [howto, article, faqLd(x)], image: pics.find(Boolean)?.src });
 }
 CARDS.forEach(guidePage);
 
@@ -389,7 +416,7 @@ page({
   trail: [['Home', '/'], ['Guides', '/guides/']],
   body: `<div class="wrap"><div class="hub-head"><h1>Survival guides</h1><p>${CARDS.length} plain, step-by-step guides for when the power is out and help can’t come. Every one is built into Last App and works with no signal.</p></div>
     ${TOPICS.map((t) => `<div class="group" id="${t.id}"><h2><a href="/guides/${t.id}/" style="color:inherit;text-decoration:none">${esc(t.title)}</a></h2><p>${esc(t.blurb)}</p><div class="rows">${CARDS.filter((c) => topicOf(c) === t.id).map(cardRow).join('')}</div></div>`).join('')}
-    ${inlineApp('Want 3,499 more?', 'Last App’s Large pack puts 3,499 how-to guides on your iPhone, including Army field manuals. 75 come free.')}
+    ${inlineApp('Want 3,499 more?', 'Last App Unlimited puts 3,499 how-to guides on your iPhone, including Army field manuals. The essential guides are free.')}
     <div style="height:60px"></div></div>`,
 });
 
@@ -633,7 +660,7 @@ page({
       <h2>Who it is for</h2><p>Ordinary families, not experts. Every guide is written so that anyone in the house can follow it on a bad night, with short steps, plain words and a picture for each step shown.</p>
       <h2>Who makes it</h2><p>Last App is made by a small independent team. The guides are written and kept up to date by the Last App team, and the facts in them follow published guidance from groups like the CDC, FEMA, the American Red Cross and the National Weather Service. See <a href="/how-we-write/">how we write the guides</a> and <a href="/sources/">every source we use</a>.</p>
       <h2>What it is not</h2><p>Last App gives general information. It is not medical advice, and it does not replace a doctor, emergency services or hands-on training. If you can reach help, always do that first.</p>
-      <h2>The short facts</h2><ul><li>For iPhone, in the United States</li><li>Works with no signal, in Airplane Mode</li><li>No account needed</li><li>Free to download, with ${CARDS.length} built-in guides and a free starter library</li><li>Bigger libraries are a one-time purchase, with no subscription</li></ul>
+      <h2>The short facts</h2><ul><li>For iPhone, in the United States</li><li>Works with no signal, in Airplane Mode</li><li>No account needed</li><li>Free to download, with ${CARDS.length} built-in guides and a free starter library</li><li>The free version has the essential guides and one saved offline map</li><li>The Last App Unlimited Plan unlocks the full library of 3,499 guides and as many offline maps as you want</li></ul>
       <h2>Get in touch</h2><p>Questions, corrections or press: reach us through the <a href="/support/">Support page</a>.</p>
       </div>
       ${inlineApp('Be ready before you need it', 'Download Last App while you have signal. After that it works anywhere.')}
@@ -646,9 +673,9 @@ page({
     ['Does it show its sources?', 'First aid advice should say where it comes from, such as the CDC or the Red Cross.', 'Every medical guide lists its sources.'],
     ['Does it have offline maps?', 'When the network is down, a map you saved earlier is the only map you have.', 'Offline maps of your area with walking directions, and shelters, hospitals, police and fire marked.'],
     ['Does it help you get ready, not only react?', 'Checklists matter as much as emergency steps.', 'Prep lists from 3 days to 1 year, sized for your household.'],
-    ['How much does it hold?', 'A few dozen tips will not cover a long emergency.', `${CARDS.length} built-in guides, and up to 3,499 how-to guides with the Large library.`],
+    ['How much does it hold?', 'A few dozen tips will not cover a long emergency.', `${CARDS.length} built-in guides, and up to 3,499 how-to guides with the Unlimited Plan.`],
     ['Does it need an account?', 'An app that needs a login can lock you out when servers are down.', 'No account.'],
-    ['What does it really cost?', 'Check for subscriptions. A survival app that stops working when a payment fails is a problem.', 'Free to download. Bigger libraries are a one-time purchase: $15 or $30. No subscription.'],
+    ['What does it really cost?', 'Check what you get for free, and what happens to your guides if you stop paying.', 'Free to download, with the essential guides and one saved offline map. The Last App Unlimited Plan unlocks the full library, and the guides you paid for keep working offline.'],
   ];
   const chooseFaq = [
     ['What is the best offline survival app for iPhone?', 'The best one is the one that still works in Airplane Mode, that you can follow under stress, and that shows where its first aid advice comes from. Last App is built around those three things. Test any app in Airplane Mode before you rely on it.'],
@@ -668,7 +695,7 @@ page({
       <div class="block"><h2>8 things to check</h2><ol class="steps">${CHECKS.map(([q, why, us]) => `<li>${esc(q)}<br><span style="font-weight:500">${esc(why)}</span><br><span class="us"><b>Last App:</b> ${esc(us)}</span></li>`).join('')}</ol></div>
       <div class="block"><h2>Where Last App is not the right pick</h2><ul class="plain"><li>You use Android. Last App is for iPhone only.</li><li>You are outside the United States. The app is US only for now.</li><li>You want live alerts. Last App is built for when there is no signal, so it does not send weather or emergency alerts.</li></ul></div>
       <div class="block"><h2>Free official apps worth having too</h2><p class="lead">These need a signal for most of what they do, so they sit alongside an offline guide. They do not replace one.</p><ul class="plain"><li>The FEMA app, for weather alerts and open shelters.</li><li>The American Red Cross First Aid and Emergency apps.</li><li>A NOAA weather radio is better than any app when the towers are down.</li></ul></div>
-      ${lockBox(['Works in Airplane Mode: guides, pictures, search and maps', `${CARDS.length} built-in guides, and up to 3,499 with the Large library`, 'Offline maps of your town with walking directions', 'Prep lists sized for your household'])}
+      ${lockBox(['Works in Airplane Mode: guides, pictures, search and maps', `${CARDS.length} built-in guides, and up to 3,499 with the Unlimited Plan`, 'Offline maps of your town with walking directions', 'Prep lists sized for your household'])}
       ${faqBlock({ faq: chooseFaq })}
     </article><div class="side">${appCard('Try it in Airplane Mode. Last App keeps working with no signal at all.')}</div></div></div>`,
     lds: [faqLd({ faq: chooseFaq }), { '@context': 'https://schema.org', '@type': 'Article', headline: 'How to choose the best offline survival app', dateModified: TODAY, mainEntityOfPage: `${SITE}/best-offline-survival-app/`, author: { '@type': 'Organization', name: 'Last App', url: SITE }, publisher: { '@type': 'Organization', name: 'Last App', url: SITE } }],
@@ -741,6 +768,7 @@ page({
 for (const [name, title] of [['privacy', 'Privacy Policy'], ['support', 'Support']]) {
   let html = fs.readFileSync(path.join(root, 'docs', `${name}.html`), 'utf8');
   html = html.slice(html.indexOf('</nav>') + 6, html.indexOf('</main>')).replace(/href="privacy\.html"/g, 'href="/privacy/"').replace(/href="support\.html"/g, 'href="/support/"').replace(/href="\.\/"/g, 'href="/"');
+  if (name === 'privacy') html += '<h2>This website</h2><p>This website (trylastapp.com) uses Google Analytics to count visits and see which pages and links people use, such as taps on the App Store button. Google may set cookies in your browser to do this. We do not ask for your name or email on this website, and this does not change how the app works: what you read and save in the app stays on your phone. You can block this with your browser settings or Google’s Analytics opt-out add-on.</p>';
   page({ url: `/${name}/`, title: `${title} | Last App`, desc: name === 'privacy' ? 'How Last App handles your information. No account, no ads in the app, and what you read and save stays on your phone.' : 'Help with Last App: restoring purchases, upgrades, downloads and using it offline.', trail: [['Home', '/'], [title, `/${name}/`]], body: `<div class="wrap"><div class="prose">${html}</div></div>`, priority: 0.3 });
 }
 
@@ -749,7 +777,7 @@ const WORDS = ['the grid to go down', 'a hurricane', 'a tornado', 'natural disas
 const FAQ = [
   ['What is Last App?', 'Last App is an offline survival guide for iPhone. It keeps first aid steps, disaster plans, prep checklists, offline maps and up to 3,499 how-to guides saved on your phone, so they work with no power, no Wi-Fi and no cell service.'],
   ['Does Last App work without internet or cell service?', 'Yes. The emergency guides, disaster plans and checklists are built in and work from the first launch. Once you save a guide pack and a map of your area, everything works in airplane mode.'],
-  ['Is Last App free?', 'It is free to start. The free Small pack has 75 guides and 1 saved map. Medium is $15 for 1,937 guides and unlimited maps. Large is $30 for 3,499 guides. Both are one-time purchases with no subscription, and Medium owners can upgrade to Large for $15.'],
+  ['Is Last App free?', 'Yes. Last App is free to download, and the free version covers the essentials: the first aid guides, every disaster plan, the prep lists and one offline map of your area saved on your phone. For most emergencies, that is what you need. The Last App Unlimited Plan is for anyone who wants to be ready for anything. It unlocks the full library of 3,499 how-to guides and as many offline maps as you want.'],
   ['What emergencies does Last App cover?', `Hurricanes, tornadoes, earthquakes, wildfires, floods, winter storms and extreme heat, plus power outages, unsafe water and first aid such as bleeding, CPR, choking, burns and broken bones. There are ${CARDS.length} built-in step-by-step guides and prep plans for 3 days, 2 weeks, 3 months or 1 year.`],
   ['Does Last App replace a doctor or 911?', 'No. Last App gives general information, not medical advice. If you can reach emergency services, do that first. The guides are written for the times when help can’t come, and every medical guide lists its sources, such as the American Red Cross, the CDC and the World Health Organization.'],
   ['Do I need an account?', 'No. There is no account and there are no ads in the app. Your place, your household, what you read and your location stay on your phone.'],
@@ -761,28 +789,29 @@ const feat = (shot, bg, flip, h, p, pts) => `<div class="feature reveal${flip ? 
   <div><h3>${esc(h)}</h3><p>${esc(p)}</p><ul>${pts.map((x) => `<li>${TICK}${esc(x)}</li>`).join('')}</ul></div>
 </div>`;
 
-const popular = ['bleeding', 'cpr', 'choking', 'burn', 'water', 'power', 'warm', 'fire', 'shelter', 'store-water', 'food-cold', 'lost'].map((id) => byId[id]);
+const popular = RANK.slice(0, 12).map((id) => byId[id]);
 const homeDesc = 'Last App is the offline survival guide for iPhone. First aid, disaster plans, prep lists, offline maps and 3,499 how-to guides that work with no power and no signal.';
 const home = `${head({
   title: 'Last App: Offline Survival Guide for iPhone | No Signal Needed', desc: homeDesc, url: '/',
   extra: [
-    { '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'Last App: Prepper’s Survival', alternateName: 'Last App', operatingSystem: 'iOS', applicationCategory: 'ReferenceApplication', description: homeDesc, url: SITE + '/', downloadUrl: APP, installUrl: APP, image: SITE + '/img/icon-180.png', offers: [{ '@type': 'Offer', price: '0', priceCurrency: 'USD', name: 'Small pack (75 guides)' }, { '@type': 'Offer', price: '15', priceCurrency: 'USD', name: 'Medium pack (1,937 guides)' }, { '@type': 'Offer', price: '30', priceCurrency: 'USD', name: 'Large pack (3,499 guides)' }] },
+    { '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'Last App: Prepper’s Survival', alternateName: 'Last App', operatingSystem: 'iOS', applicationCategory: 'ReferenceApplication', description: homeDesc, url: SITE + '/', downloadUrl: APP, installUrl: APP, image: SITE + '/img/icon-180.png', offers: [{ '@type': 'Offer', price: '0', priceCurrency: 'USD', name: 'Free: essential guides and one saved offline map' }] },
     { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Last App', url: SITE + '/' },
     { '@context': 'https://schema.org', '@type': 'Organization', name: 'Last App', url: SITE + '/', logo: SITE + '/img/icon-180.png', sameAs: [APP] },
     { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
   ].map(ld).join('\n'),
 })}
 <body>
-<div class="stage split hero" data-phase="night" data-cycle>
-  ${skyHTML()}${sceneHTML()}
+<div class="stage hero photo" data-phase="night" data-cycle>
+  ${photoHTML()}
   ${topbar()}
   <div class="hero-in"><div class="hero-text">
-    <h1 aria-label="Is your family prepared for whatever comes next?"><span class="ask" aria-hidden="true">Is your family prepared for</span><span class="line" aria-hidden="true"><span class="swap" data-words='${esc(JSON.stringify(WORDS))}'>${WORDS[0]}</span>?</span></h1>
+    <h1 aria-label="Are you prepared for whatever comes next?"><span class="ask" aria-hidden="true">Are you prepared for</span><span class="line" aria-hidden="true"><span class="swap" data-words='${esc(JSON.stringify(WORDS))}'>${WORDS[0]}</span>?</span></h1>
     <p class="lede">Last App is the calm friend in your pocket. First aid, disaster plans and thousands of how-to guides, saved on your iPhone and ready with no power and no signal.</p>
     <div class="cta-row">${badge('hero')}<span class="fine">Free to download.</span></div>
   </div></div>
 </div>
 <main>
+<div class="srcstrip"><div class="wrap"><span>Guides follow published guidance from</span><b>CDC</b><b>FEMA</b><b>American Red Cross</b><b>National Weather Service</b><a href="/sources/">See all sources</a></div></div>
 <div class="trust"><div class="wrap"><ul><li>${TICK}Works in airplane mode</li><li>${TICK}No account, no ads</li><li>${TICK}Sources on every medical guide</li><li>${TICK}Free to download</li></ul></div></div>
 
 <section class="aurora"><div class="wrap">
@@ -796,7 +825,7 @@ const home = `${head({
 
 <section class="numbers"><div class="wrap center">
   <h2 class="kick reveal">A whole library that fits in your pocket</h2>
-  <div class="grid reveal"><div><b>3,499</b><span>how-to guides in the Large pack</span></div><div><b>${CARDS.length}</b><span>built-in guides with step pictures</span></div><div><b>0</b><span>bars of signal needed</span></div></div>
+  <div class="grid reveal"><div><b>3,499</b><span>how-to guides with the Unlimited Plan</span></div><div><b>${CARDS.length}</b><span>built-in guides with step pictures</span></div><div><b>0</b><span>bars of signal needed</span></div></div>
 </div></section>
 
 <section><div class="wrap">
@@ -810,14 +839,6 @@ const home = `${head({
   <div class="center"><a class="more-link" href="/guides/">See all ${CARDS.length} guides</a></div>
 </div></section>
 
-<section><div class="wrap">
-  <div class="center reveal"><h2 class="kick">Free to start. Pay once if you want more.</h2><p class="sub">No subscription. Pick the library size that fits your phone and your plans.</p></div>
-  <div class="plans reveal">
-    <div class="plan"><h3>Small</h3><div class="price">Free</div><ul><li>75 how-to guides</li><li>All first aid and disaster guides</li><li>Prep lists for your home</li><li>1 saved offline map</li></ul></div>
-    <div class="plan"><h3>Medium</h3><div class="price">$15 <small>once</small></div><ul><li>1,937 how-to guides</li><li>Unlimited offline maps</li><li>Everything in Small</li></ul></div>
-    <div class="plan best"><h3>Large</h3><div class="price">$30 <small>once</small></div><ul><li>3,499 how-to guides</li><li>Army field manuals included</li><li>Unlimited offline maps</li><li>Own Medium? Upgrade for $15</li></ul></div>
-  </div>
-</div></section>
 
 <section class="aurora" id="faq"><div class="wrap">
   <div class="center reveal"><h2 class="kick">Questions people ask</h2></div>
@@ -826,30 +847,36 @@ const home = `${head({
 
 <section id="all-guides"><div class="wrap">
   <div class="center reveal"><h2 class="kick">Every guide, in one place</h2><p class="sub">Survival guides, help and tips to get you started.</p></div>
-  ${TOPICS.map((t) => `<div class="group"><h2><a href="/guides/${t.id}/" style="color:inherit;text-decoration:none">${esc(t.title)}</a></h2><div class="rows">${CARDS.filter((c) => topicOf(c) === t.id).map((c) => row(c.icon, c.hue, c.title, '', cardUrl(c))).join('')}</div></div>`).join('')}
-  <div class="group"><h2>Disasters and prep lists</h2><div class="rows">${d.HAZARDS.map((h) => row(h.icon, h.hue, h.title, '', hazUrl(h))).join('')}${LISTS.map((l) => row(l.icon, l.hue, LIST[l.id].h1, '', listUrl(l))).join('')}${row('calendar-month', 'green', 'First-year survival plan', '', YEAR_URL)}</div></div>
+  ${(() => {
+    const topic = (t) => { const all = CARDS.filter((c) => topicOf(c) === t.id); return `<div class="group"><h2><a href="/guides/${t.id}/" style="color:inherit;text-decoration:none">${esc(t.title)}</a></h2><div class="rows">${all.slice(0, 6).map((c) => row(c.icon, c.hue, c.title, '', cardUrl(c))).join('')}</div>${all.length > 6 ? `<a class="more-link" style="margin-top:14px" href="/guides/${t.id}/">See all ${all.length} ${lc(t.title)} guides</a>` : ''}</div>`; };
+    const disasters = `<div class="group"><h2>Disasters and prep lists</h2><div class="rows">${d.HAZARDS.map((h) => row(h.icon, h.hue, h.title, '', hazUrl(h))).join('')}${LISTS.map((l) => row(l.icon, l.hue, LIST[l.id].h1, '', listUrl(l))).join('')}${row('calendar-month', 'green', 'First-year survival plan', '', YEAR_URL)}</div></div>`;
+    const order = ['first-aid', 'power-outage', 'outdoor-survival'];
+    const first = order.map((id) => TOPICS.find((t) => t.id === id)).filter(Boolean);
+    const rest = TOPICS.filter((t) => !order.includes(t.id));
+    return first.map(topic).join('') + disasters + rest.map(topic).join('');
+  })()}
 </div></section>
 </main>
 ${closer('dusk')}
 ${footer()}
-<script src="/site.js" defer></script>
+<script src="/site.js?v=${ver('site.js')}" defer></script>
 </body></html>`;
 write('index.html', home);
 pages.unshift({ url: '/', title: 'Last App: Offline Survival Guide for iPhone', desc: homeDesc, priority: 1 });
 
 // ---------- 404, robots, sitemap, llms.txt ----------
-write('404.html', `${head({ title: 'Page not found | Last App', desc: 'That page is not here.', url: '/404' })}<body class="page">${topbar()}<main><div class="wrap"><div class="hub-head"><h1>We couldn’t find that page</h1><p>Try the guides instead.</p></div><div class="rows" style="margin:30px 0 80px">${TOPICS.map((x) => row(x.icon, x.hue, x.title, x.blurb, `/guides/${x.id}/`)).join('')}</div></div></main>${footer()}<script src="/site.js" defer></script></body></html>`);
+write('404.html', `${head({ title: 'Page not found | Last App', desc: 'That page is not here.', url: '/404' })}<body class="page">${topbar()}<main><div class="wrap"><div class="hub-head"><h1>We couldn’t find that page</h1><p>Try the guides instead.</p></div><div class="rows" style="margin:30px 0 80px">${TOPICS.map((x) => row(x.icon, x.hue, x.title, x.blurb, `/guides/${x.id}/`)).join('')}</div></div></main>${footer()}<script src="/site.js?v=${ver('site.js')}" defer></script></body></html>`);
 write('robots.txt', `User-agent: *\nAllow: /\n\n# AI assistants and AI search are welcome to read and cite these guides.\nUser-agent: GPTBot\nAllow: /\nUser-agent: OAI-SearchBot\nAllow: /\nUser-agent: ChatGPT-User\nAllow: /\nUser-agent: ClaudeBot\nAllow: /\nUser-agent: Claude-SearchBot\nAllow: /\nUser-agent: PerplexityBot\nAllow: /\nUser-agent: Google-Extended\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `<url><loc>${SITE}${p.url}</loc><lastmod>${TODAY}</lastmod><priority>${p.priority.toFixed(1)}</priority></url>`).join('\n')}\n</urlset>\n`);
 const sect = (name, test) => `## ${name}\n\n${pages.filter((p) => test(p.url)).map((p) => `- [${p.title.replace(' | Last App', '')}](${SITE}${p.url}): ${clip(p.desc, 220)}`).join('\n')}\n`;
 write('llms.txt', `# Last App
 
-> Last App ("Last App: Prepper's Survival") is an offline survival guide app for iPhone. It keeps first aid steps, disaster plans, prep checklists, offline maps with walking directions, and up to 3,499 how-to guides saved on the phone, so they work with no power, no Wi-Fi and no cell service. Free to start; one-time purchases, no subscription, no account, no ads. Download: ${APP}
+> Last App ("Last App: Prepper's Survival") is an offline survival guide app for iPhone. It keeps first aid steps, disaster plans, prep checklists, offline maps with walking directions, and up to 3,499 how-to guides saved on the phone, so they work with no power, no Wi-Fi and no cell service. Free to start, with the essential guides and one saved offline map. The optional Last App Unlimited Plan unlocks the full library. No account, no ads. Download: ${APP}
 
 Key facts:
 - Works fully offline, including in airplane mode.
 - ${CARDS.length} built-in step-by-step guides with pictures; medical guides list their sources (American Red Cross, CDC, WHO, FEMA / Ready.gov and others).
-- Packs: Small is free (75 guides, 1 saved map). Medium is $15 once (1,937 guides, unlimited maps). Large is $30 once (3,499 guides). Medium owners upgrade to Large for $15.
+- Pricing: Free includes the essential guides (first aid, disaster plans, prep lists) and 1 saved offline map. The Last App Unlimited Plan unlocks all 3,499 how-to guides and unlimited offline maps, for anyone who wants to be ready for anything.
 - Prep plans for 3 days, 2 weeks, 3 months or 1 year, sized for the household.
 - Available on the App Store in the United States.
 - General information only. Not medical advice, and not a replacement for a doctor, emergency services or training.
