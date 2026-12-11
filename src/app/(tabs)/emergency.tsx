@@ -338,21 +338,14 @@ const s = StyleSheet.create({
   },
   input: { flex: 1, fontSize: 17, paddingVertical: 0 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
-  // Marks a card that needs Unlimited. Sits in the tile's top corner, clear of the icon.
-  pill: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
-    paddingHorizontal: 7,
-    paddingVertical: 1,
-    borderRadius: 999,
-  },
+  // Marks a card that needs Unlimited. Sits under the title so it never covers the icon.
+  pill: { paddingHorizontal: 9, paddingVertical: 1, borderRadius: 999 },
   pillText: { color: '#3A2A00', fontSize: 15, fontWeight: '700' },
   tile: {
     // Two to a row, always. An odd one out stays the same size instead of stretching.
     width: '48.5%',
-    // The same height for every tile, with room for a two-line name, so rows line up.
-    height: 132,
+    // The same height for every tile in a row; a tile with an Unlimited pill grows and its row follows.
+    minHeight: 132,
     paddingBottom: 14,
     borderRadius: 24,
     borderWidth: 1,
