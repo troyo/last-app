@@ -68,7 +68,8 @@ function pic(file) {
     const name = path.basename(file);
     fs.mkdirSync(path.join(dist, 'img/steps'), { recursive: true });
     fs.copyFileSync(file, path.join(dist, 'img/steps', name));
-    copied.set(file, `/img/steps/${name}`);
+    // Pictures are cached for 30 days, so a redrawn picture needs a new address.
+    copied.set(file, `/img/steps/${name}?v=${crypto.createHash('md5').update(fs.readFileSync(file)).digest('hex').slice(0, 8)}`);
   }
   return copied.get(file);
 }
