@@ -1,10 +1,10 @@
-// The friendly "there's more" card. Free people see what Medium adds; Medium owners see what
-// Large adds for the upgrade price. It shows real books they'd get and points to My packs,
-// where the buying happens. Never shown to people who own everything.
+// The friendly "there's more" card and its smaller cousins. They show what Unlimited adds
+// (real numbers and real books from the catalog) and open the paywall, each telling it where
+// it was tapped so the paywall's headline fits. Never shown to people who have everything.
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import { Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useTier } from '../lib/purchases';
+import { Image, Linking, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { openPaywall, PaywallSource } from '../lib/paywall';
+import { priceOf, trialDays, usePlan, useTier } from '../lib/purchases';
 import { useTheme } from '../lib/theme';
 import { Pitch, pitchFor } from '../lib/upgrade';
 import { AppIcon, Button, Card, Gradient, Text } from './ui';
@@ -15,51 +15,52 @@ export const UPGRADE_ART = {
 } as const;
 const MORE_GUIDES_ART = require('../../assets/illustrations/more-guides.png');
 
-// One plain sentence on what the bigger pack is for.
-const WHY = {
-  medium:
-    'Your free pack covers the first few days. Medium covers weeks with no power or shops, with whole books like:',
-  large:
-    'Everything we have, for the long haul: deeper medical care, building and repairs, and more on food. With whole books like:',
-} as const;
+// One plain sentence on what the full library is for.
+const WHY =
+  'Your free guides cover the first few days. Unlimited covers the long haul: deeper medical care, growing and storing food, building and repairs. With whole books like:';
 
-export const packName = (p: Pitch) => (p.target === 'medium' ? 'Medium' : 'Large');
-
-/** "Get 1,862 more guides" / "Get the whole library: 1,563 more guides" */
+/** "Get the whole library: 3,424 more guides" */
 export function headline(p: Pitch) {
-  const n = p.extra.toLocaleString();
-  return p.target === 'medium' ? `Get ${n} more guides` : `Get the whole library: ${n} more guides`;
+  return `Get the whole library: ${p.extra.toLocaleString()} more guides`;
 }
 
-/** "Medium pack · $15, pay once" / "Just $15 more for you" */
-export function priceLine(p: Pitch) {
-  return p.target === 'medium'
-    ? `Medium pack · ${p.price}, pay once`
-    : `Just ${p.price} more for you`;
+/** "7 days free, then $19.99 a year" / "$19.99 a year, or $49.99 once" */
+export function priceLine() {
+  const days = trialDays();
+  return days > 0
+    ? `${days} days free, then ${priceOf('yearly')} a year`
+    : `${priceOf('yearly')} a year, or pay once`;
 }
+
+/** What the button that opens the paywall says. */
+export const tryLabel = () => {
+  const days = trialDays();
+  return days > 0 ? `Try free for ${days} days` : 'See Unlimited';
+};
 
 /**
- * The big card with the illustration (home screen and More). `onNotNow` adds a quiet
- * "Not now" so it can be put away.
+ * The big card with the illustration (home screen). `onNotNow` adds a quiet "Not now" so it
+ * can be put away.
  */
-export function UpgradeCard(props: { onNotNow?: () => void }) {
+export function UpgradeCard(props: { onNotNow?: () => void; from?: PaywallSource }) {
   const t = useTheme();
   // Home has 20pt margins; the picture fills the card's width.
   const { width } = useWindowDimensions();
   const tier = useTier();
   const p = pitchFor(tier);
   if (!p || p.extra === 0) return null;
+  const go = () => openPaywall(props.from ?? 'home');
   return (
     <Card style={s.card}>
       <Pressable
-        onPress={() => router.push('/packs')}
+        onPress={go}
         accessibilityRole="button"
-        accessibilityLabel={`${headline(p)}. ${priceLine(p)}. See the packs.`}
+        accessibilityLabel={`${headline(p)}. ${priceLine()}.`}
         style={({ pressed }) => pressed && { opacity: 0.9 }}
       >
         <View style={[s.art, { height: Math.round((Math.min(width, 700) - 40) * 0.56) }]}>
           <Image
-            source={UPGRADE_ART[p.target]}
+            source={UPGRADE_ART.large}
             style={{ width: '100%', height: '100%' }}
             resizeMode="cover"
           />
@@ -67,18 +68,62 @@ export function UpgradeCard(props: { onNotNow?: () => void }) {
         <View style={s.body}>
           <View style={[s.pill, { backgroundColor: t.soft }]}>
             <AppIcon name="star-four-points" size={15} color={t.accent} />
-            <Text style={{ color: t.accent, fontSize: 15, fontWeight: '700' }}>{priceLine(p)}</Text>
+            <Text style={{ color: t.accent, fontSize: 15, fontWeight: '700' }}>{priceLine()}</Text>
           </View>
           <Text style={[s.h, { color: t.text }]}>{headline(p)}</Text>
-          <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>{WHY[p.target]}</Text>
+          <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>{WHY}</Text>
           <Highlights p={p} />
         </View>
       </Pressable>
       <View style={[s.body, { paddingTop: 0 }]}>
-        <Button label={`See what’s in ${packName(p)}`} onPress={() => router.push('/packs')} />
+        <Button label={tryLabel()} onPress={go} />
         {props.onNotNow && (
           <Button label="Not now" kind="quiet" onPress={props.onNotNow} style={s.notNow} />
         )}
+      </View>
+    </Card>
+  );
+}
+
+const DAY_MS = 24 * 3600 * 1000;
+const MANAGE_URL = 'https://apps.apple.com/account/subscriptions';
+
+/**
+ * The reminder we promise on the paywall: in the last days of a free trial, Home says when
+ * it ends, what it will cost, and how to cancel. Nothing shows the rest of the time.
+ */
+export function TrialBanner() {
+  const t = useTheme();
+  const plan = usePlan();
+  if (!plan.trial || !plan.endsAt) return null;
+  const left = plan.endsAt - Date.now();
+  if (left > 2.5 * DAY_MS || left < 0) return null;
+  const days = Math.max(1, Math.round(left / DAY_MS));
+  const when = new Date(plan.endsAt).toLocaleDateString(undefined, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  });
+  return (
+    <Card style={{ gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <AppIcon name="bell-ring" size={24} color={t.accent} />
+        <Text style={{ color: t.text, fontSize: 18, fontWeight: '800', flex: 1 }}>
+          Your free trial ends {days === 1 ? 'tomorrow' : `in ${days} days`}
+        </Text>
+      </View>
+      <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
+        On {when} your first year of Unlimited starts at {priceOf('yearly')}. Nothing to do if you
+        want to stay. To stop, cancel before then and you pay nothing.
+      </Text>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Button
+          label="Manage"
+          kind="secondary"
+          onPress={() => Linking.openURL(MANAGE_URL)}
+          style={{ flex: 1 }}
+        />
+        <Button label="Go Lifetime" onPress={() => openPaywall('trial')} style={{ flex: 1 }} />
       </View>
     </Card>
   );
@@ -133,7 +178,7 @@ export function Chips({
  * the bigger packs are never out of sight. Just a picture and one line (Troy: no small print
  * under it). Always there for people who don't own everything.
  */
-export function UpgradeNudge(props: { where: 'home' | 'guides' }) {
+export function UpgradeNudge(props: { where: 'home' | 'guides'; from?: PaywallSource }) {
   const t = useTheme();
   const tier = useTier();
   const p = pitchFor(tier);
@@ -142,9 +187,9 @@ export function UpgradeNudge(props: { where: 'home' | 'guides' }) {
     props.where === 'home' ? 'Want more guides?' : 'Want more guides?\nGet the full list!';
   return (
     <Pressable
-      onPress={() => router.push('/packs')}
+      onPress={() => openPaywall(props.from ?? (props.where === 'home' ? 'home' : 'topic'))}
       accessibilityRole="button"
-      accessibilityLabel={`${title.replace('\n', ' ')} See the bigger packs.`}
+      accessibilityLabel={`${title.replace('\n', ' ')} See Unlimited.`}
       style={({ pressed }) => [s.nudge, pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] }]}
     >
       {/* Bright green, like the other colored widgets, so it reads as an offer, not an alarm. */}
@@ -161,22 +206,23 @@ export function UpgradeNudge(props: { where: 'home' | 'guides' }) {
 }
 
 /** A one-line version for the bottom of a topic list: "412 more guides on this topic". */
-export function UpgradeRow(props: { count: number }) {
+export function UpgradeRow(props: { count: number; from?: PaywallSource }) {
   const t = useTheme();
   const tier = useTier();
   const p = pitchFor(tier);
   if (!p || props.count === 0) return null;
+  const days = trialDays();
   return (
-    <Card onPress={() => router.push('/packs')} style={s.row}>
-      <Image source={UPGRADE_ART[p.target]} style={s.thumb} resizeMode="cover" />
+    <Card onPress={() => openPaywall(props.from ?? 'topic')} style={s.row}>
+      <Image source={UPGRADE_ART.large} style={s.thumb} resizeMode="cover" />
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={{ color: t.text, fontSize: 17, fontWeight: '800', lineHeight: 22 }}>
           {props.count.toLocaleString()} more {props.count === 1 ? 'guide' : 'guides'} on this topic
         </Text>
         <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>
-          {tier === 'free'
-            ? `They come with the bigger packs, from ${p.price}. Pay once.`
-            : `They come with Large, just ${p.price} more for you.`}
+          {days > 0
+            ? `They come with Unlimited. Try it free for ${days} days.`
+            : `They come with Unlimited, ${priceOf('yearly')} a year or pay once.`}
         </Text>
       </View>
       <Ionicons name="chevron-forward" size={20} color={t.accent} />

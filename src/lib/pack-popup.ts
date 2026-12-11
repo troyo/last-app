@@ -22,6 +22,7 @@
 //   it has internet, so the winners can be served more without an app update. Every option
 //   always keeps a small share (MIN_SHARE), so the testing never stops.
 
+import { guideCount } from './card-tiers';
 import { getCatalog, Item, itemsForPack } from './catalog';
 import { POPUP_CONFIG_URL } from './config';
 import { File, Paths } from './fs';
@@ -267,9 +268,9 @@ export function largeStory(tier: Tier): LargeStory | null {
   if (tier === 'large') return null;
   const cat = getCatalog();
   const counts = {
-    small: itemsForPack('small', cat).length,
-    medium: itemsForPack('medium', cat).length,
-    large: itemsForPack('large', cat).length,
+    small: guideCount('small'),
+    medium: guideCount('medium'),
+    large: guideCount('large'),
   };
   const extra = whatPackAdds('large', tier === 'free' ? 'small' : 'medium').extra;
   if (extra === 0) return null;
