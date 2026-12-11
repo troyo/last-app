@@ -16,6 +16,10 @@ const root = path.join(here, '..');
 const dist = path.join(here, 'dist');
 const SITE = (process.env.SITE_URL || 'https://trylastapp.com').replace(/\/$/, '');
 const APP = 'https://apps.apple.com/us/app/id6836123951';
+// Download buttons use Apple's campaign link, so App Store Connect (Analytics > Acquisition > Campaigns)
+// shows installs that came from the website. pt = provider token, ct = campaign name. Structured data and llms.txt keep the clean APP link.
+const APP_LINK = 'https://apps.apple.com/app/apple-store/id6836123951?pt=128427043&ct=website&mt=8';
+const APP_HREF = APP_LINK.replace(/&/g, '&amp;');
 const APP_ID = '6836123951';
 const TODAY = new Date().toISOString().slice(0, 10);
 const UPDATED = new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -79,7 +83,7 @@ const APPLE = '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="
 // Apple's official badge, served from Apple's own marketing tools (their standard embed).
 const BADGE_SRC = 'https://tools.applemediaservices.com/api/badges/download-on-the-app-store/black/en-us?size=250x83';
 const badge = (where) =>
-  `<a class="badge" href="${APP}" data-cta="${where}"><img src="${BADGE_SRC}" alt="Download on the App Store" width="174" height="58"></a>`;
+  `<a class="badge" href="${APP_HREF}" data-cta="${where}"><img src="${BADGE_SRC}" alt="Download on the App Store" width="174" height="58"></a>`;
 
 // ---------- pictures ----------
 const copied = new Map();
@@ -234,7 +238,7 @@ ${extra}
 const topbar = () => `<header class="top"><div class="wrap">
   <a class="brand" href="/"><img src="/img/icon-96.png" alt="" width="38" height="38">Last App</a>
   <nav class="main" aria-label="Main"><a href="/guides/">Guides</a><a href="/disasters/">Disasters</a><a href="/prep/">Get ready</a><a href="/tools/">Calculators</a></nav>
-  <a class="get" href="${APP}" data-cta="top">Get the app</a>
+  <a class="get" href="${APP_HREF}" data-cta="top">Get the app</a>
   <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></summary>
     <nav aria-label="Menu"><a href="/guides/">Guides</a><a href="/disasters/">Disasters</a><a href="/prep/">Get ready</a><a href="/tools/">Calculators</a><a href="/help/">What’s happening?</a><a href="/about/">About</a></nav></details>
 </div></header>`;
@@ -249,7 +253,7 @@ function footer() {
     <div><h4>Disasters</h4><ul>${d.HAZARDS.map((h) => li(h.title, hazUrl(h))).join('')}${li('All disaster guides', '/disasters/')}</ul></div>
     <div><h4>Get ready</h4><ul>${LISTS.map((l) => li(LIST[l.id].h1.replace(' checklist', ''), listUrl(l))).join('')}${li('First-year survival plan', YEAR_URL)}${li('All prep lists', '/prep/')}</ul></div>
     <div><h4>Survival skills</h4><ul>${pick(['water', 'find-water', 'fire', 'shelter', 'signal', 'lost'])}${TOPICS.slice(3).map((t) => li(t.title, `/guides/${t.id}/`)).join('')}${li('All survival guides', '/guides/')}</ul></div>
-    <div><h4>Last App</h4><ul>${li('Download for iPhone', APP)}${li('Home', '/')}${li('Learn a skill path', '/skills/')}${li('What’s happening?', '/help/')}${li('About', '/about/')}${li('Calculators', '/tools/')}${li('Prepper glossary', '/glossary/')}${li('Choosing a survival app', '/best-offline-survival-app/')}${li('How we write these', '/how-we-write/')}${li('Sources', '/sources/')}${li('Support', '/support/')}${li('Privacy', '/privacy/')}${li('Terms', '/terms/')}</ul></div>
+    <div><h4>Last App</h4><ul>${li('Download for iPhone', APP_HREF)}${li('Home', '/')}${li('Learn a skill path', '/skills/')}${li('What’s happening?', '/help/')}${li('About', '/about/')}${li('Calculators', '/tools/')}${li('Prepper glossary', '/glossary/')}${li('Choosing a survival app', '/best-offline-survival-app/')}${li('How we write these', '/how-we-write/')}${li('Sources', '/sources/')}${li('Support', '/support/')}${li('Privacy', '/privacy/')}${li('Terms', '/terms/')}</ul></div>
   </div>
   <div class="legal">
     <a class="brand" href="/"><img src="/img/icon-96.png" alt="" width="38" height="38">Last App</a>
@@ -259,7 +263,7 @@ function footer() {
 </div></footer>`;
 }
 
-const stick = () => `<div class="stick"><img src="/img/icon-96.png" alt="" width="42" height="42"><div><b>Want all of this offline?</b><span>Every step and picture, on your iPhone</span></div><a class="get" href="${APP}" data-cta="stick">Get</a></div>`;
+const stick = () => `<div class="stick"><img src="/img/icon-96.png" alt="" width="42" height="42"><div><b>Want all of this offline?</b><span>Every step and picture, on your iPhone</span></div><a class="get" href="${APP_HREF}" data-cta="stick">Get</a></div>`;
 
 const appCard = (line) => `<aside class="appcard">
   <img class="icon" src="/img/icon-180.png" alt="Last App icon" width="76" height="76" loading="lazy">
@@ -272,7 +276,7 @@ const appCard = (line) => `<aside class="appcard">
 // The site is a preview. What is held back is listed in a "lock" box that points to the app.
 const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3H9z"/></svg>';
 const lockBox = (items, where = 'lock') => `<div class="lock"><h2>Want all of this offline on your phone forever?</h2><p>The rest of this is in Last App:</p><ul>${items.filter(Boolean).map((x) => `<li>${LOCK}${esc(x)}</li>`).join('')}</ul><div class="cta-row">${badge(where)}<span class="fine">Free to download. Works with no signal.</span></div></div>`;
-const moreLine = (n, what) => (n > 0 ? `<a class="more-in-app" href="${APP}" data-cta="more">${LOCK}<span>${n} more ${n === 1 ? what.replace(/s\b/, '') : what} in the app</span></a>` : '');
+const moreLine = (n, what) => (n > 0 ? `<a class="more-in-app" href="${APP_HREF}" data-cta="more">${LOCK}<span>${n} more ${n === 1 ? what.replace(/s\b/, '') : what} in the app</span></a>` : '');
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 // Extra writing for the strongest pages: intro, what to have, common questions, sources.
 const mergeSrc = (...lists) => { const seen = new Set(); return lists.flat().filter((x) => x && !seen.has(x.url + x.title) && seen.add(x.url + x.title)); };
