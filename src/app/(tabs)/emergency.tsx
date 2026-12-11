@@ -6,8 +6,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { IconName, IconTile, PageTitle, TAB_PAGE, Text } from '../../components/ui';
 import { TabPage } from '../../components/ui';
 import { UpgradeNudge } from '../../components/UpgradeCard';
+import { cardLocked } from '../../lib/card-tiers';
 import { HAZARDS } from '../../lib/hazards';
 import { getProfile } from '../../lib/place';
+import { useTier } from '../../lib/purchases';
 import { helpText, QUICK_HELP } from '../../lib/quick-help';
 import { HUES, useTheme } from '../../lib/theme';
 
@@ -30,8 +32,12 @@ export default function Emergency() {
   // Do-it-yourself fixes for life with no power: light, cooking, toilet, food, phone.
   const outage = all.filter((h) => h.group === 'outage');
   // Cars, fuel and bicycles; then batteries, solar, generators and radios.
-  const vehicle = all.filter((h) => h.group === 'vehicle');
-  const electric = all.filter((h) => h.group === 'electric');
+  // Free cards come first; the ones that need Unlimited follow, marked with a small pill.
+  useTier();
+  const freeFirst = (list: typeof all) =>
+    [...list].sort((a, b) => Number(cardLocked(a.id)) - Number(cardLocked(b.id)));
+  const vehicle = freeFirst(all.filter((h) => h.group === 'vehicle'));
+  const electric = freeFirst(all.filter((h) => h.group === 'electric'));
   // Skills for the weeks and months after: toilets, food, sickness, growing.
   const long = all.filter((h) => h.group === 'long');
   // For the years after: growing, making and running a community.
@@ -141,7 +147,7 @@ export default function Emergency() {
                     key={h.id}
                     onPress={() => router.push(`/help/${h.id}`)}
                     accessibilityRole="button"
-                    accessibilityLabel={`${h.title}. ${h.when}`}
+                    accessibilityLabel={`${h.title}. ${h.when}${cardLocked(h.id) ? ' Needs Unlimited.' : ''}`}
                     style={({ pressed }) => [
                       s.tile,
                       { backgroundColor: t.card, borderColor: t.cardEdge },
@@ -152,6 +158,11 @@ export default function Emergency() {
                     <Text style={[s.tileText, { color: t.text }]} numberOfLines={2}>
                       {h.title}
                     </Text>
+                    {cardLocked(h.id) && (
+                      <View style={[s.pill, { backgroundColor: t.sun }]}>
+                        <Text style={s.pillText}>Unlimited</Text>
+                      </View>
+                    )}
                   </Pressable>
                 ))}
               </View>
@@ -170,7 +181,7 @@ export default function Emergency() {
                     key={h.id}
                     onPress={() => router.push(`/help/${h.id}`)}
                     accessibilityRole="button"
-                    accessibilityLabel={`${h.title}. ${h.when}`}
+                    accessibilityLabel={`${h.title}. ${h.when}${cardLocked(h.id) ? ' Needs Unlimited.' : ''}`}
                     style={({ pressed }) => [
                       s.tile,
                       { backgroundColor: t.card, borderColor: t.cardEdge },
@@ -181,6 +192,11 @@ export default function Emergency() {
                     <Text style={[s.tileText, { color: t.text }]} numberOfLines={2}>
                       {h.title}
                     </Text>
+                    {cardLocked(h.id) && (
+                      <View style={[s.pill, { backgroundColor: t.sun }]}>
+                        <Text style={s.pillText}>Unlimited</Text>
+                      </View>
+                    )}
                   </Pressable>
                 ))}
               </View>
@@ -322,6 +338,16 @@ const s = StyleSheet.create({
   },
   input: { flex: 1, fontSize: 17, paddingVertical: 0 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
+  // Marks a card that needs Unlimited. Sits in the tile's top corner, clear of the icon.
+  pill: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    paddingHorizontal: 7,
+    paddingVertical: 1,
+    borderRadius: 999,
+  },
+  pillText: { color: '#3A2A00', fontSize: 15, fontWeight: '700' },
   tile: {
     // Two to a row, always. An odd one out stays the same size instead of stretching.
     width: '48.5%',

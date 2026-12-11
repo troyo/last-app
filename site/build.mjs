@@ -35,8 +35,8 @@ if (missing.length) console.warn('Guides with no rank (listed last):', missing.j
 const LISTS = d.getChecklists();
 
 // Guide counts are never typed by hand. The built-in count is the number of cards, and the
-// library count comes from the published pack list (the same one the app reads), with the
-// same items hidden that the app hides. If the pack list cannot be fetched, the last
+// library count comes from the published pack list (the same one the app reads) through the
+// app's own guideCount(), so the site and the paywall always show the same number. If the pack list cannot be fetched, the last
 // number we saw (site/src/library-count.json) is used.
 const CATALOG_URL = 'https://github.com/troyo/last-app/releases/latest/download/catalog.json';
 const countFile = path.join(here, 'src', 'library-count.json');
@@ -45,7 +45,7 @@ try {
   const res = await fetch(CATALOG_URL, { signal: AbortSignal.timeout(20000) });
   if (!res.ok) throw new Error('HTTP ' + res.status);
   d.setCatalog(await res.json());
-  const large = d.itemsForPack('large').length;
+  const large = d.guideCount('large');
   if (large > 0) {
     if (large !== libraryCount) fs.writeFileSync(countFile, JSON.stringify({ large }) + '\n');
     libraryCount = large;

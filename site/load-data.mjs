@@ -21,7 +21,8 @@ export { SHOW_ME } from './src/lib/show-me';
 export { DIAGRAMS } from './src/lib/diagrams';
 export { SYMBOL_NAME, SYMBOL_PATH } from './src/lib/symbol-paths';
 export { GRADIENTS } from './src/lib/theme';
-export { setCatalog, itemsForPack } from './src/lib/catalog';
+export { setCatalog } from './src/lib/catalog';
+export { guideCount, cardLocked, cardTier } from './src/lib/card-tiers';
 `;
 
 const stubs = {
@@ -43,6 +44,11 @@ const stubs = {
         export class File { constructor(){ this.exists = false; } text(){ return ''; } textSync(){ return ''; } write(){} create(){} delete(){} }
         export class Directory { constructor(){ this.exists = false; } create(){} list(){ return []; } }
         export const Paths = { document: '', cache: '' };`,
+    }));
+    // Purchases: a website visitor has the free plan, so paid cards count as locked.
+    b.onResolve({ filter: /\/purchases$/ }, () => ({ path: 'buy-stub', namespace: 'stub' }));
+    b.onLoad({ filter: /buy-stub/, namespace: 'stub' }, () => ({
+      contents: `export const canOpen = (tier) => tier === 'small'; export const useTier = () => 'small';`,
     }));
     // Phone-only code (React Native, Expo) is never run here; it only needs to load.
     b.onResolve({ filter: /^(react|react-native|expo-.*|@expo\/.*)$/ }, () => ({ path: 'rn-stub', namespace: 'stub' }));
