@@ -17,8 +17,8 @@
       "off": 0
     },
     "look": {
-      "plain": 1,
-      "cabin": 0
+      "plain": 0,
+      "cabin": 1
     }
   }
 }
