@@ -22,7 +22,7 @@ export const REBUILD_CARDS: QuickHelp[] = [
       'Know how they get in. Germs enter through your mouth, your nose, your eyes and any break in your skin.',
       'Wash hands with soap for a slow count of 20. Do it after the toilet, before touching food, and before and after touching anyone sick or hurt.',
       'Boil all drinking water. Once it bubbles hard, keep it there for 1 minute, or 3 minutes high in the mountains. Clear water can still carry germs.',
-      'Keep poop far from water. Put the toilet at least 50 big steps from any well, stream or garden, and downhill from them.',
+      'Keep poop far from water. Put the toilet at least 70 big steps (200 feet) from any well, stream or garden, and downhill from them.',
       'Cook meat, fish and eggs all the way through. Eat food hot, and throw out cooked food left warm for more than half a day.',
       'Clean and cover every cut. Clean every cut with boiled, cooled water and cover it. A small dirty cut can kill.',
       'Keep sick people apart. Give them their own cup, bowl, bed and bucket, and one person to care for them.',
@@ -617,7 +617,7 @@ export const REBUILD_CARDS: QuickHelp[] = [
     title: 'Dig a shallow well',
     when: 'You need water close to home all year, and the ground water is not far down.',
     steps: [
-      'Choose the spot. Low ground near green plants in the dry season is a good sign. Stay at least 50 big steps from any toilet, animal pen or grave, and uphill from them.',
+      'Choose the spot. Low ground near green plants in the dry season is a good sign. Stay at least 70 big steps (200 feet) from any toilet, animal pen or grave, and uphill from them.',
       'Test first. Drive a steel rod or dig a narrow test hole. If you hit wet sand or gravel within about 15 feet, dig here.',
       'Mark a circle about 4 feet across. Never dig a well alone. One person digs and two stay at the top at all times. Tie a rope around the digger’s chest, with the other end held at the top.',
       'Dig straight down. Lift the dirt out in a bucket on a rope, and pile it well back from the edge.',

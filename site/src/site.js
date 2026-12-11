@@ -29,14 +29,14 @@
     else { show(0); setTimeout(function () { show(1); play(); }, 2600); }
   }
 
-  // "Is your family prepared for ____?"
+  // "Are you prepared for ____?"
   var swap = document.querySelector('.swap');
   // Long endings shrink a little so the line never wraps or jumps.
   var fit = function () {
     var line = swap.parentNode;
     line.style.fontSize = '';
     var room = line.parentNode.clientWidth;
-    if (line.scrollWidth > room) line.style.fontSize = Math.floor((room / line.scrollWidth) * 100) + '%';
+    if (line.scrollWidth > room - 6) line.style.fontSize = Math.floor((room / line.scrollWidth) * 96) + '%';
   };
   if (swap) { fit(); window.addEventListener('resize', fit); if (document.fonts) document.fonts.ready.then(fit); }
   if (swap && !calm) {
@@ -53,7 +53,7 @@
         void swap.offsetWidth;
         swap.classList.remove('pre');
       }, 340);
-    }, 2600);
+    }, 4200);
   }
 
   // Fade sections in as they come on screen.
@@ -73,3 +73,124 @@
     onScroll();
   }
 })();
+
+// Click tracking for Google Analytics: every link tap, with App Store taps as their own event.
+(function () {
+  var send = function (name, data) { if (typeof window.gtag === 'function') window.gtag('event', name, data); };
+  var where = function (a) {
+    if (a.closest('.stick')) return 'sticky bar';
+    if (a.closest('footer')) return 'footer';
+    if (a.closest('.top')) return 'top bar';
+    if (a.closest('.hero')) return 'hero';
+    if (a.closest('.closer')) return 'closing banner';
+    if (a.closest('.lock, .appcard, .inline-app, .more-in-app')) return 'app prompt';
+    return 'page';
+  };
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href]');
+    if (!a) return;
+    var url = a.href || '';
+    var text = (a.getAttribute('aria-label') || a.textContent || (a.querySelector('img') || {}).alt || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    var data = { link_url: url, link_text: text, link_area: where(a), page_path: location.pathname, transport_type: 'beacon' };
+    if (/apps\.apple\.com/.test(url)) send('app_store_click', data);
+    else if (a.host && a.host !== location.host) { data.outbound = true; send('outbound_click', data); }
+    else send('link_click', data);
+  }, true);
+})();
+
+// Chimney smoke: wispy puffs that rise, curl and drift from the cabin's chimney, on top of the photo.
+(function () {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // Where the chimney top sits in each photo, as a share of its width and height.
+  var WIDE = [0.7636, 0.43], TALL = [0.6156, 0.6017];
+  // A puff is a lumpy cluster of soft dots, so the plume reads as smoke and not as round blobs.
+  var sprite = function (rgb, seed) {
+    var c = document.createElement('canvas');
+    c.width = c.height = 160;
+    var g = c.getContext('2d'), rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (var i = 0; i < 11; i++) {
+      var ang = rnd() * 6.283, d = rnd() * 34, r = 20 + rnd() * 26, x = 80 + Math.cos(ang) * d, y = 80 + Math.sin(ang) * d;
+      var grad = g.createRadialGradient(x, y, 0, x, y, r);
+      grad.addColorStop(0, 'rgba(' + rgb + ',' + (0.13 + rnd() * 0.12).toFixed(2) + ')'); grad.addColorStop(1, 'rgba(' + rgb + ',0)');
+      g.fillStyle = grad; g.fillRect(0, 0, 160, 160);
+    }
+    return c;
+  };
+  var set = function (rgb) { return [sprite(rgb, 7), sprite(rgb, 91), sprite(rgb, 333), sprite(rgb, 1207), sprite(rgb, 5051)]; };
+  // Pale smoke shows against trees and dark skies; grey smoke shows against a bright sky.
+  var pale = set('232,234,238'), grey = set('150,155,166');
+
+  document.querySelectorAll('.photos').forEach(function (box) {
+    var img = box.querySelector('img'), shade = box.querySelector('.shade');
+    if (!img) return;
+    var cv = document.createElement('canvas');
+    cv.className = 'smoke';
+    box.insertBefore(cv, shade);
+    var ctx = cv.getContext('2d'), W = 0, H = 0, ox = 0, oy = 0, unit = 8, tall = false, parts = [], last = 0, since = 0, clock = 0, seen = true, dpr = 1, warm = false;
+    var place = function () {
+      var r = box.getBoundingClientRect(), nw = img.naturalWidth, nh = img.naturalHeight;
+      if (!nw || !r.width) return;
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr;
+      var k = Math.max(W / nw, H / nh), rw = nw * k, rh = nh * k;
+      var pos = getComputedStyle(img).objectPosition.split(' '), px = parseFloat(pos[0]) / 100, py = parseFloat(pos[1]) / 100;
+      if (isNaN(px)) px = 0.5; if (isNaN(py)) py = 0.5;
+      tall = nh > nw; var at = tall ? TALL : WIDE;
+      ox = (W - rw) * px + rw * at[0]; oy = (H - rh) * py + rh * at[1];
+      unit = rh * (tall ? 0.0075 : 0.012);
+      if (!warm) { warm = true; for (var i = 0; i < 150; i++) tick(0.04); }
+    };
+    var phase = function () { var s = box.closest('[data-phase]'); return s ? s.dataset.phase : ''; };
+    // Move the plume forward by dt seconds.
+    var tick = function (dt) {
+      clock += dt; since += dt;
+      // A slow, uneven breeze so the plume leans and straightens.
+      var wind = 0.75 + 0.55 * Math.sin(clock * 0.37) + 0.3 * Math.sin(clock * 0.91 + 1.7);
+      while (since > 0.1) {
+        since -= 0.1;
+        parts.push({ x: ox + (Math.random() - 0.5) * unit * 0.5, y: oy, vx: unit * (0.1 + Math.random() * 0.4), vy: -unit * (2.6 + Math.random() * 1.2), r: unit * (0.32 + Math.random() * 0.22), age: 0, life: 4.6 + Math.random() * 2.6, sw: Math.random() * 6.283, rot: Math.random() * 6.283, spin: (Math.random() - 0.5) * 0.7, k: (Math.random() * 5) | 0, w: 0.75 + Math.random() * 0.5 });
+      }
+      for (var i = parts.length - 1; i >= 0; i--) {
+        var p = parts[i];
+        p.age += dt;
+        if (p.age > p.life) { parts.splice(i, 1); continue; }
+        var f = p.age / p.life;
+        p.vx += unit * 0.85 * wind * p.w * dt; p.vy *= 1 - 0.26 * dt;
+        p.x += (p.vx + Math.sin(p.sw + p.age * 1.6) * unit * 0.7 * f) * dt; p.y += (p.vy + Math.cos(p.sw * 1.3 + p.age * 1.1) * unit * 0.35 * f) * dt;
+        p.r += unit * (0.7 + f * 2.3) * dt; p.rot += p.spin * dt;
+      }
+    };
+    var step = function (t) {
+      requestAnimationFrame(step);
+      if (!seen || !W) { last = t; return; }
+      tick(Math.min(60, t - last) / 1000); last = t;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      var ph = phase(), bright = tall && (ph === 'morning' || ph === 'day');
+      var puffs = bright ? grey : pale, dim = bright ? 0.95 : ph === 'night' ? 0.5 : ph === 'dusk' || ph === 'dawn' ? 0.75 : 1;
+      for (var i = 0; i < parts.length; i++) {
+        var p = parts[i], f = p.age / p.life;
+        // Thick near the chimney, thinning out as it spreads.
+        var a = (f < 0.025 ? f / 0.025 : Math.pow(1 - (f - 0.025) / 0.975, 1.9)) * 0.3 * dim;
+        if (a <= 0.003) continue;
+        ctx.globalAlpha = a;
+        ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        ctx.drawImage(puffs[p.k], -p.r * 1.25, -p.r * 1.25, p.r * 2.5, p.r * 2.5);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+    };
+    if (img.complete) place(); img.addEventListener('load', place);
+    window.addEventListener('resize', place);
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { seen = e[0].isIntersecting; }).observe(box);
+    requestAnimationFrame(step);
+  });
+})();
+
+// Common questions: only one answer open at a time. Opening one closes the last.
+document.querySelectorAll('.faq').forEach(function (box) {
+  box.addEventListener('toggle', function (e) {
+    var d = e.target;
+    if (d.tagName !== 'DETAILS' || !d.open) return;
+    box.querySelectorAll('details[open]').forEach(function (o) { if (o !== d) o.open = false; });
+  }, true);
+});

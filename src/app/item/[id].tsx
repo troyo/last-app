@@ -1,3 +1,4 @@
+import { oldBookNote } from '../../lib/old-books';
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -84,10 +85,14 @@ export default function ItemScreen() {
 
 function Credit({ item }: { item: Item }) {
   const t = useTheme();
+  const old = oldBookNote(item.id);
   return (
-    <Text style={[s.credit, { color: t.muted }]}>
-      Source: {item.source} · {item.license}
-    </Text>
+    <>
+      {old && <Text style={[s.credit, { color: t.text, paddingBottom: 0 }]}>{old}</Text>}
+      <Text style={[s.credit, { color: t.muted }]}>
+        Source: {item.source} · {item.license}
+      </Text>
+    </>
   );
 }
 
