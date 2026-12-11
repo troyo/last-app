@@ -43,7 +43,7 @@ export default function Settings() {
     {
       icon: 'bag-personal',
       hue: 'brown',
-      title: 'My packs',
+      title: 'My library',
       sub: 'Guides on this phone',
       to: '/packs',
     },

@@ -1,25 +1,25 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Glass, ON, Scene, SceneButton, SceneDots, sceneType } from '../components/Scene';
+import { Glass, ON, Scene, SceneButton, sceneType } from '../components/Scene';
 import { AppIcon, FadeIn, IconName, Text } from '../components/ui';
 import { itemsForPack } from '../lib/catalog';
 import { finishSetup } from '../lib/first-pack';
 import { useLibrary } from '../lib/LibraryContext';
 import { GOALS, getProfile } from '../lib/place';
+import { onboardingPaywall, openPaywall } from '../lib/paywall';
 import { useTier } from '../lib/purchases';
 import { askForRatingOnce } from '../lib/rate';
-import { whatPackAdds } from '../lib/upgrade';
 
-// The last two pages of setup, on the same film as the rest.
+// The last page of setup, on the same film as the rest.
 //   1. "You're all set": the free guides are already on the phone. Apple's star rating
 //      overlay pops up over this page (the only kind of rating prompt Apple allows).
-//   2. A look at the Large pack. No prices here: those live on the packs page.
+//   2. The paywall, opened over Home (see lib/paywall.ts).
 export default function Ready() {
   const { state, start, version } = useLibrary();
   const tier = useTier();
-  const [page, setPage] = useState<'set' | 'more'>('set');
+  const page = 'set' as const;
 
   // The star rating is Apple's own overlay (pick 1 to 5 stars, never leaves the app). It
   // pops up over this page a moment after it settles. Apple decides whether it really
@@ -40,21 +40,15 @@ export default function Ready() {
 
   const profile = getProfile();
   const guides = state.pack ? itemsForPack('small').length : 0;
-  // Real numbers and real book names from the catalog, never a made-up sales line.
-  const adds = whatPackAdds('large', 'small');
-  const extra = adds.extra;
-  const large = itemsForPack('large');
-  // How much bigger the full library is, and how deep its medical shelf goes.
-  const times = guides > 0 ? Math.floor(large.length / guides) : 0;
-  const medical = large.filter((i) => i.topic === 'first-aid').length;
   void version; // re-count once the guides have landed
 
-  const leave = (toPacks: boolean) => {
+  // Setup ends on Home. People who don't have All-Access see the paywall once on the way
+  // (install day is when most people decide), unless this phone is in the "skip" test group.
+  const afterRating = () => {
     finishSetup(!!state.pack);
     router.replace('/');
-    if (toPacks) setTimeout(() => router.push('/packs'), 350);
+    if (tier !== 'large' && onboardingPaywall()) setTimeout(() => openPaywall('onboarding'), 350);
   };
-  const afterRating = () => (tier === 'large' ? leave(false) : setPage('more'));
   const Point = (p: { icon: IconName; text: string }) => (
     <View style={s.point}>
       <View style={s.pointIcon}>
@@ -67,9 +61,7 @@ export default function Ready() {
   return (
     <Scene dim={0.6}>
       <SafeAreaView style={{ flex: 1 }}>
-        <View style={s.top}>
-          <SceneDots count={2} at={page === 'set' ? 0 : 1} />
-        </View>
+        <View style={s.top} />
         <ScrollView contentContainerStyle={s.wrap}>
           {page === 'set' ? (
             <FadeIn key="set" style={s.page}>
@@ -95,51 +87,10 @@ export default function Ready() {
                 )}
               </Glass>
             </FadeIn>
-          ) : (
-            <FadeIn key="more" style={s.page}>
-              {/* The same stack of books the "more guides" rows use across the app. */}
-              <Image
-                source={require('../../assets/illustrations/library-badge.png')}
-                style={s.art}
-              />
-              <Text style={[sceneType.title, s.center]}>Want the whole library?</Text>
-              <Text style={[sceneType.lead, s.center]}>
-                {times >= 5
-                  ? `You have the essentials. The Large pack is the full library, ${times} times bigger.`
-                  : 'You have the essentials. The Large pack is the full library.'}
-              </Text>
-              <Glass style={{ gap: 12, alignSelf: 'stretch' }}>
-                <Point
-                  icon="book-open-page-variant"
-                  text={`${extra.toLocaleString()} more guides on your phone`}
-                />
-                <Point
-                  icon="medical-bag"
-                  text={
-                    medical >= 100
-                      ? `${(Math.floor(medical / 100) * 100).toLocaleString()}+ medical guides`
-                      : 'A full shelf of medical guides'
-                  }
-                />
-                <Point icon="shield-star" text="Army survival and medic manuals" />
-                <Point icon="sprout" text="Grow and preserve your own food" />
-                <Point icon="hammer-wrench" text="Build shelter and dig wells" />
-                <Point icon="map-marker-multiple" text="Unlimited offline maps" />
-              </Glass>
-            </FadeIn>
-          )}
+          ) : null}
         </ScrollView>
         <View style={s.footer}>
-          {page === 'set' ? (
-            <>
-              <SceneButton label="Continue" onPress={afterRating} />
-            </>
-          ) : (
-            <>
-              <SceneButton label="See the packs" onPress={() => leave(true)} />
-              <SceneButton label="Maybe later" kind="quiet" onPress={() => leave(false)} />
-            </>
-          )}
+          <SceneButton label="Continue" onPress={afterRating} />
         </View>
       </SafeAreaView>
     </Scene>

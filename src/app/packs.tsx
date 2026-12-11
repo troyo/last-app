@@ -1,23 +1,33 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { useEffect, useMemo } from 'react';
-import { Alert, Image, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import {
+  Alert,
+  Image,
+  Linking,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { AppIcon, Button, Card, Text } from '../components/ui';
+import { openPaywall } from '../lib/paywall';
 import { openRedeem } from '../lib/share';
 import { Chips, Highlights, UPGRADE_ART } from '../components/UpgradeCard';
 import { formatBytes, getCatalog, itemsForPack, packBytes, PackId } from '../lib/catalog';
 import { freeSpaceBytes, remainingBytes } from '../lib/library';
 import { useLibrary, useProgress } from '../lib/LibraryContext';
 import {
-  buy,
   initPurchases,
+  lifetimeKey,
   needsUnlock,
+  Plan,
   priceOf,
-  ProductKey,
-  productFor,
   resetForTesting,
   restore,
   TEST_MODE,
-  useTier,
+  trialDays,
+  usePlan,
 } from '../lib/purchases';
 import { useTheme } from '../lib/theme';
 import { pitchFor, whatPackAdds } from '../lib/upgrade';
@@ -40,45 +50,19 @@ export default function Packs() {
   const free = useMemo(() => freeSpaceBytes(), [version]);
 
   const catalog = getCatalog();
-  const tier = useTier();
+  const plan = usePlan();
+  const tier = plan.tier;
   useEffect(() => {
     initPurchases();
   }, []);
 
-  const unlock = async (key: ProductKey, pack: PackId) => {
-    const r = await buy(key);
-    // Bought: offer to save it straight away, so nobody has to hunt for a second button.
-    if (r === 'bought' && !downloading) {
-      const name = pack === 'medium' ? 'Medium' : 'Large';
-      Alert.alert(
-        `${name} is yours`,
-        `Save it to your phone now so it works offline? It is about ${formatBytes(remainingBytes(pack))}, so Wi-Fi is best.`,
-        [
-          { text: 'Later', style: 'cancel' },
-          { text: 'Save now', onPress: () => choose(pack) },
-        ],
-      );
-    }
-    if (r === 'offline')
-      Alert.alert(
-        'No connection to the App Store',
-        'Buying a pack needs internet for a moment. Once it’s yours, it works offline forever.',
-      );
-    else if (r === 'failed')
-      Alert.alert('That didn’t go through', 'You were not charged. Please try again in a moment.');
-    else if (r === 'pending')
-      Alert.alert(
-        'Waiting for approval',
-        'Your purchase is waiting to be approved. The pack unlocks by itself once it is.',
-      );
-  };
   const restorePurchase = async () => {
     const r = await restore();
     if (r === 'offline')
       Alert.alert('No connection', 'Restoring needs internet for a moment. Please try again.');
     else if (r === 'nothing')
       Alert.alert('Nothing to restore', 'We couldn’t find an earlier purchase on this account.');
-    else Alert.alert('All set', 'Your packs are unlocked again.');
+    else Alert.alert('All set', 'Your purchases are back.');
   };
 
   const choose = (pack: PackId) => {
@@ -112,21 +96,22 @@ export default function Packs() {
       {/* Where you stand, in one glance. */}
       <View style={{ gap: 4, marginBottom: 2 }}>
         <Text style={[s.h1, { color: t.text }]}>
-          {onPhone ? `You have the ${onPhone.title} pack` : 'Pick your pack'}
+          {onPhone ? `The ${onPhone.title} pack is on your phone` : 'Pick your pack'}
         </Text>
         <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
           {onPhone
-            ? 'Bigger packs include everything in the smaller ones, so you never lose a guide by moving up.'
+            ? 'Bigger packs include everything in the smaller ones. Pick the size that fits your phone.'
             : 'Save one while you have internet and it works anywhere after that. Bigger packs include everything in the smaller ones.'}
           {Number.isFinite(free) ? ` Your phone has ${formatBytes(free)} of free space.` : ''}
         </Text>
       </View>
 
+      <PlanCard plan={plan} />
+
       {catalog.packs.map((p) => {
         const isCurrent = state.pack === p.id;
         const count = itemsForPack(p.id).length;
         const locked = needsUnlock(p.id);
-        const product = productFor(p.id);
         const done = isCurrent && state.complete && remainingBytes(p.id) === 0;
         // The next pack up gets the spotlight: the picture, and real books you'd get.
         const featured = pitch?.target === p.id;
@@ -154,7 +139,7 @@ export default function Packs() {
                 <View style={[s.ribbon, { backgroundColor: t.sun }]}>
                   <AppIcon name="star-four-points" size={15} color="#3A2A00" />
                   <Text style={{ color: '#3A2A00', fontSize: 15, fontWeight: '700' }}>
-                    {tier === 'medium' ? 'Your next step' : 'Recommended'}
+                    All-Access
                   </Text>
                 </View>
               </View>
@@ -168,7 +153,7 @@ export default function Packs() {
                     {count.toLocaleString()} guides · {formatBytes(packBytes(p.id))}
                   </Text>
                 </View>
-                <PriceTag pack={p.id} locked={locked} product={product} />
+                <PriceTag pack={p.id} locked={locked} />
               </View>
 
               <View style={{ gap: 2 }}>
@@ -229,14 +214,14 @@ export default function Packs() {
                   }
                   onPress={() => choose(p.id)}
                 />
-              ) : locked && product ? (
+              ) : locked ? (
                 <Button
                   label={
-                    product === 'upgrade'
-                      ? `Upgrade to Large · ${priceOf('upgrade')}`
-                      : `Unlock ${p.title} · ${priceOf(product)}`
+                    trialDays() > 0
+                      ? `Unlock with All-Access · ${trialDays()} days free`
+                      : 'Unlock with All-Access'
                   }
-                  onPress={() => unlock(product, p.id)}
+                  onPress={() => openPaywall('packs')}
                   kind={featured ? 'primary' : 'secondary'}
                 />
               ) : (
@@ -247,12 +232,6 @@ export default function Packs() {
                   // A pack they paid for but haven't saved yet is the main thing to do here.
                   kind={state.pack && p.id === 'small' ? 'secondary' : 'primary'}
                 />
-              )}
-              {p.id === 'large' && tier === 'free' && (
-                <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
-                  Not sure yet? Start with Medium. You can move up to Large later for just{' '}
-                  {priceOf('upgrade')} more, so you never pay twice.
-                </Text>
               )}
             </View>
           </Card>
@@ -285,11 +264,7 @@ export default function Packs() {
 
       {tier !== 'large' && (
         <>
-          <Button
-            label="Already bought a pack? Restore it"
-            onPress={restorePurchase}
-            kind="quiet"
-          />
+          <Button label="Already bought? Restore it" onPress={restorePurchase} kind="quiet" />
           <Button label="Got a code? Use it" onPress={() => openRedeem()} kind="quiet" />
         </>
       )}
@@ -299,8 +274,8 @@ export default function Packs() {
           style={{ color: t.warn, fontSize: 14 }}
           onPress={tier !== 'free' ? resetForTesting : undefined}
         >
-          Test mode (web preview): unlocking is free and nobody is charged.
-          {tier !== 'free' ? ' Tap here to lock the packs again.' : ''}
+          Test mode (web preview): nobody is charged.
+          {tier !== 'free' ? ' Tap here to go back to the free plan.' : ''}
         </Text>
       )}
 
@@ -320,35 +295,105 @@ export default function Packs() {
   );
 }
 
-/** Top right of each pack: Free, the price, or that it's already yours. */
-function PriceTag(props: { pack: PackId; locked: boolean; product: ProductKey | null }) {
+/** Top right of each pack: Free, part of All-Access, or already yours. */
+function PriceTag(props: { pack: PackId; locked: boolean }) {
   const t = useTheme();
-  if (props.pack !== 'small' && !props.locked)
-    return (
-      <View style={[s.tag, { backgroundColor: t.soft }]}>
-        <Ionicons name="checkmark" size={16} color={t.accent} />
-        <Text style={{ color: t.accent, fontSize: 15, fontWeight: '700' }}>Yours</Text>
-      </View>
-    );
-  if (props.pack === 'small' || !props.product)
-    return (
-      <View style={[s.tag, { backgroundColor: t.soft }]}>
-        <Text style={{ color: t.accent, fontSize: 15, fontWeight: '700' }}>Free</Text>
-      </View>
-    );
+  const yours = props.pack !== 'small' && !props.locked;
   return (
-    <View style={{ alignItems: 'flex-end' }}>
-      <Text style={{ color: t.text, fontSize: 22, fontWeight: '800' }}>
-        {priceOf(props.product)}
+    <View style={[s.tag, { backgroundColor: t.soft }]}>
+      {yours && <Ionicons name="checkmark" size={16} color={t.accent} />}
+      <Text style={{ color: t.accent, fontSize: 15, fontWeight: '700' }}>
+        {yours ? 'Yours' : props.pack === 'small' ? 'Free' : 'All-Access'}
       </Text>
-      {props.product === 'upgrade' ? (
-        <Text style={{ color: t.text, fontSize: 15, textDecorationLine: 'line-through' }}>
-          {priceOf('large')}
-        </Text>
-      ) : (
-        <Text style={{ color: t.text, fontSize: 15 }}>one time</Text>
-      )}
     </View>
+  );
+}
+
+const MANAGE_URL = 'https://apps.apple.com/account/subscriptions';
+const day = (ms: number) =>
+  new Date(ms).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+
+/** Where this person stands: free, trial, yearly, lifetime, or an earlier pack. */
+function PlanCard({ plan }: { plan: Plan }) {
+  const t = useTheme();
+  const Row = (p: {
+    icon: React.ComponentProps<typeof AppIcon>['name'];
+    title: string;
+    body: string;
+  }) => (
+    <View style={s.promise}>
+      <View style={[s.promiseIcon, { backgroundColor: t.soft }]}>
+        <AppIcon name={p.icon} size={22} color={t.accent} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>{p.title}</Text>
+        <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>{p.body}</Text>
+      </View>
+    </View>
+  );
+  if (plan.kind === 'lifetime')
+    return (
+      <Card>
+        <Row
+          icon="infinity"
+          title="All-Access, for life"
+          body="Every guide and unlimited maps are yours. Nothing renews and nothing more to pay."
+        />
+      </Card>
+    );
+  if (plan.kind === 'yearly')
+    return (
+      <Card style={{ gap: 12 }}>
+        <Row
+          icon={plan.trial ? 'gift' : 'check-decagram'}
+          title={plan.trial ? 'All-Access free trial' : 'All-Access, yearly'}
+          body={
+            plan.trial
+              ? `Free until ${day(plan.endsAt)}. Then ${priceOf('yearly')} a year unless you cancel before that.`
+              : `Renews ${day(plan.endsAt)} at ${priceOf('yearly')}. What you save stays on your phone even if you cancel.`
+          }
+        />
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <Button
+            label="Manage"
+            kind="secondary"
+            onPress={() => Linking.openURL(MANAGE_URL)}
+            style={{ flex: 1 }}
+          />
+          <Button
+            label="Go Lifetime"
+            kind="secondary"
+            onPress={() => router.push({ pathname: '/paywall', params: { from: 'trial' } })}
+            style={{ flex: 1 }}
+          />
+        </View>
+      </Card>
+    );
+  const days = trialDays();
+  return (
+    <Card style={{ gap: 12 }}>
+      <Row
+        icon="book-open-page-variant"
+        title={
+          plan.kind === 'medium'
+            ? 'You own the Medium pack'
+            : plan.keeps
+              ? 'Your membership has ended'
+              : 'You’re on the free plan'
+        }
+        body={
+          plan.kind === 'medium'
+            ? `It’s yours for good. All-Access adds the rest of the library, and Lifetime is ${priceOf('lifetimeUpgrade')} for you instead of ${priceOf('lifetime')}.`
+            : plan.keeps
+              ? 'Everything you saved is still on your phone and still works. Rejoin to save new guides and more maps.'
+              : 'The essentials and 1 offline map. All-Access opens every guide and unlimited maps.'
+        }
+      />
+      <Button
+        label={days > 0 ? `Try All-Access free for ${days} days` : 'See All-Access'}
+        onPress={() => openPaywall('packs')}
+      />
+    </Card>
   );
 }
 
@@ -370,12 +415,12 @@ const PACK_COPY: Record<PackId, { goodFor: string; about: string }> = {
   medium: {
     goodFor: 'For weeks with no power or shops',
     about:
-      'How to keep going on your own: grow and store food, find and clean water, stay clean and well, fix what breaks, and use a radio. Comes with Army and FEMA survival manuals, and unlimited offline maps.',
+      'How to keep going on your own: grow and store food, find and clean water, stay clean and well, fix what breaks, and use a radio. Comes with Army and FEMA survival manuals. A lighter download than Large.',
   },
   large: {
     goodFor: 'For a year or more',
     about:
-      'Our whole library. Deeper medical care for when no doctor is coming, building and repairs with hand tools, and hundreds more guides on growing, storing and cooking food. Unlimited offline maps.',
+      'Our whole library. Deeper medical care for when no doctor is coming, building and repairs with hand tools, and hundreds more guides on growing, storing and cooking food.',
   },
 };
 
@@ -385,9 +430,9 @@ const PROMISES: {
   body: string;
 }[] = [
   {
-    icon: 'cash-check',
-    title: 'Pay once, keep it for good',
-    body: 'No subscription and no renewals. Buy a pack one time and it is yours.',
+    icon: 'shield-check',
+    title: 'Yours to keep',
+    body: 'What you save as a paying member stays on your phone and works offline, even if you cancel. Or pay once for Lifetime and never think about it again.',
   },
   {
     icon: 'wifi-off',
@@ -396,8 +441,8 @@ const PROMISES: {
   },
   {
     icon: 'refresh',
-    title: 'Free updates',
-    body: 'When we add new guides or improve old ones, you get them at no extra cost.',
+    title: 'New guides as we add them',
+    body: 'All-Access includes every guide we add and every improvement to the old ones.',
   },
   {
     icon: 'book-check',

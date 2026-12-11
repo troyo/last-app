@@ -4,6 +4,8 @@ import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { UpgradeNudge } from '../../components/UpgradeCard';
+import { openPaywall } from '../../lib/paywall';
+import { needsUnlock } from '../../lib/purchases';
 import { AppIcon, Card, IconName, IconTile, TAB_PAGE, Text } from '../../components/ui';
 import { TabPage } from '../../components/ui';
 import { findTopic, getCatalog } from '../../lib/catalog';
@@ -203,7 +205,7 @@ export default function Search() {
               </View>
             </Pressable>
             <View style={{ marginTop: 14 }}>
-              <UpgradeNudge where="guides" />
+              <UpgradeNudge where="guides" from="search" />
             </View>
             <Text style={[s.label, { color: t.muted }]}>Or browse a topic</Text>
             <View style={s.topics}>
@@ -234,7 +236,7 @@ export default function Search() {
                             ? `${cardsForTopic(topic.id).length} step-by-step guides`
                             : Object.keys(savedCount).length === 0
                               ? 'Not saved yet'
-                              : 'In the bigger packs'}
+                              : 'In All-Access'}
                       </Text>
                     </View>
                     <Ionicons name="chevron-forward" size={18} color={t.text} />
@@ -330,7 +332,15 @@ export default function Search() {
               const topicName = (findTopic(item.topic)?.title ?? '').replace(/ & /g, ' &\u00A0');
               return (
                 <Card
-                  onPress={() => open(() => router.push(saved ? `/item/${item.id}` : '/packs'))}
+                  onPress={() =>
+                    open(() =>
+                      saved
+                        ? router.push(`/item/${item.id}`)
+                        : needsUnlock(item.tier)
+                          ? openPaywall('search')
+                          : router.push('/packs'),
+                    )
+                  }
                   style={s.row}
                 >
                   <IconTile name={look.icon as IconName} {...HUES[look.hue]} size={42} />
@@ -355,7 +365,9 @@ export default function Search() {
                       <Text
                         style={{ color: t.warn, fontSize: 15, fontWeight: '700', lineHeight: 21 }}
                       >
-                        In the {PACK_NAME[item.tier]} pack
+                        {needsUnlock(item.tier)
+                          ? 'In All-Access'
+                          : `In the ${PACK_NAME[item.tier]} pack`}
                       </Text>
                     )}
                   </View>

@@ -13,12 +13,13 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Text } from '../../components/ui';
+import { Button, Text } from '../../components/ui';
 import { HtmlView, HtmlViewHandle } from '../../components/HtmlView';
 import { findItem, getCatalog, Item } from '../../lib/catalog';
 import { noteGuideClosed, noteGuideOpened } from '../../lib/pack-popup';
 import { trackGuideOpen } from '../../lib/analytics';
-import { useTier } from '../../lib/purchases';
+import { openPaywall } from '../../lib/paywall';
+import { canOpen, useTier } from '../../lib/purchases';
 import { cardForGuide, isEasy, otherVersion, plainTitle } from '../../lib/guide-rows';
 import { fileFor, isDownloaded } from '../../lib/library';
 import { buildReaderPage } from '../../lib/reader-page';
@@ -50,6 +51,23 @@ export default function ItemScreen() {
         <Text style={{ color: t.text, fontSize: 17 }}>
           This guide isn’t saved on your phone yet. You can get it from My packs.
         </Text>
+      </View>
+    );
+  }
+
+  // Saved during a free trial that ended without paying: it's on the phone, but part of
+  // All-Access again. (People who paid at least once keep reading what they saved.)
+  if (!canOpen(item.tier)) {
+    return (
+      <View style={[s.pad, { backgroundColor: t.bg, flex: 1, gap: 14 }]}>
+        <Text style={{ color: t.text, fontSize: 22, fontWeight: '800' }}>
+          This guide is part of All-Access
+        </Text>
+        <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>
+          Your free guides still open as always. All-Access opens this one and the rest of the
+          library.
+        </Text>
+        <Button label="See All-Access" onPress={() => openPaywall('guide')} />
       </View>
     );
   }

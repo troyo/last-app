@@ -22,18 +22,18 @@ export default function More() {
   const { state, downloading } = useLibrary();
   const profile = getProfile();
   const packName = state.pack ? state.pack[0].toUpperCase() + state.pack.slice(1) : '';
-  // A gentle nudge on the packs row: what the next pack up would add.
+  // A gentle nudge on the library row: what All-Access would add.
   const pitch = pitchFor(useTier());
 
   const rows: { icon: IconName; hue: Hue; title: string; sub: string; to: string }[] = [
     {
       icon: 'bag-personal',
       hue: 'brown',
-      title: 'My packs',
+      title: 'My library',
       sub: downloading
         ? 'Saving your guides…'
         : state.pack && pitch && pitch.extra > 0
-          ? `${packName} pack · ${pitch.target === 'medium' ? 'Medium' : 'Large'} adds ${pitch.extra.toLocaleString()} guides`
+          ? `${packName} pack · All-Access adds ${pitch.extra.toLocaleString()} guides`
           : state.pack
             ? `${packName} pack · ${formatBytes(packBytes(state.pack))} on this phone`
             : 'Get the free guides',

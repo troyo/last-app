@@ -9,5 +9,10 @@ export const CATALOG_URL =
 export const POPUP_CONFIG_URL =
   'https://raw.githubusercontent.com/troyo/last-app/main/config/pack-popup.json';
 
+// The odds for the paywall A/B tests (see paywall.ts). Same idea: edit config/paywall.json on
+// GitHub to start, stop or settle a test with no app update.
+export const PAYWALL_CONFIG_URL =
+  'https://raw.githubusercontent.com/troyo/last-app/main/config/paywall.json';
+
 // The small server that gives each phone its own friend codes (see server/ in this repo).
 export const CODES_URL = 'https://last-app-codes.vercel.app/api/codes';

@@ -1,0 +1,8 @@
+{
+  "tests": {
+    "lead": { "yearly": 1, "lifetime": 1 },
+    "onboarding": { "paywall": 1, "skip": 0 },
+    "layout": { "timeline": 1, "benefits": 0 },
+    "second": { "on": 1, "off": 0 }
+  }
+}

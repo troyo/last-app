@@ -1,21 +1,17 @@
-// What the next pack up would add for this person, so an upgrade prompt can show real guides
-// instead of a sales line. Free people are shown Medium; Medium owners are shown Large.
+// What All-Access would add for this person, so an upgrade prompt can show real guides
+// instead of a sales line.
 //
 // Also remembers "Not now" on the home screen, so the prompt steps aside for a while and
 // never nags.
 
 import { findTopic, getCatalog, Item, itemsForPack, PackId } from './catalog';
 import { File, Paths } from './fs';
-import { priceOf, ProductKey, Tier } from './purchases';
+import { Tier } from './purchases';
 
 export type Pitch = {
-  /** The pack being offered. */
-  target: 'medium' | 'large';
-  product: ProductKey;
-  price: string;
-  /** What Large costs on its own, to show a Medium owner what they save. */
-  fullPrice?: string;
-  /** Guides in the target pack that this person can't open yet. */
+  /** What's offered is always All-Access: the whole library (the Large pack). */
+  target: 'large';
+  /** Guides in the full library that this person can't open yet. */
   extra: number;
   /** The biggest topics in those extra guides, largest first. `title` is a short label. */
   topics: { id: string; title: string; count: number }[];
@@ -73,23 +69,13 @@ export const shortTitle = (title: string) => {
 
 let memo: { key: string; pitch: Pitch | null } | null = null;
 
-/** The pitch for this tier, or null for people who already own everything. */
+/** The pitch for this tier, or null for people who already have everything. */
 export function pitchFor(tier: Tier): Pitch | null {
   if (tier === 'large') return null;
   const cat = getCatalog();
-  const target = tier === 'free' ? 'medium' : 'large';
-  const key = `${tier}:${cat.version}:${cat.generated}:${cat.items.length}:${priceOf('upgrade')}:${priceOf('medium')}`;
+  const key = `${tier}:${cat.version}:${cat.generated}:${cat.items.length}`;
   if (memo?.key === key) return memo.pitch;
-
-  const adds = whatPackAdds(target, OWNED_PACK[tier]);
-  const product: ProductKey = tier === 'free' ? 'medium' : 'upgrade';
-  const pitch: Pitch = {
-    target,
-    product,
-    price: priceOf(product),
-    fullPrice: tier === 'medium' ? priceOf('large') : undefined,
-    ...adds,
-  };
+  const pitch: Pitch = { target: 'large', ...whatPackAdds('large', OWNED_PACK[tier]) };
   memo = { key, pitch };
   return pitch;
 }
@@ -158,7 +144,7 @@ function pickHighlights(extra: Item[]): string[] {
   return out;
 }
 
-/** Locked guides in one topic that the next pack would open, for a topic page footer. */
+/** Locked guides in one topic that All-Access would open, for a topic page footer. */
 export function lockedInTopic(tier: Tier, topic: string): number {
   if (tier === 'large') return 0;
   const cat = getCatalog();

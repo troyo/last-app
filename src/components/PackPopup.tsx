@@ -21,6 +21,8 @@ import {
   PopupLook,
   refreshPopupConfig,
 } from '../lib/pack-popup';
+import { openPaywall } from '../lib/paywall';
+import { tryLabel } from './UpgradeCard';
 import { useTier } from '../lib/purchases';
 import { GRADIENTS, Hue, TOPIC_LOOK, useDark, useTheme } from '../lib/theme';
 import { AppIcon, Button, IconTile, IconName, Text } from './ui';
@@ -65,7 +67,7 @@ export function PackPopupHost() {
   const go = () => {
     noteTapped(tier, look);
     setLook(null);
-    router.push('/packs');
+    openPaywall('popup');
   };
   if (look === 'nudge') return <Nudge story={story} onGo={go} onClose={close} />;
   return (
@@ -150,7 +152,7 @@ function Nudge(props: { story: LargeStory; onGo: () => void; onClose: (counts: b
           onPress={props.onGo}
           style={{ flex: 1 }}
           accessibilityRole="button"
-          accessibilityLabel={`Liking these? ${props.story.extra.toLocaleString()} more guides in Large. See the packs.`}
+          accessibilityLabel={`Liking these? ${props.story.extra.toLocaleString()} more guides in All-Access.`}
         >
           <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>Liking these?</Text>
           <Text style={{ color: t.text, fontSize: 15 }} numberOfLines={1}>
@@ -214,11 +216,11 @@ function Sheet(props: { story: LargeStory; onGo: () => void; onClose: () => void
         <IconTile name="bookshelf" hue="sun" size={68} />
         <Text style={[s.h, { color: t.text }]}>{'Unlock every\nguide we have'}</Text>
         <Text style={[s.body, { color: t.text }]}>
-          The Large pack adds{' '}
+          All-Access adds{' '}
           <Text style={{ fontWeight: '800', color: t.text }}>
             {props.story.extra.toLocaleString()} guides
           </Text>
-          , our whole library. All offline, yours to keep.
+          , our whole library. All offline.
         </Text>
         <View style={s.grid}>
           {SHEET_TILES.map((tile) => {
@@ -226,7 +228,7 @@ function Sheet(props: { story: LargeStory; onGo: () => void; onClose: () => void
             return <MiniTile key={tile.topic} icon={look.icon} hue={look.hue} label={tile.label} />;
           })}
         </View>
-        <Button label="See the packs" onPress={props.onGo} style={s.wide} />
+        <Button label={tryLabel()} onPress={props.onGo} style={s.wide} />
         <Button label="Not now" kind="quiet" onPress={props.onClose} style={s.wide} />
       </View>
     </View>
@@ -295,12 +297,12 @@ function Levels(props: {
             icon="bookshelf"
             hue="sun"
             n={counts.large}
-            name="Large"
+            name="All-Access"
             note="Everything"
             biggest
           />
         </View>
-        <Button label="See the packs" onPress={props.onGo} style={s.wide} />
+        <Button label={tryLabel()} onPress={props.onGo} style={s.wide} />
         <Button label="Maybe later" kind="quiet" onPress={props.onClose} style={s.wide} />
       </View>
     </View>

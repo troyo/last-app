@@ -1,0 +1,509 @@
+import { Ionicons } from '@expo/vector-icons';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, Image, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppIcon, Button, Card, IconName, Text } from '../components/ui';
+import { itemsForPack } from '../lib/catalog';
+import {
+  copyFor,
+  noteBuyTapped,
+  notePaywallClosed,
+  notePaywallShown,
+  notePlanPicked,
+  noteSecondShown,
+  PaywallSource,
+  shouldOfferSecond,
+  variant,
+} from '../lib/paywall';
+import {
+  buy,
+  initPurchases,
+  lifetimeKey,
+  PlanKey,
+  priceOf,
+  restore,
+  TEST_MODE,
+  trialDays,
+  usePlan,
+} from '../lib/purchases';
+import { useTheme } from '../lib/theme';
+import { whatPackAdds } from '../lib/upgrade';
+
+const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
+const PRIVACY_URL = 'https://troyo.github.io/last-app/privacy.html';
+
+// The one paywall. Short on purpose: a headline that matches what the person was doing,
+// what they get, the promise, two plans, one button. See lib/paywall.ts for the tests.
+export default function Paywall() {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  const source = (from || 'more') as PaywallSource;
+  const plan = usePlan();
+  const life = lifetimeKey();
+  const days = trialDays();
+
+  const [picked, setPicked] = useState<'yearly' | 'lifetime'>(() => variant('lead'));
+  const [busy, setBusy] = useState(false);
+  // The "before you go" step: one more look at the other plan when someone closes.
+  const [second, setSecond] = useState(false);
+  const bought = useRef(false);
+
+  useEffect(() => {
+    initPurchases();
+    notePaywallShown(source);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // They already have everything (bought just now, or restored): nothing to sell.
+  useEffect(() => {
+    if (plan.tier === 'large' && !bought.current) router.back();
+  }, [plan.tier]);
+
+  const medium = plan.tier === 'medium';
+  const extra = whatPackAdds('large', medium ? 'medium' : 'small').extra;
+  const total = itemsForPack('large').length;
+  const medical = itemsForPack('large').filter((i) => i.topic === 'first-aid').length;
+  const copy = copyFor(source, { extra, medium });
+  const layout = variant('layout');
+
+  const done = (key: PlanKey) => {
+    bought.current = true;
+    const trial = key === 'yearly' && days > 0;
+    Alert.alert(
+      trial ? 'Your free trial has started' : 'All-Access is yours',
+      'Save the full library to your phone now, so it’s there when you need it? Wi-Fi is best.',
+      [
+        { text: 'Later', style: 'cancel', onPress: () => router.back() },
+        { text: 'Save it now', onPress: () => router.replace('/packs') },
+      ],
+    );
+  };
+
+  const purchase = async (key: PlanKey, isSecond = false) => {
+    if (busy) return;
+    noteBuyTapped(source, key, isSecond);
+    setBusy(true);
+    const r = await buy(key);
+    setBusy(false);
+    if (r === 'bought') done(key);
+    else if (r === 'offline')
+      Alert.alert(
+        'No connection to the App Store',
+        'Buying needs internet for a moment. After that, everything works offline.',
+      );
+    else if (r === 'failed')
+      Alert.alert('That didn’t go through', 'You were not charged. Please try again in a moment.');
+    else if (r === 'pending')
+      Alert.alert(
+        'Waiting for approval',
+        'Your purchase is waiting to be approved. It unlocks by itself once it is.',
+      );
+  };
+
+  const close = () => {
+    if (!second && !bought.current && shouldOfferSecond()) {
+      noteSecondShown(source);
+      setSecond(true);
+      return;
+    }
+    notePaywallClosed(source);
+    router.back();
+  };
+
+  const restorePurchase = async () => {
+    const r = await restore();
+    if (r === 'offline')
+      Alert.alert('No connection', 'Restoring needs internet for a moment. Please try again.');
+    else if (r === 'nothing')
+      Alert.alert('Nothing to restore', 'We couldn’t find an earlier purchase on this account.');
+    else Alert.alert('All set', 'Your purchases are back.');
+  };
+
+  const yearly = priceOf('yearly');
+  const lifetime = priceOf(life);
+  const key: PlanKey = picked === 'yearly' ? 'yearly' : life;
+  const trial = picked === 'yearly' && days > 0;
+  const pick = (p: 'yearly' | 'lifetime') => {
+    setPicked(p);
+    notePlanPicked(source, p);
+  };
+
+  if (second) {
+    // They were closing. Offer the plan they didn't have picked, once, plainly. No countdown,
+    // no discount: just the other way to get it.
+    const other: 'yearly' | 'lifetime' = picked === 'yearly' ? 'lifetime' : 'yearly';
+    const otherKey: PlanKey = other === 'yearly' ? 'yearly' : life;
+    return (
+      <View style={[s.page, { backgroundColor: t.solid, paddingTop: insets.top + 8 }]}>
+        <View style={[s.head, { justifyContent: 'flex-end' }]}>
+          <CloseButton onPress={close} />
+        </View>
+        <View style={s.secondWrap}>
+          <View style={[s.bigIcon, { backgroundColor: t.soft }]}>
+            <AppIcon
+              name={other === 'lifetime' ? 'infinity' : 'calendar-check'}
+              size={34}
+              color={t.accent}
+            />
+          </View>
+          <Text style={[s.h1, { color: t.text, textAlign: 'center' }]}>
+            {other === 'lifetime' ? 'Rather not subscribe?' : 'Rather try it first?'}
+          </Text>
+          <Text style={[s.lead, { color: t.text, textAlign: 'center' }]}>
+            {other === 'lifetime'
+              ? `Pay ${lifetime} once and All-Access is yours for life. No renewals, nothing to cancel.`
+              : days > 0
+                ? `Use everything free for ${days} days. If it’s not for you, cancel and pay nothing.`
+                : `Get everything for ${yearly} a year. Cancel anytime.`}
+          </Text>
+          <KeepPromise />
+        </View>
+        <View
+          style={[
+            s.footer,
+            { paddingBottom: insets.bottom + 10, backgroundColor: t.solid, borderTopWidth: 0 },
+          ]}
+        >
+          <Button
+            label={
+              other === 'lifetime'
+                ? `Get Lifetime · ${lifetime}`
+                : days > 0
+                  ? `Try free for ${days} days`
+                  : `Start yearly · ${yearly}`
+            }
+            onPress={() => purchase(otherKey, true)}
+            disabled={busy}
+          />
+          {other === 'yearly' && (
+            <Text style={[s.terms, { color: t.text }]}>
+              {days > 0
+                ? `Then ${yearly} a year. Cancel anytime.`
+                : 'Renews each year. Cancel anytime.'}
+            </Text>
+          )}
+          <Button label="No thanks" kind="quiet" onPress={close} />
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <View style={[s.page, { backgroundColor: t.solid, paddingTop: insets.top + 8 }]}>
+      <View style={s.head}>
+        <View style={{ width: 38 }} />
+        <Image source={require('../../assets/illustrations/library-badge.png')} style={s.art} />
+        <CloseButton onPress={close} />
+      </View>
+      <ScrollView contentContainerStyle={s.wrap} showsVerticalScrollIndicator={false}>
+        <Text style={[s.h1, { color: t.text, textAlign: 'center' }]}>{copy.title}</Text>
+        <Text style={[s.lead, { color: t.text, textAlign: 'center' }]}>{copy.lead}</Text>
+
+        {layout === 'timeline' && trial ? (
+          <Card style={s.box}>
+            <Text style={[s.label, { color: t.text, marginBottom: 8 }]}>
+              How your free trial works
+            </Text>
+            <Step
+              icon="lock-open-variant"
+              title="Today"
+              body="Everything opens. You pay nothing."
+            />
+            <Step
+              icon="bell-ring"
+              title={`Day ${Math.max(days - 2, 1)}`}
+              body="We remind you in the app."
+            />
+            <Step
+              icon="calendar-check"
+              title={`Day ${days}`}
+              body={`Your first year starts, ${yearly}. Cancel before then and pay nothing.`}
+              last
+            />
+          </Card>
+        ) : (
+          <Card style={[s.box, { gap: 9 }]}>
+            <Benefit
+              icon="book-open-page-variant"
+              text={`All ${total.toLocaleString()} guides, saved on your phone`}
+            />
+            <Benefit
+              icon="medical-bag"
+              text={
+                medical >= 100
+                  ? `${(Math.floor(medical / 100) * 100).toLocaleString()}+ medical guides`
+                  : 'A full shelf of medical guides'
+              }
+            />
+            <Benefit icon="shield-star" text="Army survival and medic manuals" />
+            <Benefit icon="map-marker-multiple" text="Unlimited offline maps" />
+          </Card>
+        )}
+
+        <View style={{ gap: 10 }}>
+          <PlanRow
+            on={picked === 'yearly'}
+            onPress={() => pick('yearly')}
+            name="Yearly"
+            price={yearly}
+            per="a year"
+            note={days > 0 ? 'Cancel anytime.' : 'Renews yearly. Cancel anytime.'}
+            badge={days > 0 ? `${days} days free` : undefined}
+          />
+          <PlanRow
+            on={picked === 'lifetime'}
+            onPress={() => pick('lifetime')}
+            name="Lifetime"
+            price={lifetime}
+            per="once"
+            note={medium ? 'Your price as a Medium owner.' : 'Pay once, yours for life.'}
+            badge="Best value"
+            gold
+          />
+        </View>
+
+        <KeepPromise />
+
+        <View style={s.links}>
+          <Link label="Restore" onPress={restorePurchase} />
+          <Link label="Terms" onPress={() => Linking.openURL(TERMS_URL)} />
+          <Link label="Privacy" onPress={() => Linking.openURL(PRIVACY_URL)} />
+        </View>
+        {TEST_MODE && (
+          <Text style={{ color: t.warn, fontSize: 15, textAlign: 'center' }}>
+            Test mode (web preview): nobody is charged.
+          </Text>
+        )}
+      </ScrollView>
+
+      <View
+        style={[
+          s.footer,
+          { paddingBottom: insets.bottom + 10, backgroundColor: t.solid, borderTopColor: t.border },
+        ]}
+      >
+        <Button
+          label={
+            picked === 'lifetime'
+              ? `Get Lifetime · ${lifetime}`
+              : trial
+                ? `Try free for ${days} days`
+                : `Start Yearly · ${yearly}`
+          }
+          onPress={() => purchase(key)}
+          disabled={busy}
+        />
+        <Text style={[s.terms, { color: t.text }]}>
+          {picked === 'lifetime'
+            ? 'One payment. No subscription.'
+            : trial
+              ? `Then ${yearly} a year. Cancel anytime.`
+              : `${yearly} a year, renews each year. Cancel anytime.`}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+function CloseButton({ onPress }: { onPress: () => void }) {
+  const t = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel="Close"
+      hitSlop={12}
+      style={[s.close, { backgroundColor: t.soft }]}
+    >
+      <Ionicons name="close" size={22} color={t.text} />
+    </Pressable>
+  );
+}
+
+/** The promise, in the same words everywhere it appears. */
+export function KeepPromise() {
+  const t = useTheme();
+  return (
+    <View style={[s.promise, { backgroundColor: t.soft }]}>
+      <AppIcon name="shield-check" size={26} color={t.accent} />
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: t.text, fontSize: 16, fontWeight: '800' }}>Yours to keep</Text>
+        <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>
+          What you save as a paying member stays on your phone and works offline, even if you
+          cancel.
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+function Benefit({ icon, text }: { icon: IconName; text: string }) {
+  const t = useTheme();
+  return (
+    <View style={s.benefit}>
+      <AppIcon name={icon} size={20} color={t.accent} />
+      <Text style={{ color: t.text, fontSize: 15, lineHeight: 21, flex: 1 }}>{text}</Text>
+    </View>
+  );
+}
+
+function Step(p: { icon: IconName; title: string; body: string; last?: boolean }) {
+  const t = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', gap: 10 }}>
+      <View style={{ alignItems: 'center' }}>
+        <View style={[s.stepDot, { backgroundColor: t.accent }]}>
+          <AppIcon name={p.icon} size={15} color={t.accentText} />
+        </View>
+        {!p.last && <View style={[s.stepLine, { backgroundColor: t.accent }]} />}
+      </View>
+      <Text
+        style={{
+          color: t.text,
+          fontSize: 15,
+          lineHeight: 21,
+          flex: 1,
+          paddingBottom: p.last ? 0 : 9,
+          paddingTop: 2,
+        }}
+      >
+        <Text style={{ fontWeight: '800', fontSize: 15 }}>
+          {p.title}
+          {'  '}
+        </Text>
+        {p.body}
+      </Text>
+    </View>
+  );
+}
+
+function PlanRow(p: {
+  on: boolean;
+  onPress: () => void;
+  name: string;
+  price: string;
+  per: string;
+  note: string;
+  badge?: string;
+  gold?: boolean;
+}) {
+  const t = useTheme();
+  return (
+    <Pressable
+      onPress={p.onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ selected: p.on }}
+      accessibilityLabel={`${p.name}, ${p.price} ${p.per}. ${p.note}`}
+      style={[s.plan, { backgroundColor: t.card, borderColor: p.on ? t.accent : t.border }]}
+    >
+      <Ionicons
+        name={p.on ? 'radio-button-on' : 'radio-button-off'}
+        size={26}
+        color={p.on ? t.accent : t.text}
+      />
+      <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <Text style={{ color: t.text, fontSize: 18, fontWeight: '800' }}>{p.name}</Text>
+          {!!p.badge && (
+            <View style={[s.badge, { backgroundColor: p.gold ? t.sun : t.accent }]}>
+              <Text
+                style={{
+                  color: p.gold ? '#3A2A00' : t.accentText,
+                  fontSize: 15,
+                  fontWeight: '800',
+                }}
+              >
+                {p.badge}
+              </Text>
+            </View>
+          )}
+        </View>
+        <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>{p.note}</Text>
+      </View>
+      {/* The amount charged is the biggest price on the page (an Apple rule, and fair). */}
+      <View style={{ alignItems: 'flex-end' }}>
+        <Text style={{ color: t.text, fontSize: 22, fontWeight: '800' }}>{p.price}</Text>
+        <Text style={{ color: t.text, fontSize: 15 }}>{p.per}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+function Link({ label, onPress }: { label: string; onPress: () => void }) {
+  const t = useTheme();
+  return (
+    <Pressable onPress={onPress} hitSlop={10} accessibilityRole="link">
+      <Text style={{ color: t.accent, fontSize: 15, fontWeight: '700' }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const s = StyleSheet.create({
+  page: { flex: 1 },
+  wrap: { paddingHorizontal: 18, paddingTop: 0, paddingBottom: 14, gap: 11 },
+  box: { paddingVertical: 13, paddingHorizontal: 14, gap: 0 },
+  close: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  head: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    marginBottom: 6,
+  },
+  art: { width: 58, height: 58, marginTop: 4 },
+  h1: { fontSize: 26, fontWeight: '800', lineHeight: 31 },
+  lead: { fontSize: 16, lineHeight: 22 },
+  label: { fontSize: 17, fontWeight: '800' },
+  benefit: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  promise: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 18,
+  },
+  stepDot: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepLine: { width: 3, flex: 1, opacity: 0.35, borderRadius: 2 },
+  plan: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    borderRadius: 20,
+    borderWidth: 2.5,
+  },
+  badge: { paddingHorizontal: 9, paddingVertical: 2, borderRadius: 999 },
+  links: { flexDirection: 'row', justifyContent: 'center', gap: 28, paddingTop: 2 },
+  footer: {
+    paddingHorizontal: 18,
+    paddingTop: 10,
+    gap: 6,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  terms: { fontSize: 15, textAlign: 'center', lineHeight: 20 },
+  secondWrap: { flex: 1, justifyContent: 'center', paddingHorizontal: 24, gap: 14 },
+  bigIcon: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+  },
+});

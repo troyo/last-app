@@ -17,7 +17,7 @@ import {
   Tile,
 } from '../../components/ui';
 import { TabPage } from '../../components/ui';
-import { UpgradeCard, UpgradeNudge } from '../../components/UpgradeCard';
+import { TrialBanner, UpgradeCard, UpgradeNudge } from '../../components/UpgradeCard';
 import { hasAgreed } from '../../lib/agreement';
 import { formatBytes, itemsForPack } from '../../lib/catalog';
 import { getChecklists, goalChecklist, isGoal, progressOf } from '../../lib/checklists';
@@ -401,9 +401,11 @@ export default function Home() {
             </View>
           </View>
 
-          {/* The bigger packs, always in sight but small: emergencies stay on the first screen. */}
+          {/* All-Access, always in sight but small: emergencies stay on the first screen. In the
+              last days of a free trial, the reminder we promised takes its place. */}
           {!!state.pack && !downloading && (
-            <View style={{ marginTop: 12 }}>
+            <View style={{ marginTop: 12, gap: 12 }}>
+              <TrialBanner />
               <UpgradeNudge where="home" />
             </View>
           )}
