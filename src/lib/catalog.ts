@@ -13,6 +13,7 @@
 // packs. The app ships with a small demo catalog so it works out of the box.
 
 import demoCatalog from './demo-catalog.json';
+import { isRetired } from './old-books';
 
 export type PackId = 'small' | 'medium' | 'large';
 export type ItemType = 'article' | 'pdf' | 'video';
@@ -64,7 +65,12 @@ export const DEMO_CATALOG = demoCatalog as Catalog;
 let current: Catalog = DEMO_CATALOG;
 export const getCatalog = () => current;
 export const setCatalog = (c: Catalog) => {
-  current = { ...c, items: c.items.filter(looksEnglish).map(tidyTitle) };
+  current = {
+    ...c,
+    items: c.items.filter((i) => !isRetired(i.id) && looksEnglish(i)).map(tidyTitle),
+    // A retired book is one file, with the same id as the book.
+    downloads: c.downloads.filter((d) => !isRetired(d.id)),
+  };
 };
 
 // Screens ask the same questions about the catalog over and over ("what is
