@@ -17,6 +17,16 @@ export function hasAgreed(): boolean {
   return agreed;
 }
 
+/** When this phone first accepted the terms, i.e. when it started using the app ('' if unknown). */
+export function agreedAt(): string {
+  try {
+    const at = FILE.exists ? JSON.parse(FILE.textSync()).agreedAt : '';
+    return typeof at === 'string' ? at : '';
+  } catch {
+    return '';
+  }
+}
+
 export function recordAgreement() {
   try {
     FILE.writeSync(JSON.stringify({ version: TERMS_VERSION, agreedAt: new Date().toISOString() }));

@@ -4,7 +4,6 @@ import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Card, IconName, IconTile, Text } from '../components/ui';
 import { getProfile, GOALS } from '../lib/place';
-import { FRIEND_OFFER } from '../lib/share';
 import { HUES, Hue, useTheme } from '../lib/theme';
 
 // The answers from setup, in one place, so they are easy to change later.
@@ -51,7 +50,7 @@ export default function Settings() {
       icon: 'gift',
       hue: 'coral',
       title: 'Invite friends',
-      sub: FRIEND_OFFER.ready ? 'Give them a discount code' : 'Send them Last App',
+      sub: 'Get a free month for each friend',
       to: '/give',
     },
   ];

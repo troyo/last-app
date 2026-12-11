@@ -6,6 +6,7 @@ import { AppState, Modal, Pressable, StyleSheet, useWindowDimensions, View } fro
 import { hasAgreed } from '../lib/agreement';
 import { useTier } from '../lib/purchases';
 import { fetchMyCodes } from '../lib/friend-codes';
+import { fetchInvite, getInvite } from '../lib/invite';
 import { appMessage, FRIEND_OFFER, sendFriendCode, shareSheet } from '../lib/share';
 import { noteAppLeft, noteAppOpened, noteShareClosed, noteShareTapped } from '../lib/share-popup';
 import { useDark, useTheme } from '../lib/theme';
@@ -68,11 +69,18 @@ export function SharePopupHost() {
     };
     // Pick up this phone's own friend codes when there's internet.
     if (FRIEND_OFFER.ready) fetchMyCodes();
+    // Someone who has sent invites: pick up new friends (and free months) now and then.
+    const invites = () => {
+      if (getInvite().code) fetchInvite();
+    };
+    invites();
     // Give the app a moment to settle before asking anything.
     const first = setTimeout(check, 4000);
     const sub = AppState.addEventListener('change', (st) => {
-      if (st === 'active') setTimeout(check, 1500);
-      else noteAppLeft();
+      if (st === 'active') {
+        setTimeout(check, 1500);
+        invites();
+      } else noteAppLeft();
     });
     return () => {
       clearTimeout(first);

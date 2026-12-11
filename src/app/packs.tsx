@@ -392,6 +392,30 @@ function PlanCard({ plan }: { plan: Plan }) {
         </View>
       </Card>
     );
+  if (plan.kind === 'gift')
+    return (
+      <Card style={{ gap: 12 }}>
+        <Row
+          icon="gift"
+          title="Unlimited, on us"
+          body={`Free until ${day(plan.endsAt)}, thanks to the friends you invited. Each new friend adds a month.`}
+        />
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <Button
+            label="Invite friends"
+            kind="secondary"
+            onPress={() => router.push('/give')}
+            style={{ flex: 1 }}
+          />
+          <Button
+            label="See plans"
+            kind="secondary"
+            onPress={() => router.push({ pathname: '/paywall', params: { from: 'packs' } })}
+            style={{ flex: 1 }}
+          />
+        </View>
+      </Card>
+    );
   const days = trialDays();
   // The pitch is the real gap: how many guides they can open against how many there are.
   const all = guideCount('large');

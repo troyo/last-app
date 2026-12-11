@@ -14,3 +14,15 @@ This server is deployed by hand from this folder (`vercel --prod` inside `server
 Git pushes do not deploy it: the `vercel.json` at the repo root turns git deploys off,
 because a deploy from the repo root has no `api/` folder and takes the live codes
 address down (this happened on 2026-12-09).
+
+## Invite a friend (`api/invite.js`, `api/i.js`)
+
+Each install gets a 6-letter invite code. Every friend who joins with it earns the inviter
+30 days of Unlimited, up to 12 friends. The app reads the end date from here and keeps it on
+the phone. `/i/<CODE>` is the page an invite link opens (get the app, then use the invite).
+
+- A phone can join with one invite, ever, and only within 30 days of first opening the app.
+- At most 20 joins per network address per day.
+- `FRIEND_TRIAL_CODE` (Vercel env, optional): an Apple offer code for `unlimited_yearly`
+  (new subscribers, free for 1 month). When set, a friend who joins is offered it and the app
+  says "Your friend gets 30 days free". Leave it unset until the code exists in App Store Connect.
