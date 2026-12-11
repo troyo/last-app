@@ -1317,7 +1317,7 @@ const CARDS: QuickHelp[] = [
     when: 'You have to travel and have no compass or signal.',
     steps: [
       'Before you leave, tell someone where you are going and when you will be back. Go in pairs.',
-      'Use the sun. It rises in the east and sets in the west. In the United States it is in the south at midday, so midday shadows point north.',
+      'Use the sun. It rises in the east and sets in the west. North of the equator, like in the US, it is in the south at midday, so midday shadows point north.',
       'For a better fix, push a straight stick upright into flat ground. Put a stone at the tip of its shadow.',
       'Wait 15 minutes. Put a second stone at the new tip of the shadow.',
       'Stand with the first stone by your left foot and the second by your right. You are facing north.',

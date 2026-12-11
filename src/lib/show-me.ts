@@ -1351,7 +1351,7 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
       pics: [P.wayTell],
     },
     {
-      say: 'The sun rises in the east and sets in the west. In the United States it is in the south at midday.',
+      say: 'The sun rises in the east and sets in the west. North of the equator, like in the US, it is in the south at midday. South of the equator it is in the north.',
       pics: [P.waySun],
     },
     {
