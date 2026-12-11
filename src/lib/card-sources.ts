@@ -31,6 +31,11 @@ const S = {
     title: 'Stop the Bleed',
     url: 'https://www.stopthebleed.org/',
   },
+  ahaGuidelines2025: {
+    by: 'American Heart Association',
+    title: '2025 CPR and choking guidelines: what changed',
+    url: 'https://newsroom.heart.org/news/updated-cpr-guidelines-tackle-choking-response-opioid-related-emergencies-and-a-revised-chain-of-survival',
+  },
   ahaCpr: {
     by: 'American Heart Association',
     title: 'What is CPR',
@@ -309,8 +314,8 @@ type Key = keyof typeof S;
 const CARDS: Record<string, Key[]> = {
   // Someone's hurt
   bleeding: ['stopTheBleed', 'redcrossFirstAid', 'medBleeding', 'armyFirstAid'],
-  cpr: ['ahaCpr', 'redcrossFirstAid', 'medCpr'],
-  choking: ['redcrossFirstAid', 'medChoking', 'armyFirstAid'],
+  cpr: ['ahaCpr', 'ahaGuidelines2025', 'redcrossFirstAid', 'medCpr'],
+  choking: ['ahaGuidelines2025', 'redcrossFirstAid', 'medChoking', 'armyFirstAid'],
   burn: ['redcrossFirstAid', 'medBurns', 'whoBasicCare'],
   'broken-bone': ['medFractures', 'armyFirstAid', 'hesperianDoctor'],
   heat: ['cdcHeat', 'nwsHeat', 'medHeat'],
