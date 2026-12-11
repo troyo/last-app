@@ -206,11 +206,7 @@ export default function Paywall() {
             <Text style={[s.label, { color: t.text, marginBottom: 8 }]}>
               How your free trial works
             </Text>
-            <Step
-              icon="lock-open-variant"
-              title="Today"
-              body="Everything opens. You pay nothing."
-            />
+            <Step icon="lock-open-variant" title="Today" body="Everything opens. Pay nothing." />
             <Step
               icon="bell-ring"
               title={`Day ${Math.max(days - 2, 1)}`}
@@ -219,7 +215,7 @@ export default function Paywall() {
             <Step
               icon="calendar-check"
               title={`Day ${days}`}
-              body={`Your first year starts, ${yearly}. Cancel before then and pay nothing.`}
+              body={`Your year starts at ${yearly}.`}
               last
             />
           </Card>
@@ -227,7 +223,7 @@ export default function Paywall() {
           <Card style={[s.box, { gap: 9 }]}>
             <Benefit
               icon="book-open-page-variant"
-              text={`All ${total.toLocaleString()} guides, saved on your phone`}
+              text={`All ${total.toLocaleString()} guides, offline`}
             />
             <Benefit
               icon="medical-bag"
@@ -258,7 +254,7 @@ export default function Paywall() {
             name="Lifetime"
             price={lifetime}
             per="once"
-            note={medium ? 'Your price as a Medium owner.' : 'Pay once, yours for life.'}
+            note={medium ? 'Medium owner price.' : 'Pay once, yours for life.'}
             badge="Best value"
             gold
           />
@@ -331,8 +327,7 @@ export function KeepPromise() {
       <View style={{ flex: 1 }}>
         <Text style={{ color: t.text, fontSize: 16, fontWeight: '800' }}>Yours to keep</Text>
         <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>
-          What you save as a paying member stays on your phone and works offline, even if you
-          cancel.
+          Guides you save while paying stay, even if you cancel.
         </Text>
       </View>
     </View>
@@ -351,6 +346,8 @@ function Benefit({ icon, text }: { icon: IconName; text: string }) {
 
 function Step(p: { icon: IconName; title: string; body: string; last?: boolean }) {
   const t = useTheme();
+  // Three even columns: the dot, the day, what happens. Each row is one line, so the days
+  // line up down the card.
   return (
     <View style={{ flexDirection: 'row', gap: 10 }}>
       <View style={{ alignItems: 'center' }}>
@@ -359,22 +356,10 @@ function Step(p: { icon: IconName; title: string; body: string; last?: boolean }
         </View>
         {!p.last && <View style={[s.stepLine, { backgroundColor: t.accent }]} />}
       </View>
-      <Text
-        style={{
-          color: t.text,
-          fontSize: 15,
-          lineHeight: 21,
-          flex: 1,
-          paddingBottom: p.last ? 0 : 9,
-          paddingTop: 2,
-        }}
-      >
-        <Text style={{ fontWeight: '800', fontSize: 15 }}>
-          {p.title}
-          {'  '}
-        </Text>
-        {p.body}
-      </Text>
+      <View style={[s.stepText, !p.last && { paddingBottom: 10 }]}>
+        <Text style={{ color: t.text, fontSize: 15, fontWeight: '800', width: 54 }}>{p.title}</Text>
+        <Text style={{ color: t.text, fontSize: 15, lineHeight: 21, flex: 1 }}>{p.body}</Text>
+      </View>
     </View>
   );
 }
@@ -478,6 +463,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  stepText: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', paddingTop: 2 },
   stepLine: { width: 3, flex: 1, opacity: 0.35, borderRadius: 2 },
   plan: {
     flexDirection: 'row',

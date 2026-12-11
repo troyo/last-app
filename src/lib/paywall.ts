@@ -217,46 +217,26 @@ export type PaywallCopy = { title: string; lead: string };
 
 export function copyFor(source: PaywallSource, n: { extra: number; medium: boolean }): PaywallCopy {
   const more = n.extra.toLocaleString();
+  // Short on purpose (Troy: nobody reads much): a headline and one line under it.
   switch (source) {
     case 'map':
-      return {
-        title: 'Save as many maps as you need',
-        lead: 'Your free map is saved. All-Access lets you keep maps of home, work, family and every route between them.',
-      };
+      return { title: 'Save more maps', lead: 'All-Access lets you keep as many as you like.' };
     case 'guide':
-      return {
-        title: 'This guide is part of All-Access',
-        lead: `Open it, and ${more} more, any time. Even with no signal.`,
-      };
+      return { title: 'Unlock this guide', lead: `It’s in All-Access, with ${more} more.` };
     case 'search':
-      return {
-        title: 'Find an answer for everything',
-        lead: `Your search matched guides in the full library. All-Access opens all ${more} of them.`,
-      };
+      return { title: 'Find more answers', lead: `All-Access opens ${more} more guides.` };
     case 'topic':
-      return {
-        title: 'There’s more on this topic',
-        lead: `All-Access opens every guide here, and ${more} in total.`,
-      };
+      return { title: 'There’s more on this', lead: `All-Access opens ${more} more guides.` };
     case 'onboarding':
-      return {
-        title: 'Be ready for anything',
-        lead: `You have the essentials. All-Access adds ${more} more guides for the long haul.`,
-      };
+      return { title: 'Be ready for anything', lead: `${more} more guides for the long haul.` };
     case 'trial':
-      return {
-        title: 'Keep your full library',
-        lead: 'Your free trial is ending. Stay a member, or pay once and own it for life.',
-      };
+      return { title: 'Keep your full library', lead: 'Stay a member, or pay once and own it.' };
     default:
-      return n.medium
-        ? {
-            title: 'Get the whole library',
-            lead: `You have Medium. All-Access adds ${more} more guides, and everything we add from here on.`,
-          }
-        : {
-            title: 'Get the whole library',
-            lead: `Every guide we have: ${more} more than the free pack, saved on your phone.`,
-          };
+      return {
+        title: 'Get the whole library',
+        lead: n.medium
+          ? `${more} more guides, and every new one.`
+          : `${more} more guides, saved on your phone.`,
+      };
   }
 }
