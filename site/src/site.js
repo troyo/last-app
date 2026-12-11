@@ -53,7 +53,7 @@
         void swap.offsetWidth;
         swap.classList.remove('pre');
       }, 340);
-    }, 2600);
+    }, 4200);
   }
 
   // Fade sections in as they come on screen.
