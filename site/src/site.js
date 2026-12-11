@@ -98,21 +98,27 @@
   }, true);
 })();
 
-// Chimney smoke: soft puffs that rise and drift from the cabin's chimney, on top of the photo.
+// Chimney smoke: wispy puffs that rise, curl and drift from the cabin's chimney, on top of the photo.
 (function () {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   // Where the chimney top sits in each photo, as a share of its width and height.
   var WIDE = [0.7636, 0.43], TALL = [0.6156, 0.6017];
-  var sprite = function (rgb) {
+  // A puff is a lumpy cluster of soft dots, so the plume reads as smoke and not as round blobs.
+  var sprite = function (rgb, seed) {
     var c = document.createElement('canvas');
-    c.width = c.height = 128;
-    var g = c.getContext('2d'), grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-    grad.addColorStop(0, 'rgba(' + rgb + ',0.75)'); grad.addColorStop(0.5, 'rgba(' + rgb + ',0.28)'); grad.addColorStop(1, 'rgba(' + rgb + ',0)');
-    g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+    c.width = c.height = 160;
+    var g = c.getContext('2d'), rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (var i = 0; i < 11; i++) {
+      var ang = rnd() * 6.283, d = rnd() * 34, r = 20 + rnd() * 26, x = 80 + Math.cos(ang) * d, y = 80 + Math.sin(ang) * d;
+      var grad = g.createRadialGradient(x, y, 0, x, y, r);
+      grad.addColorStop(0, 'rgba(' + rgb + ',' + (0.13 + rnd() * 0.12).toFixed(2) + ')'); grad.addColorStop(1, 'rgba(' + rgb + ',0)');
+      g.fillStyle = grad; g.fillRect(0, 0, 160, 160);
+    }
     return c;
   };
+  var set = function (rgb) { return [sprite(rgb, 7), sprite(rgb, 91), sprite(rgb, 333), sprite(rgb, 1207), sprite(rgb, 5051)]; };
   // Pale smoke shows against trees and dark skies; grey smoke shows against a bright sky.
-  var pale = sprite('226,229,234'), grey = sprite('120,126,138');
+  var pale = set('232,234,238'), grey = set('150,155,166');
 
   document.querySelectorAll('.photos').forEach(function (box) {
     var img = box.querySelector('img'), shade = box.querySelector('.shade');
@@ -120,7 +126,7 @@
     var cv = document.createElement('canvas');
     cv.className = 'smoke';
     box.insertBefore(cv, shade);
-    var ctx = cv.getContext('2d'), W = 0, H = 0, ox = 0, oy = 0, unit = 8, tall = false, parts = [], last = 0, since = 0, seen = true, dpr = 1;
+    var ctx = cv.getContext('2d'), W = 0, H = 0, ox = 0, oy = 0, unit = 8, tall = false, parts = [], last = 0, since = 0, clock = 0, seen = true, dpr = 1, warm = false;
     var place = function () {
       var r = box.getBoundingClientRect(), nw = img.naturalWidth, nh = img.naturalHeight;
       if (!nw || !r.width) return;
@@ -131,32 +137,46 @@
       if (isNaN(px)) px = 0.5; if (isNaN(py)) py = 0.5;
       tall = nh > nw; var at = tall ? TALL : WIDE;
       ox = (W - rw) * px + rw * at[0]; oy = (H - rh) * py + rh * at[1];
-      unit = rh * (nh > nw ? 0.0075 : 0.012);
+      unit = rh * (tall ? 0.0075 : 0.012);
+      if (!warm) { warm = true; for (var i = 0; i < 150; i++) tick(0.04); }
     };
     var phase = function () { var s = box.closest('[data-phase]'); return s ? s.dataset.phase : ''; };
-    var step = function (t) {
-      requestAnimationFrame(step);
-      if (!seen || !W) { last = t; return; }
-      var dt = Math.min(60, t - last) / 1000; last = t; since += dt;
-      while (since > 0.2) {
-        since -= 0.2;
-        parts.push({ x: ox + (Math.random() - 0.5) * unit * 0.6, y: oy, vx: unit * (0.5 + Math.random() * 0.9), vy: -unit * (2.1 + Math.random() * 1.1), r: unit * (0.8 + Math.random() * 0.5), a: 0, age: 0, life: 4.2 + Math.random() * 2.2, sw: Math.random() * 6.28 });
+    // Move the plume forward by dt seconds.
+    var tick = function (dt) {
+      clock += dt; since += dt;
+      // A slow, uneven breeze so the plume leans and straightens.
+      var wind = 0.75 + 0.55 * Math.sin(clock * 0.37) + 0.3 * Math.sin(clock * 0.91 + 1.7);
+      while (since > 0.1) {
+        since -= 0.1;
+        parts.push({ x: ox + (Math.random() - 0.5) * unit * 0.5, y: oy, vx: unit * (0.1 + Math.random() * 0.4), vy: -unit * (2.6 + Math.random() * 1.2), r: unit * (0.32 + Math.random() * 0.22), age: 0, life: 4.6 + Math.random() * 2.6, sw: Math.random() * 6.283, rot: Math.random() * 6.283, spin: (Math.random() - 0.5) * 0.7, k: (Math.random() * 5) | 0, w: 0.75 + Math.random() * 0.5 });
       }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, W, H);
-      var ph = phase(), bright = tall && (ph === 'morning' || ph === 'day');
-      var puff = bright ? grey : pale, dim = bright ? 1.5 : ph === 'night' ? 0.5 : ph === 'dusk' || ph === 'dawn' ? 0.7 : 1;
       for (var i = parts.length - 1; i >= 0; i--) {
         var p = parts[i];
         p.age += dt;
         if (p.age > p.life) { parts.splice(i, 1); continue; }
         var f = p.age / p.life;
-        p.vx += unit * 0.5 * dt; p.vy *= 1 - 0.22 * dt;
-        p.x += (p.vx + Math.sin(p.sw + p.age * 1.3) * unit * 0.5) * dt; p.y += p.vy * dt;
-        p.r += unit * (1.5 + f * 1.4) * dt;
-        var a = (f < 0.12 ? f / 0.12 : 1 - (f - 0.12) / 0.88) * 0.22 * dim;
-        ctx.globalAlpha = Math.max(0, a);
-        ctx.drawImage(puff, p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
+        p.vx += unit * 0.85 * wind * p.w * dt; p.vy *= 1 - 0.26 * dt;
+        p.x += (p.vx + Math.sin(p.sw + p.age * 1.6) * unit * 0.7 * f) * dt; p.y += (p.vy + Math.cos(p.sw * 1.3 + p.age * 1.1) * unit * 0.35 * f) * dt;
+        p.r += unit * (0.7 + f * 2.3) * dt; p.rot += p.spin * dt;
+      }
+    };
+    var step = function (t) {
+      requestAnimationFrame(step);
+      if (!seen || !W) { last = t; return; }
+      tick(Math.min(60, t - last) / 1000); last = t;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      var ph = phase(), bright = tall && (ph === 'morning' || ph === 'day');
+      var puffs = bright ? grey : pale, dim = bright ? 0.95 : ph === 'night' ? 0.5 : ph === 'dusk' || ph === 'dawn' ? 0.75 : 1;
+      for (var i = 0; i < parts.length; i++) {
+        var p = parts[i], f = p.age / p.life;
+        // Thick near the chimney, thinning out as it spreads.
+        var a = (f < 0.025 ? f / 0.025 : Math.pow(1 - (f - 0.025) / 0.975, 1.9)) * 0.3 * dim;
+        if (a <= 0.003) continue;
+        ctx.globalAlpha = a;
+        ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        ctx.drawImage(puffs[p.k], -p.r * 1.25, -p.r * 1.25, p.r * 2.5, p.r * 2.5);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
     };
     if (img.complete) place(); img.addEventListener('load', place);
