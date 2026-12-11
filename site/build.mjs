@@ -21,7 +21,17 @@ const TODAY = new Date().toISOString().slice(0, 10);
 const UPDATED = new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 const d = await loadData();
-const CARDS = d.QUICK_HELP;
+// Order guides by how much they matter in a real emergency and how often people search for them.
+// (Our judgment of demand, not measured search volume.) Everything that lists guides follows this order.
+const RANK = ['water', 'cpr', 'bleeding', 'choking', 'power', 'food-cold', 'store-water', 'burn', 'warm', 'heat', 'cold', 'fire',
+  'shelter', 'wound', 'dehydration', 'broken-bone', 'allergy', 'seizure', 'snake-bite', 'find-water', 'cook', 'light', 'toilet', 'cool',
+  'phone', 'lost', 'signal', 'keep-food', 'ration', 'garden', 'sick', 'firewood', 'forage', 'soap', 'latrine', 'find-way', 'trap',
+  'birth', 'tooth', 'chickens', 'watch', 'mend', 'death', 'germs', 'remedies', 'meat', 'staples', 'save-seed', 'well', 'grain', 'soil',
+  'goats', 'charcoal', 'rope', 'cloth', 'clay-pots', 'mud-brick', 'tan', 'lime', 'forge', 'teach', 'calendar', 'meeting', 'morale', 'elders'];
+const rankOf = (id) => { const i = RANK.indexOf(id); return i < 0 ? RANK.length : i; };
+const CARDS = [...d.QUICK_HELP].sort((a, b) => rankOf(a.id) - rankOf(b.id));
+const missing = CARDS.filter((c) => !RANK.includes(c.id)).map((c) => c.id);
+if (missing.length) console.warn('Guides with no rank (listed last):', missing.join(', '));
 const LISTS = d.getChecklists();
 
 // ---------- small helpers ----------
@@ -374,7 +384,7 @@ function guidePage(c) {
     author: { '@type': 'Organization', name: 'Last App', url: SITE }, publisher: { '@type': 'Organization', name: 'Last App', url: SITE },
     citation: src.map((s) => ({ '@type': 'CreativeWork', name: `${s.by}: ${s.title}`, url: s.url })),
   };
-  page({ url, title: clip(`${h1} | Last App`, 64), desc, summary: `${c.when} ${answer}`, trail: [['Home', '/'], ['Guides', '/guides/'], [topic.title, `/guides/${topic.id}/`], [c.title, url]], body, lds: [howto, article, faqLd(x)], image: pics.find(Boolean)?.src, priority: FIRST_AID.has(c.id) ? 0.9 : 0.7 });
+  page({ url, priority: rankOf(c.id) < 27 ? 0.9 : rankOf(c.id) < 43 ? 0.7 : 0.5, title: clip(`${h1} | Last App`, 64), desc, summary: `${c.when} ${answer}`, trail: [['Home', '/'], ['Guides', '/guides/'], [topic.title, `/guides/${topic.id}/`], [c.title, url]], body, lds: [howto, article, faqLd(x)], image: pics.find(Boolean)?.src });
 }
 CARDS.forEach(guidePage);
 
@@ -771,7 +781,7 @@ const feat = (shot, bg, flip, h, p, pts) => `<div class="feature reveal${flip ? 
   <div><h3>${esc(h)}</h3><p>${esc(p)}</p><ul>${pts.map((x) => `<li>${TICK}${esc(x)}</li>`).join('')}</ul></div>
 </div>`;
 
-const popular = ['bleeding', 'cpr', 'choking', 'burn', 'water', 'power', 'warm', 'fire', 'shelter', 'store-water', 'food-cold', 'lost'].map((id) => byId[id]);
+const popular = RANK.slice(0, 12).map((id) => byId[id]);
 const homeDesc = 'Last App is the offline survival guide for iPhone. First aid, disaster plans, prep lists, offline maps and 3,499 how-to guides that work with no power and no signal.';
 const home = `${head({
   title: 'Last App: Offline Survival Guide for iPhone | No Signal Needed', desc: homeDesc, url: '/',
@@ -837,8 +847,14 @@ const home = `${head({
 
 <section id="all-guides"><div class="wrap">
   <div class="center reveal"><h2 class="kick">Every guide, in one place</h2><p class="sub">Survival guides, help and tips to get you started.</p></div>
-  ${TOPICS.map((t) => `<div class="group"><h2><a href="/guides/${t.id}/" style="color:inherit;text-decoration:none">${esc(t.title)}</a></h2><div class="rows">${CARDS.filter((c) => topicOf(c) === t.id).map((c) => row(c.icon, c.hue, c.title, '', cardUrl(c))).join('')}</div></div>`).join('')}
-  <div class="group"><h2>Disasters and prep lists</h2><div class="rows">${d.HAZARDS.map((h) => row(h.icon, h.hue, h.title, '', hazUrl(h))).join('')}${LISTS.map((l) => row(l.icon, l.hue, LIST[l.id].h1, '', listUrl(l))).join('')}${row('calendar-month', 'green', 'First-year survival plan', '', YEAR_URL)}</div></div>
+  ${(() => {
+    const topic = (t) => { const all = CARDS.filter((c) => topicOf(c) === t.id); return `<div class="group"><h2><a href="/guides/${t.id}/" style="color:inherit;text-decoration:none">${esc(t.title)}</a></h2><div class="rows">${all.slice(0, 6).map((c) => row(c.icon, c.hue, c.title, '', cardUrl(c))).join('')}</div>${all.length > 6 ? `<a class="more-link" style="margin-top:14px" href="/guides/${t.id}/">See all ${all.length} ${lc(t.title)} guides</a>` : ''}</div>`; };
+    const disasters = `<div class="group"><h2>Disasters and prep lists</h2><div class="rows">${d.HAZARDS.map((h) => row(h.icon, h.hue, h.title, '', hazUrl(h))).join('')}${LISTS.map((l) => row(l.icon, l.hue, LIST[l.id].h1, '', listUrl(l))).join('')}${row('calendar-month', 'green', 'First-year survival plan', '', YEAR_URL)}</div></div>`;
+    const order = ['first-aid', 'power-outage', 'outdoor-survival'];
+    const first = order.map((id) => TOPICS.find((t) => t.id === id)).filter(Boolean);
+    const rest = TOPICS.filter((t) => !order.includes(t.id));
+    return first.map(topic).join('') + disasters + rest.map(topic).join('');
+  })()}
 </div></section>
 </main>
 ${closer('dusk')}
