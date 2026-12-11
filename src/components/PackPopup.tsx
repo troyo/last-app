@@ -2,7 +2,8 @@
 // decided in src/lib/pack-popup.ts; this file only draws it. Three looks take turns:
 //
 // - nudge:  a small glass card above the tab bar. No dimming, fades away by itself.
-// - sheet:  a sheet from the bottom with the cabin picture: "Save it before you need it".
+// - sheet:  a sheet from the bottom with the cabin picture: "Before the next hurricane in
+//           Florida", their count now vs with Unlimited, and three things they get.
 // - levels: a card with "You have 74 of 3,494 guides" and a bar.
 //
 // No prices here (Troy): the button goes to the packs page, where prices are shown.
@@ -30,6 +31,7 @@ import {
   refreshPopupConfig,
 } from '../lib/pack-popup';
 import { openPaywall } from '../lib/paywall';
+import { findState, getProfile, HazardId } from '../lib/place';
 import { tryLabel } from './UpgradeCard';
 import { useTier } from '../lib/purchases';
 import { useDark, useTheme } from '../lib/theme';
@@ -209,13 +211,51 @@ function TrialLine() {
 }
 
 // ---------------------------------------------------------------------------
-// A sheet from the bottom with the cabin picture on top.
+// A sheet from the bottom with the cabin picture on top. It is about this person: the
+// disaster and state they picked at setup ("Before the next hurricane in Florida"), why now
+// (no downloads once power and signal are gone), and how much they get (74 now, 3,494 with
+// Unlimited, plus three things those guides let them do).
+
+const NEXT: Record<HazardId, string> = {
+  hurricane: 'hurricane',
+  tornado: 'tornado',
+  earthquake: 'earthquake',
+  wildfire: 'wildfire',
+  flood: 'flood',
+  winter: 'winter storm',
+  heat: 'heat wave',
+};
+
+/** "Before the next\nhurricane in Florida", from what they told us. Plain fallback if not. */
+function sheetHeadline(): string {
+  const p = getProfile();
+  const what = p?.hazards?.length ? NEXT[p.hazards[0]] : undefined;
+  if (!what) return 'Before the next\nbig emergency';
+  const where = findState(p?.state)?.name;
+  return where ? `Before the next\n${what} in ${where}` : `Before the\nnext ${what}`;
+}
+
+// "765 guides on first aid and medicine": real counts of what Unlimited adds.
+const ON: Record<string, string> = {
+  'first-aid': 'first aid and medicine',
+  food: 'food and cooking',
+  diy: 'building and repair',
+  grow: 'growing your own food',
+  prep: 'getting ready',
+  shelter: 'shelter and warmth',
+  power: 'power and light',
+  security: 'staying safe',
+  sanitation: 'staying clean',
+  water: 'clean water',
+};
 
 function Sheet(props: { story: LargeStory; onGo: () => void; onClose: () => void }) {
   const t = useTheme();
   const panel = usePanel();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  const all = props.story.counts.large;
+  const have = all - props.story.extra;
   return (
     <View
       pointerEvents="box-none"
@@ -228,21 +268,47 @@ function Sheet(props: { story: LargeStory; onGo: () => void; onClose: () => void
           { marginBottom: Math.max(insets.bottom, 8), width: Math.min(width - 16, 520) },
         ]}
       >
-        <Image
-          source={require('../../assets/illustrations/paywall-cabin.png')}
-          style={s.pic}
-          resizeMode="cover"
-        />
+        {/* No room for the picture on short phones. */}
+        {height >= 780 && (
+          <Image
+            source={require('../../assets/illustrations/paywall-cabin.png')}
+            style={s.pic}
+            resizeMode="cover"
+          />
+        )}
         <CloseButton onPress={props.onClose} />
-        <View style={s.sheetBody}>
-          <Text style={[s.h, { color: t.text }]}>{'Save it before\nyou need it'}</Text>
-          <Text style={[s.body, { color: t.text }]}>
-            When the power or internet goes out, you can’t download more. Put all{' '}
-            <Text style={{ fontWeight: '800', color: t.text }}>
-              {props.story.counts.large.toLocaleString()} guides
-            </Text>{' '}
-            on your phone today.
+        <View style={[s.sheetBody, height < 780 && { paddingTop: 30 }]}>
+          <Text style={[s.h, { color: t.text, marginTop: 0 }]}>{sheetHeadline()}</Text>
+          <Text style={[s.body, { color: t.text, marginBottom: 12 }]}>
+            When power and cell service go down, you can’t download. Get it all on your phone now.
           </Text>
+          <View style={[s.gain, { backgroundColor: t.soft }]}>
+            <View style={s.gainSide}>
+              <Text style={{ color: t.text, fontSize: 24, fontWeight: '800' }}>
+                {have.toLocaleString()}
+              </Text>
+              <Text style={{ color: t.text, fontSize: 15 }}>guides now</Text>
+            </View>
+            <AppIcon name="arrow-right" size={24} color={t.accent} />
+            <View style={s.gainSide}>
+              <Text style={{ color: t.accent, fontSize: 24, fontWeight: '800' }}>
+                {all.toLocaleString()}
+              </Text>
+              <Text style={{ color: t.text, fontSize: 15 }}>with Unlimited</Text>
+            </View>
+          </View>
+          {props.story.topics.map((topic) => (
+            <View key={topic.id} style={s.get}>
+              <AppIcon name="check-circle" size={22} color={t.accent} />
+              <Text style={{ color: t.text, fontSize: 16.5, flex: 1 }}>
+                <Text style={{ color: t.text, fontWeight: '800' }}>
+                  {topic.count.toLocaleString()} guides
+                </Text>{' '}
+                on {ON[topic.id] ?? topic.title.toLowerCase()}
+              </Text>
+            </View>
+          ))}
+          <View style={{ height: 8 }} />
           <Button label={tryLabel()} onPress={props.onGo} style={s.wide} />
           <TrialLine />
           <Button label="Not now" kind="quiet" onPress={props.onClose} style={s.wide} />
@@ -351,7 +417,23 @@ const s = StyleSheet.create({
   see: { height: 42, paddingHorizontal: 18, borderRadius: 21, justifyContent: 'center' },
   // sheet
   sheet: { borderRadius: 40, overflow: 'hidden' },
-  pic: { width: '100%', height: 168 },
+  pic: { width: '100%', height: 130 },
+  gain: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'stretch',
+    borderRadius: 18,
+    paddingVertical: 10,
+    marginBottom: 12,
+  },
+  gainSide: { flex: 1, alignItems: 'center' },
+  get: {
+    flexDirection: 'row',
+    gap: 10,
+    alignItems: 'center',
+    alignSelf: 'stretch',
+    marginBottom: 8,
+  },
   sheetBody: { alignItems: 'center', paddingTop: 18, paddingHorizontal: 20, paddingBottom: 12 },
   // levels
   levels: {

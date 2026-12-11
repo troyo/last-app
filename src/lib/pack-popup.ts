@@ -257,6 +257,8 @@ export function resetPopupForTesting() {
 export type LargeStory = {
   /** Guides Large adds for this person. */
   extra: number;
+  /** The three topics it adds the most guides on, biggest first. */
+  topics: { id: string; title: string; count: number }[];
   /** Guides in each pack, for the levels card. */
   counts: { small: number; medium: number; large: number };
   /** How many times bigger Large is than what they have now, e.g. 46. */
@@ -272,8 +274,14 @@ export function largeStory(tier: Tier): LargeStory | null {
     medium: guideCount('medium'),
     large: guideCount('large'),
   };
-  const extra = whatPackAdds('large', tier === 'free' ? 'small' : 'medium').extra;
+  const adds = whatPackAdds('large', tier === 'free' ? 'small' : 'medium');
+  const extra = adds.extra;
   if (extra === 0) return null;
   const have = tier === 'free' ? counts.small : counts.medium;
-  return { extra, counts, times: have > 0 ? Math.floor(counts.large / have) : 0 };
+  return {
+    extra,
+    topics: adds.topics.slice(0, 3),
+    counts,
+    times: have > 0 ? Math.floor(counts.large / have) : 0,
+  };
 }
