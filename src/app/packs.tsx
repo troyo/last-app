@@ -1,5 +1,5 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
@@ -160,44 +160,7 @@ export default function Packs() {
           })}
         </View>
 
-        {/* The size they tapped: who it's for, its biggest topics as icon rows, then a few
-            whole books. No boxes, just a hairline above and tidy rows. */}
-        <View style={[s.inside, { borderTopColor: t.border }]}>
-          <View style={{ gap: 1 }}>
-            <Text style={{ color: t.text, fontSize: 19, fontWeight: '800' }}>
-              What’s in {selPack?.title}
-            </Text>
-            <Text style={{ color: t.text, fontSize: 15 }}>{PACK_COPY[sel].goodFor}</Text>
-          </View>
-          <View style={{ gap: 10 }}>
-            {selAdds.topics.slice(0, 4).map((tp) => (
-              <View key={tp.id} style={s.topicRow}>
-                <IconTile
-                  name={TOPIC_LOOK[tp.id]?.icon ?? 'book-open-variant'}
-                  hue={TOPIC_LOOK[tp.id]?.hue ?? 'green'}
-                  size={34}
-                />
-                <Text
-                  style={{ color: t.text, fontSize: 17, fontWeight: '700', flex: 1 }}
-                  numberOfLines={1}
-                >
-                  {tp.title}
-                </Text>
-                <Text style={{ color: t.text, fontSize: 16 }}>
-                  {tp.count.toLocaleString()} guides
-                </Text>
-              </View>
-            ))}
-          </View>
-          {sel !== 'small' && selAdds.highlights.length > 0 && (
-            <View style={{ gap: 8 }}>
-              <Text style={{ color: t.text, fontSize: 16, fontWeight: '800' }}>
-                Whole books inside
-              </Text>
-              <Highlights p={selAdds} />
-            </View>
-          )}
-        </View>
+        <Inside sel={sel} v={String(useLocalSearchParams().v ?? 'rows')} />
 
         {selCurrent && downloading && progress ? (
           <View style={{ gap: 8 }}>
@@ -302,6 +265,232 @@ export default function Packs() {
 }
 
 /** Top right of each pack: Free, part of Unlimited, or already yours. */
+/** PREVIEW ONLY: three layouts for the "What's in" area. */
+function Inside({ sel, v }: { sel: PackId; v: string }) {
+  const t = useTheme();
+  const catalog = getCatalog();
+  const [tab, setTab] = useState<'topics' | 'books'>('topics');
+  const adds = whatPackAdds(sel);
+  const title = catalog.packs.find((p) => p.id === sel)?.title;
+  const look = (id: string) =>
+    TOPIC_LOOK[id] ?? { icon: 'book-open-variant', hue: 'green' as const };
+  const head = (
+    <View style={{ gap: 1 }}>
+      <Text style={{ color: t.text, fontSize: 19, fontWeight: '800' }}>What’s in {title}</Text>
+      <Text style={{ color: t.text, fontSize: 15 }}>{PACK_COPY[sel].goodFor}</Text>
+    </View>
+  );
+  if (v !== 'a' && v !== 'b' && v !== 'c') {
+    // Today's layout: one icon row per topic, then the books.
+    return (
+      <View style={[s.inside, { borderTopColor: t.border }]}>
+        {head}
+        <View style={{ gap: 10 }}>
+          {adds.topics.slice(0, 4).map((tp) => (
+            <View key={tp.id} style={s.topicRow}>
+              <IconTile name={look(tp.id).icon} hue={look(tp.id).hue} size={34} />
+              <Text
+                style={{ color: t.text, fontSize: 17, fontWeight: '700', flex: 1 }}
+                numberOfLines={1}
+              >
+                {tp.title}
+              </Text>
+              <Text style={{ color: t.text, fontSize: 16 }}>
+                {tp.count.toLocaleString()} guides
+              </Text>
+            </View>
+          ))}
+        </View>
+        {sel !== 'small' && adds.highlights.length > 0 && (
+          <View style={{ gap: 8 }}>
+            <Text style={{ color: t.text, fontSize: 16, fontWeight: '800' }}>
+              Whole books inside
+            </Text>
+            <Highlights p={adds} />
+          </View>
+        )}
+      </View>
+    );
+  }
+  if (v === 'a') {
+    // A: icon grid, three across, six topics at a glance, books as one line.
+    return (
+      <View style={[s.inside, { borderTopColor: t.border }]}>
+        {head}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 }}>
+          {adds.topics.slice(0, 6).map((tp) => (
+            <View
+              key={tp.id}
+              style={{ width: '33.33%', alignItems: 'center', gap: 4, paddingHorizontal: 6 }}
+            >
+              <IconTile name={look(tp.id).icon} hue={look(tp.id).hue} size={44} />
+              <Text
+                style={{ color: t.text, fontSize: 15, fontWeight: '700', textAlign: 'center' }}
+                numberOfLines={2}
+              >
+                {tp.title}
+              </Text>
+              <Text style={{ color: t.text, fontSize: 15 }}>{tp.count.toLocaleString()}</Text>
+            </View>
+          ))}
+        </View>
+        {sel !== 'small' && adds.highlights.length > 0 && (
+          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+            <AppIcon name="bookshelf" size={22} color={t.accent} />
+            <Text style={{ color: t.text, fontSize: 15, flex: 1, lineHeight: 21 }}>
+              <Text style={{ fontWeight: '800', fontSize: 15 }}>Plus whole books: </Text>
+              {adds.highlights.slice(0, 3).join(', ')} and more.
+            </Text>
+          </View>
+        )}
+      </View>
+    );
+  }
+  if (v === 'b') {
+    // B: two tabs, so only one short list shows at a time.
+    const hasBooks = sel !== 'small' && adds.highlights.length > 0;
+    const show = hasBooks ? tab : 'topics';
+    return (
+      <View style={[s.inside, { borderTopColor: t.border }]}>
+        {head}
+        {hasBooks && (
+          <View
+            style={{ flexDirection: 'row', backgroundColor: t.soft, borderRadius: 999, padding: 4 }}
+          >
+            {(['topics', 'books'] as const).map((k) => (
+              <Pressable
+                key={k}
+                onPress={() => setTab(k)}
+                style={{
+                  flex: 1,
+                  alignItems: 'center',
+                  paddingVertical: 8,
+                  borderRadius: 999,
+                  backgroundColor: show === k ? t.accent : 'transparent',
+                }}
+              >
+                <Text
+                  style={{
+                    color: show === k ? t.accentText : t.text,
+                    fontSize: 16,
+                    fontWeight: '800',
+                  }}
+                >
+                  {k === 'topics' ? 'Topics' : 'Whole books'}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
+        {show === 'topics' ? (
+          <View>
+            {adds.topics.slice(0, 5).map((tp, i) => (
+              <View
+                key={tp.id}
+                style={[
+                  s.topicRow,
+                  { paddingVertical: 9, borderTopWidth: i ? 1 : 0, borderTopColor: t.border },
+                ]}
+              >
+                <IconTile name={look(tp.id).icon} hue={look(tp.id).hue} size={34} />
+                <Text style={{ color: t.text, fontSize: 17, fontWeight: '700', flex: 1 }}>
+                  {tp.title}
+                </Text>
+                <Text style={{ color: t.text, fontSize: 16 }}>{tp.count.toLocaleString()}</Text>
+              </View>
+            ))}
+          </View>
+        ) : (
+          <Highlights p={adds} />
+        )}
+      </View>
+    );
+  }
+  // C: compare the three sizes in one small table, picked size highlighted.
+  const packs = catalog.packs.map((p) => ({
+    id: p.id as PackId,
+    title: p.title,
+    adds: whatPackAdds(p.id as PackId),
+  }));
+  const rows = whatPackAdds('large').topics.slice(0, 6);
+  const col = (id: PackId) => ({
+    width: 60,
+    alignItems: 'center' as const,
+    paddingVertical: 9,
+    backgroundColor: id === sel ? t.soft : 'transparent',
+  });
+  return (
+    <View style={[s.inside, { borderTopColor: t.border }]}>
+      <View style={{ gap: 1 }}>
+        <Text style={{ color: t.text, fontSize: 19, fontWeight: '800' }}>Compare the sizes</Text>
+        <Text style={{ color: t.text, fontSize: 15 }}>Guides in each topic</Text>
+      </View>
+      <View>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <View style={{ flex: 1 }} />
+          {packs.map((p) => (
+            <View
+              key={p.id}
+              style={[col(p.id), { borderTopLeftRadius: 12, borderTopRightRadius: 12 }]}
+            >
+              <Text
+                style={{ color: p.id === sel ? t.accent : t.text, fontSize: 15, fontWeight: '800' }}
+              >
+                {p.title}
+              </Text>
+            </View>
+          ))}
+        </View>
+        {rows.map((tp, i) => (
+          <View
+            key={tp.id}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              borderTopWidth: 1,
+              borderTopColor: t.border,
+            }}
+          >
+            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <IconTile name={look(tp.id).icon} hue={look(tp.id).hue} size={24} />
+              <Text
+                style={{ color: t.text, fontSize: 16, fontWeight: '700', flex: 1 }}
+                numberOfLines={1}
+              >
+                {tp.title}
+              </Text>
+            </View>
+            {packs.map((p) => (
+              <View
+                key={p.id}
+                style={[
+                  col(p.id),
+                  i === rows.length - 1 && {
+                    borderBottomLeftRadius: 12,
+                    borderBottomRightRadius: 12,
+                  },
+                ]}
+              >
+                <Text
+                  style={{ color: t.text, fontSize: 16, fontWeight: p.id === sel ? '800' : '400' }}
+                >
+                  {(p.adds.topics.find((x) => x.id === tp.id)?.count ?? 0).toLocaleString()}
+                </Text>
+              </View>
+            ))}
+          </View>
+        ))}
+      </View>
+      {sel !== 'small' && adds.highlights.length > 0 && (
+        <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
+          <Text style={{ fontWeight: '800', fontSize: 15 }}>Plus whole books: </Text>
+          {adds.highlights.slice(0, 2).join(', ')} and more.
+        </Text>
+      )}
+    </View>
+  );
+}
+
 function PriceTag(props: { pack: PackId; locked: boolean }) {
   const t = useTheme();
   const yours = props.pack !== 'small' && !props.locked;
