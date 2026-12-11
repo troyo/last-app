@@ -17,6 +17,7 @@ import { Text } from '../../components/ui';
 import { HtmlView, HtmlViewHandle } from '../../components/HtmlView';
 import { findItem, getCatalog, Item } from '../../lib/catalog';
 import { noteGuideClosed, noteGuideOpened } from '../../lib/pack-popup';
+import { trackGuideOpen } from '../../lib/analytics';
 import { useTier } from '../../lib/purchases';
 import { cardForGuide, isEasy, otherVersion, plainTitle } from '../../lib/guide-rows';
 import { fileFor, isDownloaded } from '../../lib/library';
@@ -37,8 +38,9 @@ export default function ItemScreen() {
   // Counts guide visits, and gives the pack pop-up its chance once the guide is closed.
   const topic = item?.topic;
   useEffect(() => {
-    if (!topic) return;
+    if (!topic || !item) return;
     noteGuideOpened();
+    trackGuideOpen(item);
     return () => noteGuideClosed(tierNow.current, { topic });
   }, [topic]);
 
