@@ -2,7 +2,6 @@
 // (real numbers and real books from the catalog) and open the paywall, each telling it where
 // it was tapped so the paywall's headline fits. Never shown to people who have everything.
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
 import { Image, Linking, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { openPaywall, PaywallSource } from '../lib/paywall';
 import { priceOf, trialDays, usePlan, useTier } from '../lib/purchases';
@@ -158,15 +157,7 @@ export function GiftBanner() {
           ? 'The Unlimited guides you saved are locked. Get Unlimited to open them again.'
           : 'After that, the Unlimited guides you saved lock. Get Unlimited to keep them open.'}
       </Text>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Button
-          label="Invite a friend"
-          kind="secondary"
-          onPress={() => router.push('/give')}
-          style={{ flex: 1 }}
-        />
-        <Button label="Get Unlimited" onPress={() => openPaywall('home')} style={{ flex: 1 }} />
-      </View>
+      <Button label="Get Unlimited" onPress={() => openPaywall('home')} />
     </Card>
   );
 }
