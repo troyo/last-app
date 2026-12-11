@@ -3,6 +3,30 @@
 // names, plus a few plain words like 'blood'). Anything missing here falls back to the
 // old MaterialCommunityIcons drawing, so nothing ever shows up blank.
 export const SYMBOLS = {
+  // Vehicles and fuel; power, batteries and radio.
+  'car-off': 'key_off',
+  'car-battery': 'battery_alert',
+  tire: 'tire_repair',
+  'coolant-temperature': 'emergency_heat',
+  'car-traction-control': 'auto_towing',
+  'car-wrench': 'car_repair',
+  'battery-heart-variant': 'battery_plus',
+  'gas-station': 'local_gas_station',
+  fuel: 'oil_barrel',
+  'garage-variant': 'garage',
+  bicycle: 'pedal_bike',
+  'bike-fast': 'directions_bike',
+  'lightning-bolt': 'bolt',
+  engine: 'electrical_services',
+  'battery-check': 'battery_status_good',
+  'car-electric': 'electric_car',
+  'solar-power': 'solar_power',
+  'solar-panel-large': 'solar_power',
+  'power-plug': 'power',
+  'cable-data': 'cable',
+  'battery-alert-variant-outline': 'battery_error',
+  radio: 'radio',
+  'radio-handheld': 'cell_tower',
   // Emergencies: each picture should say what it is at a glance.
   blood: 'water_drop',
   water: 'water_drop',

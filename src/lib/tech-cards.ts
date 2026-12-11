@@ -180,7 +180,7 @@ export const VEHICLE_CARDS: QuickHelp[] = [
     id: 'car-check',
     group: 'vehicle',
     level: 'basic',
-    icon: 'car-wrench',
+    icon: 'clipboard-check',
     hue: 'teal',
     title: 'The 5-minute car check',
     when: 'You depend on this car and there is no mechanic. Do this every two weeks and before any long drive.',
