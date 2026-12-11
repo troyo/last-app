@@ -73,3 +73,27 @@
     onScroll();
   }
 })();
+
+// Click tracking for Google Analytics: every link tap, with App Store taps as their own event.
+(function () {
+  var send = function (name, data) { if (typeof window.gtag === 'function') window.gtag('event', name, data); };
+  var where = function (a) {
+    if (a.closest('.stick')) return 'sticky bar';
+    if (a.closest('footer')) return 'footer';
+    if (a.closest('.top')) return 'top bar';
+    if (a.closest('.hero')) return 'hero';
+    if (a.closest('.closer')) return 'closing banner';
+    if (a.closest('.lock, .appcard, .inline-app, .more-in-app')) return 'app prompt';
+    return 'page';
+  };
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href]');
+    if (!a) return;
+    var url = a.href || '';
+    var text = (a.getAttribute('aria-label') || a.textContent || (a.querySelector('img') || {}).alt || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    var data = { link_url: url, link_text: text, link_area: where(a), page_path: location.pathname, transport_type: 'beacon' };
+    if (/apps\.apple\.com/.test(url)) send('app_store_click', data);
+    else if (a.host && a.host !== location.host) { data.outbound = true; send('outbound_click', data); }
+    else send('link_click', data);
+  }, true);
+})();
