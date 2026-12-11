@@ -14,7 +14,7 @@ import {
 import { AppIcon, Button, Card, Text } from '../components/ui';
 import { openPaywall } from '../lib/paywall';
 import { openRedeem } from '../lib/share';
-import { Chips, Highlights } from '../components/UpgradeCard';
+import { Highlights } from '../components/UpgradeCard';
 import { formatBytes, getCatalog, itemsForPack, packBytes, PackId } from '../lib/catalog';
 import { freeSpaceBytes, remainingBytes } from '../lib/library';
 import { useLibrary, useProgress } from '../lib/LibraryContext';
@@ -160,13 +160,38 @@ export default function Packs() {
           })}
         </View>
 
-        {/* The size they tapped: who it's for, what's in it, and the one thing to do. */}
-        <View style={{ gap: 8 }}>
-          <Text style={{ color: t.accent, fontSize: 16, fontWeight: '700' }}>
-            {PACK_COPY[sel].goodFor}
-          </Text>
-          <Chips p={selAdds} max={4} plus={false} />
-          {sel !== 'small' && selAdds.highlights.length > 0 && <Highlights p={selAdds} />}
+        {/* The size they tapped, in its own soft panel: who it's for, an even grid of the
+            biggest topics, then a few whole books. */}
+        <View style={[s.inside, { backgroundColor: t.soft }]}>
+          <View style={{ gap: 1 }}>
+            <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>
+              What’s in {selPack?.title}
+            </Text>
+            <Text style={{ color: t.text, fontSize: 15 }}>{PACK_COPY[sel].goodFor}</Text>
+          </View>
+          <View style={s.grid}>
+            {selAdds.topics.slice(0, 4).map((tp) => (
+              <View
+                key={tp.id}
+                style={[s.cell, { backgroundColor: t.card, borderColor: t.border }]}
+              >
+                <Text style={{ color: t.accent, fontSize: 20, fontWeight: '800' }}>
+                  {tp.count.toLocaleString()}
+                </Text>
+                <Text style={{ color: t.text, fontSize: 15 }} numberOfLines={1}>
+                  {tp.title}
+                </Text>
+              </View>
+            ))}
+          </View>
+          {sel !== 'small' && selAdds.highlights.length > 0 && (
+            <View style={{ gap: 6 }}>
+              <Text style={{ color: t.text, fontSize: 15, fontWeight: '800' }}>
+                Whole books inside
+              </Text>
+              <Highlights p={selAdds} />
+            </View>
+          )}
         </View>
 
         {selCurrent && downloading && progress ? (
@@ -468,6 +493,16 @@ const s = StyleSheet.create({
     borderWidth: 2.5,
   },
   sizeArt: { width: 36, height: 38 },
+  inside: { borderRadius: 18, padding: 14, gap: 12 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  cell: {
+    flexBasis: '47%',
+    flexGrow: 1,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+  },
   badge: { paddingHorizontal: 9, paddingVertical: 2, borderRadius: 999 },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   packArt: { width: 44, height: 47 },
