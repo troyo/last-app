@@ -805,7 +805,7 @@ const home = `${head({
   ${photoHTML()}
   ${topbar()}
   <div class="hero-in"><div class="hero-text">
-    <h1 aria-label="Is your family prepared for whatever comes next?"><span class="ask" aria-hidden="true">Is your family prepared for</span><span class="line" aria-hidden="true"><span class="swap" data-words='${esc(JSON.stringify(WORDS))}'>${WORDS[0]}</span>?</span></h1>
+    <h1 aria-label="Are you prepared for whatever comes next?"><span class="ask" aria-hidden="true">Are you prepared for</span><span class="line" aria-hidden="true"><span class="swap" data-words='${esc(JSON.stringify(WORDS))}'>${WORDS[0]}</span>?</span></h1>
     <p class="lede">Last App is the calm friend in your pocket. First aid, disaster plans and thousands of how-to guides, saved on your iPhone and ready with no power and no signal.</p>
     <div class="cta-row">${badge('hero')}<span class="fine">Free to download.</span></div>
   </div></div>

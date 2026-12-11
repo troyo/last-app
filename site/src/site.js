@@ -29,7 +29,7 @@
     else { show(0); setTimeout(function () { show(1); play(); }, 2600); }
   }
 
-  // "Is your family prepared for ____?"
+  // "Are you prepared for ____?"
   var swap = document.querySelector('.swap');
   // Long endings shrink a little so the line never wraps or jumps.
   var fit = function () {
