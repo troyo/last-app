@@ -3,6 +3,7 @@
 export const STORE_AVAILABLE = false;
 export const API_KEY = '';
 export const configureStore = () => false;
+export const appUserId = async () => '';
 const no = async (): Promise<never> => {
   throw new Error('No store in the web preview.');
 };

@@ -11,14 +11,17 @@ import { agreedAt } from './agreement';
 import { INVITE_PAGE, INVITE_URL } from './config';
 import { installId } from './friend-codes';
 import { File, Paths } from './fs';
-import { setGiftUntil } from './purchases';
+import { getPlan, onSale, setGiftUntil } from './purchases';
+import { appUserId } from './store-iap';
 import { shareSheet } from './share';
 
 export type Invite = {
   /** This phone's invite code ('' until the server has been reached once). */
   code: string;
-  /** Friends who joined with it. */
+  /** Friends who joined with it and started Unlimited (these are the ones that count). */
   friends: number;
+  /** Friends who used the code but haven't started their free trial yet. */
+  waiting: number;
   /** Free months earned (stops counting at `max`). */
   months: number;
   /** When the free months run out (0 = none). */
@@ -28,6 +31,8 @@ export type Invite = {
   friendOffer: boolean;
   /** This phone already joined with someone's invite. */
   joined: boolean;
+  /** ...and the server has counted this phone for that friend (it started Unlimited). */
+  counted: boolean;
   askedAt: number;
 };
 
@@ -35,11 +40,13 @@ const FILE = new File(Paths.document, 'invite.json');
 const NONE: Invite = {
   code: '',
   friends: 0,
+  waiting: 0,
   months: 0,
   giftUntil: 0,
   max: 12,
   friendOffer: false,
   joined: false,
+  counted: false,
   askedAt: 0,
 };
 const RETRY_MS = 6 * 3600 * 1000;
@@ -95,11 +102,13 @@ export function fetchInvite(force = false): Promise<void> {
         save({
           code: json.code,
           friends: Number(json.friends) || 0,
+          waiting: Number(json.waiting) || 0,
           months: Number(json.months) || 0,
           giftUntil: Number(json.giftUntil) || 0,
           max: Number(json.max) || NONE.max,
           friendOffer: !!json.friendOffer,
           joined: !!json.joined,
+          counted: !!json.counted,
           askedAt: Date.now(),
         });
       } else save({ ...load(), askedAt: Date.now() });
@@ -136,6 +145,33 @@ export async function joinWithCode(raw: string): Promise<JoinResult> {
     return { ok: false, why: 'offline' };
   }
 }
+
+let confirming = false;
+/**
+ * A friend only counts once they start Unlimited (free trial or paid), so people can't earn
+ * months by reinstalling. When this phone joined with an invite and now has Unlimited, tell
+ * the server once; it checks with the store's records. Quietly does nothing otherwise.
+ */
+export async function confirmJoin(): Promise<void> {
+  const st = load();
+  if (!st.joined || st.counted || confirming) return;
+  const kind = getPlan().kind;
+  if (kind !== 'yearly' && kind !== 'lifetime') return;
+  confirming = true;
+  try {
+    const { status, json } = await post({ action: 'confirm', rcId: await appUserId() });
+    // "already" = this store customer counted for someone before: nothing more to ask.
+    if ((status === 200 && json?.ok) || json?.error === 'already')
+      save({ ...load(), counted: true });
+  } catch {
+  } finally {
+    confirming = false;
+  }
+}
+// Right after a trial starts or a purchase goes through (the store's records need a moment).
+onSale(() => {
+  setTimeout(confirmJoin, 5000);
+});
 
 /** The words that go with an invite. One link: its page has "get the app" and "use my invite". */
 export function inviteMessage(inv: Invite): string {

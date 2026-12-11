@@ -17,12 +17,16 @@ address down (this happened on 2026-12-09).
 
 ## Invite a friend (`api/invite.js`, `api/i.js`)
 
-Each install gets a 6-letter invite code. Every friend who joins with it earns the inviter
-30 days of Unlimited, and the 10th friend tops it up to a full year (12 months). The app reads the end date from here and keeps it on
+Each install gets a 6-letter invite code. Every friend who joins with it and then starts
+their free trial (or buys Unlimited) earns the inviter 30 days of Unlimited, and the 10th friend tops it up to a full year (12 months). The app reads the end date from here and keeps it on
 the phone. `/i/<CODE>` is the page an invite link opens (get the app, then use the invite).
 
 - A phone can join with one invite, ever, and only within 30 days of first opening the app.
 - At most 20 joins per network address per day.
+- A friend is only counted once they start Unlimited (free trial or paid). Until then they are
+  on the inviter's waiting list. `REVENUECAT_SECRET` (Vercel env): a RevenueCat secret API key.
+  When set, the server checks with RevenueCat that the friend really has Unlimited, and one
+  store customer can count for one person only. Without it the phone's word is taken, so set it.
 - `FRIEND_TRIAL_CODE` (Vercel env, optional): an Apple offer code for `unlimited_yearly`
   (new subscribers, free for 1 month). When set, a friend who joins is offered it and the app
   says "Your friend gets 30 days free". Leave it unset until the code exists in App Store Connect.

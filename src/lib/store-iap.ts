@@ -18,6 +18,15 @@ export const STORE_AVAILABLE = true;
 /** RevenueCat's public key for this platform ('' until it's filled in). */
 export const API_KEY = Platform.OS === 'ios' ? REVENUECAT_KEYS.ios : REVENUECAT_KEYS.android;
 
+/** RevenueCat's random id for this customer ('' when the store isn't set up). */
+export async function appUserId(): Promise<string> {
+  try {
+    return configured ? await Purchases.getAppUserID() : '';
+  } catch {
+    return '';
+  }
+}
+
 let configured = false;
 /** Start RevenueCat once. False when there is no key for this platform yet. */
 export function configureStore(): boolean {

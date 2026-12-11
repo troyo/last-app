@@ -3,7 +3,14 @@ import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Button, Card, IconTile, Text } from '../components/ui';
-import { fetchInvite, joinWithCode, JoinResult, sendInvite, useInvite } from '../lib/invite';
+import {
+  confirmJoin,
+  fetchInvite,
+  joinWithCode,
+  JoinResult,
+  sendInvite,
+  useInvite,
+} from '../lib/invite';
 import { usePlan } from '../lib/purchases';
 import { appMessage, openRedeem, shareSheet } from '../lib/share';
 import { useTheme } from '../lib/theme';
@@ -34,6 +41,7 @@ export default function Give() {
   const load = useCallback(() => {
     setGetting(true);
     fetchInvite(true).finally(() => setGetting(false));
+    confirmJoin();
   }, []);
   useEffect(load, [load]);
 
@@ -65,7 +73,7 @@ export default function Give() {
         <Text style={[s.body, { color: t.text }]}>
           {forLife
             ? 'Send your invite so the people around you have Last App before they need it.'
-            : 'Each friend who joins gets you a free month of Unlimited. 10 friends is a whole year.'}
+            : 'Each friend who joins and starts their free trial gets you a free month of Unlimited. 10 friends is a whole year.'}
           {inv.friendOffer ? ' Your friend gets 30 days free.' : ''}
         </Text>
         {inv.code ? (
@@ -89,6 +97,12 @@ export default function Give() {
                 {!forLife && left === 0 ? ' · You’ve earned the full year' : ''}
               </Text>
             )}
+            {inv.waiting > 0 && !forLife && (
+              <Text style={[s.count, { color: t.text }]}>
+                {inv.waiting} {inv.waiting === 1 ? 'friend has' : 'friends have'} your invite. Your
+                month lands when they start their free trial.
+              </Text>
+            )}
           </>
         ) : getting ? (
           <ActivityIndicator color={t.accent} />
@@ -110,7 +124,10 @@ export default function Give() {
 
       {joinedNow ? (
         <Card style={{ gap: 10 }}>
-          <Text style={[s.head, { color: t.text }]}>You’re in. Your friend got their month.</Text>
+          <Text style={[s.head, { color: t.text }]}>You’re in.</Text>
+          <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
+            Your friend gets their free month when you start your free trial.
+          </Text>
           {joinedNow.friendCode ? (
             <>
               <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>

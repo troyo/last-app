@@ -6,7 +6,7 @@ import { AppState, Modal, Pressable, StyleSheet, useWindowDimensions, View } fro
 import { hasAgreed } from '../lib/agreement';
 import { useTier } from '../lib/purchases';
 import { fetchMyCodes } from '../lib/friend-codes';
-import { fetchInvite, getInvite } from '../lib/invite';
+import { confirmJoin, fetchInvite, getInvite } from '../lib/invite';
 import { appMessage, FRIEND_OFFER, sendFriendCode, shareSheet } from '../lib/share';
 import { noteAppLeft, noteAppOpened, noteShareClosed, noteShareTapped } from '../lib/share-popup';
 import { useDark, useTheme } from '../lib/theme';
@@ -72,6 +72,8 @@ export function SharePopupHost() {
     // Someone who has sent invites: pick up new friends (and free months) now and then.
     const invites = () => {
       if (getInvite().code) fetchInvite();
+      // A friend who joined and has since started Unlimited: count them for their inviter.
+      confirmJoin();
     };
     invites();
     // Give the app a moment to settle before asking anything.
