@@ -143,8 +143,8 @@ section { padding: 84px 0; }
 .numbers span { display: block; margin-top: 8px; font-size: 19px; font-weight: 600; }
 
 /* ---------- Tiles and lists of links ---------- */
-.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin-top: 34px; }
-.tile { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; padding: 22px 12px; border-radius: 24px; background: var(--card); color: var(--ink); text-decoration: none; font-weight: 700; font-size: 17px; line-height: 1.2; box-shadow: 0 1px 0 var(--line), 0 10px 30px rgba(11, 40, 30, 0.06); transition: transform 0.2s ease, box-shadow 0.2s ease; }
+.tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 34px; }
+.tile { flex: 0 0 calc((100% - 56px) / 5); min-width: 150px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; padding: 22px 12px; border-radius: 24px; background: var(--card); color: var(--ink); text-decoration: none; font-weight: 700; font-size: 17px; line-height: 1.2; box-shadow: 0 1px 0 var(--line), 0 10px 30px rgba(11, 40, 30, 0.06); transition: transform 0.2s ease, box-shadow 0.2s ease; }
 .tile:hover { transform: translateY(-3px); box-shadow: 0 1px 0 var(--line), 0 16px 36px rgba(11, 40, 30, 0.12); }
 .ico { flex: none; width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; }
 .ico svg { width: 30px; height: 30px; fill: #fff; }
@@ -335,3 +335,32 @@ ol.steps .us { display: block; margin-top: 8px; padding: 10px 12px; border-radiu
 .menu nav { position: absolute; right: 0; top: 52px; width: min(280px, calc(100vw - 40px)); padding: 8px; border-radius: 18px; background: #fff; color: var(--ink, #10231a); box-shadow: 0 18px 50px rgba(8, 18, 34, 0.3); display: grid; }
 .menu nav a { padding: 14px 16px; border-radius: 12px; font-weight: 700; font-size: 18px; text-decoration: none; color: #10231a; }
 .menu nav a:active { background: #e6f3ec; }
+@media (max-width: 760px) { .tile { flex-basis: calc((100% - 14px) / 2); min-width: 0; } }
+
+/* ---------- Grown-up pass (Dec 2026): calmer icons, flatter cards, lighter headlines ---------- */
+h1, h2, h3, .kick, .brand, .plan .price, .numbers b, .result .big, .verdict, .gloss dt, .fcols h4 { font-weight: 600; letter-spacing: -0.02em; }
+h1, h2, h3 { line-height: 1.1; }
+.kick { font-size: clamp(28px, 4.4vw, 42px); }
+.feature h3 { font-size: clamp(25px, 3.2vw, 34px); }
+.aurora { background: #eef2f0; }
+.ico { background: #e7efeb; border-radius: 12px; }
+.ico svg { fill: var(--green); }
+.ico.em { background: #fdebeb; } .ico.em svg { fill: #c9333a; }
+.ico.sm { border-radius: 10px; }
+.tile, .row, .plan, .faq details, ol.steps > li, .picgrid figure, .qa > div, .gloss > div, .calc { border-radius: 14px; box-shadow: none; border: 1px solid var(--line); }
+.tile:hover, .row:hover { transform: none; box-shadow: 0 6px 18px rgba(11, 40, 30, 0.08); border-color: rgba(11, 26, 21, 0.22); }
+.tile { font-weight: 600; }
+ul.plain li, ul.dont li, ul.danger li, ul.check li { border-radius: 12px; box-shadow: none; border: 1px solid var(--line); }
+.shot { border-radius: 18px; background: linear-gradient(160deg, #17263a, #0d1826); }
+.shot.sky-a, .shot.night-a, .shot.dusk-a { background: linear-gradient(160deg, #17263a, #0d1826); }
+.numbers { background: #0e1b2b; } .numbers b { color: #fff; }
+.trust { background: #0e1b2b; } .trust svg { fill: #8fd9b8; }
+.lock, .appcard, .inline-app { border-radius: 16px; background: #0e3b2c; }
+.plan.best, .plan.hl, .plan.large { border-radius: 14px; }
+.answer, .result { border-radius: 14px; background: #e7efeb; }
+.note { border-radius: 12px; }
+.more-in-app { border-radius: 12px; border: 1px dashed var(--green); }
+ol.steps img { border-radius: 10px; }
+.chip { border-radius: 8px; background: #e7efeb; }
+.get { border-radius: 10px; }
+.plan.best { background: #0e3b2c; }

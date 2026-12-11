@@ -38,8 +38,8 @@ function write(rel, html) {
 const FALLBACK_ICON = 'M480-80q-83 0-156-31.500T197-197q-54-54-85.500-127T80-480q0-83 31.500-156T197-763q54-54 127-85.500T480-880q83 0 156 31.500T763-763q54 54 85.500 127T880-480q0 83-31.500 156T763-197q-54 54-127 85.500T480-80Z';
 function icon(name, hue, cls = '') {
   const p = d.SYMBOL_PATH[d.SYMBOL_NAME[name]] || FALLBACK_ICON;
-  const [a, b] = d.GRADIENTS[hue] || d.GRADIENTS.green;
-  return `<span class="ico ${cls}" style="background:linear-gradient(150deg,${a},${b})"><svg viewBox="0 -960 960 960" aria-hidden="true"><path d="${p}"/></svg></span>`;
+  // One quiet icon style. Red stays for emergencies only.
+  return `<span class="ico ${cls}${hue === 'red' ? ' em' : ''}"><svg viewBox="0 -960 960 960" aria-hidden="true"><path d="${p}"/></svg></span>`;
 }
 const GO = '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.3 5.3a1 1 0 0 1 1.4 0l6 6a1 1 0 0 1 0 1.4l-6 6a1 1 0 1 1-1.4-1.4l5.3-5.3-5.3-5.3a1 1 0 0 1 0-1.4z"/></svg>';
 const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.7 7.7-5.4 6a1 1 0 0 1-1.5 0l-2.5-2.6a1 1 0 1 1 1.4-1.4l1.8 1.8 4.7-5.2a1 1 0 0 1 1.5 1.4z"/></svg>';
