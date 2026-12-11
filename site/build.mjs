@@ -77,6 +77,10 @@ const TOPICS = [
     blurb: 'Safe water, fire, shelter, signaling and what to do if you are lost.' },
   { id: 'power-outage', title: 'Power outage', h1: 'Living through a power outage', icon: 'power-off', hue: 'violet',
     blurb: 'Light, heat, cooking, food, water and toilets when the grid is down, using what is already in the house.' },
+  { id: 'vehicles', title: 'Vehicles and fuel', h1: 'Keep a car or bike running with no mechanic', icon: 'car-wrench', hue: 'coral',
+    blurb: 'A car that will not start, a flat tire, an overheating engine, old fuel and bicycle repairs, in plain steps for people who have never opened a hood.' },
+  { id: 'power-radio', title: 'Power, batteries and radio', h1: 'Power, batteries and radio when the grid is down', icon: 'solar-power', hue: 'sun',
+    blurb: 'Generator safety, charging from a car or the sun, testing batteries, fixing a flashlight, finding news on a radio and talking by walkie-talkie.' },
   { id: 'long-term-survival', title: 'Long-term survival', h1: 'Long-term survival skills', icon: 'sprout', hue: 'teal',
     blurb: 'The weeks and months after: food, sanitation, caring for the sick, keeping watch and getting through winter.' },
   { id: 'rebuild', title: 'Rebuild', h1: 'Skills to rebuild from scratch', icon: 'anvil', hue: 'brown',
@@ -85,9 +89,17 @@ const TOPICS = [
 const FIRST_AID = new Set(['bleeding', 'cpr', 'choking', 'burn', 'broken-bone', 'heat', 'cold', 'snake-bite', 'seizure', 'dehydration', 'wound', 'allergy']);
 const MEDICAL = new Set([...FIRST_AID, 'sick', 'birth', 'tooth', 'death', 'remedies', 'elders']);
 const topicOf = (c) =>
-  c.group === 'outage' ? 'power-outage' : c.group === 'long' ? 'long-term-survival' : c.group === 'rebuild' ? 'rebuild' : FIRST_AID.has(c.id) ? 'first-aid' : 'outdoor-survival';
+  c.group === 'vehicle' ? 'vehicles' : c.group === 'electric' ? 'power-radio' : c.group === 'outage' ? 'power-outage' : c.group === 'long' ? 'long-term-survival' : c.group === 'rebuild' ? 'rebuild' : FIRST_AID.has(c.id) ? 'first-aid' : 'outdoor-survival';
 
 const H1 = {
+  'car-no-start': 'Car won’t start: what to check, step by step', 'jump-start': 'How to jump-start a car safely', 'flat-tire': 'How to change a flat tire',
+  overheat: 'Engine overheating: what to do', 'car-stuck': 'How to get a car unstuck from mud, snow or sand', 'car-check': 'The 5-minute car check anyone can do',
+  'car-battery': 'How to keep a car battery from dying', fuel: 'How long gas lasts, and how to store fuel safely', siphon: 'How to move fuel between tanks safely',
+  'car-layup': 'How to store a car for months', 'bike-flat': 'How to fix a flat bike tire', 'bike-care': 'How to keep a bicycle running',
+  'elec-safe': 'Electricity safety rules for a power outage', generator: 'How to run a generator safely', 'battery-test': 'How to test a battery with a multimeter',
+  'car-charge': 'How to charge a phone from a car in a power outage', 'solar-phone': 'How to charge a phone with a small solar panel', 'solar-12v': 'How to connect a solar panel to a 12-volt battery',
+  inverter: 'How to run a plug-in device from a car battery', flashlight: 'How to fix a flashlight that won’t turn on', 'wire-join': 'How to join a broken wire safely',
+  lithium: 'Swollen or hot battery: what to do', 'radio-listen': 'How to find news on a radio when phones are down', walkie: 'How to use walkie-talkies in an emergency',
   bleeding: 'How to stop bad bleeding', cpr: 'How to do CPR when someone is not breathing', choking: 'What to do when someone is choking',
   burn: 'How to treat a burn', 'broken-bone': 'How to treat a broken bone or bad sprain', heat: 'Overheating: how to cool someone down fast',
   cold: 'Too cold: how to warm someone up safely', water: 'How to make water safe to drink', lost: 'Lost outdoors: what to do',

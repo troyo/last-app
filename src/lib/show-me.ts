@@ -6,6 +6,7 @@
 // movement. The words here are deliberately shorter than on the full card.
 import { DIAGRAMS } from './diagrams';
 import { REBUILD_CARDS } from './rebuild-cards';
+import { TECH_CARDS } from './tech-cards';
 import { REBUILD_PICS } from './rebuild-pictures';
 
 const P = {
@@ -1407,7 +1408,7 @@ const sayOf = (step: string) => {
   const parts = step.split(/(?<=[.?!])\s+/);
   return parts[0].split(' ').length <= 4 && parts[1] ? `${parts[0]} ${parts[1]}` : parts[0];
 };
-for (const card of REBUILD_CARDS) {
+for (const card of [...REBUILD_CARDS, ...TECH_CARDS]) {
   const pics = REBUILD_PICS[card.id];
   if (!pics || SHOW_ME[card.id]) continue;
   SHOW_ME[card.id] = Object.keys(pics)

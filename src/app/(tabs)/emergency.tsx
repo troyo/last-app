@@ -29,6 +29,9 @@ export default function Emergency() {
   const cards = all.filter((h) => !h.group);
   // Do-it-yourself fixes for life with no power: light, cooking, toilet, food, phone.
   const outage = all.filter((h) => h.group === 'outage');
+  // Cars, fuel and bicycles; then batteries, solar, generators and radios.
+  const vehicle = all.filter((h) => h.group === 'vehicle');
+  const electric = all.filter((h) => h.group === 'electric');
   // Skills for the weeks and months after: toilets, food, sickness, growing.
   const long = all.filter((h) => h.group === 'long');
   // For the years after: growing, making and running a community.
@@ -105,6 +108,64 @@ export default function Emergency() {
               </Text>
               <View style={s.grid}>
                 {outage.map((h) => (
+                  <Pressable
+                    key={h.id}
+                    onPress={() => router.push(`/help/${h.id}`)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${h.title}. ${h.when}`}
+                    style={({ pressed }) => [
+                      s.tile,
+                      { backgroundColor: t.card, borderColor: t.cardEdge },
+                      pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
+                    ]}
+                  >
+                    <IconTile name={h.icon as IconName} {...HUES[h.hue]} size={48} />
+                    <Text style={[s.tileText, { color: t.text }]} numberOfLines={2}>
+                      {h.title}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          )}
+
+          {vehicle.length > 0 && (
+            <>
+              <Text style={[s.h2, { color: t.text }]}>Vehicles and fuel</Text>
+              <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
+                Keep a car or a bike moving with no mechanic.
+              </Text>
+              <View style={s.grid}>
+                {vehicle.map((h) => (
+                  <Pressable
+                    key={h.id}
+                    onPress={() => router.push(`/help/${h.id}`)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${h.title}. ${h.when}`}
+                    style={({ pressed }) => [
+                      s.tile,
+                      { backgroundColor: t.card, borderColor: t.cardEdge },
+                      pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
+                    ]}
+                  >
+                    <IconTile name={h.icon as IconName} {...HUES[h.hue]} size={48} />
+                    <Text style={[s.tileText, { color: t.text }]} numberOfLines={2}>
+                      {h.title}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          )}
+
+          {electric.length > 0 && (
+            <>
+              <Text style={[s.h2, { color: t.text }]}>Power, batteries and radio</Text>
+              <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
+                Make, store and use power from what’s around you.
+              </Text>
+              <View style={s.grid}>
+                {electric.map((h) => (
                   <Pressable
                     key={h.id}
                     onPress={() => router.push(`/help/${h.id}`)}
