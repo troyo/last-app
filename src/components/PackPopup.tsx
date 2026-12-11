@@ -308,6 +308,14 @@ function Sheet(props: { story: LargeStory; onGo: () => void; onClose: () => void
               </Text>
             </View>
           ))}
+          {/* Free saves one map; Unlimited saves as many as you like. Directions are on foot. */}
+          <View style={s.get}>
+            <AppIcon name="check-circle" size={22} color={t.accent} />
+            <Text style={{ color: t.text, fontSize: 16.5, flex: 1 }}>
+              <Text style={{ color: t.text, fontWeight: '800' }}>Unlimited offline maps</Text> with
+              walking directions
+            </Text>
+          </View>
           <View style={{ height: 8 }} />
           <Button label={tryLabel()} onPress={props.onGo} style={s.wide} />
           <TrialLine />
