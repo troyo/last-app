@@ -365,3 +365,4 @@ ol.steps img { border-radius: 10px; }
 .plan.best { background: #0e3b2c; }
 span.ico, .row span.ico, .tile span.ico { display: grid; place-items: center; }
 .row span.ico { margin-top: 0; }
+.photos .smoke { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }

@@ -97,3 +97,71 @@
     else send('link_click', data);
   }, true);
 })();
+
+// Chimney smoke: soft puffs that rise and drift from the cabin's chimney, on top of the photo.
+(function () {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // Where the chimney top sits in each photo, as a share of its width and height.
+  var WIDE = [0.7636, 0.43], TALL = [0.6156, 0.6017];
+  var sprite = function (rgb) {
+    var c = document.createElement('canvas');
+    c.width = c.height = 128;
+    var g = c.getContext('2d'), grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grad.addColorStop(0, 'rgba(' + rgb + ',0.75)'); grad.addColorStop(0.5, 'rgba(' + rgb + ',0.28)'); grad.addColorStop(1, 'rgba(' + rgb + ',0)');
+    g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+    return c;
+  };
+  // Pale smoke shows against trees and dark skies; grey smoke shows against a bright sky.
+  var pale = sprite('226,229,234'), grey = sprite('120,126,138');
+
+  document.querySelectorAll('.photos').forEach(function (box) {
+    var img = box.querySelector('img'), shade = box.querySelector('.shade');
+    if (!img) return;
+    var cv = document.createElement('canvas');
+    cv.className = 'smoke';
+    box.insertBefore(cv, shade);
+    var ctx = cv.getContext('2d'), W = 0, H = 0, ox = 0, oy = 0, unit = 8, tall = false, parts = [], last = 0, since = 0, seen = true, dpr = 1;
+    var place = function () {
+      var r = box.getBoundingClientRect(), nw = img.naturalWidth, nh = img.naturalHeight;
+      if (!nw || !r.width) return;
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr;
+      var k = Math.max(W / nw, H / nh), rw = nw * k, rh = nh * k;
+      var pos = getComputedStyle(img).objectPosition.split(' '), px = parseFloat(pos[0]) / 100, py = parseFloat(pos[1]) / 100;
+      if (isNaN(px)) px = 0.5; if (isNaN(py)) py = 0.5;
+      tall = nh > nw; var at = tall ? TALL : WIDE;
+      ox = (W - rw) * px + rw * at[0]; oy = (H - rh) * py + rh * at[1];
+      unit = rh * (nh > nw ? 0.0075 : 0.012);
+    };
+    var phase = function () { var s = box.closest('[data-phase]'); return s ? s.dataset.phase : ''; };
+    var step = function (t) {
+      requestAnimationFrame(step);
+      if (!seen || !W) { last = t; return; }
+      var dt = Math.min(60, t - last) / 1000; last = t; since += dt;
+      while (since > 0.2) {
+        since -= 0.2;
+        parts.push({ x: ox + (Math.random() - 0.5) * unit * 0.6, y: oy, vx: unit * (0.5 + Math.random() * 0.9), vy: -unit * (2.1 + Math.random() * 1.1), r: unit * (0.8 + Math.random() * 0.5), a: 0, age: 0, life: 4.2 + Math.random() * 2.2, sw: Math.random() * 6.28 });
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      var ph = phase(), bright = tall && (ph === 'morning' || ph === 'day');
+      var puff = bright ? grey : pale, dim = bright ? 1.5 : ph === 'night' ? 0.5 : ph === 'dusk' || ph === 'dawn' ? 0.7 : 1;
+      for (var i = parts.length - 1; i >= 0; i--) {
+        var p = parts[i];
+        p.age += dt;
+        if (p.age > p.life) { parts.splice(i, 1); continue; }
+        var f = p.age / p.life;
+        p.vx += unit * 0.5 * dt; p.vy *= 1 - 0.22 * dt;
+        p.x += (p.vx + Math.sin(p.sw + p.age * 1.3) * unit * 0.5) * dt; p.y += p.vy * dt;
+        p.r += unit * (1.5 + f * 1.4) * dt;
+        var a = (f < 0.12 ? f / 0.12 : 1 - (f - 0.12) / 0.88) * 0.22 * dim;
+        ctx.globalAlpha = Math.max(0, a);
+        ctx.drawImage(puff, p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
+      }
+    };
+    if (img.complete) place(); img.addEventListener('load', place);
+    window.addEventListener('resize', place);
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { seen = e[0].isIntersecting; }).observe(box);
+    requestAnimationFrame(step);
+  });
+})();
