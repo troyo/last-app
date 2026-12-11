@@ -22,4 +22,4 @@ export const CODES_URL = 'https://last-app-codes.vercel.app/api/codes';
 // app or this repo: only this access key is, and a key can do nothing but send to that inbox.
 // Empty key = the Support row is hidden.
 export const SUPPORT_FORM_URL = 'https://api.web3forms.com/submit';
-export const SUPPORT_FORM_KEY = '';
+export const SUPPORT_FORM_KEY = '1fa895b2-582b-4dd3-bf50-d36cd68a7dd4';
