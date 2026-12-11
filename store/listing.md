@@ -71,7 +71,7 @@ LAST APP UNLIMITED PLAN
 The yearly plan renews automatically each year until you cancel. Payment is charged to your Apple Account. Cancel at least 24 hours before the end of the trial or the year in your Apple Account settings and you will not be charged again. Prices are in US dollars and may differ in other countries.
 
 Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
-Privacy Policy: https://troyo.github.io/last-app/privacy.html
+Privacy Policy: https://trylastapp.com/privacy/
 
 Whether you are a seasoned prepper, getting ready for storm season, heading off-grid, or just want your family to be ready for anything, Last App is the one app to have when everything else stops working.
 
