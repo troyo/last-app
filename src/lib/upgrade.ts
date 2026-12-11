@@ -4,6 +4,7 @@
 // Also remembers "Not now" on the home screen, so the prompt steps aside for a while and
 // never nags.
 
+import { cardTotal } from './card-tiers';
 import { findTopic, getCatalog, Item, itemsForPack, PackId } from './catalog';
 import { File, Paths } from './fs';
 import { Tier } from './purchases';
@@ -100,7 +101,8 @@ export function whatPackAdds(pack: PackId, from?: PackId): Adds {
       title: SHORT_TOPIC[id] ?? findTopic(id, cat)?.title ?? id,
       count,
     }));
-  const adds = { extra: extra.length, topics, highlights: pickHighlights(extra) };
+  const cardsExtra = cardTotal(pack) - (from ? cardTotal(from) : 0);
+  const adds = { extra: extra.length + cardsExtra, topics, highlights: pickHighlights(extra) };
   addsMemo.set(key, adds);
   return adds;
 }

@@ -3,7 +3,7 @@
 // Troy's split (2026-12-11): safety cards and the most-wanted fixes are free, everyday
 // fixes are in Medium, long-haul setups are in Large. Medium and Large need Unlimited.
 // A card that isn't listed here is free, like every other built-in card.
-import { PackId } from './catalog';
+import { itemsForPack, PackId } from './catalog';
 import { canOpen } from './purchases';
 import { findQuickHelp } from './quick-help';
 
@@ -65,3 +65,16 @@ export const CARD_SECTION_LOOK: Record<
   vehicle: { title: 'Cars & fuel', icon: 'car', hue: 'blue' },
   electric: { title: 'Power & radio', icon: 'lightning-bolt', hue: 'sun' },
 };
+
+/** How many of those cards a size includes, both sections together. */
+export const cardTotal = (pack: PackId): number => {
+  const c = cardCounts(pack);
+  return c.vehicle + c.electric;
+};
+
+/**
+ * The guide count to show for a size: the library guides in it plus the car and power cards
+ * it opens. Always worked out from what is really in the app, so it stays right as guides
+ * are added. Use this anywhere a number of guides is shown.
+ */
+export const guideCount = (pack: PackId): number => itemsForPack(pack).length + cardTotal(pack);

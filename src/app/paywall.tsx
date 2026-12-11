@@ -1,3 +1,4 @@
+import { guideCount } from '../lib/card-tiers';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ReactNode, useEffect, useRef, useState } from 'react';
@@ -109,7 +110,7 @@ export default function Paywall() {
 
   const medium = plan.tier === 'medium';
   const extra = whatPackAdds('large', medium ? 'medium' : 'small').extra;
-  const total = itemsForPack('large').length;
+  const total = guideCount('large');
   const medical = itemsForPack('large').filter((i) => i.topic === 'first-aid').length;
   const copy = copyFor(source, { extra, medium });
   const layout = variant('layout');
