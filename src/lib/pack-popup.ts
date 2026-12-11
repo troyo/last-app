@@ -25,9 +25,16 @@
 import { getCatalog, Item, itemsForPack } from './catalog';
 import { POPUP_CONFIG_URL } from './config';
 import { File, Paths } from './fs';
-import { logPopup } from './meta-ads';
+import { logPopup as metaPopup } from './meta-ads';
+import { trackPopup } from './analytics';
 import { Tier } from './purchases';
 import { whatPackAdds } from './upgrade';
+
+// Pop-up events go to both Meta (ads) and Google Analytics (use).
+function logPopup(event: string, tags: Record<string, string | number>) {
+  metaPopup(event, tags);
+  trackPopup(event, tags);
+}
 
 export type PopupLook = 'nudge' | 'sheet' | 'levels';
 const LOOKS: PopupLook[] = ['nudge', 'sheet', 'levels'];

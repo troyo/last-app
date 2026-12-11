@@ -25,6 +25,7 @@ import { Platform } from 'react-native';
 import { PackId } from './catalog';
 import { File, Paths } from './fs';
 import { logCheckoutStarted, logPurchase } from './meta-ads';
+import { trackCheckoutStarted, trackPurchase } from './analytics';
 import * as Store from './store-iap';
 
 /** Test mode: nothing is charged and buttons just flip the switch. Only the web preview. */
@@ -146,6 +147,7 @@ function keyOf(productId: string): ProductKey | undefined {
 function reportSale(productId: string) {
   const price = prices[keyOf(productId) as ProductKey];
   logPurchase(productId, price?.amount, price?.currency);
+  trackPurchase(productId, price?.amount, price?.currency);
 }
 
 /**
@@ -259,6 +261,7 @@ async function checkout(key: ProductKey): Promise<BuyResult> {
   const product = products[key];
   if (!product) return 'failed';
   logCheckoutStarted(sku, prices[key]?.amount, prices[key]?.currency);
+  trackCheckoutStarted(sku, prices[key]?.amount, prices[key]?.currency);
   const isNew = !owned.has(sku);
   try {
     const r = await Store.Purchases.purchaseStoreProduct(product);

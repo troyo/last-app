@@ -103,7 +103,7 @@ export function useSharePicture(content: ShareContent, message: string) {
         // No picture this time: the words and link still go.
       }
     }
-    await shareSheet(message, file);
+    await shareSheet(message, file, content.kind.toLowerCase().replace(/\s+/g, '_'));
     busy.current = false;
   };
   const picture =

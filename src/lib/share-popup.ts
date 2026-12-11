@@ -12,9 +12,16 @@
 // Showing, sharing and closing are logged to Meta like the pack pop-up (see logPopup).
 
 import { File, Paths } from './fs';
-import { logPopup } from './meta-ads';
+import { logPopup as metaPopup } from './meta-ads';
+import { trackPopup } from './analytics';
 import { lastPackPopupAt } from './pack-popup';
 import { Tier } from './purchases';
+
+// Pop-up events go to both Meta (ads) and Google Analytics (use).
+function logPopup(event: string, tags: Record<string, string | number>) {
+  metaPopup(event, tags);
+  trackPopup(event, tags);
+}
 
 const DAY_MS = 24 * 3600 * 1000;
 const OPEN_GAP_MS = 30 * 60 * 1000;

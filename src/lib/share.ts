@@ -16,6 +16,7 @@
 //   sends it: each phone only hands out its own one-time codes (lib/friend-codes.ts).
 
 import { AppState, Linking, Platform, Share } from 'react-native';
+import { trackShare } from './analytics';
 import { fetchMyCodes, markSent, nextCode } from './friend-codes';
 import { checkStore } from './purchases';
 
@@ -81,7 +82,7 @@ export async function sendFriendCode(code?: string): Promise<void> {
     await shareSheet(appMessage());
     return;
   }
-  const done = await shareSheet(friendMessage(mine));
+  const done = await shareSheet(friendMessage(mine), undefined, 'friend_code');
   if (done) markSent(mine);
 }
 
@@ -90,8 +91,11 @@ export function appMessage(): string {
   return `Last App: survival guides that work with no internet. Get it here: ${APP_LINK}`;
 }
 
-/** Open the phone's share sheet. `url` is a picture file to send with the words (phones only). */
-export async function shareSheet(message: string, url?: string): Promise<boolean> {
+/**
+ * Open the phone's share sheet. `url` is a picture file to send with the words (phones only).
+ * `what` names what was shared, for Google Analytics (app, friend_code, guide, card).
+ */
+export async function shareSheet(message: string, url?: string, what = 'app'): Promise<boolean> {
   try {
     const r =
       url && Platform.OS === 'ios'
@@ -100,7 +104,9 @@ export async function shareSheet(message: string, url?: string): Promise<boolean
           ? await Share.share({ message, url })
           : await Share.share({ message });
     // True if it was actually sent somewhere (iPhone tells us; Android can't, so assume yes).
-    return r.action !== Share.dismissedAction;
+    const sent = r.action !== Share.dismissedAction;
+    if (sent) trackShare(what);
+    return sent;
   } catch {
     // The browser has no share option, or something went wrong: nothing to do.
     return false;
