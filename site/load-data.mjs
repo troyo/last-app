@@ -12,7 +12,7 @@ const entry = `
 export { QUICK_HELP } from './src/lib/quick-help';
 export { HAZARDS, CLIMATE_TIPS } from './src/lib/hazards';
 export { getChecklists } from './src/lib/checklists';
-export { sourcesFor } from './src/lib/card-sources';
+export { sourcesFor, allCardSources } from './src/lib/card-sources';
 export { SITUATIONS } from './src/lib/situations';
 export { SKILL_PATHS } from './src/lib/skills';
 export { YEAR_PLAN } from './src/lib/year-plan';

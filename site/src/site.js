@@ -20,14 +20,11 @@
   if (stage) {
     var phases = ['night', 'dawn', 'morning', 'day', 'dusk'];
     var at = 0, timer = null;
-    var dots = stage.querySelectorAll('.phase-dots button');
     var show = function (i) {
       at = (i + phases.length) % phases.length;
       stage.dataset.phase = phases[at];
-      dots.forEach(function (d, j) { d.setAttribute('aria-pressed', j === at ? 'true' : 'false'); });
     };
     var play = function () { clearInterval(timer); timer = setInterval(function () { show(at + 1); }, 7000); };
-    dots.forEach(function (d, j) { d.addEventListener('click', function () { show(j); if (!calm) play(); }); });
     if (calm) show(2);
     else { show(0); setTimeout(function () { show(1); play(); }, 2600); }
   }

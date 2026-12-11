@@ -111,10 +111,6 @@ p { margin: 0; text-wrap: pretty; }
   .hero .cta-row { justify-content: flex-start; }
   .hero .lede { font-size: 22px; }
 }
-.phase-dots { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 6px; padding: 6px 8px; border-radius: 99px; background: rgba(6, 30, 22, 0.42); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 5; }
-.phase-dots button { all: unset; cursor: pointer; padding: 5px 11px; border-radius: 99px; font-size: 14px; font-weight: 700; color: #fff; }
-.phase-dots button[aria-pressed='true'] { background: #fff; color: var(--deep); }
-.phase-dots button:focus-visible { outline: 2px solid var(--sun); }
 
 /* ---------- Sections ---------- */
 section { padding: 84px 0; }
@@ -257,3 +253,18 @@ ul.check li small { display: block; font-size: 16px; font-weight: 400; margin-to
   *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
   .reveal { opacity: 1; transform: none; }
 }
+
+/* richer pages: byline, intro, what to have, pictures, questions */
+.byline { margin-top: 14px; font-size: 16px; font-weight: 600; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.byline a { color: var(--green); }
+.intro { font-size: 20px; line-height: 1.55; font-weight: 500; margin-top: 6px; }
+.intro + .answer { margin-top: 22px; }
+ul.have { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+.picgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 20px; }
+.picgrid figure { margin: 0; background: var(--card); border-radius: 22px; overflow: hidden; box-shadow: 0 1px 0 var(--line), 0 8px 24px rgba(11, 40, 30, 0.05); }
+.picgrid img { display: block; width: 100%; height: auto; background: #f1ede4; }
+.picgrid figcaption { padding: 14px 16px 16px; font-weight: 600; font-size: 17px; line-height: 1.4; }
+.qa { display: grid; gap: 12px; margin-top: 20px; }
+.qa > div { background: var(--card); border-radius: 20px; padding: 18px 20px; box-shadow: 0 1px 0 var(--line), 0 8px 24px rgba(11, 40, 30, 0.05); }
+.qa h3 { font-size: 19px; line-height: 1.3; }
+.qa p { margin-top: 8px; }
