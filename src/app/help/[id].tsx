@@ -3,10 +3,22 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { sourceNames, SourcesCard } from '../../components/SourcesCard';
-import { UpgradeNudge } from '../../components/UpgradeCard';
+import { tryLabel, UpgradeNudge } from '../../components/UpgradeCard';
 import { leadLine, ShareRow } from '../../components/ShareCard';
 import { minutesIn, StepTimer } from '../../components/StepTimer';
-import { Bullets, Card, IconName, IconTile, Steps, Text, TitleBar } from '../../components/ui';
+import {
+  Bullets,
+  Button,
+  Card,
+  IconName,
+  IconTile,
+  Steps,
+  Text,
+  TitleBar,
+} from '../../components/ui';
+import { cardLocked } from '../../lib/card-tiers';
+import { openPaywall } from '../../lib/paywall';
+import { useTier } from '../../lib/purchases';
 import { DiagramId, DIAGRAMS } from '../../lib/diagrams';
 import { findQuickHelp } from '../../lib/quick-help';
 import { readNext } from '../../lib/read-next';
@@ -38,6 +50,7 @@ export default function QuickHelpScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const h = findQuickHelp(id);
   const hues = useHues();
+  useTier(); // redraw when they unlock
   // So this card is one tap away from Home next time.
   useEffect(() => {
     if (id && findQuickHelp(id)) noteOpened(id);
@@ -49,6 +62,43 @@ export default function QuickHelpScreen() {
   const after = useMemo(() => readNext(id ?? ''), [id, version]);
   if (!h) return null;
   const hue = hues[h.hue];
+
+  // Part of Unlimited: show what the card is for and a taste of it, then the way in.
+  if (cardLocked(h.id)) {
+    return (
+      <>
+        <Stack.Screen
+          options={{
+            header: () => (
+              <TitleBar
+                title={h.title}
+                icon={<IconTile name={h.icon as IconName} {...HUES[h.hue]} size={44} />}
+              />
+            ),
+          }}
+        />
+        <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
+          <Card style={{ gap: 10 }}>
+            <Text style={[s.when, { color: t.text }]}>{h.when}</Text>
+            <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>
+              <Text style={{ fontSize: 17, fontWeight: '800' }}>Step 1. </Text>
+              {h.steps[0]}
+            </Text>
+          </Card>
+          <Card style={{ gap: 12 }}>
+            <Text style={{ color: t.text, fontSize: 22, fontWeight: '800', lineHeight: 27 }}>
+              The other {h.steps.length - 1} steps are part of Unlimited
+            </Text>
+            <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>
+              Unlimited opens this guide and the whole library, saved on your phone for when there
+              is no signal.
+            </Text>
+            <Button label={tryLabel()} onPress={() => openPaywall('guide')} />
+          </Card>
+        </ScrollView>
+      </>
+    );
+  }
   const show = hasShowMe(h.id) ? SHOW_ME[h.id] : null;
   const facts = (h.know ?? '').split(/(?<=[.?!])\s+/).filter(Boolean);
 

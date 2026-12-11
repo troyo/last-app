@@ -30,6 +30,7 @@ import {
   trialDays,
   usePlan,
 } from '../lib/purchases';
+import { CARD_SECTION_LOOK, cardCounts, CardSection } from '../lib/card-tiers';
 import { TOPIC_LOOK, useTheme } from '../lib/theme';
 import { whatPackAdds } from '../lib/upgrade';
 
@@ -270,10 +271,21 @@ function Inside({ sel, v }: { sel: PackId; v: string }) {
   const t = useTheme();
   const catalog = getCatalog();
   const [tab, setTab] = useState<'topics' | 'books'>('topics');
-  const adds = whatPackAdds(sel);
+  const base = whatPackAdds(sel);
+  // The built-in car and power cards count too, once they are in the app.
+  const cards = cardCounts(sel);
+  const extraTopics = (Object.keys(cards) as CardSection[])
+    .filter((k) => cards[k] > 0)
+    .map((k) => ({ id: `cards-${k}`, title: CARD_SECTION_LOOK[k].title, count: cards[k] }));
+  const adds = {
+    ...base,
+    topics: [...base.topics.slice(0, 4), ...extraTopics, ...base.topics.slice(4)],
+  };
   const title = catalog.packs.find((p) => p.id === sel)?.title;
   const look = (id: string) =>
-    TOPIC_LOOK[id] ?? { icon: 'book-open-variant', hue: 'green' as const };
+    id.startsWith('cards-')
+      ? CARD_SECTION_LOOK[id.slice(6) as CardSection]
+      : (TOPIC_LOOK[id] ?? { icon: 'book-open-variant', hue: 'green' as const });
   const head = (
     <View style={{ gap: 1 }}>
       <Text style={{ color: t.text, fontSize: 19, fontWeight: '800' }}>What’s in {title}</Text>
@@ -286,7 +298,7 @@ function Inside({ sel, v }: { sel: PackId; v: string }) {
       <View style={[s.inside, { borderTopColor: t.border }]}>
         {head}
         <View style={{ gap: 10 }}>
-          {adds.topics.slice(0, 4).map((tp) => (
+          {adds.topics.slice(0, 4 + extraTopics.length).map((tp) => (
             <View key={tp.id} style={s.topicRow}>
               <IconTile name={look(tp.id).icon} hue={look(tp.id).hue} size={34} />
               <Text
