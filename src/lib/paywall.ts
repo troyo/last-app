@@ -60,7 +60,7 @@ const DEFAULT_ODDS: Odds = {
   onboarding: { paywall: 1, skip: 0 },
   layout: { timeline: 1, benefits: 0 },
   second: { on: 1, off: 0 },
-  look: { plain: 1, cabin: 0 },
+  look: { plain: 0, cabin: 1 },
 };
 
 type State = {
