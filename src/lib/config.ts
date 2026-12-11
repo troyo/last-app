@@ -16,3 +16,10 @@ export const PAYWALL_CONFIG_URL =
 
 // The small server that gives each phone its own friend codes (see server/ in this repo).
 export const CODES_URL = 'https://last-app-codes.vercel.app/api/codes';
+
+// The support form in Settings (src/app/support.tsx) posts here. Web3Forms turns the post into
+// an email to the support inbox. The inbox address is set on their side and is never in the
+// app or this repo: only this access key is, and a key can do nothing but send to that inbox.
+// Empty key = the Support row is hidden.
+export const SUPPORT_FORM_URL = 'https://api.web3forms.com/submit';
+export const SUPPORT_FORM_KEY = '';
