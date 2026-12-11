@@ -24,6 +24,7 @@ const STEP_PICS: Record<string, (ShowPic | null)[]> = {
   seizure: [
     'seizureShakeA',
     'seizureClear',
+    'seizureTurn',
     'seizurePillow',
     null,
     'seizureTime',
@@ -238,8 +239,8 @@ const EXTRA_PICS: Record<string, Record<number, number>> = {
     4: require('../../assets/show/ai/step-ration-4.webp'),
   },
   'seizure': {
-    3: require('../../assets/show/ai/step-seizure-3.webp'),
-    5: require('../../assets/show/ai/step-seizure-5.webp'),
+    4: require('../../assets/show/ai/step-seizure-4.webp'),
+    6: require('../../assets/show/ai/step-seizure-6.webp'),
   },
   'shelter': {
     2: require('../../assets/show/ai/step-shelter-2.webp'),

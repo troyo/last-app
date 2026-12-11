@@ -95,7 +95,7 @@ const CARDS: QuickHelp[] = [
       'Stay with them. Check their breathing every minute and be ready to start again.',
       'If there’s a defibrillator (AED) in the building, send someone for it. Turn it on and follow its voice.',
     ],
-    know: 'Child 1 to 8: one hand, about 2 inches deep. Baby under 1: use two fingers and push about 1.5 inches deep. Cover the nose and mouth with your mouth for small puffs of breath. If there’s no sign of life after 30 minutes of pushing, it is okay to stop. You did everything you could.',
+    know: 'Child 1 to 8: one hand, about 2 inches deep. Baby under 1: wrap both hands around the chest and push with both thumbs side by side on the center of the chest, or use the heel of one hand. Push about 1.5 inches deep. Cover the nose and mouth with your mouth for small puffs of breath. If there’s no sign of life after 30 minutes of pushing, it is okay to stop. You did everything you could.',
   },
   {
     id: 'choking',
@@ -115,7 +115,7 @@ const CARDS: QuickHelp[] = [
       'Alone and choking? Push your belly hard against the back of a chair or the edge of a table.',
     ],
     danger: ['Belly pain, trouble swallowing or a cough that won’t stop afterwards'],
-    know: 'Baby under 1: lay them face down along your arm, give 5 back slaps, then 5 chest pushes with two fingers. No belly thrusts. Pregnant or very large? Push on the middle of the chest instead of the belly.',
+    know: 'Baby under 1: lay them face down along your arm, give 5 back slaps, then turn them face up and give 5 chest pushes with the heel of one hand. No belly thrusts. Pregnant or very large? Push on the middle of the chest instead of the belly.',
   },
   {
     id: 'burn',
@@ -467,13 +467,14 @@ const CARDS: QuickHelp[] = [
     steps: [
       'Don’t hold them down. You can’t stop a seizure. Your job is to keep them from getting hurt.',
       'Move hard and sharp things away. Ease them to the floor if they are not there already.',
+      'Gently turn them onto one side, with the mouth pointing toward the floor. This keeps the airway clear and lets spit or vomit drain out.',
       'Put something soft and flat under the head, like a folded jacket.',
       'Loosen anything tight around the neck. Take off their glasses.',
       'Time it. Most seizures stop on their own. One that lasts longer than 5 minutes is an emergency.',
-      'When the shaking stops, roll them onto their side so spit can drain. Tilt the head back a little to keep the airway open.',
+      'When the shaking stops, keep them on their side. Tilt the head back a little to keep the airway open.',
       'Stay with them and speak calmly. They will be sleepy and confused for a while. That is normal.',
     ],
-    pictures: { 5: 'recovery' },
+    pictures: { 6: 'recovery' },
     next: [
       'Let them rest and sleep on their side. Check their breathing often.',
       'No food or drink until they are fully awake and can swallow.',
@@ -484,6 +485,7 @@ const CARDS: QuickHelp[] = [
     dont: [
       'Never put anything in their mouth. They cannot swallow their tongue.',
       'Don’t hold them down or try to stop the movements.',
+      'Don’t leave them flat on their back. They can choke on spit or vomit.',
       'Don’t give water, food or pills until they are fully awake.',
       'Don’t leave them alone.',
     ],
@@ -580,7 +582,7 @@ const CARDS: QuickHelp[] = [
     title: 'Bad allergic reaction',
     when: 'After a sting, food or medicine, they swell up, break out in hives or struggle to breathe.',
     steps: [
-      'Ask if they carry an adrenaline pen (EpiPen). Use it right away. Press it hard into the outer thigh, through clothes if you must, and count to 10.',
+      'Ask if they carry an adrenaline pen (EpiPen). Use it right away. Press it hard into the outer thigh, through clothes if you must, and hold it there for a slow count of 3.',
       'Get them away from the cause. Scrape out a bee stinger with a fingernail or the edge of a card. Stop the food or medicine.',
       'Trouble breathing? Sit them up, leaning a little forward.',
       'Faint, pale or dizzy? Lay them flat and raise their legs. Don’t let them stand up suddenly.',

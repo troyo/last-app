@@ -1,0 +1,8 @@
+# 2026-12-11 safety audit fixes. Made with the Higgsfield connector (nano banana, 4:3), same style text as batch 1.
+# name  higgsfield job id
+seizure-shake-side 5fe09342-059e-4aeb-8583-98d5e140dfd2
+seizure-turn d6118f4d-29f8-4149-88b3-5ca75a393b1c
+seizure-pillow-side 5313c791-2698-4b97-af75-a4e36a98b301
+step-seizure-4 32926ea6-283d-4ca7-92cb-dbb208360492
+allergy-pen-thigh 0bd18977-9e2a-4eca-9f52-c64386b43a89
+press-more-stack 3f0abfdb-415c-4238-ab78-e294f145c8a5
