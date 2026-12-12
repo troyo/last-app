@@ -906,7 +906,10 @@ const home = `${head({
     const order = ['first-aid', 'power-outage', 'outdoor-survival'];
     const first = order.map((id) => TOPICS.find((t) => t.id === id)).filter(Boolean);
     const rest = TOPICS.filter((t) => !order.includes(t.id));
-    return first.map(topic).join('') + disasters + rest.map(topic).join('');
+    // Skill paths and "what's happening" pages get a direct homepage link too, so search engines reach them in one hop.
+    const skills = `<div class="group"><h2><a href="/skills/" style="color:inherit;text-decoration:none">Skill paths</a></h2><div class="rows">${d.SKILL_PATHS.map((p) => row(p.icon, p.hue, p.title, '', skillUrl(p))).join('')}</div></div>`;
+    const happening = `<div class="group"><h2><a href="/help/" style="color:inherit;text-decoration:none">What’s happening?</a></h2><div class="rows">${d.SITUATIONS.map((s) => row(s.icon, s.hue, s.title, '', sitUrl(s))).join('')}</div></div>`;
+    return first.map(topic).join('') + disasters + skills + happening + rest.map(topic).join('');
   })()}
 </div></section>
 </main>
