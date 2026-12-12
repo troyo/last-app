@@ -366,3 +366,16 @@ ol.steps img { border-radius: 10px; }
 span.ico, .row span.ico, .tile span.ico { display: grid; place-items: center; }
 .row span.ico { margin-top: 0; }
 .photos .smoke { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* ---------- First looks at guides, on skill path and "what's happening" pages ---------- */
+.peeks { display: grid; gap: 14px; margin-top: 20px; }
+.peek { display: grid; grid-template-columns: 1fr 240px; gap: 22px; align-items: start; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; }
+.peek:not(:has(.peek-pic)) { grid-template-columns: 1fr; }
+.peek h3 { font-size: 21px; line-height: 1.3; display: flex; gap: 10px; align-items: baseline; }
+.peek h3 a { color: var(--ink); text-decoration: none; } .peek h3 a:hover { text-decoration: underline; }
+.peek .num { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #e7efeb; color: var(--green); font-size: 15px; font-weight: 700; transform: translateY(-2px); }
+.peek p { margin: 8px 0 0; } .peek .why { font-weight: 600; }
+.peek ol { margin: 6px 0 0; padding-left: 22px; } .peek ol li { margin-top: 4px; }
+.peek .more-link { display: inline-block; margin-top: 12px; }
+.peek-pic img { width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); }
+@media (max-width: 720px) { .peek { grid-template-columns: 1fr; padding: 18px; } .peek-pic { order: -1; } }

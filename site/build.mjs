@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { loadData } from './load-data.mjs';
-import { EXTRAS, HAZARD_SOURCES, HAZARD_EXTRAS, GLOSSARY } from './src/extras.mjs';
+import { EXTRAS, HAZARD_SOURCES, HAZARD_EXTRAS, GLOSSARY, PATH_EXTRAS, SIT_EXTRAS } from './src/extras.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..');
@@ -352,6 +352,14 @@ const TOOLS = [
   { url: '/tools/power-outage-food-safety/', title: 'Power outage food checker', blurb: 'Is the food in your fridge and freezer still safe?', icon: 'fridge', hue: 'teal' },
 ];
 
+// A first look at a guide, used on skill path and "what's happening" pages: its first picture and how it starts.
+// It shows nothing the guide's own page does not already show.
+const peek = (c, n, why) => {
+  const p = stepPic(c, 0);
+  return `<div class="peek"><div class="peek-text"><h3>${n ? `<span class="num">${n}</span>` : ''}<a href="${cardUrl(c)}">${esc(h1Of(c))}</a></h3>${why ? `<p class="why">${esc(why)}</p>` : ''}<p><b>Use it when:</b> ${esc(lc1(c.when))}</p><p><b>It starts like this:</b></p><ol>${c.steps.slice(0, 2).map((x) => `<li>${esc(x)}</li>`).join('')}</ol><a class="more-link" href="${cardUrl(c)}">Read the guide: ${c.steps.length} steps${p ? ' with pictures' : ''}</a></div>${p ? `<a class="peek-pic" href="${cardUrl(c)}" tabindex="-1" aria-hidden="true"><img src="${p.src}" alt="${esc(p.alt || `${h1Of(c)}: step 1`)}" width="1080" height="780" loading="lazy"></a>` : ''}</div>`;
+};
+const lc1 = (t) => t.charAt(0).toLowerCase() + t.slice(1);
+const articleLd = (headline, desc, url, src = []) => ({ '@context': 'https://schema.org', '@type': 'Article', headline, description: desc, dateModified: TODAY, mainEntityOfPage: SITE + url, author: { '@type': 'Organization', name: 'Last App', url: SITE }, publisher: { '@type': 'Organization', name: 'Last App', url: SITE }, citation: src.map((x) => ({ '@type': 'CreativeWork', name: `${x.by}: ${x.title}`, url: x.url })) });
 // ---------- guide pages ----------
 const hasShow = (c) => !!d.SHOW_ME[c.id];
 function guidePage(c) {
@@ -566,19 +574,28 @@ for (const s of d.SITUATIONS) {
   const m = SIT[s.id];
   const url = sitUrl(s);
   const hurt = s.id === 'hurt';
+  const x = SIT_EXTRAS[s.id];
   const links = hurt ? [...['bleeding', 'cpr'].map((id) => ({ kind: 'help', id })), ...s.links] : s.links;
+  const cards = links.filter((k) => k.kind === 'help' && byId[k.id]).map((k) => byId[k.id]);
+  const src = mergeSrc(x?.src || [], ...cards.map((c) => d.sourcesFor(c.id))).slice(0, 10);
+  const desc = clip(`${hurt ? 'Find the right first aid steps fast.' : s.blurb} ${s.first?.length ? s.first[0] + ' ' : ''}Plain steps that work with no power and no phone service.`, 158);
   page({
-    url, title: clip(`${m.h1} | Last App`, 66), priority: 0.8,
-    desc: clip(`${hurt ? 'Find the right first aid steps fast.' : s.blurb} ${s.first?.length ? s.first[0] + ' ' : ''}Plain steps that work with no power and no phone service.`, 158),
+    url, title: clip(`${m.h1} | Last App`, 66), priority: 0.8, desc,
     trail: [['Home', '/'], ['What’s happening?', '/help/'], [s.title, url]],
-    body: `<div class="wrap"><div class="head">${icon(s.icon, s.hue)}<h1>${esc(m.h1)}</h1><p class="when">${esc(hurt ? 'Pick what you see. Each guide gives big, plain steps with pictures.' : s.blurb)}</p></div>
+    image: cards.map((c) => stepPic(c, 0)).find(Boolean)?.src,
+    body: `<div class="wrap"><div class="head">${icon(s.icon, s.hue)}<h1>${esc(m.h1)}</h1><p class="when">${esc(hurt ? 'Pick what you see. Each guide gives big, plain steps with pictures.' : s.blurb)}</p>${byline(src)}</div>
     <div class="cols"><article>
       ${hurt ? `<p class="note">If you can reach 911 or a doctor, do that first. These guides are written for when help can’t come. General info, not medical advice.</p>` : ''}
-      ${s.first?.length ? `<div class="block" style="margin-top:8px"><h2>Do these first</h2><ol class="steps">${s.first.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>` : ''}
+      ${introBlock(x)}
+      ${s.first?.length ? `<div class="block" style="margin-top:8px"><h2>Do these first</h2><ol class="steps">${s.first.map((t) => `<li>${esc(t)}</li>`).join('')}</ol></div>` : ''}
       <div class="block"><h2>${hurt ? 'What is wrong?' : 'Then open these, in order'}</h2><div class="rows">${links.map(linkRow).join('')}</div></div>
       ${inlineApp('One tap from your home screen', `Last App opens “${s.title}” from its first screen and walks you through it, with no signal needed.`)}
-      <div class="block"><h2>Something else happening?</h2><div class="rows">${d.SITUATIONS.filter((x) => x.id !== s.id).map((x) => row(x.icon, x.hue, x.title, x.blurb, sitUrl(x))).join('')}</div></div>
+      ${cards.length ? `<div class="block"><h2>A first look at each guide</h2><p class="lead">What each guide is for and how it starts. Open a guide for the steps and pictures.</p><div class="peeks">${cards.map((c) => peek(c, 0, '')).join('')}</div></div>` : ''}
+      ${faqBlock(x)}
+      <div class="block"><h2>Something else happening?</h2><div class="rows">${d.SITUATIONS.filter((o) => o.id !== s.id).map((o) => row(o.icon, o.hue, o.title, o.blurb, sitUrl(o))).join('')}</div></div>
+      ${sourcesBlock(src, 'These guides follow published guidance from:')}
     </article><div class="side">${appCard('Last App asks what’s happening and gives you the steps, even in airplane mode.')}</div></div></div>`,
+    lds: [articleLd(m.h1, desc, url, src), faqLd(x)],
   });
 }
 page({
@@ -782,16 +799,27 @@ page({
 for (const p of d.SKILL_PATHS) {
   const url = skillUrl(p);
   const steps = p.steps.filter((s) => byId[s.card]);
+  const x = PATH_EXTRAS[p.id];
+  const med = p.id === 'medicine';
+  const src = mergeSrc(x?.src || [], ...steps.map((s) => d.sourcesFor(s.card))).slice(0, 10);
+  const desc = clip(`${p.goal} ${steps.length} step-by-step guides in the order to learn them, from Last App, the offline survival guide.`, 158);
   page({
-    url, title: clip(`${p.title} skill path: ${steps.length} guides in order | Last App`, 66), priority: 0.7,
-    desc: clip(`${p.goal} ${steps.length} step-by-step guides in the order to learn them, from Last App, the offline survival guide.`, 158),
+    url, title: clip(`${p.title} skill path: ${steps.length} guides in order | Last App`, 66), priority: 0.7, desc,
     trail: [['Home', '/'], ['Skill paths', '/skills/'], [p.title, url]],
-    body: `<div class="wrap"><div class="head">${icon(p.icon, p.hue)}<h1>${esc(p.title)}: learn it in order</h1><p class="when">${esc(p.goal)}</p></div>
+    image: steps.map((s) => stepPic(byId[s.card], 0)).find(Boolean)?.src,
+    body: `<div class="wrap"><div class="head">${icon(p.icon, p.hue)}<h1>${esc(p.title)}: learn it in order</h1><p class="when">${esc(p.goal)}</p><div class="chips"><span class="chip">${steps.length} guides</span><span class="chip">${steps.reduce((n, s) => n + byId[s.card].steps.length, 0)} steps in all</span></div>${byline(src)}</div>
     <div class="cols"><article>
-      <ol class="steps">${steps.map((s) => `<li><a href="${cardUrl(byId[s.card])}">${esc(h1Of(byId[s.card]))}</a><br><span style="font-weight:500">${esc(s.why)}</span></li>`).join('')}</ol>
+      ${med ? `<p class="note">If you can reach 911 or a doctor, do that first. These guides are written for when help can’t come. General info, not medical advice.</p>` : ''}
+      ${introBlock(x)}
+      <div class="block" style="margin-top:26px"><h2>The path at a glance</h2><ol class="steps">${steps.map((s) => `<li><a href="${cardUrl(byId[s.card])}">${esc(h1Of(byId[s.card]))}</a><br><span style="font-weight:500">${esc(s.why)}</span></li>`).join('')}</ol></div>
+      ${haveBlock(x).replace('The steps below still work with what is in most homes.', 'Start anyway. Most of these guides work with what is in most homes.')}
       ${inlineApp('Tick off each skill as you learn it', 'Last App tracks your skill paths and suggests one small thing to learn each day.')}
-      <div class="block"><h2>Other skill paths</h2><div class="rows">${d.SKILL_PATHS.filter((x) => x.id !== p.id).map((x) => row(x.icon, x.hue, x.title, x.goal, skillUrl(x))).join('')}</div></div>
+      <div class="block"><h2>What each guide teaches</h2><p class="lead">Why it is on the path, when you would use it and how it starts.</p><div class="peeks">${steps.map((s, i) => peek(byId[s.card], i + 1, s.why)).join('')}</div></div>
+      ${faqBlock(x)}
+      <div class="block"><h2>Other skill paths</h2><div class="rows">${d.SKILL_PATHS.filter((o) => o.id !== p.id).map((o) => row(o.icon, o.hue, o.title, o.goal, skillUrl(o))).join('')}</div></div>
+      ${sourcesBlock(src, 'The guides on this path follow published guidance from:')}
     </article><div class="side">${appCard('Last App keeps every skill path and guide on your iPhone, with pictures for each step.')}</div></div></div>`,
+    lds: [{ '@context': 'https://schema.org', '@type': 'ItemList', name: `${p.title} skill path`, description: p.goal, numberOfItems: steps.length, itemListElement: steps.map((s, i) => ({ '@type': 'ListItem', position: i + 1, name: h1Of(byId[s.card]), url: SITE + cardUrl(byId[s.card]) })) }, articleLd(`${p.title}: learn it in order`, desc, url, src), faqLd(x)],
   });
 }
 page({
