@@ -399,7 +399,7 @@ export const PATH_EXTRAS = {
     intro: 'A person can go weeks without food but only a few days without water, so water is the first skill to learn. This path takes you from the easy part, saving tap water while it still runs, to the hard part, having a clean supply all year. Learn the guides in order. Each one covers a gap the one before it leaves open.',
     have: ['Clean pots, jugs and bottles with lids', 'Plain, unscented household bleach', 'A clean cloth or coffee filters', 'A pot and a way to boil water', 'Sturdy trash bags and a bucket'],
     faq: [
-      ['How much water does one person need a day?', 'Plan on 1 gallon per person per day for drinking and basic washing. A family of four needs about 12 gallons to get through 3 days. Hot weather, sickness and nursing mothers need more.'],
+      ['How much water does one person need a day?', 'Plan on 1 gallon per person per day for drinking and cooking. A family of four needs about 12 gallons to get through 3 days. Add more for pets, hot weather and washing.'],
       ['What is the safest way to make water drinkable?', 'Boiling. Bring the water to a full rolling boil for 1 minute, or 3 minutes high in the mountains, then let it cool. If the water is cloudy, let it settle and pour it through a clean cloth first.'],
       ['Where can I find water in my home when the taps are dry?', 'The water heater tank once it has cooled, the toilet tank (not the bowl, and only if it has no blue cleaner in it), melted ice cubes and the liquid in canned food. Rain you catch yourself is the safest water from outdoors.'],
       ['Why is a toilet guide on the water path?', 'Because waste is how water gets dirty. A latrine or toilet too close to your water undoes everything else. Keep it at least 200 feet from any well, stream or lake, and downhill from where you collect water.'],
@@ -491,7 +491,7 @@ export const SIT_EXTRAS = {
       ['What should I do first when the power goes out?', 'Grab a flashlight instead of candles and unplug TVs and computers so a surge does not damage them when the power returns. Then keep the fridge and freezer shut.'],
       ['How long is food safe in the fridge without power?', 'About 4 hours if the door stays shut. A full freezer holds for about 2 days and a half-full one for about 1 day.'],
       ['Is it safe to run a generator in the garage?', 'No. Never run a generator, grill or camp stove indoors or in a garage, even with the door open. The fumes hold carbon monoxide, which has no smell and can kill.'],
-      ['Should I save water during a power outage?', 'Yes, while the taps still run. Fill clean pots, bottles and jugs, then the bathtub. In a long outage, water pressure can drop or stop.'],
+      ['Should I save water during a power outage?', 'Yes. Fill pots, bottles and the bathtub with water while the taps still run. Plan on 1 gallon for each person each day.'],
     ],
     src: [S.readyPower, S.foodSafety],
   },
@@ -519,7 +519,7 @@ export const SIT_EXTRAS = {
     faq: [
       ['What are the signs someone is too cold?', 'Hard shivering, slurred words, clumsiness or sleepiness. Get them out of the wind, rain and snow, and swap wet clothes for dry ones.'],
       ['How do I stay warm in a house with no heat?', 'Put on layers before you feel cold: a snug layer next to the skin, a thick loose layer, and something that blocks wind on top. Cover your head, neck, hands and feet. Dry socks matter most.'],
-      ['Who is most at risk in extreme heat or cold?', 'Babies, older people, and anyone who is sick or cannot move around easily. Check on them often, because they may not notice or say that something is wrong.'],
+      ['Who is most at risk in extreme heat?', 'Babies, older people and pets overheat fastest. Check on them often, and never leave a child or a pet in a parked car, even for a minute.'],
     ],
     src: [],
   },
@@ -528,8 +528,76 @@ export const SIT_EXTRAS = {
     faq: [
       ['What should I take if I have to leave fast?', 'Water, medicine, phone and charger, papers and cash, warm clothes and sturdy shoes. Take pets, with their food and a leash or carrier.'],
       ['Should I turn off the gas, water and power before I go?', 'Only if there is time and you know how. Do not delay leaving to do it. Leave a note on the door saying where you went and when.'],
-      ['Is it safe to drive through flood water?', 'No. Never drive or walk through moving water. Take roads you know, and turn around if water covers the road.'],
+      ['Is it safe to drive through flood water?', 'No. Never walk or drive into moving water. Six inches can knock you over and 1 foot can float a car. Take roads you know, and do not drive around road barriers.'],
     ],
     src: [S.readyPlan, S.readyKit],
+  },
+};
+
+/** Topic pages (/guides/<topic>/). Facts come from the app's own cards in that topic. */
+export const TOPIC_EXTRAS = {
+  'first-aid': {
+    intro: 'Most first aid advice ends with "call for help". These guides are for the times you cannot: the lines are down, the roads are closed or help is hours away. Each one gives a single action per step, with a picture, in the order to do them. Read the first three now, while things are calm.',
+    faq: [
+      ['Which first aid guides should I read first?', 'Bad bleeding, CPR and choking. Those three can be over in minutes, so there is no time to look them up. Burns, broken bones, cuts and the rest can be read as you need them.'],
+      ['What do I do if someone is choking?', 'If they can cough or talk, let them keep coughing. If they cannot, lean them forward and give 5 firm slaps between the shoulder blades. The choking guide has every step, including what to do next.'],
+      ['What if I have no first aid kit?', 'Most steps work with what is in a home: a clean cloth and firm pressure for bleeding, cool clean water for a burn, a stick or a rolled magazine to hold a broken limb still.'],
+      ['Is this medical advice?', 'No. It is general information for when help can’t come. If you can reach 911 or a doctor, do that first.'],
+    ],
+  },
+  'outdoor-survival': {
+    intro: 'Outdoors, the dangers come in a set order: cold and wet first, then water, then being found. Food comes last. These guides follow that order, from building a shelter and making water safe to starting a fire, finding your way and signaling for help.',
+    faq: [
+      ['What matters most if I am stuck outdoors?', 'Shelter. Cold, wind and wet are the danger, so shelter comes before food. Start at least 2 hours before dark, and use what is already there first, such as a car, a rock overhang or a thick evergreen.'],
+      ['What should I do if I get lost?', 'Stop. Sit down, breathe and stay where you are. People who stay put get found faster. Then get warm and dry before anything else.'],
+      ['How do I make water from a stream safe to drink?', 'Let cloudy water settle and pour it through a clean cloth. Then bring it to a full rolling boil for 1 minute, or 3 minutes high in the mountains, and let it cool.'],
+      ['How do I call for help with no phone signal?', 'Three of anything means help: 3 whistle blasts, 3 shouts, 3 flashes or 3 fires. A whistle carries much farther than your voice and saves your strength.'],
+    ],
+  },
+  'power-outage': {
+    intro: 'A power outage takes away light, heat, cooking, the fridge and, after a while, running water. These guides take them one at a time, using what is already in the house. Start with what to do in the first hour, then keep your food cold and your phone alive.',
+    faq: [
+      ['What should I do first in a power outage?', 'Use flashlights, not candles. Keep the fridge and freezer shut. Unplug TVs and computers so a surge does not damage them, and put your phone in Low Power Mode.'],
+      ['How long does food last in the fridge with no power?', 'About 4 hours with the door shut. A full freezer lasts about 2 days and a half-full one about 1 day. Eat fridge food first, then freezer food, then cans and dry food.'],
+      ['How can I cook with no power?', 'Outside, on a grill, camp stove or fire, well away from doors and windows. A gas stovetop may still work if you light the burner with a match.'],
+      ['Why should I store water in a power outage?', 'Fill pots, bottles and the bathtub while the taps still run. Plan on 1 gallon for each person each day, for drinking and cooking.'],
+    ],
+  },
+  vehicles: {
+    intro: 'When there is no mechanic to call, a car that will not start or a flat tire can leave you stuck. These guides are written for people who have never opened a hood. Each one starts with the simple checks, tells you what the car is telling you, and says clearly when to stop.',
+    faq: [
+      ['Why won’t my car start?', 'Listen when you turn the key. Nothing at all and no dash lights means an empty battery or a loose battery cable. Fast clicking means a weak battery. An engine that spins normally but never catches is usually not getting fuel.'],
+      ['What order do jumper cables go on?', 'Red to the plus post of the dead battery, red to the plus post of the good battery, black to the minus post of the good battery, and the last black clamp to bare metal on the dead car, away from the battery. Take them off in the reverse order.'],
+      ['When should I not jump-start a car?', 'If the dead battery is cracked, swollen, leaking or smells like rotten eggs, do not jump it.'],
+      ['Can I charge my phone from a car that does not run?', 'Yes. Any car with a battery will do. Turn the key one click to ACC without starting the engine and use the USB port or a USB car charger in the round 12-volt socket.'],
+    ],
+  },
+  'power-radio': {
+    intro: 'With the grid down, small amounts of power matter a lot: a charged phone, a working flashlight, a radio for news. These guides stick to low-power jobs a beginner can do safely, and they start with the safety rules, because wall power, generators and damaged batteries can do real harm.',
+    faq: [
+      ['Where is it safe to run a generator?', 'Outside, at least 20 feet from the house, with the exhaust pointing away from every window, door and vent. Never run one inside a house, garage, basement, shed or porch, even with the doors open.'],
+      ['Can I plug a generator into a wall socket?', 'No. It sends power back down the lines and can kill a neighbor or a repair worker. Plug things straight into the generator with a thick outdoor extension cord.'],
+      ['How do I get news when phones and internet are down?', 'Use a radio. Every car has one. Try FM first in the daytime, and AM after dark, when signals travel hundreds of miles. Listen at the start of each hour, when most stations read the news.'],
+      ['What should I do with a swollen or hot battery?', 'Stop using it and unplug it. If it is not smoking, carry it outside and set it on bare dirt, concrete or stone, far from anything that burns. If it is hissing or smoking, do not pick it up. Get everyone away from the smoke.'],
+      ['Which walkie-talkie channels reach farthest?', 'On the common FRS radios sold in pairs, use channels 1 to 7 or 15 to 22 for distance. Channels 8 to 14 are low power and reach less than half a mile.'],
+    ],
+  },
+  'long-term-survival': {
+    intro: 'After the first days, the job changes from getting through tonight to getting through the season. These guides cover the weeks and months after: making food last, growing and catching more, keeping clean, caring for someone sick and getting ready for winter.',
+    faq: [
+      ['How do I make food last when no more is coming?', 'Bring it all to one place and count it. An adult needs about 2,000 calories a day. Divide the food by the number of people and days, eat what spoils first, and count again every week.'],
+      ['How far should a latrine be from water?', 'At least 200 feet, about 70 big steps, from any well, stream or lake, and downhill from where you get water.'],
+      ['When should I start cutting firewood for winter?', 'Months ahead. Fresh-cut wood needs 6 months to a year to dry. For this winter, gather dead branches and dead standing trees first, because they are already dry.'],
+      ['What should I plant first?', 'Beans and potatoes. They give the most food for the least skill and land.'],
+    ],
+  },
+  rebuild: {
+    intro: 'These are old skills, the kind every village once had: growing staple food, making rope, soap, pots, bricks and cloth, shaping steel, and living well as a group. None of them are quick, and most take practice. They are here so the knowledge is on your phone if you ever need it.',
+    faq: [
+      ['Which rebuilding skill should I learn first?', 'Rope and mending. Rope needs only your hands and some plant fibers, and fixing what you have comes before making new.'],
+      ['Can soap really be made at home?', 'Yes, from white hardwood ash and saved fat. It is worth the work, because soap prevents more sickness than any medicine.'],
+      ['How does a group make fair decisions?', 'Meet on the same day every week, where everyone old enough to work may speak. Pick someone to run the meeting and someone to write down what is decided, and change them every month.'],
+      ['Do these guides need power or special tools?', 'No. They are written for no power and few tools. Some, such as the forge and charcoal guides, need a steel drum, scrap steel and a lot of care.'],
+    ],
   },
 };
