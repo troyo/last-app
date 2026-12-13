@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { loadData } from './load-data.mjs';
 import { EXTRAS, HAZARD_SOURCES, HAZARD_EXTRAS, GLOSSARY, PATH_EXTRAS, SIT_EXTRAS } from './src/extras.mjs';
+import { STEP_TITLES, NUMBERS } from './src/guide-notes.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..');
@@ -229,7 +230,7 @@ function head({ title, desc, url, image = '/img/og.jpg', extra = '' }) {
 <meta name="theme-color" content="#0e3b2c">
 <link rel="icon" href="/favicon.png">
 <link rel="apple-touch-icon" href="/img/icon-180.png">
-<link rel="preload" href="/fonts/InterDisplay-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/InterDisplay-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css?v=${ver('styles.css')}">
 ${extra}
 </head>`;
@@ -275,7 +276,7 @@ const appCard = (line) => `<aside class="appcard">
 
 // The site is a preview. What is held back is listed in a "lock" box that points to the app.
 const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3H9z"/></svg>';
-const lockBox = (items, where = 'lock') => `<div class="lock"><h2>Want all of this offline on your phone forever?</h2><p>The rest of this is in Last App:</p><ul>${items.filter(Boolean).map((x) => `<li>${LOCK}${esc(x)}</li>`).join('')}</ul><div class="cta-row">${badge(where)}<span class="fine">Free to download. Works with no signal.</span></div></div>`;
+const lockBox = (items, where = 'lock') => `<div class="lock"><picture class="lock-ph" aria-hidden="true"><source media="(max-width: 760px)" srcset="/img/hero/dusk-m.webp?v=${HV['dusk-m']}"><img src="/img/hero/dusk.webp?v=${HV.dusk}" alt="" width="2200" height="1228" loading="lazy" decoding="async"></picture><div class="lock-in"><h2>Want all of this offline on your phone forever?</h2><p>The rest of this is in Last App:</p><ul>${items.filter(Boolean).map((x) => `<li>${LOCK}<span>${esc(x)}</span></li>`).join('')}</ul><div class="cta-row">${badge(where)}<span class="fine">Free to download. Works with no signal.</span></div></div></div>`;
 const moreLine = (n, what) => (n > 0 ? `<a class="more-in-app" href="${APP_HREF}" data-cta="more">${LOCK}<span>${n} more ${n === 1 ? what.replace(/s\b/, '') : what} in the app</span></a>` : '');
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 // Extra writing for the strongest pages: intro, what to have, common questions, sources.
@@ -284,20 +285,54 @@ const shortBy = (by) => (by.match(/\(([^)]+)\)\s*$/)?.[1] || by);
 const byline = (src) => `<p class="byline">${src.length ? `<a href="#sources">Sources: ${esc([...new Set(src.map((x) => shortBy(x.by)))].slice(0, 4).join(', '))}</a><span>·</span>` : ''}<span>By the <a href="/about/">Last App team</a></span><span>·</span>Updated ${UPDATED}<span>·</span><a href="/how-we-write/">How we write these</a></p>`;
 const introBlock = (x) => (x?.intro ? `<p class="intro">${esc(x.intro)}</p>` : '');
 const haveBlock = (x) => (x?.have ? `<div class="block"><h2>What to have on hand</h2><p class="lead">None of it? The steps below still work with what is in most homes.</p><ul class="check have">${x.have.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '');
-const faqBlock = (x) => (x?.faq ? `<div class="block"><h2>Common questions</h2><div class="qa">${x.faq.map(([q, a]) => `<div><h3>${esc(q)}</h3><p>${esc(a)}</p></div>`).join('')}</div></div>` : '');
+const faqBlock = (x) => (x?.faq ? `<div class="block"><h2>Common questions</h2><div class="qa">${x.faq.map(([q, a], i) => `<details${i === 0 ? ' open' : ''}><summary><h3>${esc(q)}</h3></summary><p>${esc(a)}</p></details>`).join('')}</div></div>` : '');
 const faqLd = (x) => (x?.faq ? { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: x.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) } : null);
 const sourcesBlock = (src, lead) => (src.length ? `<div class="block" id="sources"><h2>Sources</h2><p class="lead">${lead}</p><ul class="sources">${src.map((x) => `<li><a href="${esc(x.url)}" rel="noopener nofollow">${esc(x.by)}: ${esc(x.title)}</a></li>`).join('')}</ul><a class="more-link" href="/sources/">Every source we use</a></div>` : '');
 const inlineApp = (h, p) => `<div class="inline-app"><div><h2>${esc(h)}</h2><p>${esc(p)}</p></div>${badge('inline')}</div>`;
 
-function page({ url, title, desc, trail, body, lds = [], image, priority = 0.6, summary }) {
+// ---------- Blue Hour inner pages ----------
+// Every guide, disaster, list and skill page opens with the night cabin behind its title. The short answer sits in a
+// white card that overlaps the photo, a list of what is on the page runs down the left, and the article reads on the right.
+const divEnd = (html, start) => {
+  const re = /<div\b|<\/div>/g; re.lastIndex = start;
+  let depth = 0, m;
+  while ((m = re.exec(html))) { if (m[0] === '</div>') { if (--depth === 0) return re.lastIndex; } else depth++; }
+  return -1;
+};
+const cut = (html, open) => { const a = html.indexOf(open); if (a < 0) return [html, '']; const b = divEnd(html, a); return [html.slice(0, a) + html.slice(b), html.slice(a, b)]; };
+function blueHour(body, crumbs, nums) {
+  let [rest, top] = cut(body, '<div class="head">');
+  if (!top) [rest, top] = cut(body, '<div class="hub-head">');
+  if (!top) return null;
+  let answer, side;
+  [rest, answer] = cut(rest, '<div class="answer">');
+  [rest, side] = cut(rest, '<div class="side">');
+  const toc = [];
+  rest = rest.replace(/<div class="block"([^>]*)><h2>(.*?)<\/h2>/g, (all, attrs, t) => {
+    const text = t.replace(/<[^>]+>/g, '');
+    const id = attrs.match(/id="([^"]+)"/)?.[1] || slugify(text.replace(/&[a-z]+;/g, ' '));
+    toc.push([id, text]);
+    return `<div class="block"${/id="/.test(attrs) ? attrs : ` id="${id}"${attrs}`}><h2>${t}</h2>`;
+  });
+  const numsHTML = nums?.length ? `<div class="quick-b"><h2>The numbers to remember</h2><ul class="nums">${nums.map(([n, t]) => `<li><b>${esc(n)}</b><span>${esc(t)}</span></li>`).join('')}</ul></div>` : '';
+  const quick = answer ? `<div class="quick${numsHTML ? '' : ' solo'}">${answer.replace('<div class="answer">', '<div class="quick-a">')}${numsHTML}</div>` : '';
+  const line = side.match(/<p>(.*?)<\/p>/s)?.[1];
+  const sideHTML = side ? `<aside class="side">${toc.length > 1 ? `<nav class="toc" aria-label="On this page"><b>On this page</b><ol>${toc.map(([id, t]) => `<li><a href="#${id}">${t}</a></li>`).join('')}</ol></nav>` : ''}<div class="mini"><b>Keep this when the signal is gone.</b>${line ? `<p>${line}</p>` : ''}${badge('side')}<span class="fine">Free to download.</span></div></aside>` : '';
+  if (side) rest = rest.replace('<div class="cols">', `<div class="cols">${sideHTML}`);
+  if (quick) rest = rest.replace(/^<div class="wrap">/, `<div class="wrap">${quick}`);
+  return `<section class="bh${quick ? ' has-quick' : ''}"><picture class="bh-ph" aria-hidden="true"><source media="(max-width: 760px)" srcset="/img/hero/night-m.webp?v=${HV['night-m']}"><img src="/img/hero/night.webp?v=${HV.night}" alt="" width="2200" height="1228" fetchpriority="high" decoding="async"></picture><div class="bh-sh"></div><div class="wrap">${crumbs}${top}</div></section>${rest}`;
+}
+
+function page({ url, title, desc, trail, body, lds = [], image, priority = 0.6, summary, nums }) {
   pages.push({ url, title, desc: summary || desc, priority });
-  const crumbs = trail
-    ? `<nav class="crumbs wrap" aria-label="Breadcrumb">${trail.map(([n, u], i) => (i < trail.length - 1 ? `<a href="${u}">${esc(n)}</a><span>›</span>` : `<b>${esc(n)}</b>`)).join('')}</nav>`
-    : '';
+  const crumbsOf = (cls) => (trail
+    ? `<nav class="crumbs${cls}" aria-label="Breadcrumb">${trail.map(([n, u], i) => (i < trail.length - 1 ? `<a href="${u}">${esc(n)}</a><span>›</span>` : `<b>${esc(n)}</b>`)).join('')}</nav>`
+    : '');
+  const bh = blueHour(body.trim(), crumbsOf(''), nums);
   const html = `${head({ title, desc, url, image, extra: [...lds.filter(Boolean), trail && crumbsLd(trail)].filter(Boolean).map(ld).join('\n') })}
-<body class="page">
+<body class="page${bh ? ' bhp' : ''}">
 ${topbar()}
-<main>${crumbs}${body}</main>
+<main>${bh || crumbsOf(' wrap') + body}</main>
 ${closer()}
 ${footer()}
 ${stick()}
@@ -361,6 +396,15 @@ const peek = (c, n, why) => {
 const lc1 = (t) => t.charAt(0).toLowerCase() + t.slice(1);
 const articleLd = (headline, desc, url, src = []) => ({ '@context': 'https://schema.org', '@type': 'Article', headline, description: desc, dateModified: TODAY, mainEntityOfPage: SITE + url, author: { '@type': 'Organization', name: 'Last App', url: SITE }, publisher: { '@type': 'Organization', name: 'Last App', url: SITE }, citation: src.map((x) => ({ '@type': 'CreativeWork', name: `${x.by}: ${x.title}`, url: x.url })) });
 // ---------- guide pages ----------
+// A step is shown as a short name with the app's own wording under it. If the wording already opens with that name,
+// the name is shown once. A step that is nothing but its name stands alone.
+const stepText = (name, text) => {
+  if (!name) return `<p class="solo">${esc(text)}</p>`;
+  if (text === name || text === name + '.') return `<h3>${esc(text)}</h3>`;
+  const opens = ['. ', '? '].find((end) => text.startsWith(name + end));
+  if (opens === '. ') return `<h3>${esc(name)}</h3><p>${esc(text.slice(name.length + 2))}</p>`;
+  return `<h3>${esc(name)}</h3><p>${esc(text)}</p>`;
+};
 const hasShow = (c) => !!d.SHOW_ME[c.id];
 function guidePage(c) {
   const topic = TOPICS.find((t) => t.id === topicOf(c));
@@ -369,6 +413,8 @@ function guidePage(c) {
   const x = EXTRAS[c.id];
   const src = mergeSrc(d.sourcesFor(c.id), x?.src || []);
   const med = MEDICAL.has(c.id);
+  // A short name for each step shown on the page. Written by hand in guide-notes.mjs; the step's own words come from the app.
+  const titles = STEP_TITLES[c.id] || [];
   // Only the pictures shown on the page are copied to the site; the rest stay in the app.
 
   const nPics = c.steps.filter((_, i) => c.pictures?.[i] || d.stepPicture(c.id, i)).length;
@@ -380,6 +426,7 @@ function guidePage(c) {
   const shown = firstAid ? c.steps.length : Math.min(c.steps.length - 2, Math.max(3, Math.ceil(c.steps.length / 2)));
   // Every step shown on the page gets its picture. Pictures for the locked steps stay in the app.
   const picsShown = shown;
+  if (titles.length !== shown) console.warn(`Step names for "${c.id}": ${titles.length} written, ${shown} steps shown. Fix site/src/guide-notes.mjs.`);
   const pics = c.steps.map((_, i) => (i < picsShown ? stepPic(c, i) : null));
   const nShownPics = pics.filter(Boolean).length;
   const hidden = c.steps.length - shown;
@@ -406,7 +453,7 @@ function guidePage(c) {
       <div class="answer"><h2>The short answer</h2><p>${esc(answer)}</p></div>
       ${haveBlock(x)}
       <div class="block"><h2>${med ? 'Do this now' : 'Step by step'}</h2>
-        <ol class="steps">${c.steps.slice(0, shown).map((s, i) => `<li>${esc(s)}${pics[i] && i < picsShown ? `<img src="${pics[i].src}" alt="${esc(pics[i].alt || `Step ${i + 1}: ${s}`)}" width="1080" height="780" loading="${i < 1 ? 'eager' : 'lazy'}">` : ''}</li>`).join('')}</ol>
+        <ol class="steps tl">${c.steps.slice(0, shown).map((s, i) => `<li id="step-${i + 1}"><div class="st">${stepText(titles[i], s)}</div>${pics[i] && i < picsShown ? `<img src="${pics[i].src}" alt="${esc(pics[i].alt || `Step ${i + 1}: ${s}`)}" width="1080" height="780" loading="${i < 1 ? 'eager' : 'lazy'}">` : ''}</li>`).join('')}</ol>
         ${moreLine(hidden, 'steps')}
       </div>
       ${c.danger?.length ? `<div class="block"><h2>Danger signs</h2><p class="lead">This is beyond home care. Do whatever it takes to reach help.</p><ul class="danger">${c.danger.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></div>` : ''}
@@ -430,14 +477,14 @@ function guidePage(c) {
   const howto = {
     '@context': 'https://schema.org', '@type': 'HowTo', name: h1, description: c.when,
     image: pics.find(Boolean) ? SITE + pics.find(Boolean).src : undefined,
-    step: c.steps.slice(0, shown).map((s, i) => ({ '@type': 'HowToStep', position: i + 1, text: s, image: pics[i] && i < picsShown ? SITE + pics[i].src : undefined, url: `${SITE}${url}#step-${i + 1}` })),
+    step: c.steps.slice(0, shown).map((s, i) => ({ '@type': 'HowToStep', position: i + 1, name: titles[i] || undefined, text: s, image: pics[i] && i < picsShown ? SITE + pics[i].src : undefined, url: `${SITE}${url}#step-${i + 1}` })),
   };
   const article = {
     '@context': 'https://schema.org', '@type': 'Article', headline: h1, description: desc, dateModified: TODAY, mainEntityOfPage: SITE + url,
     author: { '@type': 'Organization', name: 'Last App', url: SITE }, publisher: { '@type': 'Organization', name: 'Last App', url: SITE },
     citation: src.map((s) => ({ '@type': 'CreativeWork', name: `${s.by}: ${s.title}`, url: s.url })),
   };
-  page({ url, priority: rankOf(c.id) < 27 ? 0.9 : rankOf(c.id) < 43 ? 0.7 : 0.5, title: clip(`${h1} | Last App`, 64), desc, summary: `${c.when} ${answer}`, trail: [['Home', '/'], ['Guides', '/guides/'], [topic.title, `/guides/${topic.id}/`], [c.title, url]], body, lds: [howto, article, faqLd(x)], image: pics.find(Boolean)?.src });
+  page({ url, priority: rankOf(c.id) < 27 ? 0.9 : rankOf(c.id) < 43 ? 0.7 : 0.5, title: clip(`${h1} | Last App`, 64), desc, summary: `${c.when} ${answer}`, trail: [['Home', '/'], ['Guides', '/guides/'], [topic.title, `/guides/${topic.id}/`], [c.title, url]], body, lds: [howto, article, faqLd(x)], image: pics.find(Boolean)?.src, nums: NUMBERS[c.id] });
 }
 CARDS.forEach(guidePage);
 

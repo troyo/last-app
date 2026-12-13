@@ -194,3 +194,17 @@ document.querySelectorAll('.faq').forEach(function (box) {
     box.querySelectorAll('details[open]').forEach(function (o) { if (o !== d) o.open = false; });
   }, true);
 });
+
+// Guide pages: mark the part of the page being read in the "On this page" list.
+(function () {
+  var links = document.querySelectorAll('.toc a');
+  if (!links.length || !('IntersectionObserver' in window)) return;
+  var byId = {};
+  links.forEach(function (a) { byId[a.getAttribute('href').slice(1)] = a.parentNode; });
+  var mark = function (id) { links.forEach(function (a) { a.parentNode.classList.remove('on'); }); if (byId[id]) byId[id].classList.add('on'); };
+  var io = new IntersectionObserver(function (seen) {
+    seen.forEach(function (e) { if (e.isIntersecting) mark(e.target.id); });
+  }, { rootMargin: '-10% 0px -70% 0px' });
+  Object.keys(byId).forEach(function (id) { var el = document.getElementById(id); if (el) io.observe(el); });
+  mark(Object.keys(byId)[0]);
+})();
