@@ -571,3 +571,13 @@ ul.check li[aria-checked='true']::before { border-color: var(--green); backgroun
 .bhp ul.check li[aria-checked='true']::before { border-color: var(--navy); background-color: var(--navy); }
 .bhp ul.check li[aria-checked='true'] { color: var(--soft); }
 .bhp ul.check li[role='checkbox']:hover::before { box-shadow: 0 0 0 4px rgba(14, 27, 43, 0.08); }
+/* top of inner pages: the page's own picture beside the title, no cabin */
+.bh { background: radial-gradient(60% 90% at 86% 40%, rgba(217, 84, 26, 0.16), transparent 70%), var(--navy); }
+.bh-fig { margin: 22px 0 0; border-radius: 16px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.14); box-shadow: 0 20px 50px -18px rgba(0, 0, 0, 0.6); background: #e9edf1; max-width: 460px; }
+.bh-fig img { display: block; width: 100%; height: auto; }
+@media (min-width: 900px) {
+  .bh.has-fig .wrap { display: grid; grid-template-columns: minmax(0, 1fr) min(400px, 34%); column-gap: 56px; align-items: center; }
+  .bh.has-fig .crumbs { grid-column: 1 / -1; }
+  .bh.has-fig h1 { font-size: clamp(40px, 4.6vw, 58px); }
+  .bh-fig { margin-top: 26px; max-width: none; }
+}

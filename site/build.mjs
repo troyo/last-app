@@ -293,7 +293,7 @@ const sourcesBlock = (src, lead) => (src.length ? `<div class="block" id="source
 const inlineApp = (h, p) => `<div class="inline-app"><div><h2>${esc(h)}</h2><p>${esc(p)}</p></div>${badge('inline')}</div>`;
 
 // ---------- Blue Hour inner pages ----------
-// Every guide, disaster, list and skill page opens with the night cabin behind its title. The short answer sits in a
+// Every guide, disaster, list and skill page opens with a navy band holding its title and its own first picture. The short answer sits in a
 // white card that overlaps the photo, a list of what is on the page runs down the left, and the article reads on the right.
 const divEnd = (html, start) => {
   const re = /<div\b|<\/div>/g; re.lastIndex = start;
@@ -322,7 +322,10 @@ function blueHour(body, crumbs, nums) {
   const sideHTML = side ? `<aside class="side">${toc.length > 1 ? `<nav class="toc" aria-label="On this page"><b>On this page</b><ol>${toc.map(([id, t]) => `<li><a href="#${id}">${t}</a></li>`).join('')}</ol></nav>` : ''}<div class="mini"><b>Keep this when the signal is gone.</b>${line ? `<p>${line}</p>` : ''}${badge('side')}<span class="fine">Free to download.</span></div>${side.match(/<a class="side-compare".*?<\/a>/s)?.[0] || ''}</aside>` : '';
   if (side) rest = rest.replace('<div class="cols">', `<div class="cols">${sideHTML}`);
   if (quick) rest = rest.replace(/^<div class="wrap">/, `<div class="wrap">${quick}`);
-  return `<section class="bh${quick ? ' has-quick' : ''}"><picture class="bh-ph" aria-hidden="true"><source media="(max-width: 760px)" srcset="/img/hero/night-m.webp?v=${HV['night-m']}"><img src="/img/hero/night.webp?v=${HV.night}" alt="" width="2200" height="1228" fetchpriority="high" decoding="async"></picture><div class="bh-sh"></div><div class="wrap">${crumbs}${top}</div></section>${rest}`;
+  // The top shows the page's own first picture (a guide's first step, a disaster's first move). Pages with no picture get plain navy.
+  const m = rest.match(/<img src="(\/img\/steps\/[^"]+)" alt="([^"]*)"/);
+  const fig = m ? `<figure class="bh-fig"><img src="${m[1]}" alt="${m[2]}" width="1080" height="780" fetchpriority="high" decoding="async"></figure>` : '';
+  return `<section class="bh${quick ? ' has-quick' : ''}${fig ? ' has-fig' : ''}"><div class="wrap">${crumbs}${top}${fig}</div></section>${rest}`;
 }
 
 function page({ url, title, desc, trail, body, lds = [], image, priority = 0.6, summary, nums }) {
