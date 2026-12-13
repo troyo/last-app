@@ -263,16 +263,20 @@ function footer() {
 </div></footer>`;
 }
 
-// Desktop visitors can't install from where they sit, so they get a code to scan with their phone. Hidden on phones by CSS.
-const qr = (text = 'Scan with your iPhone camera') => `<span class="qr"><img src="/qr-app.svg?v=${ver('static/qr-app.svg')}" alt="QR code that opens Last App on the App Store" width="84" height="84" loading="lazy"><span>${esc(text)}</span></span>`;
+// Desktop visitors can't install from where they sit, so the download area gives them a code to scan
+// with their phone. The code carries the app icon in its middle. Phones never see it (CSS), only the badge.
+const qrTile = () => `<span class="qr-tile"><img src="/qr-app.svg?v=${ver('static/qr-app.svg')}" alt="QR code that opens Last App on the App Store" width="132" height="132"><img class="qr-icon" src="/img/icon-96.png" alt="" width="28" height="28"></span>`;
+// One download block for the big photo sections: on a computer it is a glass card with the code and the
+// badge together; on a phone it is just the badge and the "Free to download" line, as before.
+const getBox = (where) => `<div class="cta-row getbox">${qrTile()}<div class="getbox-text"><b class="getbox-h">Get it on your iPhone</b><span class="getbox-p">Point your iPhone camera at the code, or use the button.</span><div class="getbox-row">${badge(where)}<span class="fine">Free to download.</span></div></div></div>`;
 const stick = () => `<div class="stick"><img src="/img/icon-96.png" alt="" width="42" height="42"><div><b>Want all of this offline?</b><span>Every step and picture, on your iPhone</span></div><a class="get" href="${APP_HREF}" data-cta="stick">Get</a></div>`;
 
 const appCard = (line) => `<aside class="appcard">
   <img class="icon" src="/img/icon-180.png" alt="Last App icon" width="76" height="76" loading="lazy">
+  ${qrTile()}<span class="qr-cap">Scan with your iPhone camera</span>
   <h2>Want all of this offline on your phone forever?</h2>
   <p>${esc(line)}</p>
   ${badge('side')}
-  ${qr('Or scan with your iPhone camera')}
   <span class="fine">Free to download.</span>
 </aside>`;
 
@@ -320,7 +324,7 @@ const closer = (phase = 'night') => `<section class="stage closer" data-phase="$
   <div class="wrap">
     <h2>Be ready before you need it</h2>
     <p>Download Last App while you have signal. After that, it works anywhere, even in airplane mode.</p>
-    <div class="cta-row">${badge('closer')}${qr()}<span class="fine">Free to download.</span></div>
+    ${getBox('closer')}
   </div>
 </section>`;
 
@@ -906,7 +910,7 @@ const home = `${head({
   <div class="hero-in"><div class="hero-text">
     <h1 aria-label="Are you prepared for whatever comes next?"><span class="ask" aria-hidden="true">Are you prepared for</span><span class="line" aria-hidden="true"><span class="swap" data-words='${esc(JSON.stringify(WORDS))}'>${WORDS[0]}</span>?</span></h1>
     <p class="lede">Last App is the calm friend in your pocket. First aid, disaster plans and thousands of how-to guides, saved on your iPhone and ready with no power and no signal.</p>
-    <div class="cta-row">${badge('hero')}${qr()}<span class="fine">Free to download.</span></div>
+    ${getBox('hero')}
   </div></div>
 </div>
 <main>
