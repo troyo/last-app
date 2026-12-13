@@ -310,6 +310,14 @@ ol.picks .pick-what { font-size: 15px; font-weight: 600; text-transform: upperca
 .side-compare b { display: block; font-family: var(--display); font-weight: 600; }
 .side-compare span { display: block; margin-top: 2px; font-size: 15px; color: var(--green); font-weight: 600; }
 .side-compare:hover span { text-decoration: underline; }
+.others { display: grid; gap: 14px; margin-top: 16px; }
+@media (min-width: 760px) { .others { grid-template-columns: 1fr 1fr; } }
+.other { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 16px; }
+.other h3 { font-size: 19px; font-weight: 600; } .other h3 a { color: var(--ink); }
+.other > p { margin-top: 6px; font-size: 16px; }
+.other dl { margin: 12px 0 0; display: grid; gap: 8px; font-size: 15px; }
+.other dt { font-weight: 700; color: var(--green); font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; }
+.other dd { margin: 1px 0 0; }
 
 /* ---------- Blue Hour: the cabin photographed through the day ---------- */
 .stage.photo, .stage.closer { --hero-ink: #fff; --accent: #ffc978; background: #0c1a2a; }
