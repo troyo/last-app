@@ -263,6 +263,8 @@ function footer() {
 </div></footer>`;
 }
 
+// Desktop visitors can't install from where they sit, so they get a code to scan with their phone. Hidden on phones by CSS.
+const qr = (text = 'Scan with your iPhone camera') => `<span class="qr"><img src="/qr-app.svg?v=${ver('static/qr-app.svg')}" alt="QR code that opens Last App on the App Store" width="84" height="84" loading="lazy"><span>${esc(text)}</span></span>`;
 const stick = () => `<div class="stick"><img src="/img/icon-96.png" alt="" width="42" height="42"><div><b>Want all of this offline?</b><span>Every step and picture, on your iPhone</span></div><a class="get" href="${APP_HREF}" data-cta="stick">Get</a></div>`;
 
 const appCard = (line) => `<aside class="appcard">
@@ -270,6 +272,7 @@ const appCard = (line) => `<aside class="appcard">
   <h2>Want all of this offline on your phone forever?</h2>
   <p>${esc(line)}</p>
   ${badge('side')}
+  ${qr('Or scan with your iPhone camera')}
   <span class="fine">Free to download.</span>
 </aside>`;
 
@@ -317,7 +320,7 @@ const closer = (phase = 'night') => `<section class="stage closer" data-phase="$
   <div class="wrap">
     <h2>Be ready before you need it</h2>
     <p>Download Last App while you have signal. After that, it works anywhere, even in airplane mode.</p>
-    <div class="cta-row">${badge('closer')}<span class="fine">Free to download.</span></div>
+    <div class="cta-row">${badge('closer')}${qr()}<span class="fine">Free to download.</span></div>
   </div>
 </section>`;
 
@@ -903,7 +906,7 @@ const home = `${head({
   <div class="hero-in"><div class="hero-text">
     <h1 aria-label="Are you prepared for whatever comes next?"><span class="ask" aria-hidden="true">Are you prepared for</span><span class="line" aria-hidden="true"><span class="swap" data-words='${esc(JSON.stringify(WORDS))}'>${WORDS[0]}</span>?</span></h1>
     <p class="lede">Last App is the calm friend in your pocket. First aid, disaster plans and thousands of how-to guides, saved on your iPhone and ready with no power and no signal.</p>
-    <div class="cta-row">${badge('hero')}<span class="fine">Free to download.</span></div>
+    <div class="cta-row">${badge('hero')}${qr()}<span class="fine">Free to download.</span></div>
   </div></div>
 </div>
 <main>
