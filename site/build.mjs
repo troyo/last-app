@@ -240,7 +240,7 @@ const topbar = () => `<header class="top"><div class="wrap">
   <nav class="main" aria-label="Main"><a href="/guides/">Guides</a><a href="/disasters/">Disasters</a><a href="/prep/">Get ready</a><a href="/tools/">Calculators</a></nav>
   <a class="get" href="${APP_HREF}" data-cta="top">Get the app</a>
   <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></summary>
-    <nav aria-label="Menu"><a href="/guides/">Guides</a><a href="/disasters/">Disasters</a><a href="/prep/">Get ready</a><a href="/tools/">Calculators</a><a href="/help/">What’s happening?</a><a href="/about/">About</a></nav></details>
+    <nav aria-label="Menu"><a href="/guides/">Guides</a><a href="/disasters/">Disasters</a><a href="/prep/">Get ready</a><a href="/tools/">Calculators</a><a href="/help/">What’s happening?</a><a href="/best-offline-survival-app/">Best survival apps</a><a href="/about/">About</a></nav></details>
 </div></header>`;
 
 const li = (t, u) => `<li><a href="${u}">${esc(t)}</a></li>`;
@@ -253,7 +253,7 @@ function footer() {
     <div><h4>Disasters</h4><ul>${d.HAZARDS.map((h) => li(h.title, hazUrl(h))).join('')}${li('All disaster guides', '/disasters/')}</ul></div>
     <div><h4>Get ready</h4><ul>${LISTS.map((l) => li(LIST[l.id].h1.replace(' checklist', ''), listUrl(l))).join('')}${li('First-year survival plan', YEAR_URL)}${li('All prep lists', '/prep/')}</ul></div>
     <div><h4>Survival skills</h4><ul>${pick(['water', 'find-water', 'fire', 'shelter', 'signal', 'lost'])}${TOPICS.slice(3).map((t) => li(t.title, `/guides/${t.id}/`)).join('')}${li('All survival guides', '/guides/')}</ul></div>
-    <div><h4>Last App</h4><ul>${li('Download for iPhone', APP_HREF)}${li('Home', '/')}${li('Learn a skill path', '/skills/')}${li('What’s happening?', '/help/')}${li('About', '/about/')}${li('Calculators', '/tools/')}${li('Prepper glossary', '/glossary/')}${li('Choosing a survival app', '/best-offline-survival-app/')}${li('How we write these', '/how-we-write/')}${li('Sources', '/sources/')}${li('Support', '/support/')}${li('Privacy', '/privacy/')}${li('Terms', '/terms/')}</ul></div>
+    <div><h4>Last App</h4><ul>${li('Download for iPhone', APP_HREF)}${li('Home', '/')}${li('Learn a skill path', '/skills/')}${li('What’s happening?', '/help/')}${li('About', '/about/')}${li('Calculators', '/tools/')}${li('Prepper glossary', '/glossary/')}${li('Best survival apps for preppers', '/best-offline-survival-app/')}${li('How we write these', '/how-we-write/')}${li('Sources', '/sources/')}${li('Support', '/support/')}${li('Privacy', '/privacy/')}${li('Terms', '/terms/')}</ul></div>
   </div>
   <div class="legal">
     <a class="brand" href="/"><img src="/img/icon-96.png" alt="" width="38" height="38">Last App</a>
@@ -265,6 +265,8 @@ function footer() {
 
 const stick = () => `<div class="stick"><img src="/img/icon-96.png" alt="" width="42" height="42"><div><b>Want all of this offline?</b><span>Every step and picture, on your iPhone</span></div><a class="get" href="${APP_HREF}" data-cta="stick">Get</a></div>`;
 
+// Every content page points at the comparison page, the site's main "best survival app" page.
+const compareLink = `<a class="side-compare" href="/best-offline-survival-app/"><b>Comparing survival apps?</b><span>See which ones still work with no signal</span></a>`;
 const appCard = (line) => `<aside class="appcard">
   <img class="icon" src="/img/icon-180.png" alt="Last App icon" width="76" height="76" loading="lazy">
   <h2>Want all of this offline on your phone forever?</h2>
@@ -416,7 +418,7 @@ function guidePage(c) {
       <div class="block"><h2>More ${esc(lc(topic.title))} guides</h2><div class="rows">${near.map(cardRow).join('')}</div><a class="more-link" href="/guides/${topic.id}/">All ${esc(lc(topic.title))} guides</a></div>
       ${sourcesBlock(src, 'This guide follows published guidance from:')}
     </article>
-    <div class="side">${appCard(hasShow(c) ? 'Last App shows these steps as big pictures and reads them out loud. No signal needed.' : 'Last App saves this guide and thousands more on your iPhone. No signal needed.')}</div>
+    <div class="side">${appCard(hasShow(c) ? 'Last App shows these steps as big pictures and reads them out loud. No signal needed.' : 'Last App saves this guide and thousands more on your iPhone. No signal needed.')}${compareLink}</div>
   </div></div>`;
 
   const howto = {
@@ -487,7 +489,7 @@ for (const h of d.HAZARDS) {
       <div class="block"><h2>Guides you may need</h2><div class="rows">${['power', 'store-water', 'water', 'food-cold', 'bleeding', 'wound'].map((id) => cardRow(byId[id])).join('')}${row(LISTS[1].icon, LISTS[1].hue, LIST['2-weeks'].h1, LISTS[1].blurb, listUrl(LISTS[1]))}</div></div>
       <div class="block"><h2>Other disasters</h2><div class="rows">${d.HAZARDS.filter((x) => x.id !== h.id).map((x) => row(x.icon, x.hue, x.title, x.blurb, hazUrl(x))).join('')}</div></div>
       ${sourcesBlock(src, 'Official guidance to read alongside this page:')}
-    </article><div class="side">${appCard('Last App has this plan ready offline, with prep lists sized for your home. No signal needed.')}</div></div></div>`,
+    </article><div class="side">${appCard('Last App has this plan ready offline, with prep lists sized for your home. No signal needed.')}${compareLink}</div></div></div>`,
     lds: [{ '@context': 'https://schema.org', '@type': 'Article', headline: m.h1, description: desc, dateModified: TODAY, mainEntityOfPage: SITE + url, author: { '@type': 'Organization', name: 'Last App', url: SITE }, publisher: { '@type': 'Organization', name: 'Last App', url: SITE } }, faqLd(HAZARD_EXTRAS[h.id])],
   });
 }
@@ -522,7 +524,7 @@ for (const l of LISTS) {
       ${faqBlock(x)}
       <div class="block"><h2>Other prep lists</h2><div class="rows">${LISTS.filter((x) => x.id !== l.id).map((x) => row(x.icon, x.hue, LIST[x.id].h1, x.blurb, listUrl(x))).join('')}${row('calendar-month', 'green', 'First-year survival plan', 'What to do in the first hour, day, week, month and each season.', YEAR_URL)}</div></div>
       ${sourcesBlock(src, 'Official guidance to read alongside this list:')}
-    </article><div class="side">${appCard('Last App sizes this list for your household and keeps your ticks saved on your iPhone.')}</div></div></div>`,
+    </article><div class="side">${appCard('Last App sizes this list for your household and keeps your ticks saved on your iPhone.')}${compareLink}</div></div></div>`,
     lds: [{ '@context': 'https://schema.org', '@type': 'ItemList', name: m.h1, description: l.blurb, numberOfItems: n, itemListElement: l.groups.flatMap((g) => g.items).map((i, k) => ({ '@type': 'ListItem', position: k + 1, name: i.text })) }, faqLd(x)],
   });
 }
@@ -539,7 +541,7 @@ for (const l of LISTS) {
       ${lockBox([`All ${jobs} jobs, from the first hour to year two`, 'The right guide opens for each job', 'Tick jobs off as you go, saved on your phone', 'Works with no power and no signal'])}
       ${faqBlock(EXTRAS.year)}
       ${sourcesBlock(EXTRAS.year.src, 'Official guidance to read alongside this plan:')}
-    </article><div class="side">${appCard('Last App keeps the whole plan and every guide it points to on your iPhone.')}</div></div></div>`,
+    </article><div class="side">${appCard('Last App keeps the whole plan and every guide it points to on your iPhone.')}${compareLink}</div></div></div>`,
     lds: [faqLd(EXTRAS.year)],
   });
 }
@@ -601,7 +603,7 @@ page({
       ${faqBlock({ faq })}
       <div class="block"><h2>Next steps</h2><div class="rows">${links}</div></div>
       ${sourcesBlock(src, 'The numbers follow published guidance from:')}
-    </article><div class="side">${appCard('Last App sizes every prep list for your household and keeps it on your iPhone. No signal needed.')}</div></div></div>
+    </article><div class="side">${appCard('Last App sizes every prep list for your household and keeps it on your iPhone. No signal needed.')}${compareLink}</div></div></div>
     <script src="/tools.js" defer></script>`,
     lds: [{ '@context': 'https://schema.org', '@type': 'WebApplication', name: h1, url: SITE + url, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } }, faqLd({ faq })],
   });
@@ -670,6 +672,7 @@ page({
     trail: [['Home', '/'], ['Calculators', '/tools/']],
     body: `<div class="wrap"><div class="hub-head"><h1>Calculators</h1><p>Quick answers for your own household. Free, with nothing to sign up for.</p></div>
       <div class="rows" style="margin-top:30px">${TOOLS.map((t) => row(t.icon, t.hue, t.title, t.blurb, t.url)).join('')}</div>
+      <p style="margin-top:26px"><a class="more-link" href="/best-offline-survival-app/">Which survival apps work with no signal? See them compared</a></p>
       ${inlineApp('Your whole plan, sized for your home', 'Last App works out every prep list for your household and keeps it offline on your iPhone.')}
       <div style="height:60px"></div></div>`,
   });
@@ -684,6 +687,7 @@ page({
     trail: [['Home', '/'], ['Prepper glossary', '/glossary/']],
     body: `<div class="wrap"><div class="hub-head"><h1>Prepper glossary</h1><p>Prepping has its own slang. Here is what the common words mean, in plain English.</p></div>
       <dl class="gloss">${GLOSSARY.map(([t, def, u]) => `<div id="${gid(t)}"><dt>${esc(t)}</dt><dd>${esc(def)}${u ? ` <a href="${u}">Read the guide</a>` : ''}</dd></div>`).join('')}</dl>
+      <p style="margin-top:26px"><a class="more-link" href="/best-offline-survival-app/">Which survival apps work with no signal? See them compared</a></p>
       ${inlineApp('New to all this?', 'Last App starts you with a simple 3-day kit and plain steps. No jargon needed.')}
       <div style="height:60px"></div></div>`,
     lds: [{ '@context': 'https://schema.org', '@type': 'DefinedTermSet', name: 'Prepper glossary', url: `${SITE}/glossary/`, hasDefinedTerm: GLOSSARY.map(([t, def]) => ({ '@type': 'DefinedTerm', name: t, description: def, url: `${SITE}/glossary/#${gid(t)}` })) }],
@@ -698,13 +702,46 @@ page({
       <h2>Who it is for</h2><p>Ordinary families, not experts. Every guide is written so that anyone in the house can follow it on a bad night, with short steps, plain words and a picture for each step shown.</p>
       <h2>Who makes it</h2><p>Last App is made by a small independent team. The guides are written and kept up to date by the Last App team, and the facts in them follow published guidance from groups like the CDC, FEMA, the American Red Cross and the National Weather Service. See <a href="/how-we-write/">how we write the guides</a> and <a href="/sources/">every source we use</a>.</p>
       <h2>What it is not</h2><p>Last App gives general information. It is not medical advice, and it does not replace a doctor, emergency services or hands-on training. If you can reach help, always do that first.</p>
-      <h2>The short facts</h2><ul><li>For iPhone, in the United States</li><li>Works with no signal, in Airplane Mode</li><li>No account needed</li><li>Free to download, with ${CARDS.length} built-in guides and a free starter library</li><li>The free version has the essential guides and one saved offline map</li><li>The Last App Unlimited Plan unlocks the full library of ${LIB} guides and as many offline maps as you want</li></ul>
+      <h2>The short facts</h2><ul><li>For iPhone, on the App Store in most countries</li><li>Works with no signal, in Airplane Mode</li><li>No account needed</li><li>Free to download, with ${CARDS.length} built-in guides and a free starter library</li><li>The free version has the essential guides and one saved offline map</li><li>The Last App Unlimited Plan unlocks the full library of ${LIB} guides and as many offline maps as you want</li></ul>
+      <h2>Comparing apps?</h2><p>See <a href="/best-offline-survival-app/">the best offline survival apps for preppers</a>, compared side by side, including where other apps do better.</p>
       <h2>Get in touch</h2><p>Questions, corrections or press: reach us through the <a href="/support/">Support page</a>.</p>
       </div>
       ${inlineApp('Be ready before you need it', 'Download Last App while you have signal. After that it works anywhere.')}
       <div style="height:60px"></div></div>`,
     lds: [{ '@context': 'https://schema.org', '@type': 'AboutPage', name: 'About Last App', url: `${SITE}/about/`, mainEntity: { '@type': 'Organization', name: 'Last App', url: SITE, logo: `${SITE}/img/icon-180.png`, sameAs: [APP] } }],
   });
+  // "Best survival apps" page. Facts about other apps come from their own App Store listings (checked Dec 2026).
+  // Keep it honest: say where Last App is not the right pick, and only claim what a listing says.
+  const YEAR = new Date().getUTCFullYear();
+  const BEST_URL = '/best-offline-survival-app/';
+  const bestSrc = [
+    { by: 'Apple App Store', title: 'FEMA app listing', url: 'https://apps.apple.com/us/app/fema/id474807486' },
+    { by: 'Apple App Store', title: 'First Aid: American Red Cross app listing', url: 'https://apps.apple.com/us/app/first-aid-american-red-cross/id529160691' },
+    { by: 'Ready.gov (FEMA)', title: 'Build a kit', url: 'https://www.ready.gov/kit' },
+    { by: 'National Weather Service (NOAA)', title: 'NOAA Weather Radio', url: 'https://www.weather.gov/nwr/' },
+  ];
+  const PICKS = [
+    ['Best all-in-one offline survival app', 'Last App', `First aid, ${d.HAZARDS.length} disaster plans, prep lists sized for your home, offline maps with walking directions and up to ${LIB} how-to guides, all working in Airplane Mode.`, APP_HREF],
+    ['Best for live weather and emergency alerts', 'FEMA app', 'Free alerts from the National Weather Service for up to five places, plus tips on what to do before, during and after a disaster. Alerts need a signal.', 'https://apps.apple.com/us/app/fema/id474807486'],
+    ['Best free first aid backup', 'First Aid: American Red Cross', 'Free step-by-step first aid. Its content is preloaded, so it works without reception. It sticks to first aid.', 'https://apps.apple.com/us/app/first-aid-american-red-cross/id529160691'],
+    ['Best when the phone dies', 'A printed first aid guide and a paper map', 'No battery, no signal, no problem. Slow to search, but it never runs flat.', ''],
+    ['Best for news when towers are down', 'A NOAA weather radio (not an app)', 'Hand-crank or battery radios get weather warnings even when cell and internet are out.', 'https://www.weather.gov/nwr/'],
+  ];
+  // Comparison table: columns are the options, rows are what preppers need.
+  const COLS = ['Last App', 'FEMA app', 'Red Cross First Aid', 'Paper guide'];
+  const Y = (t) => `<span class="yes">${t}</span>`, N = (t) => `<span class="no">${t}</span>`, M = (t) => `<span class="mid">${t}</span>`;
+  const TABLE = [
+    ['Works with no signal', Y('Yes, all of it, in Airplane Mode'), M('Alerts and searches need a signal'), Y('Yes, content is preloaded'), Y('Yes, no battery needed')],
+    ['First aid steps', Y('Yes, with pictures and sources'), M('Not its focus'), Y('Yes, step by step'), M('Depends on the book')],
+    ['Disaster plans', Y(`Yes, ${d.HAZARDS.length} disasters, before, during and after`), Y('Yes, before, during and after'), N('Not its focus'), M('Depends on the book')],
+    ['Prep checklists', Y('3 days to 1 year, sized for your household'), M('Kit and family plan advice'), N('No'), M('You write your own')],
+    ['Offline maps', Y('Yes, with walking directions and hospitals, shelters, police and fire marked'), N('No'), N('No'), M('Paper maps, no directions')],
+    ['Long-term skills (water, food, shelter, repairs)', Y(`Up to ${LIB} how-to guides`), N('No'), N('No'), M('Depends on the book')],
+    ['Live alerts', N('No, it is built for no signal'), Y('Yes, up to five places'), N('No'), N('No')],
+    ['Account needed', Y('No'), Y('No'), Y('No'), Y('No')],
+    ['Cost', Y('Free, with an optional Unlimited Plan'), Y('Free'), Y('Free'), M('Price of the book')],
+    ['Phones', M('iPhone'), Y('iPhone and Android'), Y('iPhone and Android'), Y('Any')],
+  ];
   const CHECKS = [
     ['Does it truly work offline?', 'Many “offline” apps still need the internet for search, pictures or maps. Test it: put your phone in Airplane Mode and try everything.', 'Yes. Guides, pictures, search and saved maps all work in Airplane Mode.'],
     ['Can you follow it under stress?', 'Long manuals are hard to use when you are scared. Look for short steps, big type and pictures.', 'Short, plain steps with a picture for each one, and steps can be read out loud.'],
@@ -715,28 +752,51 @@ page({
     ['Does it need an account?', 'An app that needs a login can lock you out when servers are down.', 'No account.'],
     ['What does it really cost?', 'Check what you get for free, and what happens to your guides if you stop paying.', 'Free to download, with the essential guides and one saved offline map. The Last App Unlimited Plan unlocks the full library, and the guides you paid for keep working offline.'],
   ];
-  const chooseFaq = [
-    ['What is the best offline survival app for iPhone?', 'The best one is the one that still works in Airplane Mode, that you can follow under stress, and that shows where its first aid advice comes from. Last App is built around those three things. Test any app in Airplane Mode before you rely on it.'],
-    ['Do survival apps work without cell service?', 'Only if they store their content on your phone. Check by turning on Airplane Mode and opening guides, search and maps.'],
-    ['Are free survival apps good enough?', 'Some are. Official apps from FEMA and the American Red Cross are free and worth having. Check which parts of any app work with no signal.'],
-    ['Should I still keep a paper manual?', 'Yes, if you can. A phone can break or run flat. A printed first aid guide and a paper map of your area are good backups.'],
-    ['Is Last App available on Android?', 'Not yet. Last App is for iPhone, in the United States.'],
+  const TEST = [
+    'Turn on Airplane Mode and turn off Wi-Fi.',
+    'Open the app and look up “bleeding”. Do clear steps come up, with pictures?',
+    'Open the map. Can you see your own street and find the nearest hospital?',
+    'Close the app fully and open it again, still in Airplane Mode. Does everything still load?',
+    'Hand the phone to someone else in your home. Can they find the CPR steps in under 30 seconds?',
   ];
+  const chooseFaq = [
+    ['What is the best survival app for preppers?', `The best survival app is one that still works with no signal. For most preppers that means an offline guide such as Last App, which keeps first aid, disaster plans, prep lists, offline maps and up to ${LIB} how-to guides on the phone, plus the free FEMA app for alerts while the network is up.`],
+    ['What is the best offline survival app for iPhone?', 'Pick one that works fully in Airplane Mode, that you can follow under stress, and that shows where its first aid advice comes from. Last App is built around those three things. Test any app in Airplane Mode before you rely on it.'],
+    ['Do survival apps work without cell service?', 'Only if they store their content on your phone. Many apps need the internet for search, maps or alerts. Check by turning on Airplane Mode and opening guides, search and maps.'],
+    ['What is the best free survival app?', `Free official apps are worth having: the FEMA app for alerts and the American Red Cross First Aid app, which works without reception. Last App is also free to download, with ${CARDS.length} built-in guides, every disaster plan, the prep lists and one saved offline map.`],
+    ['Is there a good offline survival app for Android?', 'Last App is for iPhone only for now. On Android, the FEMA app and the American Red Cross First Aid app are free, and a printed first aid guide and paper map make a good backup on any phone.'],
+    ['Can an AI chatbot replace a survival app?', 'Not when the network is down. Most AI chat apps need the internet, and an AI can sound sure and still be wrong. For first aid, use steps that show their sources.'],
+    ['Should I still keep a paper manual?', 'Yes, if you can. A phone can break or run flat. A printed first aid guide and a paper map of your area are good backups.'],
+  ];
+  const bestDesc = `The best offline survival apps for preppers in ${YEAR}, compared: which work with no signal, which have first aid, disaster plans and offline maps, and how to test one.`;
   page({
-    url: '/best-offline-survival-app/', title: 'Best offline survival app: 8 things to check first | Last App', priority: 0.8,
-    desc: 'How to choose the best offline survival app for iPhone: 8 things to check before you rely on one, from true offline use to sources, maps and cost.',
-    trail: [['Home', '/'], ['Choosing a survival app', '/best-offline-survival-app/']],
-    body: `<div class="wrap"><div class="head"><h1>How to choose the best offline survival app</h1><p class="when">There are dozens of survival apps. Here are 8 things to check before you trust one with a real emergency, and how Last App answers each.</p>${byline([])}</div>
+    url: BEST_URL, title: `Best Offline Survival Apps for Preppers (${YEAR}) | Last App`, priority: 0.9,
+    desc: bestDesc,
+    trail: [['Home', '/'], ['Best survival apps', BEST_URL]],
+    body: `<div class="wrap"><div class="head"><h1>The best offline survival apps for preppers</h1><p class="when">Most survival apps stop working when the signal does. Here is what is worth keeping on your phone, compared side by side, and a 2-minute test you can run on any app.</p>${byline(bestSrc)}</div>
     <div class="cols"><article>
-      <p class="intro">We make Last App, so we are not neutral, and you should know that up front. But these checks are fair ones to run on any app, ours included. The first one matters most: an app that needs the internet is no use when the internet is down.</p>
-      <div class="answer"><h2>The short answer</h2><p>Pick an app that works fully in Airplane Mode, gives short steps you can follow under stress, and shows sources for its first aid advice. Then test it before you need it.</p></div>
-      <div class="block"><h2>8 things to check</h2><ol class="steps">${CHECKS.map(([q, why, us]) => `<li>${esc(q)}<br><span style="font-weight:500">${esc(why)}</span><br><span class="us"><b>Last App:</b> ${esc(us)}</span></li>`).join('')}</ol></div>
-      <div class="block"><h2>Where Last App is not the right pick</h2><ul class="plain"><li>You use Android. Last App is for iPhone only.</li><li>You are outside the United States. The app is US only for now.</li><li>You want live alerts. Last App is built for when there is no signal, so it does not send weather or emergency alerts.</li></ul></div>
-      <div class="block"><h2>Free official apps worth having too</h2><p class="lead">These need a signal for most of what they do, so they sit alongside an offline guide. They do not replace one.</p><ul class="plain"><li>The FEMA app, for weather alerts and open shelters.</li><li>The American Red Cross First Aid and Emergency apps.</li><li>A NOAA weather radio is better than any app when the towers are down.</li></ul></div>
-      ${lockBox(['Works in Airplane Mode: guides, pictures, search and maps', `${CARDS.length} built-in guides, and up to ${LIB} with the Unlimited Plan`, 'Offline maps of your town with walking directions', 'Prep lists sized for your household'])}
+      <p class="intro">We make Last App, so we are not neutral, and you should know that up front. We have tried to be fair: the table below says where other apps do better, and where Last App is not the right pick. Everything we say about other apps comes from their own App Store listings.</p>
+      <div class="answer"><h2>The short answer</h2><p>Keep one survival app that works fully offline, such as Last App, for first aid, disaster plans, prep lists and maps. Add the free FEMA app for alerts while the network is up. Back both up with a printed first aid guide, a paper map and a weather radio.</p></div>
+      <div class="block"><h2>Our picks</h2><ol class="steps picks">${PICKS.map(([what, name, why, u]) => `<li><span class="pick-what">${esc(what)}</span><br>${u ? `<a href="${u}"${u.startsWith('http') && !u.includes('id' + APP_ID) ? ' rel="noopener nofollow"' : ' data-cta="best"'}>${esc(name)}</a>` : esc(name)}<br><span style="font-weight:500">${esc(why)}</span></li>`).join('')}</ol></div>
+      <div class="block"><h2>Survival apps compared</h2><p class="lead">What each one does when the power and the phones are down.<span class="swipe-hint"> Swipe the table sideways to see them all.</span></p>
+        <div class="compare-wrap"><table class="compare"><thead><tr><th scope="col"><span class="sr">Feature</span></th>${COLS.map((c, i) => `<th scope="col"${i === 0 ? ' class="ours"' : ''}>${esc(c)}</th>`).join('')}</tr></thead>
+        <tbody>${TABLE.map(([k, ...v]) => `<tr><th scope="row">${esc(k)}</th>${v.map((x, i) => `<td${i === 0 ? ' class="ours"' : ''}>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+        <p class="lead" style="margin-top:12px">Checked against each app’s App Store listing in ${UPDATED}. Apps change, so check the listing before you rely on one.</p></div>
+      <div class="block"><h2>Last App: pros and cons</h2><div class="pc"><div><h3>Pros</h3><ul class="plain"><li>Everything works in Airplane Mode, maps included</li><li>Short steps with a picture for each, read out loud</li><li>Every medical guide lists its sources</li><li>Prep lists sized for your household</li><li>No account and no ads</li></ul></div><div><h3>Cons</h3><ul class="dont"><li>iPhone only, no Android yet</li><li>No live weather or emergency alerts</li><li>The full library and more than one saved map need the Unlimited Plan</li><li>Not a replacement for a first aid class or a doctor</li></ul></div></div></div>
+      <div class="block"><h2>8 things to check in any survival app</h2><ol class="steps">${CHECKS.map(([q, why, us]) => `<li>${esc(q)}<br><span style="font-weight:500">${esc(why)}</span><br><span class="us"><b>Last App:</b> ${esc(us)}</span></li>`).join('')}</ol></div>
+      <div class="block"><h2>Test any survival app in 2 minutes</h2><p class="lead">Do this today, while you still have signal to swap apps if one fails.</p><ol class="steps">${TEST.map((t) => `<li>${esc(t)}</li>`).join('')}</ol></div>
+      <div class="block"><h2>Other kinds of apps preppers ask about</h2><ul class="plain"><li><b>AI chat apps.</b> Handy for planning, but most need the internet, and an AI can sound sure and still be wrong. For first aid, use steps that show their sources.</li><li><b>PDF and e-book libraries.</b> They work offline, but long manuals are hard to search when you are scared, and they have no maps.</li><li><b>Walkie-talkie and mesh chat apps.</b> Some let nearby phones message each other with no towers. They are for talking, not for knowing what to do, so pair one with a guide.</li><li><b>Map apps with offline downloads.</b> Good for navigation, but they will not tell you what to do once you get there.</li></ul></div>
+      <div class="block"><h2>Where Last App is not the right pick</h2><ul class="plain"><li>You use Android. Last App is for iPhone only.</li><li>You want live alerts. Last App is built for when there is no signal, so it does not send weather or emergency alerts. Get the FEMA app for that.</li><li>You only want first aid. The free Red Cross First Aid app covers that well.</li></ul></div>
+      ${lockBox(['Works in Airplane Mode: guides, pictures, search and maps', `${CARDS.length} built-in guides, and up to ${LIB} with the Unlimited Plan`, 'Offline maps of your town with walking directions', 'Prep lists sized for your household'], 'best')}
       ${faqBlock({ faq: chooseFaq })}
+      <div class="block"><h2>Start with these guides</h2><div class="rows">${['bleeding', 'cpr', 'water', 'power'].filter((id) => byId[id]).map((id) => cardRow(byId[id])).join('')}${row('calendar-month', 'green', 'First-year survival plan', 'What to do in the first hour, day, week and year', YEAR_URL)}</div></div>
+      ${sourcesBlock(bestSrc, 'What we checked for this page:')}
     </article><div class="side">${appCard('Try it in Airplane Mode. Last App keeps working with no signal at all.')}</div></div></div>`,
-    lds: [faqLd({ faq: chooseFaq }), { '@context': 'https://schema.org', '@type': 'Article', headline: 'How to choose the best offline survival app', dateModified: TODAY, mainEntityOfPage: `${SITE}/best-offline-survival-app/`, author: { '@type': 'Organization', name: 'Last App', url: SITE }, publisher: { '@type': 'Organization', name: 'Last App', url: SITE } }],
+    lds: [
+      faqLd({ faq: chooseFaq }),
+      { '@context': 'https://schema.org', '@type': 'Article', headline: `The best offline survival apps for preppers (${YEAR})`, description: bestDesc, dateModified: TODAY, mainEntityOfPage: `${SITE}${BEST_URL}`, author: { '@type': 'Organization', name: 'Last App', url: SITE }, publisher: { '@type': 'Organization', name: 'Last App', url: SITE }, citation: bestSrc.map((x) => ({ '@type': 'CreativeWork', name: `${x.by}: ${x.title}`, url: x.url })) },
+      { '@context': 'https://schema.org', '@type': 'ItemList', name: 'Best offline survival apps and tools for preppers', itemListElement: PICKS.map(([what, name], i) => ({ '@type': 'ListItem', position: i + 1, name: `${what}: ${name}` })) },
+    ],
   });
 }
 
@@ -835,7 +895,7 @@ const FAQ = [
   ['Does Last App replace a doctor or 911?', 'No. Last App gives general information, not medical advice. If you can reach emergency services, do that first. The guides are written for the times when help can’t come, and every medical guide lists its sources, such as the American Red Cross, the CDC and the World Health Organization.'],
   ['Do I need an account?', 'No. There is no account and there are no ads in the app. Your place, your household, what you read and your location stay on your phone.'],
   ['How do the offline maps work?', 'You pick your town or neighborhood and Last App saves a map of it to your phone, with hospitals, shelters, police and fire stations marked. It can then give walking directions with no signal.'],
-  ['Which phones does Last App work on?', 'Last App is available for iPhone on the App Store in the United States.'],
+  ['Which phones does Last App work on?', 'Last App is for iPhone. It is on the App Store in most countries. There is no Android version yet.'],
 ];
 const feat = (shot, bg, flip, h, p, pts) => `<div class="feature reveal${flip ? ' flip' : ''}">
   <div class="shot ${bg}"><div class="phone"><img src="/img/shot-${shot}.webp" alt="Last App screenshot: ${esc(h)}" width="640" height="1018" loading="lazy"></div></div>
@@ -896,6 +956,7 @@ const home = `${head({
 <section class="aurora" id="faq"><div class="wrap">
   <div class="center reveal"><h2 class="kick">Questions people ask</h2></div>
   <div class="faq">${FAQ.map(([q, a], i) => `<details${i === 0 ? ' open' : ''}><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>
+  <div class="center"><a class="more-link" href="/best-offline-survival-app/">Comparing apps? See the best offline survival apps for preppers</a></div>
 </div></section>
 
 <section id="all-guides"><div class="wrap">
@@ -934,13 +995,15 @@ Key facts:
 - ${CARDS.length} built-in step-by-step guides with pictures; medical guides list their sources (American Red Cross, CDC, WHO, FEMA / Ready.gov and others).
 - Pricing: Free includes the essential guides (first aid, disaster plans, prep lists) and 1 saved offline map. The Last App Unlimited Plan unlocks all ${LIB} how-to guides and unlimited offline maps, for anyone who wants to be ready for anything.
 - Prep plans for 3 days, 2 weeks, 3 months or 1 year, sized for the household.
-- Available on the App Store in the United States.
+- For iPhone, on the App Store in most countries. No Android version yet.
+- Compared with other survival apps: ${SITE}/best-offline-survival-app/
 - General information only. Not medical advice, and not a replacement for a doctor, emergency services or training.
 
 ${sect('First aid and survival guides', (u) => u.startsWith('/guides/'))}
 ${sect('Disaster guides', (u) => u.startsWith('/disasters/'))}
 ${sect('Prep lists and plans', (u) => u.startsWith('/prep/'))}
 ${sect('Situations and skill paths', (u) => u.startsWith('/help/') || u.startsWith('/skills/'))}
-${sect('About', (u) => u === '/' || u.startsWith('/privacy') || u.startsWith('/support'))}`);
+${sect('Choosing an app, calculators and reference', (u) => ['/best-offline-survival-app/', '/glossary/', '/sources/', '/how-we-write/'].includes(u) || u.startsWith('/tools/'))}
+${sect('About', (u) => u === '/' || u.startsWith('/about') || u.startsWith('/privacy') || u.startsWith('/support') || u.startsWith('/terms'))}`);
 
 console.log(`Built ${pages.length} pages and ${copied.size} pictures for ${SITE}`);
