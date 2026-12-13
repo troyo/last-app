@@ -208,3 +208,25 @@ document.querySelectorAll('.faq').forEach(function (box) {
   Object.keys(byId).forEach(function (id) { var el = document.getElementById(id); if (el) io.observe(el); });
   mark(Object.keys(byId)[0]);
 })();
+
+// Checklists: tap a line to tick it. Ticks are kept on this device for this page.
+(function () {
+  var items = document.querySelectorAll('ul.check li');
+  if (!items.length) return;
+  var key = 'ticks:' + location.pathname, saved = {};
+  try { saved = JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) {}
+  var keep = function () { try { localStorage.setItem(key, JSON.stringify(saved)); } catch (e) {} };
+  items.forEach(function (li, i) {
+    li.setAttribute('role', 'checkbox');
+    li.setAttribute('tabindex', '0');
+    li.setAttribute('aria-checked', saved[i] ? 'true' : 'false');
+    var flip = function () {
+      var on = li.getAttribute('aria-checked') !== 'true';
+      li.setAttribute('aria-checked', on ? 'true' : 'false');
+      if (on) saved[i] = 1; else delete saved[i];
+      keep();
+    };
+    li.addEventListener('click', function (e) { if (!e.target.closest('a')) flip(); });
+    li.addEventListener('keydown', function (e) { if (e.key === ' ' || e.key === 'Enter') { if (e.target.closest('a')) return; e.preventDefault(); flip(); } });
+  });
+})();
