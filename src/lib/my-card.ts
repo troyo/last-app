@@ -77,3 +77,22 @@ export function cardAsText(c: MyCard): string {
       .join('')
   ).trim();
 }
+
+// The short "why this card exists" explainer is shown the first time the card is opened.
+const INTRO = new File(Paths.document, 'my-card-intro.json');
+
+export function cardIntroSeen(): boolean {
+  try {
+    return INTRO.exists;
+  } catch {
+    return true;
+  }
+}
+
+export function markCardIntroSeen() {
+  try {
+    if (!INTRO.exists) INTRO.writeSync('{"seen":true}');
+  } catch {
+    // it will just show once more
+  }
+}
