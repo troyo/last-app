@@ -10,7 +10,7 @@ import { cardLocked } from '../../lib/card-tiers';
 import { HAZARDS } from '../../lib/hazards';
 import { getProfile } from '../../lib/place';
 import { useTier } from '../../lib/purchases';
-import { helpText, QUICK_HELP } from '../../lib/quick-help';
+import { helpText, QUICK_HELP, QuickHelp } from '../../lib/quick-help';
 import { HUES, useTheme } from '../../lib/theme';
 
 // Every "what do I do right now" card as big tiles you can hit with a shaking
@@ -36,6 +36,10 @@ export default function Emergency() {
   useTier();
   const freeFirst = (list: typeof all) =>
     [...list].sort((a, b) => Number(cardLocked(a.id)) - Number(cardLocked(b.id)));
+  // Big emergencies (nuclear, pandemic, riots), babies and pets, then storm clean-up.
+  const crisis = freeFirst(all.filter((h) => h.group === 'crisis'));
+  const family = freeFirst(all.filter((h) => h.group === 'family'));
+  const cleanup = freeFirst(all.filter((h) => h.group === 'cleanup'));
   const vehicle = freeFirst(all.filter((h) => h.group === 'vehicle'));
   const electric = freeFirst(all.filter((h) => h.group === 'electric'));
   // Skills for the weeks and months after: toilets, food, sickness, growing.
@@ -134,6 +138,22 @@ export default function Emergency() {
               </View>
             </>
           )}
+
+          <CardSection
+            title="Big emergencies"
+            blurb="Fallout, a spreading disease, or riots nearby."
+            cards={crisis}
+          />
+          <CardSection
+            title="Babies and pets"
+            blurb="Feeding, warmth and safety for the ones who need you most."
+            cards={family}
+          />
+          <CardSection
+            title="After the storm"
+            blurb="Clean up without getting hurt."
+            cards={cleanup}
+          />
 
           {vehicle.length > 0 && (
             <>
@@ -320,6 +340,43 @@ export default function Emergency() {
         </ScrollView>
       </SafeAreaView>
     </TabPage>
+  );
+}
+
+/** A titled group of card tiles. Cards that need Unlimited get a small pill under the name. */
+function CardSection({ title, blurb, cards }: { title: string; blurb: string; cards: QuickHelp[] }) {
+  const t = useTheme();
+  if (cards.length === 0) return null;
+  return (
+    <>
+      <Text style={[s.h2, { color: t.text }]}>{title}</Text>
+      <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>{blurb}</Text>
+      <View style={s.grid}>
+        {cards.map((h) => (
+          <Pressable
+            key={h.id}
+            onPress={() => router.push(`/help/${h.id}`)}
+            accessibilityRole="button"
+            accessibilityLabel={`${h.title}. ${h.when}${cardLocked(h.id) ? ' Needs Unlimited.' : ''}`}
+            style={({ pressed }) => [
+              s.tile,
+              { backgroundColor: t.card, borderColor: t.cardEdge },
+              pressed && { opacity: 0.75, transform: [{ scale: 0.98 }] },
+            ]}
+          >
+            <IconTile name={h.icon as IconName} {...HUES[h.hue]} size={48} />
+            <Text style={[s.tileText, { color: t.text }]} numberOfLines={2}>
+              {h.title}
+            </Text>
+            {cardLocked(h.id) && (
+              <View style={[s.pill, { backgroundColor: t.sun }]}>
+                <Text style={s.pillText}>Unlimited</Text>
+              </View>
+            )}
+          </Pressable>
+        ))}
+      </View>
+    </>
   );
 }
 
