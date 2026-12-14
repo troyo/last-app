@@ -644,14 +644,5 @@ const p = StyleSheet.create({
   bloodLabel: { color: INK, fontSize: 15 },
   label: { color: '#8E1B1B', fontSize: 15, fontWeight: '800', letterSpacing: 0.4 },
   value: { color: INK, fontSize: 19, lineHeight: 26 },
-  site: {
-    color: '#5A5A5A',
-    fontSize: 15,
-    fontWeight: '700',
-    textAlign: 'center',
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(0,0,0,0.2)',
-    paddingTop: 12,
-    marginTop: 4,
-  },
+  site: { color: INK, fontSize: 13, fontWeight: '600', textAlign: 'center' },
 });
