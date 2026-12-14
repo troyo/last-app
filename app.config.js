@@ -52,7 +52,15 @@ module.exports = ({ config }) => ({
     ...(config.plugins ?? []),
     // Firebase's iPhone SDK (v27+) only installs as dynamic frameworks. The Firebase packages
     // are linked whether or not the plist is there, so this is always on.
-    ['expo-build-properties', { ios: { useFrameworks: 'dynamic' } }],
+    // expo-ai (the on-phone AI behind Ask) needs Android 8+ and a newer Kotlin for Google's
+    // ML Kit. iPhone needs nothing extra: it checks for Apple Intelligence while running.
+    [
+      'expo-build-properties',
+      {
+        ios: { useFrameworks: 'dynamic' },
+        android: { minSdkVersion: 26, kotlinVersion: '2.2.21' },
+      },
+    ],
     ...firebasePlugins,
     // Listed before the Meta plugin on purpose: Expo applies these in reverse, so this one gets
     // the last word on the key the Meta plugin also writes.
