@@ -31,7 +31,7 @@ import { fetchInvite, getInvite, joinWithCode } from '../lib/invite';
 import { locate } from '../lib/locate';
 import { getMyCard } from '../lib/my-card';
 import { APP_LINK, shareSheet } from '../lib/share';
-import { useTheme } from '../lib/theme';
+import { useDark, useTheme } from '../lib/theme';
 
 // "How we find each other": the family plan for when phones don't work.
 // Opened three ways:
@@ -41,7 +41,17 @@ import { useTheme } from '../lib/theme';
 //                      your home, send it back. No account: the plan rides inside the link.
 
 /** Colors for the form: the film's white-on-dark during setup, the app's own after. */
-type Ink = { text: string; soft: string; field: string; edge: string };
+type Ink = {
+  text: string;
+  soft: string;
+  /** A box you type in, the words typed in it, and its grayed example words. */
+  field: string;
+  fieldText: string;
+  hint: string;
+  /** A row you tap (pin my home). */
+  panel: string;
+  edge: string;
+};
 
 /** The message that carries the plan: the words, then the link that opens it in the app. */
 const planMessage = () => {
@@ -81,7 +91,20 @@ type Shared = {
 // Setup runs on the same film as the rest of setup (welcome, your place, "you're all set"),
 // with the same white button and glass panels. The one thing of its own is a small red
 // beacon at the top of the first page.
-const FILM: Ink = { text: ON.text, soft: ON.soft, field: ON.card, edge: ON.edge };
+// Boxes you type in are solid white with dark words, like the white button: on a moving
+// picture a see-through box is easy to miss.
+const FIELD_HINT = '#66756F';
+const FILM: Ink = {
+  text: ON.text,
+  soft: ON.soft,
+  field: '#FFFFFF',
+  fieldText: ON.ink,
+  hint: FIELD_HINT,
+  panel: 'rgba(8, 28, 24, 0.78)',
+  edge: ON.edge,
+};
+/** How much the film is darkened: a little behind a headline, a lot behind a form. */
+const DIM = { story: 0.62, form: 0.84 };
 
 function Setup({ plan, change, setSelf, send }: Shared) {
   const [step, setStep] = useState(0);
@@ -104,7 +127,7 @@ function Setup({ plan, change, setSelf, send }: Shared) {
     change({ sentAt: Date.now() });
   };
   return (
-    <Scene dim={0.62}>
+    <Scene dim={step === 0 || step === 4 ? DIM.story : DIM.form}>
       {/* Setup draws its own top: no back arrow and title from the app. */}
       <Stack.Screen options={{ header: () => null, gestureEnabled: false }} />
       <SafeAreaView style={{ flex: 1 }}>
@@ -348,9 +371,9 @@ function PeoplePicker({ plan, change }: Pick<Shared, 'plan' | 'change'>) {
             value={find}
             onChangeText={setFind}
             placeholder="Search your contacts"
-            placeholderTextColor={ON.soft}
+            placeholderTextColor={FIELD_HINT}
             accessibilityLabel="Search your contacts"
-            style={[s.input, s.darkField, { color: '#FFFFFF', fontSize: 18 }]}
+            style={[s.input, s.whiteField, { fontSize: 18 }]}
           />
           {!!note && <Text style={{ color: '#FFFFFF', fontSize: 16 }}>{note}</Text>}
           {shown.slice(0, 60).map((p) => {
@@ -387,10 +410,10 @@ function PeoplePicker({ plan, change }: Pick<Shared, 'plan' | 'change'>) {
           onSubmitEditing={addTyped}
           returnKeyType="done"
           placeholder="Or type a name"
-          placeholderTextColor={ON.soft}
+          placeholderTextColor={FIELD_HINT}
           accessibilityLabel="Type a name"
           maxLength={40}
-          style={[s.input, s.darkField, { color: '#FFFFFF', fontSize: 18, flex: 1, minWidth: 0 }]}
+          style={[s.input, s.whiteField, { fontSize: 18, flex: 1, minWidth: 0 }]}
         />
         <Pressable
           onPress={addTyped}
@@ -408,7 +431,16 @@ function PeoplePicker({ plan, change }: Pick<Shared, 'plan' | 'change'>) {
 
 function Page({ plan, change, setSelf, send }: Shared) {
   const t = useTheme();
-  const ink: Ink = { text: t.text, soft: t.text, field: t.card, edge: t.cardEdge };
+  const dark = useDark();
+  const ink: Ink = {
+    text: t.text,
+    soft: t.text,
+    field: t.card,
+    fieldText: t.text,
+    hint: dark ? 'rgba(255,255,255,0.6)' : FIELD_HINT,
+    panel: t.card,
+    edge: t.cardEdge,
+  };
   const pins = planPins(plan);
   return (
     <ScrollView
@@ -689,7 +721,7 @@ function PinButton(p: { ink: Ink; label: string; pin?: Pin; onPin: (pin: Pin) =>
         accessibilityRole="button"
         style={({ pressed }) => [
           s.pin,
-          { backgroundColor: p.ink.field, borderColor: p.ink.edge },
+          { backgroundColor: p.ink.panel, borderColor: p.ink.edge },
           pressed && { opacity: 0.85 },
         ]}
       >
@@ -856,10 +888,10 @@ function Join(props: { data: string; code: string; setPlan: (f: FamilyPlan) => v
             if (v) setMeId('');
           }}
           placeholder={others.length ? 'Not on the list? Type your name' : 'Your name'}
-          placeholderTextColor={ON.soft}
+          placeholderTextColor={FIELD_HINT}
           accessibilityLabel="Type your name"
           maxLength={40}
-          style={[s.input, s.darkField, { color: '#FFFFFF', fontSize: 18 }]}
+          style={[s.input, s.whiteField, { fontSize: 18 }]}
         />
       </FadeIn>
     );
@@ -913,7 +945,7 @@ function Join(props: { data: string; code: string; setPlan: (f: FamilyPlan) => v
     );
   }
   return (
-    <Scene dim={0.62}>
+    <Scene dim={!!inc && !same && (step === 1 || step === 2) ? DIM.form : DIM.story}>
       <Stack.Screen options={{ header: () => null, gestureEnabled: false }} />
       <SafeAreaView style={{ flex: 1 }}>
         <View style={s.top}>
@@ -965,12 +997,12 @@ function Input(props: {
         value={props.value}
         onChangeText={props.onChange}
         placeholder={props.hint}
-        placeholderTextColor={ink.soft}
+        placeholderTextColor={ink.hint}
         keyboardType={props.phone ? 'phone-pad' : 'default'}
         maxLength={80}
         accessibilityLabel={props.label ?? props.hint}
         style={[
-          { color: ink.text, fontSize: 18 },
+          { color: props.bare ? ink.text : ink.fieldText, fontSize: 18 },
           props.bare
             ? { paddingVertical: 4 }
             : [s.input, { backgroundColor: ink.field, borderColor: ink.edge }],
@@ -1059,7 +1091,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
-  darkField: { backgroundColor: ON.card, borderColor: ON.edge },
+  whiteField: { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF', color: ON.ink },
   page: { padding: 18, gap: 12, paddingBottom: 48 },
   h: { fontSize: 20, fontWeight: '800', marginTop: 8 },
   person: {
