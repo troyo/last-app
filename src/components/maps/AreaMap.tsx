@@ -636,7 +636,7 @@ export function AreaMap() {
                     checkMapLimit() &&
                     router.replace({
                       pathname: '/map-download',
-                      params: { lon: center[0], lat: center[1] },
+                      params: { lon: center[0], lat: center[1], then: 'view' },
                     })
                   }
                 />

@@ -106,6 +106,8 @@ export default function RootLayout() {
           <Stack.Screen name="tools/[id]" options={{ title: 'Tools' }} />
           <Stack.Screen name="me" options={{ title: 'My emergency card' }} />
           <Stack.Screen name="family" options={{ title: 'My group' }} />
+          <Stack.Screen name="leave" options={{ title: '' }} />
+          <Stack.Screen name="calm" options={{ title: 'Feeling stressed?' }} />
           <Stack.Screen name="packs" options={{ title: 'My library' }} />
           <Stack.Screen name="paywall" options={{ headerShown: false, presentation: 'modal' }} />
           <Stack.Screen name="about" options={{ title: 'How Last App works' }} />

@@ -8,7 +8,16 @@ import {
 } from '@maplibre/maplibre-react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Switch, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Keyboard,
+  Pressable,
+  StyleSheet,
+  Switch,
+  TextInput,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { labelArea } from '../../lib/area-names';
 import { canLocateQuietly, locate } from '../../lib/locate';
@@ -46,12 +55,24 @@ function startCenter(lon?: string, lat?: string): { center: LonLat; zoom: number
 export function DownloadMap() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ lon?: string; lat?: string }>();
+  const params = useLocalSearchParams<{ lon?: string; lat?: string; then?: string }>();
   const camera = useRef<CameraRef>(null);
   const start = useMemo(() => startCenter(params.lon, params.lat), [params.lon, params.lat]);
   const [center, setCenter] = useState<LonLat>(start.center);
   const [sizeId, setSizeId] = useState<AreaSizeId>('town');
   const [areaName, setAreaName] = useState<string>(AREA_NAMES[0]);
+  // "Other" can carry a name of your own: "Mom's", "Cabin".
+  const [tag, setTag] = useState('');
+  // The panel lifts above the keyboard while that name is typed.
+  const [keys, setKeys] = useState(0);
+  useEffect(() => {
+    const up = Keyboard.addListener('keyboardWillShow', (e) => setKeys(e.endCoordinates.height));
+    const down = Keyboard.addListener('keyboardWillHide', () => setKeys(0));
+    return () => {
+      up.remove();
+      down.remove();
+    };
+  }, []);
   const [ready, setReady] = useState(false);
   const [offline, setOffline] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -112,11 +133,14 @@ export function DownloadMap() {
     if (!checkMapLimit()) return;
     setStarting(true);
     // "Home · Town", and "Home · Town 2" if there is one already.
-    const base = `${areaName} · ${size.label}`;
+    const base = `${(areaName === 'Other' && tag.trim()) || areaName} · ${size.label}`;
     const same = getAreas().filter((a) => a.name === base || a.name.startsWith(`${base} `)).length;
     try {
       await downloadArea(bounds, same ? `${base} ${same + 1}` : base, { walk });
-      router.back();
+      // Came from a map that was missing its streets: go back to that map, not past it.
+      if (params.then === 'view' && params.lon && params.lat)
+        router.replace({ pathname: '/map-view', params: { lon: params.lon, lat: params.lat } });
+      else router.back();
     } catch {
       setStarting(false);
       Alert.alert(
@@ -220,9 +244,14 @@ export function DownloadMap() {
       </View>
 
       {/* Bottom: name, size, and the download button */}
-      <View style={[s.panel, { backgroundColor: t.sheet, paddingBottom: insets.bottom + 12 }]}>
+      <View
+        style={[
+          s.panel,
+          { backgroundColor: t.sheet, paddingBottom: keys ? keys + 12 : insets.bottom + 12 },
+        ]}
+      >
         <Text style={{ color: t.text, fontSize: 16, fontWeight: '800' }}>What is it?</Text>
-        <View style={s.wrapRow}>
+        <View style={s.oneRow}>
           {AREA_NAMES.map((n) => {
             const on = n === areaName;
             return (
@@ -234,6 +263,7 @@ export function DownloadMap() {
                 accessibilityState={{ checked: on }}
               >
                 <Text
+                  numberOfLines={1}
                   style={{ color: on ? t.accentText : t.text, fontSize: 15, fontWeight: '700' }}
                 >
                   {n}
@@ -242,6 +272,18 @@ export function DownloadMap() {
             );
           })}
         </View>
+        {areaName === 'Other' && (
+          <TextInput
+            value={tag}
+            onChangeText={setTag}
+            placeholder="Name it if you like: Mom’s, Cabin"
+            placeholderTextColor={t.muted}
+            maxLength={18}
+            returnKeyType="done"
+            accessibilityLabel="Name for this map"
+            style={[s.tag, { color: t.text, borderColor: t.border, backgroundColor: t.solid }]}
+          />
+        )}
         <Text style={{ color: t.text, fontSize: 16, fontWeight: '800' }}>How big?</Text>
         <View style={s.wrapRow}>
           {AREA_SIZES.map((opt) => {
@@ -387,7 +429,22 @@ const s = StyleSheet.create({
     ...shadow,
   },
   wrapRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18 },
+  // All five names on one line: each chip takes its share of the row.
+  oneRow: { flexDirection: 'row', gap: 6 },
+  chip: {
+    flexGrow: 1,
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 8,
+    borderRadius: 18,
+  },
+  tag: {
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    fontSize: 16,
+  },
   size: { width: '48.5%', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 16 },
   cta: {
     flexDirection: 'row',

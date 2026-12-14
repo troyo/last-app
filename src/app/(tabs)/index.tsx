@@ -43,6 +43,7 @@ import { CLIMATES, getProfile, GOALS, placeAsked, Profile, waterPerDay } from '.
 import { setupDone } from '../../lib/first-pack';
 import { findQuickHelp, QUICK_HELP, QuickHelp } from '../../lib/quick-help';
 import { recentHelp } from '../../lib/recent';
+import { logPressure } from '../../lib/pressure';
 import { SITUATIONS } from '../../lib/situations';
 import { cardFor, learnedIn, SKILL_PATHS, todaysSkill } from '../../lib/skills';
 import { useHues, useTheme } from '../../lib/theme';
@@ -120,6 +121,8 @@ export default function Home() {
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
+      // Storm watch needs a reading now and then; opening the app is when it can take one.
+      logPressure();
       return () => setFocused(false);
     }, []),
   );
@@ -421,23 +424,24 @@ export default function Home() {
           </View>
 
           {/* Things the phone itself can do, and the facts about you a helper would need. */}
-          <View style={[s.grid, { marginTop: 7 }]}>
-            <View style={s.half}>
-              <Card onPress={() => router.push('/tools')} style={s.duo}>
-                <IconTile name="compass" hue="blue" size={40} />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: t.text, fontSize: 16.5, fontWeight: '700' }}>Tools</Text>
-                </View>
-              </Card>
-            </View>
-            <View style={s.half}>
-              <Card onPress={() => router.push('/me')} style={s.duo}>
-                <IconTile name="medical-bag" hue="red" size={40} />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: t.text, fontSize: 16.5, fontWeight: '700' }}>My card</Text>
-                </View>
-              </Card>
-            </View>
+          <View style={[s.grid, { marginTop: 0 }]}>
+            {(
+              [
+                { icon: 'compass', hue: 'blue', title: 'Tools', href: '/tools' },
+                { icon: 'medical-bag', hue: 'red', title: 'My card', href: '/me' },
+                { icon: 'meditation', hue: 'violet', title: 'Feeling stressed?', href: '/calm' },
+              ] as const
+            ).map((x) => (
+              <View key={x.href} style={s.third}>
+                <Tile
+                  small
+                  icon={x.icon}
+                  hue={x.hue}
+                  title={x.title}
+                  onPress={() => router.push(x.href)}
+                />
+              </View>
+            ))}
           </View>
 
           {/* The family plan: a reminder until it is made or closed, then a quiet way back in. */}
