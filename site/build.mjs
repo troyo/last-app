@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { loadData } from './load-data.mjs';
-import { EXTRAS, HAZARD_SOURCES, HAZARD_EXTRAS, GLOSSARY, PATH_EXTRAS, SIT_EXTRAS } from './src/extras.mjs';
+import { EXTRAS, HAZARD_SOURCES, HAZARD_EXTRAS, GLOSSARY, PATH_EXTRAS, SIT_EXTRAS, TOPIC_EXTRAS } from './src/extras.mjs';
 import { STEP_TITLES, NUMBERS } from './src/guide-notes.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -264,6 +264,11 @@ function footer() {
 </div></footer>`;
 }
 
+// Desktop only: hovering the badge opens a small card with a code to scan. Phones never load or see it.
+const scanCode = (px) => `<span class="scan-code"><img src="/qr-app.svg?v=${ver('static/qr-app.svg')}" alt="" width="${px}" height="${px}" loading="lazy"><img class="scan-icon" src="/img/icon-96.png" alt="" width="26" height="26" loading="lazy"></span>`;
+// Guide pages have a quiet light side column, so there the code is always on show (desktop only).
+const scanShow = () => `<span class="scan-show" aria-hidden="true">${scanCode(84)}<span>Or scan with your iPhone camera</span></span>`;
+const scanBadge = (where) => `<span class="scan">${badge(where)}<span class="scan-pop" aria-hidden="true">${scanCode(120)}<b>Scan with your iPhone camera</b></span></span>`;
 const stick = () => `<div class="stick"><img src="/img/icon-96.png" alt="" width="42" height="42"><div><b>Want all of this offline?</b><span>Every step and picture, on your iPhone</span></div><a class="get" href="${APP_HREF}" data-cta="stick">Get</a></div>`;
 
 // Every content page points at the comparison page, the site's main "best survival app" page.
@@ -319,7 +324,7 @@ function blueHour(body, crumbs, nums) {
   const numsHTML = nums?.length ? `<div class="quick-b"><h2>The numbers to remember</h2><ul class="nums">${nums.map(([n, t]) => `<li><b>${esc(n)}</b><span>${esc(t)}</span></li>`).join('')}</ul></div>` : '';
   const quick = answer ? `<div class="quick${numsHTML ? '' : ' solo'}">${answer.replace('<div class="answer">', '<div class="quick-a">')}${numsHTML}</div>` : '';
   const line = side.match(/<p>(.*?)<\/p>/s)?.[1];
-  const sideHTML = side ? `<aside class="side">${toc.length > 1 ? `<nav class="toc" aria-label="On this page"><b>On this page</b><ol>${toc.map(([id, t]) => `<li><a href="#${id}">${t}</a></li>`).join('')}</ol></nav>` : ''}<div class="mini"><b>Keep this when the signal is gone.</b>${line ? `<p>${line}</p>` : ''}${badge('side')}<span class="fine">Free to download.</span></div>${side.match(/<a class="side-compare".*?<\/a>/s)?.[0] || ''}</aside>` : '';
+  const sideHTML = side ? `<aside class="side">${toc.length > 1 ? `<nav class="toc" aria-label="On this page"><b>On this page</b><ol>${toc.map(([id, t]) => `<li><a href="#${id}">${t}</a></li>`).join('')}</ol></nav>` : ''}<div class="mini"><b>Keep this when the signal is gone.</b>${line ? `<p>${line}</p>` : ''}${badge('side')}<span class="fine">Free to download.</span>${scanShow()}</div>${side.match(/<a class="side-compare".*?<\/a>/s)?.[0] || ''}</aside>` : '';
   if (side) rest = rest.replace('<div class="cols">', `<div class="cols">${sideHTML}`);
   if (quick) rest = rest.replace(/^<div class="wrap">/, `<div class="wrap">${quick}`);
   // The top shows the page's own first picture (a guide's first step, a disaster's first move). Pages with no picture get plain navy.
@@ -357,7 +362,7 @@ const closer = (phase = 'night') => `<section class="stage closer" data-phase="$
   <div class="wrap">
     <h2>Be ready before you need it</h2>
     <p>Download Last App while you have signal. After that, it works anywhere, even in airplane mode.</p>
-    <div class="cta-row">${badge('closer')}<span class="fine">Free to download.</span></div>
+    <div class="cta-row">${scanBadge('closer')}<span class="fine">Free to download.</span></div>
   </div>
 </section>`;
 
@@ -396,9 +401,9 @@ const TOOLS = [
 // It shows nothing the guide's own page does not already show.
 const peek = (c, n, why) => {
   const p = stepPic(c, 0);
-  return `<div class="peek"><div class="peek-text"><h3>${n ? `<span class="num">${n}</span>` : ''}<a href="${cardUrl(c)}">${esc(h1Of(c))}</a></h3>${why ? `<p class="why">${esc(why)}</p>` : ''}<p><b>Use it when:</b> ${esc(lc1(c.when))}</p><p><b>It starts like this:</b></p><ol>${c.steps.slice(0, 2).map((x) => `<li>${esc(x)}</li>`).join('')}</ol><a class="more-link" href="${cardUrl(c)}">Read the guide: ${c.steps.length} steps${p ? ' with pictures' : ''}</a></div>${p ? `<a class="peek-pic" href="${cardUrl(c)}" tabindex="-1" aria-hidden="true"><img src="${p.src}" alt="${esc(p.alt || `${h1Of(c)}: step 1`)}" width="1080" height="780" loading="lazy"></a>` : ''}</div>`;
+  return `<div class="peek"><div class="peek-text"><h3>${n ? `<span class="num">${n}</span>` : ''}<a href="${cardUrl(c)}">${esc(h1Of(c))}</a></h3>${why ? `<p class="why">${esc(why)}</p>` : ''}<p><b>When:</b> ${esc(c.when)}</p><p><b>How it starts:</b></p><ol>${c.steps.slice(0, 2).map((x) => `<li>${esc(x)}</li>`).join('')}</ol><a class="more-link" href="${cardUrl(c)}">Read the guide: ${c.steps.length} steps${p ? ' with pictures' : ''}</a></div>${p ? `<a class="peek-pic" href="${cardUrl(c)}" tabindex="-1" aria-hidden="true"><img src="${p.src}" alt="${esc(p.alt || `${h1Of(c)}: step 1`)}" width="1080" height="780" loading="lazy"></a>` : ''}</div>`;
 };
-const lc1 = (t) => t.charAt(0).toLowerCase() + t.slice(1);
+const MED_NOTE = `<p class="note">If you can reach 911 or a doctor, do that first. These guides are written for when help can’t come. General info, not medical advice.</p>`;
 const articleLd = (headline, desc, url, src = []) => ({ '@context': 'https://schema.org', '@type': 'Article', headline, description: desc, dateModified: TODAY, mainEntityOfPage: SITE + url, author: { '@type': 'Organization', name: 'Last App', url: SITE }, publisher: { '@type': 'Organization', name: 'Last App', url: SITE }, citation: src.map((x) => ({ '@type': 'CreativeWork', name: `${x.by}: ${x.title}`, url: x.url })) });
 // ---------- guide pages ----------
 // A step is shown as a short name with the app's own wording under it. If the wording already opens with that name,
@@ -496,16 +501,31 @@ CARDS.forEach(guidePage);
 // Topic hubs and the main guides hub.
 for (const t of TOPICS) {
   const list = CARDS.filter((c) => topicOf(c) === t.id);
+  const x = TOPIC_EXTRAS[t.id];
+  const top = list.slice(0, 4);
+  const src = mergeSrc(...list.map((c) => d.sourcesFor(c.id))).slice(0, 10);
+  const desc = clip(`${t.blurb} ${list.length} guides from Last App, the offline survival guide for iPhone.`, 158);
+  const url = `/guides/${t.id}/`;
   page({
-    url: `/guides/${t.id}/`, title: clip(`${t.h1}: ${list.length} step-by-step guides | Last App`, 66), desc: clip(`${t.blurb} ${list.length} guides from Last App, the offline survival guide for iPhone.`, 158), priority: 0.8,
-    trail: [['Home', '/'], ['Guides', '/guides/'], [t.title, `/guides/${t.id}/`]],
+    url, title: clip(`${t.h1}: ${list.length} step-by-step guides | Last App`, 66), desc, priority: 0.8,
+    trail: [['Home', '/'], ['Guides', '/guides/'], [t.title, url]],
+    image: top.map((c) => stepPic(c, 0)).find(Boolean)?.src,
     body: `<div class="wrap"><div class="hub-head">${icon(t.icon, t.hue)}<h1 style="margin-top:16px">${esc(t.h1)}</h1><p>${esc(t.blurb)}</p></div>
+      <div class="hub-body">
+      ${byline(src)}
       ${t.id === 'first-aid' ? `<p class="note" style="margin-top:22px">If you can reach 911 or a doctor, do that first. These guides are written for when help can’t come. General info, not medical advice.</p>` : ''}
-      <div class="rows" style="margin-top:30px">${list.map(cardRow).join('')}</div>
+      ${introBlock(x)}
+      </div>
+      <div class="group"><h2>All ${list.length} ${esc(lc(t.title))} guides</h2><div class="rows">${list.map(cardRow).join('')}</div></div>
       ${inlineApp('All of these work offline in Last App', 'Download once while you have signal. After that the guides, pictures and maps work anywhere.')}
-      <div class="group"><h2>More topics</h2><div class="rows">${TOPICS.filter((x) => x.id !== t.id).map((x) => row(x.icon, x.hue, x.title, x.blurb, `/guides/${x.id}/`)).join('')}</div></div>
+      <div class="hub-body">
+      <div class="block"><h2>Start with these</h2><p class="lead">The guides people need most in this topic, and how each one starts.</p><div class="peeks">${top.map((c) => peek(c, 0, '')).join('')}</div></div>
+      ${faqBlock(x)}
+      ${sourcesBlock(src, 'These guides follow published guidance from:')}
+      </div>
+      <div class="group"><h2>More topics</h2><div class="rows">${TOPICS.filter((o) => o.id !== t.id).map((o) => row(o.icon, o.hue, o.title, o.blurb, `/guides/${o.id}/`)).join('')}</div></div>
       <div style="height:60px"></div></div>`,
-    lds: [{ '@context': 'https://schema.org', '@type': 'ItemList', name: t.h1, itemListElement: list.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: h1Of(c), url: SITE + cardUrl(c) })) }],
+    lds: [{ '@context': 'https://schema.org', '@type': 'ItemList', name: t.h1, itemListElement: list.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: h1Of(c), url: SITE + cardUrl(c) })) }, articleLd(t.h1, desc, url, src), faqLd(x)],
   });
 }
 page({
@@ -637,7 +657,7 @@ for (const s of d.SITUATIONS) {
     image: cards.map((c) => stepPic(c, 0)).find(Boolean)?.src,
     body: `<div class="wrap"><div class="head">${icon(s.icon, s.hue)}<h1>${esc(m.h1)}</h1><p class="when">${esc(hurt ? 'Pick what you see. Each guide gives big, plain steps with pictures.' : s.blurb)}</p>${byline(src)}</div>
     <div class="cols"><article>
-      ${hurt ? `<p class="note">If you can reach 911 or a doctor, do that first. These guides are written for when help can’t come. General info, not medical advice.</p>` : ''}
+      ${hurt || cards.some((c) => MEDICAL.has(c.id)) ? MED_NOTE : ''}
       ${introBlock(x)}
       ${s.first?.length ? `<div class="block" style="margin-top:8px"><h2>Do these first</h2><ol class="steps">${s.first.map((t) => `<li>${esc(t)}</li>`).join('')}</ol></div>` : ''}
       <div class="block"><h2>${hurt ? 'What is wrong?' : 'Then open these, in order'}</h2><div class="rows">${links.map(linkRow).join('')}</div></div>
@@ -1042,7 +1062,7 @@ for (const p of d.SKILL_PATHS) {
     image: steps.map((s) => stepPic(byId[s.card], 0)).find(Boolean)?.src,
     body: `<div class="wrap"><div class="head">${icon(p.icon, p.hue)}<h1>${esc(p.title)}: learn it in order</h1><p class="when">${esc(p.goal)}</p><div class="chips"><span class="chip">${steps.length} guides</span><span class="chip">${steps.reduce((n, s) => n + byId[s.card].steps.length, 0)} steps in all</span></div>${byline(src)}</div>
     <div class="cols"><article>
-      ${med ? `<p class="note">If you can reach 911 or a doctor, do that first. These guides are written for when help can’t come. General info, not medical advice.</p>` : ''}
+      ${med || steps.some((k) => MEDICAL.has(k.card)) ? MED_NOTE : ''}
       ${introBlock(x)}
       <div class="block" style="margin-top:26px"><h2>The path at a glance</h2><ol class="steps">${steps.map((s) => `<li><a href="${cardUrl(byId[s.card])}">${esc(h1Of(byId[s.card]))}</a><br><span style="font-weight:500">${esc(s.why)}</span></li>`).join('')}</ol></div>
       ${haveBlock(x).replace('The steps below still work with what is in most homes.', 'Start anyway. Most of these guides work with what is in most homes.')}
@@ -1121,7 +1141,7 @@ const home = `${head({
   <div class="hero-in"><div class="hero-text">
     <h1 aria-label="Are you prepared for whatever comes next?"><span class="ask" aria-hidden="true">Are you prepared for</span><span class="line" aria-hidden="true"><span class="swap" data-words='${esc(JSON.stringify(WORDS))}'>${WORDS[0]}</span>?</span></h1>
     <p class="lede">Last App is the calm friend in your pocket. First aid, disaster plans and thousands of how-to guides, saved on your iPhone and ready with no power and no signal.</p>
-    <div class="cta-row">${badge('hero')}<span class="fine">Free to download.</span></div>
+    <div class="cta-row">${scanBadge('hero')}<span class="fine">Free to download.</span></div>
   </div></div>
 </div>
 <main>
