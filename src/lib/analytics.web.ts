@@ -20,3 +20,4 @@ export function trackPurchase(
 ) {}
 export function trackShare(_what: string) {}
 export function trackPopup(_event: string, _tags: Record<string, string | number>) {}
+export function trackAsk(_r: { ai: boolean; found: boolean }) {}

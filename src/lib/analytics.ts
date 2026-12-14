@@ -108,3 +108,9 @@ export function trackShare(what: string) {
 export function trackPopup(event: string, tags: Record<string, string | number>) {
   send((a) => logEvent(a, event as string, tags));
 }
+
+/** A question was asked in Ask. Only whether the phone's AI helped and whether anything was
+ * found: never the question itself. */
+export function trackAsk(r: { ai: boolean; found: boolean }) {
+  send((a) => logEvent(a, 'ask_question' as string, { ai: r.ai ? 1 : 0, found: r.found ? 1 : 0 }));
+}
