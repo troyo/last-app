@@ -14,7 +14,9 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Steps, Text } from '../components/ui';
-import { Answer, ask, ASK_IDEAS } from '../lib/ask';
+import { Answer, ASK_IDEAS } from '../lib/ask';
+import { AiStatus, aiStatus, SmartAnswer, smartAsk } from '../lib/ask-ai';
+import { trackAsk, trackAskFeedback } from '../lib/analytics';
 import { useTheme } from '../lib/theme';
 
 // One or two sentences per paragraph, so a passage never reads as a wall of text.
@@ -29,7 +31,25 @@ function sentences(text: string): string[] {
   return out.map((line) => line.trim()).filter(Boolean);
 }
 
-type Turn = { id: number; question: string; answers: Answer[] | null };
+// The AI's answer as lines: numbered steps on their own lines, prose in short paragraphs.
+function aiLines(text: string): string[] {
+  const lines = text
+    .replace(/\*\*/g, '')
+    .split(/\n+/)
+    .map((l) => l.replace(/^[-•*]\s+/, '').trim())
+    .filter(Boolean);
+  return lines.length > 1 ? lines : sentences(text);
+}
+
+type Turn = {
+  id: number;
+  question: string;
+  answers: Answer[] | null;
+  /** The phone's AI answer: `null` while it writes, then the text, or gone if it was dropped. */
+  ai?: { text: string; done: boolean };
+  why?: SmartAnswer['why'];
+  rated?: 'up' | 'down';
+};
 
 // A chat that works with no internet. You ask in plain words; it replies with
 // the matching steps and passages from the guides saved on this phone.
@@ -41,6 +61,10 @@ export default function Ask() {
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const nextId = useRef(1);
   const tops = useRef<Record<number, number>>({}); // where each question sits in the chat
+  const [ai, setAi] = useState<AiStatus>('none');
+  useEffect(() => {
+    aiStatus(true).then(setAi);
+  }, []);
 
   // Is the keyboard up? Then the bar sits right on it, with no extra gap.
   const [typing, setTyping] = useState(false);
@@ -61,16 +85,24 @@ export default function Ask() {
     const id = nextId.current++;
     setDraft('');
     Keyboard.dismiss(); // so the answer has the whole screen
+    const earlier = turns[turns.length - 1]?.question; // so "what about kids?" makes sense
     setTurns((all) => [...all, { id, question, answers: null }]);
     setTimeout(() => scroller.current?.scrollToEnd({ animated: true }), 50);
-    const answers = await ask(question);
-    setTurns((all) => all.map((turn) => (turn.id === id ? { ...turn, answers } : turn)));
+    const { answers, why, write } = await smartAsk(question, earlier);
+    const update = (change: Partial<Turn>) =>
+      setTurns((all) => all.map((turn) => (turn.id === id ? { ...turn, ...change } : turn)));
+    update({ answers, why, ai: write ? { text: '', done: false } : undefined });
+    trackAsk({ ai: !!write, found: answers.length > 0 });
     // Show the question and the start of its answer, not the bottom of a long one.
     setTimeout(
       () =>
         scroller.current?.scrollTo({ y: Math.max(0, (tops.current[id] ?? 0) - 8), animated: true }),
       80,
     );
+    if (!write) return;
+    // The plain-words answer appears above the guides as the phone writes it.
+    const final = await write((text) => update({ ai: { text, done: false } }));
+    update({ ai: final ? { text: final, done: true } : undefined });
   };
 
   // Home's question box hands its question over: answer it straight away.
@@ -108,6 +140,24 @@ export default function Ask() {
                 I’ll find the answer in the guides saved on this phone, so it works with no signal.
               </Text>
             </View>
+            {ai === 'on' && (
+              <View style={[s.tip, { backgroundColor: t.soft }]}>
+                <Ionicons name="sparkles" size={20} color={t.accent} />
+                <Text style={[s.tipText, { color: t.text }]}>
+                  Smart answers are on. Your phone’s own AI reads your guides and sums them up in
+                  plain words. Nothing leaves your phone.
+                </Text>
+              </View>
+            )}
+            {ai === 'turned-off' && (
+              <View style={[s.tip, { backgroundColor: t.soft }]}>
+                <Ionicons name="sparkles" size={20} color={t.accent} />
+                <Text style={[s.tipText, { color: t.text }]}>
+                  Want smarter answers? Turn on Apple Intelligence in your iPhone’s Settings. It
+                  works with no internet.
+                </Text>
+              </View>
+            )}
             <Text style={[s.label, { color: t.text }]}>Try one of these</Text>
             {ASK_IDEAS.map((idea) => (
               <Pressable
@@ -168,6 +218,54 @@ export default function Ask() {
               </View>
             ) : (
               <>
+                {turn.ai && (
+                  <View
+                    style={[
+                      s.card,
+                      { backgroundColor: t.card, borderColor: t.accent, borderWidth: 1.5 },
+                    ]}
+                  >
+                    <View style={s.kicker}>
+                      <View style={[s.pill, s.pillRow, { backgroundColor: t.accent }]}>
+                        <Ionicons name="sparkles" size={14} color={t.accentText} />
+                        <Text style={[s.pillText, { color: t.accentText }]}>Quick answer</Text>
+                      </View>
+                    </View>
+                    {turn.ai.text ? (
+                      aiLines(turn.ai.text).map((line, n) => (
+                        <Text key={n} style={[s.body, { color: t.text }]}>
+                          {line}
+                        </Text>
+                      ))
+                    ) : (
+                      <View style={s.thinking}>
+                        <ActivityIndicator color={t.accent} />
+                        <Text style={[s.body, { color: t.text }]}>Putting it in plain words…</Text>
+                      </View>
+                    )}
+                    <Text style={[s.small, { color: t.muted }]}>
+                      Written by your phone’s AI from the guides below. Check them before you act.
+                    </Text>
+                  </View>
+                )}
+                {turn.why === 'dose' && (
+                  <View style={[s.tip, { backgroundColor: t.soft }]}>
+                    <Ionicons name="medkit" size={20} color={t.accent} />
+                    <Text style={[s.tipText, { color: t.text }]}>
+                      I never work out medicine amounts. Follow the package label, or the guide
+                      below.
+                    </Text>
+                  </View>
+                )}
+                {turn.why === 'checked' && (
+                  <View style={[s.tip, { backgroundColor: t.soft }]}>
+                    <Ionicons name="shield-checkmark" size={20} color={t.accent} />
+                    <Text style={[s.tipText, { color: t.text }]}>
+                      These steps were written and checked by hand, so I show them word for word.
+                    </Text>
+                  </View>
+                )}
+                {turn.ai && <Text style={[s.label, { color: t.text }]}>From your guides</Text>}
                 {turn.answers.map((a, i) => (
                   <View
                     key={a.key}
@@ -177,7 +275,7 @@ export default function Ask() {
                     ]}
                   >
                     <View style={s.kicker}>
-                      {i === 0 && turn.answers!.length > 1 && (
+                      {i === 0 && turn.answers!.length > 1 && !turn.ai && (
                         <View style={[s.pill, { backgroundColor: t.good }]}>
                           <Text style={[s.pillText, { color: t.accentText }]}>Best match</Text>
                         </View>
@@ -218,12 +316,53 @@ export default function Ask() {
                   <Ionicons name="search" size={18} color={t.accent} />
                   <Text style={[s.link, { color: t.accent }]}>See every guide about this</Text>
                 </Pressable>
+                {/* Tells us what to fix in the next update. Sends no words, only yes/no and
+                    which guide came first. */}
+                <View style={s.rate}>
+                  {turn.rated ? (
+                    <Text style={[s.rateText, { color: t.text }]}>
+                      {turn.rated === 'up'
+                        ? 'Thanks! Glad it helped.'
+                        : 'Thanks. We’ll use this to make Ask better in the next update.'}
+                    </Text>
+                  ) : (
+                    <>
+                      <Text style={[s.rateText, { color: t.text }]}>Did this help?</Text>
+                      {(['up', 'down'] as const).map((r) => (
+                        <Pressable
+                          key={r}
+                          accessibilityLabel={r === 'up' ? 'Yes, it helped' : 'No, it didn’t help'}
+                          hitSlop={8}
+                          onPress={() => {
+                            setTurns((all) =>
+                              all.map((x) => (x.id === turn.id ? { ...x, rated: r } : x)),
+                            );
+                            trackAskFeedback({
+                              helpful: r === 'up',
+                              ai: !!turn.ai,
+                              top: turn.answers![0]?.key ?? '',
+                            });
+                          }}
+                          style={[s.thumb, { backgroundColor: t.soft }]}
+                        >
+                          <Ionicons
+                            name={r === 'up' ? 'thumbs-up' : 'thumbs-down'}
+                            size={20}
+                            color={t.accent}
+                          />
+                        </Pressable>
+                      ))}
+                    </>
+                  )}
+                </View>
               </>
             )}
           </View>
         ))}
         <Text style={[s.fine, { color: t.text }]}>
-          Answers come from your saved guides, not AI. General information only.
+          {ai === 'on'
+            ? 'Answers come from your saved guides. Quick answers are written on your phone by AI and can be wrong. General information only.'
+            : 'Answers come from your saved guides, not AI. General information only.'}
         </Text>
       </ScrollView>
 
@@ -289,6 +428,25 @@ const s = StyleSheet.create({
   kicker: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   pill: { paddingHorizontal: 10, height: 26, borderRadius: 13, justifyContent: 'center' },
   pillText: { fontSize: 14, fontWeight: '800' },
+  pillRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  tip: { flexDirection: 'row', gap: 10, padding: 14, borderRadius: 18, alignItems: 'flex-start' },
+  tipText: { flex: 1, fontSize: 15, lineHeight: 22, fontWeight: '600' },
+  small: { fontSize: 15, lineHeight: 21 },
+  rate: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+    minHeight: 44,
+  },
+  rateText: { fontSize: 16, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
+  thumb: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   title: { fontSize: 22, fontWeight: '800', lineHeight: 28 },
   more: {
     flexDirection: 'row',

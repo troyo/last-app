@@ -108,3 +108,22 @@ export function trackShare(what: string) {
 export function trackPopup(event: string, tags: Record<string, string | number>) {
   send((a) => logEvent(a, event as string, tags));
 }
+
+/** A question was asked in Ask. Only whether the phone's AI helped and whether anything was
+ * found: never the question itself. */
+export function trackAsk(r: { ai: boolean; found: boolean }) {
+  send((a) => logEvent(a, 'ask_question' as string, { ai: r.ai ? 1 : 0, found: r.found ? 1 : 0 }));
+}
+
+/** "Did this help?" on an Ask answer: yes/no, whether the AI wrote a quick answer, and the id of
+ * the guide or card shown first (like help-bleeding). Never the question. This is how we find
+ * what Ask gets wrong and fix it in the next update. */
+export function trackAskFeedback(r: { helpful: boolean; ai: boolean; top: string }) {
+  send((a) =>
+    logEvent(a, 'ask_feedback' as string, {
+      helpful: r.helpful ? 1 : 0,
+      ai: r.ai ? 1 : 0,
+      top_answer: cut(r.top),
+    }),
+  );
+}
