@@ -1,7 +1,7 @@
 // Short step names and "numbers to remember" for guide pages on the website.
 //
 // Rules: every word here must come from the guide's own steps in the app (src/lib/quick-help.ts), and only from the
-// steps the website already shows. Nothing new is claimed and nothing from the locked part of a guide is given away.
+// steps the website shows. Nothing new is claimed.
 // A name is a label for its step, never a replacement: the step's full wording always shows under it.
 // When a step in the app already opens with its own short name ("Find clay. Look in..."), that same name is used here
 // and the page shows it once. The build warns when a guide's names do not match its steps.
@@ -112,6 +112,89 @@ export const STEP_TITLES = {
 };
 
 // Two or three figures a reader should walk away with, each with the step's own words beside it.
+// Names for the later steps of each guide. The website now shows every step (Troy, 2026-12-14), so these continue
+// each list above. Same rule: words from the step itself.
+const MORE = {
+  water: ['Stir and wait 30 minutes', 'Store it clean and covered'],
+  lost: ['Signal in threes', 'Sip your water'],
+  power: ['Save your phone', 'Pick one room'],
+  fire: ['Build a small tent of kindling', 'Light the tinder low', 'Add bigger sticks slowly'],
+  shelter: ['Keep it small', 'Make a bed first', 'Block the opening'],
+  'find-water': ['No surface water? Dig', 'Wipe up dew at dawn', 'Treat it before drinking'],
+  signal: ['Smoke by day, flame by night', 'Write big on the ground', 'Hang bright cloth'],
+  warm: ['Get off the floor', 'Share warmth', 'Eat and drink'],
+  light: ['No batteries? Make an oil lamp', 'Soak the wick, then light it'],
+  cook: ['Use a lid on every pot', 'Cut food small and soak it first', 'Boil water for 1 minute'],
+  toilet: ['Tie the bag when it is half full', 'Wash your hands every time'],
+  'food-cold': ['Move food to a cooler before 4 hours', 'Cook thawing meat today'],
+  cool: ['Go low', 'Open windows at night', 'Rest in the hottest hours'],
+  phone: ['Keep the phone warm or shaded', 'Charge from a car'],
+  'store-water': ['Use the water heater', 'Catch rain'],
+  latrine: ['Put up a screen', 'Keep a bucket of ash or dry dirt', 'Cover the gap', 'Set up hand washing'],
+  ration: ['Give fuller shares to those who need them', 'Put one trusted person in charge', 'Count again every week'],
+  sick: ['Cool a fever', 'Let them rest', 'Give them their own cup, bowl and bucket', 'Check every morning and night'],
+  garden: ['Plant filling crops first', 'Follow the seed packet', 'Water gently', 'Cover bare soil'],
+  birth: ['The body slides out', 'Dry the baby right away', 'Lay the baby on the mother’s chest', 'Tie and cut the cord', 'Let the afterbirth come by itself', 'Rub her lower belly'],
+  tooth: ['Hold a clove against it', 'Pack a hole or lost filling', 'Eat soft food'],
+  soap: ['Melt the fat and stir in lye', 'Simmer and keep stirring', 'Test it', 'Add salt, pour and cut', 'Dry the bars for 4 weeks'],
+  'keep-food': ['Salt the strips and hang them', 'Know when the meat is done', 'Fish', 'Store dried food dry'],
+  firewood: ['Stack it off the ground', 'Cover only the top', 'Check that it is dry', 'Keep a week of wood inside'],
+  watch: ['Where watchers sit', 'Agree on one loud signal', 'Wake people, don’t fight', 'Pass on what you saw'],
+  forage: ['Acorns', 'Pine needles', 'Pick clean and wash everything', 'Try one new food at a time'],
+  trap: ['Snare for rabbits', 'Set many traps', 'Kill it quickly and cook it through'],
+  chickens: ['Feed back crushed eggshells', 'Shut them in at dusk', 'Collect the eggs every day', 'Rake out the droppings every week'],
+  mend: ['A dull knife', 'Same strokes on each side', 'An axe', 'Wipe tools dry and oil them'],
+  'find-way': ['Face north', 'At night, find the Big Dipper', 'Mark your way as you go', 'Follow long lines'],
+  death: ['Pick a place away from water', 'Dig about 5 feet deep', 'Bury them within a day or two', 'Mark the grave'],
+  germs: ['Cook food all the way through', 'Clean and cover every cut', 'Keep sick people apart', 'Keep flies, rats and mice off your food'],
+  'save-seed': ['Lettuce and greens', 'Dry the seed', 'Store it cool, dark and dry', 'Label every packet'],
+  grain: ['Thresh it', 'Winnow it', 'Dry and store the grain', 'Grind it', 'Make flat bread'],
+  goats: ['Milk her twice a day', 'Squeeze, do not pull', 'Empty the udder', 'Strain and heat the milk'],
+  charcoal: ['Watch the smoke', 'Now starve it of air', 'Leave it shut until cold', 'Open the drum'],
+  'clay-pots': ['Smooth the coils', 'Dry them slowly', 'Warm them first', 'Fire them', 'Let them cool on their own'],
+  rope: ['Cross it over', 'Repeat', 'Add more fiber', 'Finish with a knot'],
+  cloth: ['Spin the spindle', 'Wind it on', 'Make a frame', 'Weave the cloth', 'Finish it'],
+  tan: ['Rub the dressing in', 'Wring it out', 'Check it is done', 'Smoke it'],
+  'mud-brick': ['Mold the bricks', 'Dry them 3 to 4 weeks', 'Start with a stone base', 'Lay the bricks', 'Roof it and plaster it'],
+  forge: ['Heat the steel', 'Hammer it while it glows', 'Shape slowly over many heats', 'Harden the edge', 'Make it tough'],
+  teach: ['Read aloud every day', 'Have them write every day', 'Count real things', 'Add and take away', 'Give real number jobs'],
+  calendar: ['Record the frosts', 'Start a record book', 'Keep a stores page', 'Keep a farm page'],
+  meeting: ['Still can’t agree? Vote', 'Write decisions down', 'Agree on a few rules', 'Settle fights fairly'],
+  morale: ['Sing and tell stories', 'Notice who has gone quiet', 'Let people grieve', 'Get outside every day'],
+  staples: ['Stake the climbers', 'Water twice a week', 'Dig the potatoes', 'Dry the beans'],
+  soil: ['Split the garden into 4 parts', 'Follow this order', 'Never leave soil bare', 'Save wood ash'],
+  meat: ['Hang the strips', 'Keep flies off', 'Dry for 1 to 3 days', 'Store it dry'],
+  well: ['Know when to get out', 'Dig into the water', 'Put gravel in the bottom', 'Finish the top', 'Fit a tight cover'],
+  lime: ['Let it cool for a full day', 'Slake it', 'Stir to a paste', 'Mix the mortar', 'Lay and keep damp'],
+  remedies: ['Warm and cold', 'Ginger or mint tea for a sick stomach', 'Garlic in food every day', 'Rest, water and food'],
+  elders: ['Give small amounts of food and drink often', 'Keep them warm', 'When someone is dying, comfort comes first', 'Stay with them'],
+  'car-no-start': ['Fast clicking? The battery is weak', 'One loud click? Tap the starter', 'Spins but never catches? Check the fuel', 'Smell fuel? Stop and wait'],
+  'jump-start': ['Black clamp 2', 'Start the good car', 'Start the dead car', 'Take the clamps off in reverse order'],
+  'flat-tire': ['Lift the tire off the ground', 'Take the nuts and the wheel off', 'Put the spare on', 'Lower the car and tighten hard'],
+  overheat: ['Find the coolant tank', 'Open the cap slowly', 'Fill to the “MAX” line', 'Cap on, then drive gently'],
+  'car-stuck': ['Give the wheels something to grip', 'Drive out slowly', 'Still stuck? Rock it', 'On soft sand, let air out'],
+  'car-check': ['Check the tire tread', 'Look at the belts and hoses', 'Look under the car for fresh drips', 'Check the battery clamps and lights'],
+  'car-battery': ['Put the clamps back tight', 'Test it with a multimeter', 'Recharge at 12.4 volts or less'],
+  fuel: ['Write the date on every can', 'Test old gasoline first', 'Look and smell', 'Mix slightly old fuel with fresh'],
+  siphon: ['Seal the filler neck', 'Blow into the short hose', 'How to stop', 'Wipe up spills'],
+  'car-layup': ['Disconnect the battery', 'Keep mice out', 'Crack a window'],
+  'bike-flat': ['Roughen the tube and spread glue', 'Wait, then press the patch on', 'Put the tube back in', 'Check for pinches and pump it up'],
+  'bike-care': ['Clean the chain', 'Oil the chain', 'Check that nothing is loose'],
+  'elec-safe': ['Unplug before you open', 'Leave these closed', 'Take off rings and watches', 'Work with a second person nearby'],
+  generator: ['Start it with nothing plugged in', 'Plug in the fridge first', 'Add up the watts', 'How to stop'],
+  'battery-test': ['Square 9-volt batteries', 'Car batteries, engine off', 'Car battery, engine running', 'Phone-style rechargeable cells'],
+  'car-charge': ['Charge with the engine off', 'Turn off everything else', 'Run the engine now and then'],
+  'solar-phone': ['Keep the battery in the shade', 'Follow the sun', 'Wipe the panel clean'],
+  'solar-12v': ['Panel second', 'Face the panel at the sun', 'Take power from the controller', 'Take it apart in reverse'],
+  inverter: ['Give the inverter air', 'Switch the inverter on first', 'Run the engine for bigger things', 'When you finish'],
+  flashlight: ['Make every contact shine', 'Pull out a squashed spring', 'Screw both ends on tight', 'Still dead? Tap it'],
+  'wire-join': ['Match the colors', 'Twist the bare ends together', 'Wrap the join with tape', 'Test it'],
+  lithium: ['A big battery in flames? Get out', 'Leave it outside for a full day', 'Do not use it again'],
+  'radio-listen': ['Press the weather button', 'Write down what works', 'Listen at the start of each hour'],
+  walkie: ['How to talk', 'Say “over” and “out”', 'Agree on a plan first'],
+};
+for (const [id, names] of Object.entries(MORE)) STEP_TITLES[id] = [...(STEP_TITLES[id] || []), ...names];
+
 export const NUMBERS = {
   bleeding: [['10 minutes', 'of hard pressing, at least. Do not lift to peek.'], ['2 to 3 inches', 'above the wound for a belt or strip of cloth, not on a joint.']],
   cpr: [['2 inches', 'deep for each push, around 2 pushes every second.'], ['30 pushes', 'then 2 breaths, if you are able. If not, just keep pushing.'], ['2 minutes', 'then swap with another person so you don’t tire out.']],
