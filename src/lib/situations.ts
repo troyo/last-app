@@ -18,7 +18,7 @@ export type Situation = {
   /** A few things to do first, before opening any card. */
   first?: string[];
   links: Link[];
-  /** The one line that can't wait, shown above everything else. */
+  /** When there is no time at all: the signs that mean go this second. */
   now?: string;
   /** Ask a few yes/no questions first (used for "Someone's hurt"). */
   triage?: boolean;
@@ -115,7 +115,7 @@ export const SITUATIONS: Situation[] = [
     hue: 'coral',
     title: 'Need to leave',
     blurb: 'Fire, flood or an order to go. Leave early, not late.',
-    now: 'Told to go? See flames, rising water, or smell gas? Leave now. Stuff can be replaced.',
+    now: 'Told to go, flames, rising water or a gas smell',
     first: [
       'Go now if you are told to, or if you see flames, rising water or smell gas. Things can be replaced.',
       'Grab: water, medicine, phone and charger, papers and cash, warm clothes, sturdy shoes.',

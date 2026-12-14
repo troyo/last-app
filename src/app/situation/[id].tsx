@@ -108,13 +108,7 @@ export default function SituationScreen() {
         }}
       />
       <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
-        {/* One lead line. Where a situation has a line that can't wait, that is the lead. */}
-        {!sit.triage &&
-          (sit.now ? (
-            <Text style={[s.nowLine, { color: t.text }]}>{sit.now}</Text>
-          ) : (
-            <Text style={[s.blurb, { color: t.text }]}>{sit.blurb}</Text>
-          ))}
+        {!sit.triage && !sit.now && <Text style={[s.blurb, { color: t.text }]}>{sit.blurb}</Text>}
 
         {q && (
           <Card style={{ gap: 14, paddingVertical: 20 }}>
@@ -194,33 +188,55 @@ export default function SituationScreen() {
 
         {/* Leaving: one thing at a time, cut to the minutes they have. */}
         {sit.id === 'leave' && (
-          <Card style={{ gap: 12 }}>
+          <Card style={{ gap: 4, paddingBottom: 6 }}>
             <View>
               <Text style={{ color: t.text, fontSize: 22, fontWeight: '800' }}>
                 How long do you have?
               </Text>
               <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
-                We’ll walk you out one step at a time, so nothing gets missed.
+                Pick one. We’ll walk you out step by step.
               </Text>
             </View>
-            {LEAVE_TIMES.map((x) => (
-              <Pressable
-                key={x.level}
-                onPress={() => router.push(`/leave?time=${x.level}` as never)}
-                accessibilityRole="button"
-                style={({ pressed }) => [
-                  s.time,
-                  { backgroundColor: t.solid, borderColor: t.border },
-                  pressed && { opacity: 0.7 },
-                ]}
-              >
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: t.text, fontSize: 20, fontWeight: '800' }}>{x.label}</Text>
-                  <Text style={{ color: t.text, fontSize: 15 }}>{x.sub}</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={20} color={t.text} />
-              </Pressable>
-            ))}
+            {/* The same rows as every other list in the app: picture, name, arrow. The one that
+                can't wait sits first, in red. */}
+            <View>
+              {[
+                {
+                  level: 0,
+                  label: 'No time. Leave now',
+                  sub: sit.now ?? '',
+                  icon: 'alert',
+                  hue: 'red',
+                },
+                ...LEAVE_TIMES.map((x, i) => ({
+                  ...x,
+                  icon: ['timer-sand', 'bag-personal', 'car'][i],
+                  hue: ['coral', 'sun', 'blue'][i],
+                })),
+              ].map((x, i) => (
+                <Pressable
+                  key={x.level}
+                  onPress={() => router.push(`/leave?time=${x.level}` as never)}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [
+                    s.row,
+                    i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.border },
+                    pressed && { opacity: 0.7 },
+                  ]}
+                >
+                  <IconTile name={x.icon as IconName} {...HUES[x.hue as Hue]} size={48} />
+                  <View style={{ flex: 1 }}>
+                    <Text
+                      style={{ color: x.level ? t.text : t.bad, fontSize: 19, fontWeight: '800' }}
+                    >
+                      {x.label}
+                    </Text>
+                    <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>{x.sub}</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={20} color={t.text} />
+                </Pressable>
+              ))}
+            </View>
           </Card>
         )}
 
@@ -333,7 +349,6 @@ const s = StyleSheet.create({
     padding: 10,
     gap: 2,
   },
-  nowLine: { fontSize: 19, lineHeight: 26, fontWeight: '700' },
   time: {
     flexDirection: 'row',
     alignItems: 'center',

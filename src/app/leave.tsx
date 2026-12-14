@@ -7,7 +7,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TellGroup } from '../components/GroupNow';
 import { SourcesCard } from '../components/SourcesCard';
-import { Button, FadeIn, IconName, IconTile, Text, TitleBar } from '../components/ui';
+import { Button, Card, FadeIn, IconName, IconTile, Text, TitleBar } from '../components/ui';
 import { getFamily } from '../lib/family';
 import { getMyCard } from '../lib/my-card';
 import { getProfile } from '../lib/place';
@@ -153,7 +153,8 @@ export default function Leave() {
   const { time } = useLocalSearchParams<{ time?: string }>();
   const level = (time === '1' ? 1 : time === '3' ? 3 : 2) as Level;
   const steps = useMemo(() => stepsFor(level), [level]);
-  const [at, setAt] = useState(0);
+  // "No time" skips the steps: straight to go, and telling the group.
+  const [at, setAt] = useState(time === '0' ? steps.length : 0);
   const done = at >= steps.length;
   const step = steps[at];
   const label = LEAVE_TIMES.find((x) => x.level === level)?.label ?? '';
@@ -164,7 +165,7 @@ export default function Leave() {
         options={{
           header: () => (
             <TitleBar
-              title={`Leave in ${label.toLowerCase()}`}
+              title={time === '0' ? 'Leave now' : `Leave in ${label.toLowerCase()}`}
               icon={<IconTile name="exit-run" {...HUES.coral} size={44} />}
             />
           ),
@@ -178,9 +179,12 @@ export default function Leave() {
         >
           <View style={{ alignItems: 'center', gap: 10, paddingVertical: 8 }}>
             <IconTile name="check-bold" {...HUES.green} size={84} />
-            <Text style={[s.title, { color: t.text }]}>You’re ready. Go.</Text>
+            <Text style={[s.title, { color: t.text }]}>
+              {time === '0' ? 'Go. Right now.' : 'You’re ready. Go.'}
+            </Text>
             <Text style={[s.text, { color: t.text }]}>
-              Take roads you know. Never drive or walk through moving water.
+              {time === '0' ? 'People and pets only. Things can be replaced. ' : ''}Take roads you
+              know. Never drive or walk through moving water.
             </Text>
           </View>
           <TellGroup why="leave" />
@@ -196,16 +200,14 @@ export default function Leave() {
             ))}
           </View>
           <FadeIn key={at} style={s.middle}>
-            <View style={[s.halo, { backgroundColor: t.soft }]}>
-              <View style={[s.halo2, { backgroundColor: t.card, borderColor: t.cardEdge }]}>
-                <IconTile name={step.icon} {...HUES[step.hue]} size={120} />
-              </View>
-            </View>
-            <Text style={[s.count, { color: t.accent }]}>
-              {at + 1} of {steps.length}
-            </Text>
-            <Text style={[s.title, { color: t.text }]}>{step.title}</Text>
-            <Text style={[s.text, { color: t.text }]}>{step.text}</Text>
+            <Card style={s.card}>
+              <IconTile name={step.icon} {...HUES[step.hue]} size={128} />
+              <Text style={[s.count, { color: t.accent }]}>
+                Step {at + 1} of {steps.length}
+              </Text>
+              <Text style={[s.title, { color: t.text }]}>{step.title}</Text>
+              <Text style={[s.text, { color: t.text }]}>{step.text}</Text>
+            </Card>
           </FadeIn>
           <View style={{ gap: 4 }}>
             <Button
@@ -233,24 +235,9 @@ const s = StyleSheet.create({
   end: { paddingHorizontal: 18, paddingTop: 10, gap: 14 },
   bars: { flexDirection: 'row', gap: 5 },
   bar: { flex: 1, height: 7, borderRadius: 4 },
-  middle: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 },
-  halo: {
-    width: 232,
-    height: 232,
-    borderRadius: 116,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 10,
-  },
-  halo2: {
-    width: 180,
-    height: 180,
-    borderRadius: 90,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  count: { fontSize: 17, fontWeight: '800' },
+  middle: { flex: 1, justifyContent: 'center' },
+  card: { alignItems: 'center', gap: 12, paddingVertical: 32, paddingHorizontal: 20 },
+  count: { fontSize: 17, fontWeight: '800', marginTop: 10 },
   title: { fontSize: 38, lineHeight: 44, fontWeight: '800', textAlign: 'center' },
   text: { fontSize: 22, lineHeight: 31, textAlign: 'center' },
   links: { alignItems: 'center', paddingVertical: 12 },
