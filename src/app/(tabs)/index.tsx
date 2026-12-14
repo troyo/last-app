@@ -388,7 +388,8 @@ export default function Home() {
           </View>
 
           <Section title="What’s happening?" />
-          {/* Start from the situation, not the topic. Each one opens a short plan. */}
+          {/* Start from the situation, not the topic. Each one opens a short plan. Six of them
+              fill two rows; the Emergency tab holds everything else. */}
           <View style={s.grid}>
             {others.map((sit) => (
               <View key={sit.id} style={s.third}>
@@ -401,16 +402,6 @@ export default function Home() {
                 />
               </View>
             ))}
-            {/* Rounds the grid out to two full rows. */}
-            <View style={s.third}>
-              <Tile
-                small
-                icon="emergency"
-                hue="red"
-                title="More help"
-                onPress={() => router.push('/emergency')}
-              />
-            </View>
           </View>
 
           {/* Things the phone itself can do, and the facts about you a helper would need. */}
