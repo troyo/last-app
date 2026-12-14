@@ -11,23 +11,15 @@ import { useLibrary } from '../lib/LibraryContext';
 import { GOALS, getProfile } from '../lib/place';
 import { onboardingPaywall, openPaywall } from '../lib/paywall';
 import { useTier } from '../lib/purchases';
-import { askForRatingOnce } from '../lib/rate';
 
 // The last page of setup, on the same film as the rest.
-//   1. "You're all set": the free guides are already on the phone. Apple's star rating
-//      overlay pops up over this page (the only kind of rating prompt Apple allows).
+//   1. "You're all set": the free guides are already on the phone. (No star rating here:
+//      Apple does not allow asking during setup. See lib/rate.ts.)
 //   2. The paywall, opened over Home (see lib/paywall.ts).
 export default function Ready() {
   const { state, start, version } = useLibrary();
   const tier = useTier();
   const page = 'set' as const;
-
-  // The star rating is Apple's own overlay (pick 1 to 5 stars, never leaves the app). It
-  // pops up over this page a moment after it settles. Apple decides whether it really
-  // shows: never in TestFlight builds, and at most three times a year per person.
-  useEffect(() => {
-    askForRatingOnce(1400);
-  }, []);
 
   // The free guides come inside the app. Where they couldn't be unpacked (the web preview),
   // fetch them quietly instead of asking.
