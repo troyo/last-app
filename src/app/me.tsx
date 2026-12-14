@@ -1,5 +1,14 @@
 import { ComponentRef, useRef, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import {
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  Share,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon, Button, Card, IconName, IconTile, Text } from '../components/ui';
@@ -15,6 +24,7 @@ import {
   MyCard,
   saveMyCard,
 } from '../lib/my-card';
+import { trackShare } from '../lib/analytics';
 import { shareSheet } from '../lib/share';
 import { Hue, useTheme } from '../lib/theme';
 
@@ -54,17 +64,28 @@ export default function Me() {
   const setContact = (i: number, c: Partial<Contact>) =>
     change({ contacts: card.contacts.map((k, j) => (j === i ? { ...k, ...c } : k)) });
 
-  // The share sheet is where AirDrop, Messages, Print and "Save Image" all live.
+  // The share sheet is where AirDrop, Messages, Print and "Save Image" all live. Only the
+  // picture of the card goes, so AirDrop hands over one image that saves straight to Photos.
+  // The words are the fallback for when a picture can't be made.
   const send = async () => {
     let file: string | undefined;
     if (Platform.OS !== 'web' && shot.current) {
       try {
         file = await captureRef(shot.current, { format: 'png', quality: 1, result: 'tmpfile' });
       } catch {
-        // No picture this time: the words still go.
+        // No picture this time: the words go instead.
       }
     }
-    await shareSheet(cardAsText(card), file, 'emergency_card');
+    if (file) {
+      try {
+        const r = await Share.share({ url: file });
+        if (r.action !== Share.dismissedAction) trackShare('emergency_card');
+        return;
+      } catch {
+        // fall through to the words
+      }
+    }
+    await shareSheet(cardAsText(card), undefined, 'emergency_card');
   };
 
   if (editing) {
@@ -421,6 +442,7 @@ function Paper({ card }: { card: MyCard }) {
             ))}
           </View>
         )}
+        <Text style={p.site}>TryLastApp.com</Text>
       </View>
     </View>
   );
@@ -622,4 +644,14 @@ const p = StyleSheet.create({
   bloodLabel: { color: INK, fontSize: 15 },
   label: { color: '#8E1B1B', fontSize: 15, fontWeight: '800', letterSpacing: 0.4 },
   value: { color: INK, fontSize: 19, lineHeight: 26 },
+  site: {
+    color: '#5A5A5A',
+    fontSize: 15,
+    fontWeight: '700',
+    textAlign: 'center',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: 'rgba(0,0,0,0.2)',
+    paddingTop: 12,
+    marginTop: 4,
+  },
 });

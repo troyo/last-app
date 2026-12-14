@@ -1,7 +1,15 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 import { AppIcon, Button, Card, Text } from '../../components/ui';
 import { pointWords, useHeading } from '../../lib/compass';
@@ -39,6 +47,33 @@ export default function Tool() {
  */
 function Flasher(props: { morse: string; label: string; onStop: () => void }) {
   const [on, setOn] = useState(false);
+  // The words run along the long side of the phone, so they can be as big as possible and
+  // someone far away can read them. Long messages break into two lines.
+  const { width, height } = useWindowDimensions();
+  const long = Math.max(width, height);
+  const short = Math.min(width, height);
+  const words = props.label.trim().split(/\s+/);
+  let lines = [props.label.trim()];
+  if (props.label.trim().length > 9 && words.length > 1) {
+    // Break at the space nearest the middle.
+    let best = 1;
+    let gap = Infinity;
+    for (let i = 1; i < words.length; i++) {
+      const d = Math.abs(words.slice(0, i).join(' ').length - words.slice(i).join(' ').length);
+      if (d < gap) {
+        gap = d;
+        best = i;
+      }
+    }
+    lines = [words.slice(0, best).join(' '), words.slice(best).join(' ')];
+  }
+  // A wider gap between words: at this size a single space all but disappears.
+  lines = lines.map((l) => l.replace(/ /g, ' \u00A0'));
+  const longest = Math.max(1, ...lines.map((l) => l.length));
+  // Bold capitals are about 0.68 of their size wide.
+  const size = Math.floor(
+    Math.min((long * 0.86) / (longest * 0.68), (short * 0.7) / (lines.length * 1.05)),
+  );
   useEffect(() => {
     const plan = flashes(props.morse);
     if (!plan.length) return;
@@ -65,10 +100,38 @@ function Flasher(props: { morse: string; label: string; onStop: () => void }) {
         accessibilityLabel="Stop the signal"
         style={[s.flash, { backgroundColor: on ? '#FFFFFF' : '#000000' }]}
       >
-        <Text style={[s.flashLabel, { color: on ? '#000000' : '#FFFFFF' }]}>{props.label}</Text>
-        <Text style={{ color: on ? '#000000' : '#FFFFFF', fontSize: 18, fontWeight: '700' }}>
-          Tap anywhere to stop
-        </Text>
+        <View
+          style={{
+            width: long,
+            height: short,
+            alignItems: 'center',
+            justifyContent: 'center',
+            transform: [{ rotate: width < height ? '90deg' : '0deg' }],
+          }}
+        >
+          <Text
+            style={{
+              color: on ? '#000000' : '#FFFFFF',
+              fontSize: size,
+              lineHeight: size * 1.05,
+              fontWeight: '800',
+              textAlign: 'center',
+            }}
+          >
+            {lines.join('\n')}
+          </Text>
+          <Text
+            style={{
+              position: 'absolute',
+              bottom: 14,
+              color: on ? '#000000' : '#FFFFFF',
+              fontSize: 17,
+              fontWeight: '700',
+            }}
+          >
+            Tap anywhere to stop
+          </Text>
+        </View>
       </Pressable>
     </Modal>
   );
@@ -454,7 +517,8 @@ function Time(p: { label: string; value: string }) {
 }
 
 // Count the seconds between the flash and the thunder. Sound takes about five seconds to
-// travel a mile, so seconds / 5 = miles. Under 30 seconds means it is close enough to hit you.
+// travel a mile, so seconds / 5 = miles. Under 30 seconds is the danger zone, but thunder you
+// can hear at all means lightning can reach you, so the far answer still says to get inside.
 // (US National Weather Service lightning safety guidance.)
 function Storm() {
   const t = useTheme();
@@ -501,7 +565,7 @@ function Storm() {
             >
               {close
                 ? 'Close enough to strike you. Get inside a building or a car now.'
-                : 'Not close yet. Count again in a few minutes to see if it’s coming your way.'}
+                : 'Lightning can still reach you this far away. Get inside now, then count again to see if it’s coming closer.'}
             </Text>
           </>
         )}
@@ -557,5 +621,4 @@ const s = StyleSheet.create({
     fontWeight: '700',
   },
   flash: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
-  flashLabel: { fontSize: 64, fontWeight: '900', textAlign: 'center' },
 });
