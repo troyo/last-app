@@ -88,9 +88,13 @@ function Setup({ plan, change, send }: Shared) {
         >
           {step === 0 && (
             <FadeIn key="why" style={{ gap: 14 }}>
-              <Beacon size={64} />
-              <Text style={sceneType.title}>If phones go down, how will you find each other?</Text>
-              <Text style={sceneType.lead}>
+              <View style={{ alignItems: 'center' }}>
+                <Beacon size={120} />
+              </View>
+              <Text style={[sceneType.title, { textAlign: 'center' }]}>
+                If phones go down, how will you find each other?
+              </Text>
+              <Text style={[sceneType.lead, { textAlign: 'center' }]}>
                 After big storms, families have gone days with no way to call. Make a plan now and
                 everyone knows where to go.
               </Text>
