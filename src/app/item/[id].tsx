@@ -18,6 +18,7 @@ import { Button, Text } from '../../components/ui';
 import { HtmlView, HtmlViewHandle } from '../../components/HtmlView';
 import { findItem, getCatalog, Item } from '../../lib/catalog';
 import { noteGuideClosed, noteGuideOpened } from '../../lib/pack-popup';
+import { noteGuideReadForRating } from '../../lib/rate';
 import { trackGuideOpen } from '../../lib/analytics';
 import { openPaywall } from '../../lib/paywall';
 import { canOpen, useTier } from '../../lib/purchases';
@@ -38,12 +39,16 @@ export default function ItemScreen() {
   tierNow.current = tier;
 
   // Counts guide visits, and gives the pack pop-up its chance once the guide is closed.
+  // The star rating gets its chance then too, but only after real use (see lib/rate.ts).
   const topic = item?.topic;
   useEffect(() => {
     if (!topic || !item) return;
     noteGuideOpened();
     trackGuideOpen(item);
-    return () => noteGuideClosed(tierNow.current, { topic });
+    return () => {
+      noteGuideClosed(tierNow.current, { topic });
+      noteGuideReadForRating(topic);
+    };
   }, [topic]);
 
   if (!item || !fileFor(item).exists) {
