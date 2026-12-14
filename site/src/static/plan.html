@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>You're in a family plan | Last App</title>
+<meta property="og:title" content="Our plan if phones stop working">
+<meta property="og:description" content="Tap to see where we meet and add your home. Works with no signal in Last App.">
+<meta property="og:image" content="https://trylastapp.com/og.jpg">
+<style>
+  body { margin: 0; font: 18px/1.5 -apple-system, system-ui, sans-serif; background: #0b1f33; color: #fff; }
+  main { max-width: 440px; margin: 0 auto; padding: 40px 22px 56px; text-align: center; }
+  .beacon { position: relative; width: 96px; height: 96px; margin: 0 auto 14px; }
+  .beacon i { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid #ff6b5e; opacity: 0; animation: ring 3.6s ease-out infinite; }
+  .beacon i:nth-child(2) { animation-delay: 1.2s; }
+  .beacon i:nth-child(3) { animation-delay: 2.4s; }
+  .beacon b { position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; margin: -10px; border-radius: 50%; background: #ff3b30; box-shadow: 0 0 22px 8px rgba(255, 107, 94, .45); }
+  @keyframes ring { 0% { transform: scale(.22); opacity: 0; } 12% { opacity: .45; } 100% { transform: scale(1); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .beacon i { animation: none; opacity: .2; } }
+  h1 { font-size: 31px; line-height: 1.15; letter-spacing: -.5px; margin: 0 0 10px; }
+  p { margin: 0 0 22px; color: rgba(255, 255, 255, .88); }
+  .card { text-align: left; background: rgba(8, 28, 24, .6); border: 1px solid rgba(255, 255, 255, .2); border-radius: 22px; padding: 18px; margin: 0 0 22px; }
+  .row { display: flex; gap: 12px; margin: 0 0 12px; }
+  .row:last-child { margin: 0; }
+  .n { font-size: 24px; font-weight: 800; width: 22px; }
+  .t { font-size: 15px; font-weight: 700; color: rgba(255, 255, 255, .86); }
+  .v { font-size: 18px; font-weight: 700; white-space: pre-line; }
+  .step { display: block; text-decoration: none; font-weight: 800; border-radius: 999px; padding: 17px; margin: 12px 0; }
+  .one { background: #fff; color: #0e2a21; }
+  .two { background: rgba(255, 255, 255, .16); color: #fff; }
+  small { font-size: 15px; color: rgba(255, 255, 255, .86); }
+</style>
+</head>
+<body>
+<main>
+  <div class="beacon"><i></i><i></i><i></i><b></b></div>
+  <h1 id="title">You're in a family plan</h1>
+  <p id="lead">If phones go down, this is how you find each other.</p>
+  <div class="card" id="card" hidden></div>
+  <a class="step one" id="get" href="https://apps.apple.com/app/apple-store/id6836123951?pt=128427043&amp;ct=family-plan&amp;mt=8">1. Get Last App (free)</a>
+  <a class="step two" id="open" href="#" hidden>2. Then tap here to join the plan</a>
+  <small id="note">Come back to this message after you get the app, then tap step 2. Your home and the plan are kept on your phones, not on this website.</small>
+</main>
+<script>
+// The plan rides after the "#" in the link. Browsers never send that part to a website:
+// it is read here, on this phone, and handed to the app.
+(function () {
+  var data = location.hash.replace(/^#/, '');
+  var code = (new URLSearchParams(location.search).get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  var el = function (id) { return document.getElementById(id); };
+  var plan = null;
+  try {
+    var b = atob(data.replace(/-/g, '+').replace(/_/g, '/'));
+    var esc = '';
+    for (var i = 0; i < b.length; i++) esc += '%' + ('0' + b.charCodeAt(i).toString(16)).slice(-2);
+    plan = JSON.parse(decodeURIComponent(esc));
+    if (!plan || plan.v !== 1 || !Array.isArray(plan.p)) plan = null;
+  } catch (e) { plan = null; }
+  if (!plan || !/^[A-Za-z0-9_-]+$/.test(data)) {
+    el('title').textContent = "This plan link doesn't look right";
+    el('lead').textContent = 'Part of it may be missing. Ask them to send the plan again.';
+    el('get').textContent = 'Get Last App';
+    el('note').hidden = true;
+    return;
+  }
+  var from = String(plan.f || '').slice(0, 40).trim();
+  if (from) el('title').textContent = from + ' added you to a plan';
+  var card = el('card');
+  var row = function (n, title, text) {
+    if (!text) return;
+    var r = document.createElement('div'); r.className = 'row';
+    var a = document.createElement('div'); a.className = 'n'; a.textContent = n;
+    var c = document.createElement('div');
+    var t = document.createElement('div'); t.className = 't'; t.textContent = title;
+    var v = document.createElement('div'); v.className = 'v'; v.textContent = String(text).slice(0, 120);
+    c.appendChild(t); c.appendChild(v); r.appendChild(a); r.appendChild(c); card.appendChild(r);
+  };
+  row('1', 'Meet here first', plan.n);
+  row('2', "If we can't get there", plan.r);
+  row('3', 'Everyone checks in with', plan.an ? plan.an + (plan.ap ? '\n' + plan.ap : '') : '');
+  var names = plan.p.map(function (p) { return String((p && p.n) || '').slice(0, 40); }).filter(Boolean).join(', ');
+  if (names) { var w = document.createElement('div'); w.className = 'v'; w.style.fontWeight = '400'; w.style.marginTop = '12px'; w.textContent = names; card.appendChild(w); }
+  card.hidden = !card.childNodes.length;
+  var open = el('open');
+  open.href = 'lastapp:///family?join=' + data + (code ? '&code=' + code : '');
+  open.hidden = false;
+})();
+</script>
+</body>
+</html>

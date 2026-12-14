@@ -25,7 +25,14 @@ import {
   UpgradeNudge,
 } from '../../components/UpgradeCard';
 import { hasAgreed } from '../../lib/agreement';
-import { familyAsked, getFamily, hasPlan, saveFamily, showFamilyReminder } from '../../lib/family';
+import {
+  familyAsked,
+  getFamily,
+  heldJoin,
+  hasPlan,
+  saveFamily,
+  showFamilyReminder,
+} from '../../lib/family';
 import { formatBytes, itemsForPack } from '../../lib/catalog';
 import { getChecklists, goalChecklist, isGoal, progressOf } from '../../lib/checklists';
 import { CLIMATE_TIPS, HAZARDS } from '../../lib/hazards';
@@ -128,6 +135,12 @@ export default function Home() {
   if (!placeAsked()) return <Redirect href="/place" />;
   // New in setup: the family plan ("how will you find each other?"). It can be skipped, and
   // people who set the app up before it existed are not sent back; Home reminds them instead.
+  // A plan link opened before setup was finished: show that plan now.
+  const held = heldJoin();
+  if (held)
+    return (
+      <Redirect href={{ pathname: '/family', params: { join: held.data, code: held.code } }} />
+    );
   if (!setupDone() && !familyAsked()) return <Redirect href="/family?setup=1" />;
   // The last pages of setup: "you're all set", a rating, and a look at the bigger packs.
   if (!setupDone()) return <Redirect href="/ready" />;

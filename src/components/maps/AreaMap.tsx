@@ -35,6 +35,7 @@ import { AppIcon, Button, Text } from '../ui';
 import { labelArea } from '../../lib/area-names';
 import { areaLine, MapSwitcher } from './MapSwitcher';
 import { PlaceFilterSheet } from './PlaceFilters';
+import { FamilyPins } from './FamilyPins';
 import { PlaceLayers } from './PlaceLayers';
 import { WalkPanel } from './WalkPanel';
 import { WalkRoute } from '../../lib/walk-graph';
@@ -351,6 +352,7 @@ export function AreaMap() {
             hospitalsRef={hospitalsRef}
             onPress={onPlacePress}
           />
+          <FamilyPins labels={!plain} />
           {(plan?.from || route) && (
             <GeoJSONSource
               id="walk-start"

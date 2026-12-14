@@ -8,7 +8,19 @@ export type Member = {
   /** Where they usually are in the day: "Lincoln Elementary", "work, 120 Main St". */
   place: string;
   phone: string;
+  /** Their home, in words: "88 Pine St, the blue house". Each person fills in their own. */
+  home?: string;
+  /** Their home as a pin for the offline map, set by them standing at home. */
+  lat?: number;
+  lon?: number;
+  /** When this person last changed their own details (ms). Newer wins when plans are joined. */
+  at?: number;
+  /** They opened the plan on their own phone and sent their details back. */
+  joined?: boolean;
 };
+
+/** A spot on the map. */
+export type Pin = { lat: number; lon: number };
 
 export type FamilyPlan = {
   members: Member[];
@@ -25,6 +37,17 @@ export type FamilyPlan = {
   hidden: boolean;
   /** When the plan was last sent to the people in it (ms). */
   sentAt?: number;
+  /** The same on every phone that shares this plan, so a link knows which plan it updates. */
+  id?: string;
+  /** The person holding this phone. Travels with the plan as one of its people. */
+  self?: Member;
+  /** Pins for the two meeting places, set by someone standing there. */
+  nearPin?: Pin;
+  farPin?: Pin;
+  /** When the meeting places last changed (ms). */
+  placesAt?: number;
+  /** Who sent this plan to this phone, if it came from someone else. */
+  from?: string;
 };
 
 const BLANK: FamilyPlan = {
@@ -52,14 +75,55 @@ export function getFamily(): FamilyPlan {
   return cache;
 }
 
+const PLACE_KEYS = ['near', 'far', 'awayName', 'awayPhone', 'nearPin', 'farPin'] as const;
+
 export function saveFamily(change: Partial<FamilyPlan>): FamilyPlan {
-  cache = { ...getFamily(), ...change };
+  const was = getFamily();
+  // A change to the meeting places is stamped, so the newer places win when plans are joined.
+  const moved =
+    change.placesAt === undefined && PLACE_KEYS.some((k) => k in change && change[k] !== was[k]);
+  cache = {
+    ...was,
+    ...change,
+    ...(moved ? { placesAt: Date.now() } : {}),
+    id: change.id ?? was.id ?? newMember().id,
+  };
   try {
     FILE.writeSync(JSON.stringify(cache));
   } catch {
     // keep going with what is in memory
   }
   return cache;
+}
+
+// A plan link opened before setup is finished waits here until the person has agreed to the
+// terms, then setup shows it in place of "make your own plan".
+const WAITING = new File(Paths.document, 'family-join.json');
+
+export function holdJoin(data: string, code = '') {
+  try {
+    WAITING.writeSync(JSON.stringify({ data, code }));
+  } catch {
+    // they can tap the link again
+  }
+}
+
+export function heldJoin(): { data: string; code: string } | null {
+  try {
+    if (!WAITING.exists) return null;
+    const j = JSON.parse(WAITING.textSync()) as { data?: string; code?: string };
+    return j.data ? { data: j.data, code: j.code ?? '' } : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearJoin() {
+  try {
+    if (WAITING.exists) WAITING.delete();
+  } catch {
+    // harmless
+  }
 }
 
 /** A plan worth the name: at least one meeting place. */
@@ -84,11 +148,260 @@ export const newMember = (): Member => ({
   phone: '',
 });
 
+/** Everyone in the plan, the person holding this phone first. */
+export function everyone(f: FamilyPlan): Member[] {
+  const named = f.members.filter((m) => m.name.trim());
+  return f.self?.name.trim() ? [f.self, ...named] : named;
+}
+
+export const hasPin = (m?: { lat?: number; lon?: number }): m is Pin =>
+  !!m && Number.isFinite(m.lat) && Number.isFinite(m.lon);
+
+/** Every pin the plan puts on the offline map: the meeting places and each home that has one. */
+export function planPins(
+  f = getFamily(),
+): { id: string; name: string; kind: 'meet' | 'home'; lat: number; lon: number }[] {
+  const out: { id: string; name: string; kind: 'meet' | 'home'; lat: number; lon: number }[] = [];
+  if (hasPin(f.nearPin))
+    out.push({ id: 'near', name: 'Meet here first', kind: 'meet', ...f.nearPin });
+  if (hasPin(f.farPin)) out.push({ id: 'far', name: 'Meeting place 2', kind: 'meet', ...f.farPin });
+  for (const m of everyone(f))
+    if (hasPin(m))
+      out.push({
+        id: m.id,
+        name: m.id === f.self?.id ? 'My home' : `${m.name.trim()}’s home`,
+        kind: 'home',
+        lat: m.lat,
+        lon: m.lon,
+      });
+  return out;
+}
+
+/** Change the person holding this phone, and stamp the change so it wins on other phones. */
+export function saveSelf(change: Partial<Member>): FamilyPlan {
+  const f = getFamily();
+  const self = { ...(f.self ?? newMember()), ...change, at: Date.now() };
+  return saveFamily({ self, id: f.id ?? newMember().id });
+}
+
+// ---- The plan inside a link -------------------------------------------------------------
+// There is no server and no account. The whole plan rides in the link itself, after the "#",
+// which browsers never send to a website. Each phone that opens the link keeps its own copy,
+// adds its own home, and can send a link back; joining two copies keeps the newer details.
+
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+
+function toBytes(text: string): number[] {
+  const out: number[] = [];
+  const esc = encodeURIComponent(text);
+  for (let i = 0; i < esc.length; i++) {
+    if (esc[i] === '%') {
+      out.push(parseInt(esc.slice(i + 1, i + 3), 16));
+      i += 2;
+    } else out.push(esc.charCodeAt(i));
+  }
+  return out;
+}
+
+function pack(text: string): string {
+  const b = toBytes(text);
+  let out = '';
+  for (let i = 0; i < b.length; i += 3) {
+    const n = (b[i] << 16) | ((b[i + 1] ?? 0) << 8) | (b[i + 2] ?? 0);
+    out += B64[(n >> 18) & 63] + B64[(n >> 12) & 63];
+    if (i + 1 < b.length) out += B64[(n >> 6) & 63];
+    if (i + 2 < b.length) out += B64[n & 63];
+  }
+  return out;
+}
+
+function unpack(data: string): string {
+  let esc = '';
+  const v = [...data].map((c) => B64.indexOf(c));
+  if (v.some((x) => x < 0)) throw new Error('bad link');
+  for (let i = 0; i < v.length; i += 4) {
+    const n = (v[i] << 18) | ((v[i + 1] ?? 0) << 12) | ((v[i + 2] ?? 0) << 6) | (v[i + 3] ?? 0);
+    const bytes = [(n >> 16) & 255, (n >> 8) & 255, n & 255].slice(
+      0,
+      Math.max(0, v.length - i - 1),
+    );
+    for (const x of bytes.slice(0, 3)) esc += '%' + x.toString(16).padStart(2, '0');
+  }
+  return decodeURIComponent(esc);
+}
+
+const round = (n: number) => Math.round(n * 1e5) / 1e5; // about a yard
+const clip = (s: unknown, max = 80) => String(s ?? '').slice(0, max);
+
+/** What travels in a link: short keys, no phone numbers of the people in it. */
+type Wire = {
+  v: 1;
+  i: string;
+  f: string; // who is sending
+  n: string;
+  r: string;
+  an: string;
+  ap: string;
+  np?: [number, number];
+  rp?: [number, number];
+  pa: number;
+  p: { i: string; n: string; h?: string; l?: [number, number]; a?: number; j?: 1 }[];
+};
+
+/** The plan as link data. The sender goes in as one of the people. */
+export function encodePlan(f: FamilyPlan): string {
+  const w: Wire = {
+    v: 1,
+    i: f.id ?? '',
+    f: f.self?.name.trim() ?? '',
+    n: f.near.trim(),
+    r: f.far.trim(),
+    an: f.awayName.trim(),
+    ap: f.awayPhone.trim(),
+    pa: f.placesAt ?? 0,
+    p: everyone(f)
+      .slice(0, 12)
+      .map((m) => ({
+        i: m.id,
+        n: m.name.trim(),
+        ...(m.home?.trim() ? { h: m.home.trim() } : {}),
+        ...(hasPin(m) ? { l: [round(m.lat), round(m.lon)] as [number, number] } : {}),
+        ...(m.at ? { a: m.at } : {}),
+        ...(m.joined || m.id === f.self?.id ? { j: 1 as const } : {}),
+      })),
+  };
+  if (hasPin(f.nearPin)) w.np = [round(f.nearPin.lat), round(f.nearPin.lon)];
+  if (hasPin(f.farPin)) w.rp = [round(f.farPin.lat), round(f.farPin.lon)];
+  return pack(JSON.stringify(w));
+}
+
+export type Incoming = {
+  id: string;
+  from: string;
+  near: string;
+  far: string;
+  awayName: string;
+  awayPhone: string;
+  nearPin?: Pin;
+  farPin?: Pin;
+  placesAt: number;
+  people: Member[];
+};
+
+const asPin = (l: unknown): Pin | undefined => {
+  if (!Array.isArray(l)) return undefined;
+  const lat = Number(l[0]);
+  const lon = Number(l[1]);
+  return Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180
+    ? { lat, lon }
+    : undefined;
+};
+
+/** Read link data. Null for anything that isn't a plan; never throws. Trusts nothing in it. */
+export function decodePlan(data: string): Incoming | null {
+  try {
+    const w = JSON.parse(unpack(data.trim())) as Partial<Wire>;
+    if (w.v !== 1 || !w.i || !Array.isArray(w.p)) return null;
+    const people: Member[] = w.p
+      .slice(0, 12)
+      .filter((p) => p && typeof p.i === 'string' && clip(p.n, 40).trim())
+      .map((p) => ({
+        id: clip(p.i, 40),
+        name: clip(p.n, 40).trim(),
+        place: '',
+        phone: '',
+        home: clip(p.h),
+        ...(asPin(p.l) ?? {}),
+        at: Number(p.a) || 0,
+        joined: p.j === 1,
+      }));
+    return {
+      id: clip(w.i, 40),
+      from: clip(w.f, 40),
+      near: clip(w.n),
+      far: clip(w.r),
+      awayName: clip(w.an),
+      awayPhone: clip(w.ap, 30),
+      nearPin: asPin(w.np),
+      farPin: asPin(w.rp),
+      placesAt: Number(w.pa) || 0,
+      people,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Join a plan that arrived in a link with the one on this phone.
+ * `meId` is which of its people holds this phone (first time only).
+ * Same plan: each person's newer details win, and nobody is ever dropped. The person holding
+ * this phone is never changed by a link: only they change their own details.
+ * A different plan replaces this phone's plan (the screen asks first).
+ */
+export function joinPlan(inc: Incoming, meId?: string, meName?: string): FamilyPlan {
+  const mine = getFamily();
+  const same = mine.id === inc.id;
+  let self = same ? mine.self : undefined;
+  if (!self) {
+    const picked = inc.people.find((p) => p.id === meId);
+    self = picked
+      ? {
+          ...picked,
+          home: mine.self?.home ?? picked.home,
+          lat: mine.self?.lat,
+          lon: mine.self?.lon,
+        }
+      : { ...newMember(), name: (meName ?? mine.self?.name ?? '').trim(), home: mine.self?.home };
+    if (!hasPin(self)) {
+      delete self.lat;
+      delete self.lon;
+    }
+  }
+  const selfId = self.id;
+  const old = same ? mine.members : [];
+  const members: Member[] = old.map((m) => ({ ...m }));
+  for (const p of inc.people) {
+    if (p.id === selfId) continue;
+    const k = members.findIndex((m) => m.id === p.id);
+    if (k < 0) members.push(p);
+    else if ((p.at ?? 0) > (members[k].at ?? 0))
+      members[k] = { ...members[k], ...p, phone: members[k].phone, place: members[k].place };
+    else if (p.joined) members[k].joined = true;
+  }
+  const newer = !same || inc.placesAt > (mine.placesAt ?? 0);
+  return saveFamily({
+    id: inc.id,
+    self,
+    members,
+    ...(newer
+      ? {
+          near: inc.near,
+          far: inc.far,
+          awayName: inc.awayName,
+          awayPhone: inc.awayPhone,
+          nearPin: inc.nearPin,
+          farPin: inc.farPin,
+          placesAt: inc.placesAt,
+        }
+      : {}),
+    from: same ? mine.from : inc.from,
+    asked: true,
+  });
+}
+
+/** The link that opens this plan: on the website for anyone, which hands it to the app. */
+export function planLink(f: FamilyPlan, page: string, inviteCode = ''): string {
+  return `${page}${inviteCode ? `?c=${inviteCode}` : ''}#${encodePlan(f)}`;
+}
+
 /** The plan as a message to send to everyone in it, with the app link so they can keep it too. */
-export function planAsText(f: FamilyPlan, appLink: string): string {
-  const people = f.members
-    .filter((m) => m.name.trim())
-    .map((m) => `- ${m.name.trim()}${m.place.trim() ? `: usually at ${m.place.trim()}` : ''}`)
+export function planAsText(f: FamilyPlan, appLink: string, link = ''): string {
+  const people = everyone(f)
+    .map(
+      (m) =>
+        `- ${m.name.trim()}${m.home?.trim() ? `: home is ${m.home.trim()}` : m.place.trim() ? `: usually at ${m.place.trim()}` : ''}`,
+    )
     .join('\n');
   return (
     `OUR PLAN if phones stop working\n\n` +
@@ -98,6 +411,8 @@ export function planAsText(f: FamilyPlan, appLink: string): string {
       ? `3. Everyone calls or texts ${f.awayName.trim()}${f.awayPhone.trim() ? ` (${f.awayPhone.trim()})` : ''} to say they're OK\n`
       : '') +
     (people ? `\n${people}\n` : '') +
-    `\nKeep this where you'll find it with no signal. I use Last App, it works offline: ${appLink}`
+    (link
+      ? `\nTap to add your home and keep our plan on your phone, even with no signal:\n${link}`
+      : `\nKeep this where you'll find it with no signal. I use Last App, it works offline: ${appLink}`)
   );
 }
