@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Steps, Text } from '../components/ui';
 import { Answer, ASK_IDEAS } from '../lib/ask';
 import { AiStatus, aiStatus, SmartAnswer, smartAsk } from '../lib/ask-ai';
-import { trackAsk } from '../lib/analytics';
+import { trackAsk, trackAskFeedback } from '../lib/analytics';
 import { useTheme } from '../lib/theme';
 
 // One or two sentences per paragraph, so a passage never reads as a wall of text.
@@ -48,6 +48,7 @@ type Turn = {
   /** The phone's AI answer: `null` while it writes, then the text, or gone if it was dropped. */
   ai?: { text: string; done: boolean };
   why?: SmartAnswer['why'];
+  rated?: 'up' | 'down';
 };
 
 // A chat that works with no internet. You ask in plain words; it replies with
@@ -315,6 +316,45 @@ export default function Ask() {
                   <Ionicons name="search" size={18} color={t.accent} />
                   <Text style={[s.link, { color: t.accent }]}>See every guide about this</Text>
                 </Pressable>
+                {/* Tells us what to fix in the next update. Sends no words, only yes/no and
+                    which guide came first. */}
+                <View style={s.rate}>
+                  {turn.rated ? (
+                    <Text style={[s.rateText, { color: t.text }]}>
+                      {turn.rated === 'up'
+                        ? 'Thanks! Glad it helped.'
+                        : 'Thanks. We’ll use this to make Ask better in the next update.'}
+                    </Text>
+                  ) : (
+                    <>
+                      <Text style={[s.rateText, { color: t.text }]}>Did this help?</Text>
+                      {(['up', 'down'] as const).map((r) => (
+                        <Pressable
+                          key={r}
+                          accessibilityLabel={r === 'up' ? 'Yes, it helped' : 'No, it didn’t help'}
+                          hitSlop={8}
+                          onPress={() => {
+                            setTurns((all) =>
+                              all.map((x) => (x.id === turn.id ? { ...x, rated: r } : x)),
+                            );
+                            trackAskFeedback({
+                              helpful: r === 'up',
+                              ai: !!turn.ai,
+                              top: turn.answers![0]?.key ?? '',
+                            });
+                          }}
+                          style={[s.thumb, { backgroundColor: t.soft }]}
+                        >
+                          <Ionicons
+                            name={r === 'up' ? 'thumbs-up' : 'thumbs-down'}
+                            size={20}
+                            color={t.accent}
+                          />
+                        </Pressable>
+                      ))}
+                    </>
+                  )}
+                </View>
               </>
             )}
           </View>
@@ -392,6 +432,21 @@ const s = StyleSheet.create({
   tip: { flexDirection: 'row', gap: 10, padding: 14, borderRadius: 18, alignItems: 'flex-start' },
   tipText: { flex: 1, fontSize: 15, lineHeight: 22, fontWeight: '600' },
   small: { fontSize: 15, lineHeight: 21 },
+  rate: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+    minHeight: 44,
+  },
+  rateText: { fontSize: 16, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
+  thumb: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   title: { fontSize: 22, fontWeight: '800', lineHeight: 28 },
   more: {
     flexDirection: 'row',

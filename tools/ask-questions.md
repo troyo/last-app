@@ -18,3 +18,14 @@ phone and check each row. If a row fails, fix the guides or the rules in ask-ai.
 
 Also check on a phone WITHOUT Apple Intelligence (or with it off in Settings): Ask must work
 exactly as before, and with it off, the Ask screen offers to turn it on.
+
+## Making Ask better every update
+
+1. In Google Analytics, look at `ask_feedback` events with `helpful = 0`. `top_answer` names the
+   card or guide shown first (like `help-bleeding` or `guide-wp-hypothermia`), and `ai` says
+   whether a quick answer was written. A card that often gets a thumbs down is a wrong match or
+   a gap: fix its search words, write a missing guide, or tune the rules in src/lib/ask-ai.ts.
+2. Look at `ask_question` with `found = 0`: a high share means people ask about things we have
+   no guide for.
+3. Add a row to the table above for each fix, so it is checked again in every release.
+4. Questions are never sent anywhere. Don't add logging of the question text.
