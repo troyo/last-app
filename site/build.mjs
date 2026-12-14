@@ -284,7 +284,7 @@ const appCard = (line) => `<aside class="appcard">
 
 // The site is a preview. What is held back is listed in a "lock" box that points to the app.
 const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3H9z"/></svg>';
-const lockBox = (items, where = 'lock') => `<div class="lock"><picture class="lock-ph" aria-hidden="true"><source media="(max-width: 760px)" srcset="/img/hero/dusk-m.webp?v=${HV['dusk-m']}"><img src="/img/hero/dusk.webp?v=${HV.dusk}" alt="" width="2200" height="1228" loading="lazy" decoding="async"></picture><div class="lock-in"><h2>Want all of this offline on your phone forever?</h2><p>The rest of this is in Last App:</p><ul>${items.filter(Boolean).map((x) => `<li>${LOCK}<span>${esc(x)}</span></li>`).join('')}</ul><div class="cta-row">${badge(where)}<span class="fine">Free to download. Works with no signal.</span></div></div></div>`;
+const lockBox = (items, where = 'lock', lead = 'The rest of this is in Last App') => `<div class="lock"><picture class="lock-ph" aria-hidden="true"><source media="(max-width: 760px)" srcset="/img/hero/dusk-m.webp?v=${HV['dusk-m']}"><img src="/img/hero/dusk.webp?v=${HV.dusk}" alt="" width="2200" height="1228" loading="lazy" decoding="async"></picture><div class="lock-in"><h2>Want all of this offline on your phone forever?</h2><p>${lead}:</p><ul>${items.filter(Boolean).map((x) => `<li>${LOCK}<span>${esc(x)}</span></li>`).join('')}</ul><div class="cta-row">${badge(where)}<span class="fine">Free to download. Works with no signal.</span></div></div></div>`;
 const moreLine = (n, what) => (n > 0 ? `<a class="more-in-app" href="${APP_HREF}" data-cta="more">${LOCK}<span>${n} more ${n === 1 ? what.replace(/s\b/, '') : what} in the app</span></a>` : '');
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 // Extra writing for the strongest pages: intro, what to have, common questions, sources.
@@ -431,10 +431,10 @@ function guidePage(c) {
   const nPics = c.steps.filter((_, i) => c.pictures?.[i] || d.stepPicture(c.id, i)).length;
   const desc = clip(`${c.when} ${c.steps.length} plain steps${nPics ? ' with pictures' : ''}, and what to watch for. From Last App, the offline survival guide.`, 158);
   const answer = c.steps.slice(0, 2).join(' ');
-  // First aid keeps every "do this now" step: nobody in an emergency should get half an answer.
-  // Other guides show the first part. Pictures, aftercare and extras stay in the app.
   const firstAid = FIRST_AID.has(c.id);
-  const shown = firstAid ? c.steps.length : Math.min(c.steps.length - 2, Math.max(3, Math.ceil(c.steps.length / 2)));
+  // Every guide shows every step with its picture (Troy, 2026-12-14: cutting a guide short annoys readers). What stays in the
+  // app is what comes after and around the steps: what to do next, mistakes to avoid, steps read out loud, and offline use.
+  const shown = c.steps.length;
   // Every step shown on the page gets its picture. Pictures for the locked steps stay in the app.
   const picsShown = shown;
   if (titles.length !== shown) console.warn(`Step names for "${c.id}": ${titles.length} written, ${shown} steps shown. Fix site/src/guide-notes.mjs.`);
@@ -454,7 +454,7 @@ function guidePage(c) {
     ${icon(c.icon, c.hue)}
     <h1>${esc(h1)}</h1>
     <p class="when">${esc(c.when)}</p>
-    <div class="chips">${c.level ? `<span class="chip">${c.level === 'basic' ? 'Basic: anyone can do this' : 'Advanced: takes practice or tools'}</span>` : ''}<span class="chip">${c.steps.length} steps</span>${nPics ? `<span class="chip">${nPics} pictures in the app</span>` : ''}${c.risky ? `<span class="chip warn">${esc(c.risky)}</span>` : ''}</div>
+    <div class="chips">${c.level ? `<span class="chip">${c.level === 'basic' ? 'Basic: anyone can do this' : 'Advanced: takes practice or tools'}</span>` : ''}<span class="chip">${c.steps.length} steps</span>${nPics ? `<span class="chip">${plural(nPics, 'picture')}</span>` : ''}${c.risky ? `<span class="chip warn">${esc(c.risky)}</span>` : ''}</div>
     ${byline(src)}
   </div>
   <div class="cols">
@@ -470,13 +470,13 @@ function guidePage(c) {
       ${c.danger?.length ? `<div class="block"><h2>Danger signs</h2><p class="lead">This is beyond home care. Do whatever it takes to reach help.</p><ul class="danger">${c.danger.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></div>` : ''}
       ${firstAid && c.dont?.length ? `<div class="block"><h2>What not to do</h2><ul class="dont">${c.dont.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></div>` : ''}
       ${lockBox([
-        hidden ? `The last ${plural(hidden, 'step')} of this guide` : '',
-        nPics > nShownPics ? `The other ${plural(nPics - nShownPics, 'picture')}${hasShow(c) ? ', and every step read out loud' : ''}` : hasShow(c) ? 'Every step as a big picture, read out loud' : '',
-        c.next?.length ? (med ? `Looking after them over the next hours and days (${plural(c.next.length, 'tip')})` : `What to do after (${plural(c.next.length, 'tip')})`) : '',
-        !firstAid && c.dont?.length ? `${plural(c.dont.length, 'mistake')} to avoid` : '',
+        c.next?.length ? (med ? `What to do next: looking after them over the hours and days after (${plural(c.next.length, 'tip')})` : `What to do next, once this is done (${plural(c.next.length, 'tip')})`) : '',
+        !firstAid && c.dont?.length ? `The ${plural(c.dont.length, 'mistake')} people make with this, and how to avoid ${c.dont.length === 1 ? 'it' : 'them'}` : '',
+        'This guide saved on your phone, so it opens with no signal',
+        hasShow(c) ? 'Every step as a big picture, read out loud' : '',
         `${CARDS.length - 1} more built-in guides, and up to ${LIB} how-to guides`,
         'Offline maps of your town with walking directions',
-      ])}
+      ], 'lock', 'There’s more to this guide in Last App')}
       ${faqBlock(x)}
       ${nextStep && byId[nextStep.card] ? `<div class="block"><h2>Read next</h2><p class="lead">${esc(nextStep.why)}</p><div class="rows">${cardRow(byId[nextStep.card])}${row(path_.icon, path_.hue, `Skill path: ${path_.title}`, path_.goal, skillUrl(path_))}</div></div>` : ''}
       <div class="block"><h2>More ${esc(lc(topic.title))} guides</h2><div class="rows">${near.map(cardRow).join('')}</div><a class="more-link" href="/guides/${topic.id}/">All ${esc(lc(topic.title))} guides</a></div>
