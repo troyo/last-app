@@ -594,7 +594,7 @@ ul.check li[aria-checked='true']::before { border-color: var(--green); backgroun
 
 /* ---------- Scan to download: desktop only, shown when the pointer rests on the App Store badge ---------- */
 .scan { position: relative; display: inline-block; line-height: 0; }
-.scan-pop { display: none; }
+.scan-pop, .scan-show { display: none; }
 @media (min-width: 900px) and (hover: hover) and (pointer: fine) {
   .scan-pop { position: absolute; left: 0; top: calc(100% + 14px); z-index: 30; display: flex; align-items: center; gap: 18px; width: 340px; padding: 14px 22px 14px 14px;
     background: #fff; color: #0e1b2b; border-radius: 18px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(14, 27, 43, 0.08); text-align: left;
@@ -608,8 +608,10 @@ ul.check li[aria-checked='true']::before { border-color: var(--green); backgroun
   .closer .scan-pop { left: auto; right: calc(100% + 16px); top: 50%; transform: translate(6px, -50%); }
   .closer .scan:hover .scan-pop, .closer .scan:focus-within .scan-pop { transform: translate(0, -50%); }
   .closer .scan-pop::before { left: auto; right: -7px; top: calc(50% - 8px); }
-  .mini .scan { margin-top: 14px; } .mini .scan .badge { margin-top: 0; }
-  .mini .scan-pop { width: 284px; gap: 12px; padding-right: 16px; }
-  .mini .scan-code { width: 104px; height: 104px; } .mini .scan-pop b { font-size: 20px; }
 }
 @media (prefers-reduced-motion: reduce) { .scan-pop { transition: none; } }
+@media (min-width: 980px) and (hover: hover) and (pointer: fine) {
+  .mini .scan-show { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 10px 12px 10px 10px; background: #fff; border: 1px solid var(--rule); border-radius: 14px; }
+  .mini .scan-show .scan-code { width: 92px; height: 92px; }
+  .mini .scan-show > span:last-child { font-family: var(--display); font-size: 17px; font-weight: 600; line-height: 1.22; letter-spacing: -0.01em; color: var(--ink); }
+}

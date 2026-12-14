@@ -265,7 +265,10 @@ function footer() {
 }
 
 // Desktop only: hovering the badge opens a small card with a code to scan. Phones never load or see it.
-const scanBadge = (where) => `<span class="scan">${badge(where)}<span class="scan-pop" aria-hidden="true"><span class="scan-code"><img src="/qr-app.svg?v=${ver('static/qr-app.svg')}" alt="" width="120" height="120" loading="lazy"><img class="scan-icon" src="/img/icon-96.png" alt="" width="26" height="26" loading="lazy"></span><b>Scan with your iPhone camera</b></span></span>`;
+const scanCode = (px) => `<span class="scan-code"><img src="/qr-app.svg?v=${ver('static/qr-app.svg')}" alt="" width="${px}" height="${px}" loading="lazy"><img class="scan-icon" src="/img/icon-96.png" alt="" width="26" height="26" loading="lazy"></span>`;
+// Guide pages have a quiet light side column, so there the code is always on show (desktop only).
+const scanShow = () => `<span class="scan-show" aria-hidden="true">${scanCode(104)}<span>Scan with your iPhone camera</span></span>`;
+const scanBadge = (where) => `<span class="scan">${badge(where)}<span class="scan-pop" aria-hidden="true">${scanCode(120)}<b>Scan with your iPhone camera</b></span></span>`;
 const stick = () => `<div class="stick"><img src="/img/icon-96.png" alt="" width="42" height="42"><div><b>Want all of this offline?</b><span>Every step and picture, on your iPhone</span></div><a class="get" href="${APP_HREF}" data-cta="stick">Get</a></div>`;
 
 // Every content page points at the comparison page, the site's main "best survival app" page.
@@ -321,7 +324,7 @@ function blueHour(body, crumbs, nums) {
   const numsHTML = nums?.length ? `<div class="quick-b"><h2>The numbers to remember</h2><ul class="nums">${nums.map(([n, t]) => `<li><b>${esc(n)}</b><span>${esc(t)}</span></li>`).join('')}</ul></div>` : '';
   const quick = answer ? `<div class="quick${numsHTML ? '' : ' solo'}">${answer.replace('<div class="answer">', '<div class="quick-a">')}${numsHTML}</div>` : '';
   const line = side.match(/<p>(.*?)<\/p>/s)?.[1];
-  const sideHTML = side ? `<aside class="side">${toc.length > 1 ? `<nav class="toc" aria-label="On this page"><b>On this page</b><ol>${toc.map(([id, t]) => `<li><a href="#${id}">${t}</a></li>`).join('')}</ol></nav>` : ''}<div class="mini"><b>Keep this when the signal is gone.</b>${line ? `<p>${line}</p>` : ''}${scanBadge('side')}<span class="fine">Free to download.</span></div>${side.match(/<a class="side-compare".*?<\/a>/s)?.[0] || ''}</aside>` : '';
+  const sideHTML = side ? `<aside class="side">${toc.length > 1 ? `<nav class="toc" aria-label="On this page"><b>On this page</b><ol>${toc.map(([id, t]) => `<li><a href="#${id}">${t}</a></li>`).join('')}</ol></nav>` : ''}<div class="mini"><b>Keep this when the signal is gone.</b>${line ? `<p>${line}</p>` : ''}${scanShow()}${badge('side')}<span class="fine">Free to download.</span></div>${side.match(/<a class="side-compare".*?<\/a>/s)?.[0] || ''}</aside>` : '';
   if (side) rest = rest.replace('<div class="cols">', `<div class="cols">${sideHTML}`);
   if (quick) rest = rest.replace(/^<div class="wrap">/, `<div class="wrap">${quick}`);
   // The top shows the page's own first picture (a guide's first step, a disaster's first move). Pages with no picture get plain navy.
