@@ -86,6 +86,14 @@
     if (a.closest('.lock, .appcard, .inline-app, .more-in-app')) return 'app prompt';
     return 'page';
   };
+  // Desktop: note the first time the scan code pops up on a page (the scan itself is counted on /get/).
+  Array.prototype.forEach.call(document.querySelectorAll('.scan'), function (el) {
+    var seen = false;
+    el.addEventListener('mouseenter', function () {
+      if (seen || !el.querySelector('.scan-pop') || getComputedStyle(el.querySelector('.scan-pop')).display === 'none') return;
+      seen = true; send('qr_view', { link_area: where(el), page_path: location.pathname });
+    });
+  });
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[href]');
     if (!a) return;
