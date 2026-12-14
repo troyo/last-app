@@ -501,7 +501,7 @@ function PeoplePicker({
             >
               <AppIcon name="account-multiple-plus" size={24} color="#FFFFFF" />
               <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '800', flex: 1 }}>
-                {busy ? 'Opening…' : 'Add from my contacts'}
+                {busy ? 'Opening…' : 'Choose from my contacts'}
               </Text>
               <AppIcon name="chevron-right" size={26} color="#FFFFFF" />
             </Pressable>
@@ -552,42 +552,63 @@ function PeoplePicker({
           <Text style={[s.byHand, !started && { textAlign: 'center' }]}>Or add manually</Text>
         </Pressable>
       ) : (
-        <View style={{ gap: 8 }}>
-          <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>Add manually</Text>
+        <Glass style={{ gap: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={s.handFace}>
+              {typed.trim() ? (
+                <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '800' }}>
+                  {typed.trim().charAt(0).toUpperCase()}
+                </Text>
+              ) : (
+                <AppIcon name="account-plus" size={24} color="#FFFFFF" />
+              )}
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '800' }}>Add someone</Text>
+              <Text style={{ color: ON.soft, fontSize: 15 }}>
+                Their number is how we invite them
+              </Text>
+            </View>
+          </View>
           <TextInput
             returnKeyType="done"
             value={typed}
             onChangeText={setTyped}
-            placeholder="Their name"
+            placeholder="Name"
             placeholderTextColor={FIELD_HINT}
             accessibilityLabel="Their name"
             maxLength={40}
             style={[s.input, s.whiteField, { fontSize: 18 }]}
           />
-          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-            <TextInput
-              returnKeyType="done"
-              value={typedPhone}
-              onChangeText={setTypedPhone}
-              onSubmitEditing={addTyped}
-              keyboardType="phone-pad"
-              placeholder="Their phone number"
-              placeholderTextColor={FIELD_HINT}
-              accessibilityLabel="Their phone number"
-              maxLength={24}
-              style={[s.input, s.whiteField, { fontSize: 18, flex: 1, minWidth: 0 }]}
-            />
-            <Pressable
-              onPress={addTyped}
-              disabled={!typed.trim()}
-              accessibilityRole="button"
-              accessibilityLabel="Add this person"
-              style={[s.add, !typed.trim() && { opacity: 0.4 }]}
-            >
-              <AppIcon name="plus" size={26} color="#FFFFFF" />
-            </Pressable>
-          </View>
-        </View>
+          <TextInput
+            returnKeyType="done"
+            value={typedPhone}
+            onChangeText={setTypedPhone}
+            onSubmitEditing={addTyped}
+            keyboardType="phone-pad"
+            placeholder="Phone number"
+            placeholderTextColor={FIELD_HINT}
+            accessibilityLabel="Their phone number"
+            maxLength={24}
+            style={[s.input, s.whiteField, { fontSize: 18 }]}
+          />
+          <Pressable
+            onPress={addTyped}
+            disabled={!typed.trim()}
+            accessibilityRole="button"
+            accessibilityLabel="Add this person"
+            style={({ pressed }) => [
+              s.handAdd,
+              !typed.trim() && { opacity: 0.45 },
+              pressed && { opacity: 0.8 },
+            ]}
+          >
+            <AppIcon name="plus" size={20} color="#FFFFFF" />
+            <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '800' }}>
+              {typed.trim() ? `Add ${typed.trim().split(/\s+/)[0]}` : 'Add to my list'}
+            </Text>
+          </Pressable>
+        </Glass>
       )}
     </View>
   );
@@ -1739,6 +1760,24 @@ const s = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.6)',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  handFace: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#1C8361',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  handAdd: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderRadius: 999,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+    paddingVertical: 12,
   },
   add: {
     width: 52,
