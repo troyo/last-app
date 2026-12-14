@@ -40,6 +40,8 @@ export default function Emergency() {
   const crisis = freeFirst(all.filter((h) => h.group === 'crisis'));
   const family = freeFirst(all.filter((h) => h.group === 'family'));
   const cleanup = freeFirst(all.filter((h) => h.group === 'cleanup'));
+  // Camping with no signal: the start-here card first, then free before Unlimited.
+  const camp = freeFirst(all.filter((h) => h.group === 'camp'));
   const vehicle = freeFirst(all.filter((h) => h.group === 'vehicle'));
   const electric = freeFirst(all.filter((h) => h.group === 'electric'));
   // Skills for the weeks and months after: toilets, food, sickness, growing.
@@ -139,6 +141,11 @@ export default function Emergency() {
             </>
           )}
 
+          <CardSection
+            title="Camping with no signal"
+            blurb="Out in the wild with no way to call. Everything for the trip, and for living outside if you have to."
+            cards={camp}
+          />
           <CardSection
             title="Big emergencies"
             blurb="Fallout, a spreading disease, or riots nearby."

@@ -1,3 +1,4 @@
+import { CAMP_CARDS } from './camp-cards';
 import { CLEANUP_CARDS, CRISIS_CARDS, DROWNING, FAMILY_CARDS } from './crisis-cards';
 import { REBUILD_CARDS } from './rebuild-cards';
 import { TECH_CARDS } from './tech-cards';
@@ -40,9 +41,10 @@ export type QuickHelp = {
    * 'vehicle' = cars, fuel and bicycles. 'electric' = batteries, solar, generators and radios.
    * 'crisis' = nuclear fallout, a spreading disease, riots. 'family' = babies and pets.
    * 'cleanup' = staying safe while cleaning up after a storm or flood.
+   * 'camp' = camping with no cell service, and living outdoors when you have to.
    * Each is shown as its own group.
    */
-  group?: 'outage' | 'long' | 'rebuild' | 'vehicle' | 'electric' | 'crisis' | 'family' | 'cleanup';
+  group?: 'outage' | 'long' | 'rebuild' | 'vehicle' | 'electric' | 'crisis' | 'family' | 'cleanup' | 'camp';
   /** How much it asks of you. Basic: anyone, today, with what is around. Advanced: practice, special tools or a helper. */
   level?: 'basic' | 'advanced';
   /** A short safety warning. Kept apart from the level: "Basic" never means "safe". */
@@ -1408,11 +1410,28 @@ export const QUICK_HELP: QuickHelp[] = [
   ...CRISIS_CARDS,
   ...FAMILY_CARDS,
   ...CLEANUP_CARDS,
+  ...CAMP_CARDS,
   ...REBUILD_CARDS,
   ...TECH_CARDS,
 ];
 
 const WORDS: Record<string, string> = {
+  'camp-start':
+    'camping camp no signal no cell service no service no reception backcountry wilderness hiking trip outdoors woods tent camping trip off grid',
+  'camp-plan': 'trip plan tell someone where going itinerary return time hiking plan emergency contact search and rescue',
+  'camp-pack':
+    'ten essentials 10 essentials packing list what to pack camping gear hiking gear backpack checklist',
+  'camp-site': 'campsite where to camp pitch tent set up camp dead trees widowmaker flash flood camp spot',
+  'camp-animals':
+    'bear bears grizzly black bear mountain lion cougar puma wild animal attack bear spray wildlife encounter',
+  'camp-food': 'bear bag bear canister hang food food storage animals raccoon mice critters smell scent camp kitchen',
+  'camp-lightning': 'lightning thunder thunderstorm storm struck by lightning camping storm tent lightning',
+  'camp-stream': 'cross river cross stream creek ford wading river crossing swift water current',
+  'camp-sleep': 'cold night sleeping bag sleep warm tent cold camping freezing night sleeping pad',
+  'camp-ticks': 'tick ticks tick bite lyme poison ivy poison oak rash itchy plant bug bite',
+  'camp-feet': 'blister blisters sore feet foot pain hiking feet moleskin hot spot',
+  'camp-toilet': 'toilet outdoors poop in the woods bathroom cathole cat hole pee no toilet camping',
+  'camp-long': 'living outdoors long term camp bug out camp homeless shelter grid down camp weeks wilderness living',
   drowning:
     'drown drowning drowned swimming pool lake river sea ocean water rescue pulled from water near drowning life ring',
   nuclear:

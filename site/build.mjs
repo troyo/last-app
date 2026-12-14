@@ -31,7 +31,7 @@ const d = await loadData();
 // (Our judgment of demand, not measured search volume.) Everything that lists guides follows this order.
 const RANK = ['water', 'cpr', 'bleeding', 'choking', 'drowning', 'power', 'food-cold', 'store-water', 'burn', 'warm', 'heat', 'cold', 'fire',
   'shelter', 'wound', 'dehydration', 'broken-bone', 'allergy', 'seizure', 'snake-bite', 'find-water', 'cook', 'light', 'toilet', 'cool',
-  'phone', 'lost', 'signal', 'nuclear', 'fallout-clean', 'pandemic', 'baby-feed', 'baby-care', 'unrest', 'tear-gas', 'pets', 'pet-hurt', 'mold', 'chainsaw', 'roof-tarp', 'generator', 'elec-safe', 'car-no-start', 'jump-start', 'flat-tire', 'car-charge', 'radio-listen', 'lithium', 'keep-food', 'ration', 'garden', 'sick', 'firewood', 'forage', 'soap', 'latrine', 'find-way', 'trap',
+  'phone', 'lost', 'signal', 'camp-start', 'camp-animals', 'camp-lightning', 'camp-plan', 'camp-pack', 'camp-site', 'camp-stream', 'camp-food', 'camp-sleep', 'camp-ticks', 'camp-feet', 'camp-toilet', 'camp-long', 'nuclear', 'fallout-clean', 'pandemic', 'baby-feed', 'baby-care', 'unrest', 'tear-gas', 'pets', 'pet-hurt', 'mold', 'chainsaw', 'roof-tarp', 'generator', 'elec-safe', 'car-no-start', 'jump-start', 'flat-tire', 'car-charge', 'radio-listen', 'lithium', 'keep-food', 'ration', 'garden', 'sick', 'firewood', 'forage', 'soap', 'latrine', 'find-way', 'trap',
   'birth', 'tooth', 'chickens', 'watch', 'mend', 'death', 'germs', 'remedies', 'meat', 'staples', 'save-seed', 'well', 'overheat', 'car-stuck', 'car-battery', 'car-check', 'solar-phone', 'battery-test', 'flashlight', 'walkie', 'fuel', 'siphon', 'bike-flat', 'solar-12v', 'inverter', 'wire-join', 'car-layup', 'bike-care', 'grain', 'soil',
   'goats', 'charcoal', 'rope', 'cloth', 'clay-pots', 'mud-brick', 'tan', 'lime', 'forge', 'teach', 'calendar', 'meeting', 'morale', 'elders'];
 const rankOf = (id) => { const i = RANK.indexOf(id); return i < 0 ? RANK.length : i; };
@@ -113,6 +113,8 @@ const TOPICS = [
     blurb: 'Bleeding, CPR, choking, burns, broken bones and more. Big, plain steps with pictures, for when you are on your own.' },
   { id: 'outdoor-survival', title: 'Outdoor survival', h1: 'Outdoor survival basics', icon: 'tent', hue: 'green',
     blurb: 'Safe water, fire, shelter, signaling and what to do if you are lost.' },
+  { id: 'camping', title: 'Camping with no signal', h1: 'Camping with no cell service: the complete guide', icon: 'tent', hue: 'green',
+    blurb: 'Everything for a trip where your phone can’t call anyone: a trip plan, the 10 essentials, a safe campsite, bears, lightning, streams, ticks and staying warm at night. Also for anyone lost or living outside when the grid goes down.' },
   { id: 'power-outage', title: 'Power outage', h1: 'Living through a power outage', icon: 'power-off', hue: 'violet',
     blurb: 'Light, heat, cooking, food, water and toilets when the grid is down, using what is already in the house.' },
   { id: 'big-emergencies', title: 'Big emergencies', h1: 'Nuclear fallout, pandemics and riots: what to do', icon: 'radioactive', hue: 'coral',
@@ -133,10 +135,17 @@ const TOPICS = [
 const FIRST_AID = new Set(['bleeding', 'cpr', 'choking', 'drowning', 'burn', 'broken-bone', 'heat', 'cold', 'snake-bite', 'seizure', 'dehydration', 'wound', 'allergy']);
 const MEDICAL = new Set([...FIRST_AID, 'sick', 'birth', 'tooth', 'death', 'remedies', 'elders', 'tear-gas', 'fallout-clean']);
 const topicOf = (c) =>
-  c.group === 'crisis' ? 'big-emergencies' : c.group === 'family' ? 'babies-and-pets' : c.group === 'cleanup' ? 'storm-cleanup' :
+  c.group === 'camp' ? 'camping' : c.group === 'crisis' ? 'big-emergencies' : c.group === 'family' ? 'babies-and-pets' : c.group === 'cleanup' ? 'storm-cleanup' :
   c.group === 'vehicle' ? 'vehicles' : c.group === 'electric' ? 'power-radio' : c.group === 'outage' ? 'power-outage' : c.group === 'long' ? 'long-term-survival' : c.group === 'rebuild' ? 'rebuild' : FIRST_AID.has(c.id) ? 'first-aid' : 'outdoor-survival';
 
 const H1 = {
+  'camp-start': 'Camping with no cell service: what to do before and during your trip', 'camp-plan': 'How to leave a trip plan before you lose signal',
+  'camp-pack': 'The 10 essentials: what to pack for camping with no signal', 'camp-site': 'How to pick a safe campsite',
+  'camp-animals': 'Bear or mountain lion nearby: what to do', 'camp-food': 'How to keep food away from bears and animals at camp',
+  'camp-lightning': 'Lightning while camping: how to stay safe', 'camp-stream': 'How to cross a stream or river safely on foot',
+  'camp-sleep': 'How to sleep warm in a tent on a cold night', 'camp-ticks': 'Ticks and poison ivy: what to do outdoors',
+  'camp-feet': 'Blisters and sore feet on a hike: how to treat them', 'camp-toilet': 'How to go to the toilet outdoors (cathole)',
+  'camp-long': 'How to live at a camp for weeks when the grid is down',
   drowning: 'Someone is drowning: how to help without going under', nuclear: 'Nuclear blast or fallout: what to do', 'fallout-clean': 'How to wash off radioactive fallout',
   pandemic: 'How to stay well when a disease is spreading', unrest: 'Riots or civil unrest nearby: how to stay safe', 'tear-gas': 'Tear gas or pepper spray: what to do',
   'baby-feed': 'How to feed a baby with no power or clean water', 'baby-care': 'How to keep a baby warm and safe with no power',
@@ -1223,7 +1232,7 @@ const FAQ = [
   ['What is Last App?', `Last App is an offline survival guide for iPhone. It keeps first aid steps, disaster plans, prep checklists, offline maps and up to ${LIB} how-to guides saved on your phone, so they work with no power, no Wi-Fi and no cell service.`],
   ['Does Last App work without internet or cell service?', 'Yes. The emergency guides, disaster plans and checklists are built in and work from the first launch. Once you save a guide pack and a map of your area, everything works in airplane mode.'],
   ['Is Last App free?', `Yes. Last App is free to download, and the free version covers the essentials: the first aid guides, every disaster plan, the prep lists and one offline map of your area saved on your phone. For most emergencies, that is what you need. The Last App Unlimited Plan is for anyone who wants to be ready for anything. It unlocks the full library of ${LIB} how-to guides and as many offline maps as you want.`],
-  ['What emergencies does Last App cover?', `Hurricanes, tornadoes, earthquakes, wildfires, floods, winter storms and extreme heat, plus power outages, unsafe water, nuclear fallout, pandemics, riots, storm cleanup, babies and pets, and first aid such as bleeding, CPR, choking, drowning, burns and broken bones. There are ${CARDS.length} built-in step-by-step guides and prep plans for 3 days, 2 weeks, 3 months or 1 year.`],
+  ['What emergencies does Last App cover?', `Hurricanes, tornadoes, earthquakes, wildfires, floods, winter storms and extreme heat, plus power outages, unsafe water, camping or being lost with no cell service, nuclear fallout, pandemics, riots, storm cleanup, babies and pets, and first aid such as bleeding, CPR, choking, drowning, burns and broken bones. There are ${CARDS.length} built-in step-by-step guides and prep plans for 3 days, 2 weeks, 3 months or 1 year.`],
   ['Does Last App replace a doctor or 911?', 'No. Last App gives general information, not medical advice. If you can reach emergency services, do that first. The guides are written for the times when help can’t come, and every medical guide lists its sources, such as the American Red Cross, the CDC and the World Health Organization.'],
   ['Do I need an account?', 'No. There is no account and there are no ads in the app. Your place, your household, what you read and your location stay on your phone.'],
   ['How do the offline maps work?', 'You pick your town or neighborhood and Last App saves a map of it to your phone, with hospitals, shelters, police and fire stations marked. It can then give walking directions with no signal.'],
@@ -1296,7 +1305,7 @@ const home = `${head({
   ${(() => {
     const topic = (t) => { const all = CARDS.filter((c) => topicOf(c) === t.id); return `<div class="group"><h2><a href="/guides/${t.id}/" style="color:inherit;text-decoration:none">${esc(t.title)}</a></h2><div class="rows">${all.slice(0, 6).map((c) => row(c.icon, c.hue, c.title, '', cardUrl(c))).join('')}</div>${all.length > 6 ? `<a class="more-link" style="margin-top:14px" href="/guides/${t.id}/">See all ${all.length} ${lc(t.title)} guides</a>` : ''}</div>`; };
     const disasters = `<div class="group"><h2>Disasters and prep lists</h2><div class="rows">${d.HAZARDS.map((h) => row(h.icon, h.hue, h.title, '', hazUrl(h))).join('')}${LISTS.map((l) => row(l.icon, l.hue, LIST[l.id].h1, '', listUrl(l))).join('')}${row('calendar-month', 'green', 'First-year survival plan', '', YEAR_URL)}</div></div>`;
-    const order = ['first-aid', 'power-outage', 'outdoor-survival'];
+    const order = ['first-aid', 'power-outage', 'outdoor-survival', 'camping'];
     const first = order.map((id) => TOPICS.find((t) => t.id === id)).filter(Boolean);
     const rest = TOPICS.filter((t) => !order.includes(t.id));
     // Skill paths and "what's happening" pages get a direct homepage link too, so search engines reach them in one hop.

@@ -115,6 +115,20 @@ export const STEP_TITLES = {
 // Names for the later steps of each guide. The website now shows every step (Troy, 2026-12-14), so these continue
 // each list above. Same rule: words from the step itself.
 const MORE = {
+  // ----- camping with no signal -----
+  'camp-start': ['Tell someone where you are going', 'Save a map while you have internet', 'Pack the 10 essentials', 'Reach camp with 2 hours of daylight', 'Know where your next water is', 'Keep food away from your tent', 'Watch the sky and the water', 'Save your phone battery', 'Lost or hurt? Stay where you are'],
+  'camp-plan': ['Write it down', 'Where you are going', 'When you leave and come back', 'Your car', 'What you carry', 'Give it to someone not going', 'Tell them when to call', 'Stick to the plan', 'Check in when you get back'],
+  'camp-pack': ['Map', 'Light', 'Sun', 'Extra clothes', 'First aid kit', 'Fire', 'Tools', 'Food', 'Water', 'Emergency shelter'],
+  'camp-site': ['Stop 2 hours before dark', 'Look up for dead trees', 'Stay out of low ground by streams', 'Camp 200 feet from water', 'Stay off hilltops and ridges', 'Pick flat, hard ground', 'Keep food away from your tent', 'Find water, firewood and a toilet spot'],
+  'camp-animals': ['Stay calm. Don’t run', 'Pick up small children', 'Bear: talk calmly, stand still', 'Back away slowly, sideways', 'Don’t climb a tree', 'Mountain lion: make yourself big', 'Don’t crouch near a lion', 'Bear spray if a bear charges', 'Brown bear or grizzly attacks', 'Black bear or lion attacks'],
+  'camp-food': ['Anything that smells counts', 'Nothing that smells in your tent', 'Use a locker or bear-proof canister', 'Canister 100 feet from your tent', 'No canister? Hang a food bag', 'Cook and eat away from your tent', 'Put food away when you walk away', 'Pack out all trash'],
+  'camp-lightning': ['Hear thunder? Act now', 'Get into a car or building', 'Get off hilltops and ridges', 'Stay away from tall, lone trees', 'Get away from water and metal', 'Spread out', 'Wait 30 minutes after the last thunder'],
+  'camp-stream': ['Do you have to cross?', 'Pick a straight, wide part', 'Test it with a stick', 'Not deeper than your knees', 'Undo your hip belt', 'Keep shoes on', 'Face upstream and lean on a stick', 'Cross together', 'Fall in? Feet downstream'],
+  'camp-sleep': ['Something thick under you', 'Change into dry clothes', 'Cover your head and neck', 'Eat and have a warm drink', 'Pee before you get in', 'Hot water bottle', 'Leave a small gap open', 'Clothes and phone in your bag'],
+  'camp-ticks': ['Check your whole body', 'Grab the tick close to the skin', 'Pull straight up', 'Clean the bite', 'Get rid of the tick', 'Leaves of three, let it be', 'Touched it? Wash right away', 'Wash the clothes too'],
+  'camp-feet': ['Stop at a sore spot', 'Take off your shoe and sock', 'Cover the sore spot', 'Leave a blister closed', 'Cover it loosely', 'On the sole? Use a ring pad', 'Big and very painful?', 'Wash it and cover it'],
+  'camp-toilet': ['Walk 200 feet away', 'Dig a hole 6 to 8 inches deep', 'Go in the hole', 'Fill the hole', 'Bury or carry out toilet paper', 'Wash your hands', 'Use a new spot each time'],
+  'camp-long': ['Choose the spot', 'Set up separate areas', 'Keep food away from where people sleep', 'Hand washing by the toilet and kitchen', 'Treat every drop of drinking water', 'Gather firewood every day', 'Dry things in the sun', 'Share out the jobs', 'Check each other every day'],
   // ----- big emergencies, babies and pets, storm cleanup -----
   drowning: ['Shout for help', 'Reach', 'Throw', 'Only go in with a float', 'Check for breathing', 'Not breathing? 2 breaths, then 30 pushes', 'Can’t give breaths? Keep pushing', 'Breathing? Roll them onto their side'],
   nuclear: ['Don’t look at the flash', 'Get inside a building fast', 'Take off your outer layer', 'Go to the basement or the middle', 'Shut windows, doors and fans', 'Wash uncovered skin and hair', 'Stay inside for at least 24 hours', 'Stay where you are'],

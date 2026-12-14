@@ -12,6 +12,19 @@ import { search } from './search';
 type Next = { cards: string[]; find: string };
 
 const NEXT: Record<string, Next> = {
+  'camp-start': { cards: ['camp-plan', 'camp-pack', 'camp-site'], find: 'camping backpacking wilderness' },
+  'camp-plan': { cards: ['camp-pack', 'camp-start', 'signal'], find: 'hiking trip planning' },
+  'camp-pack': { cards: ['camp-site', 'water', 'fire'], find: 'camping equipment backpacking' },
+  'camp-site': { cards: ['shelter', 'camp-food', 'fire'], find: 'campsite tent' },
+  'camp-animals': { cards: ['camp-food', 'bleeding', 'wound'], find: 'bear mountain lion' },
+  'camp-food': { cards: ['camp-animals', 'cook', 'camp-site'], find: 'bear food storage' },
+  'camp-lightning': { cards: ['cpr', 'camp-site', 'shelter'], find: 'lightning thunderstorm' },
+  'camp-stream': { cards: ['cold', 'drowning', 'find-way'], find: 'river ford' },
+  'camp-sleep': { cards: ['warm', 'cold', 'shelter'], find: 'sleeping bag hypothermia' },
+  'camp-ticks': { cards: ['wound', 'allergy', 'sick'], find: 'tick lyme disease poison ivy' },
+  'camp-feet': { cards: ['wound', 'sick'], find: 'blister foot care' },
+  'camp-toilet': { cards: ['latrine', 'soap', 'water'], find: 'sanitation latrine' },
+  'camp-long': { cards: ['shelter', 'latrine', 'firewood'], find: 'wilderness survival camp' },
   bleeding: { cards: ['wound', 'sick', 'cpr'], find: 'bleeding wound first aid' },
   cpr: { cards: ['choking', 'bleeding', 'death'], find: 'cardiopulmonary resuscitation' },
   choking: { cards: ['cpr', 'allergy'], find: 'choking' },
