@@ -32,7 +32,9 @@
   .brand img { width: 34px; height: 34px; border-radius: 9px; }
   /* The invitation fills the first screen: words spread down it, buttons at the bottom. */
   .invite { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 18px 0 max(18px, env(safe-area-inset-bottom)); text-align: center; }
-  .invite .words { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 14px; width: 100%; padding: 6px 0 18px; }
+  .invite .words { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 14px; width: 100%; padding: 6px 0 14px; }
+  /* Words sit high on the photo; the group's circles sit low, just above the button. */
+  .invite .words > div:last-child { margin-top: auto; }
   /* The same calm beacon as in the app: a steady light, a slow glow, soft rings. */
   .beacon { position: relative; width: 84px; height: 84px; flex: none; }
   .beacon i { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid var(--halo); background: rgba(255, 107, 94, .08); opacity: 0; animation: ring 3.6s cubic-bezier(.22, .61, .36, 1) infinite; }
@@ -46,9 +48,9 @@
   h1 { font-size: clamp(34px, 9.2vw, 46px); margin: 0; text-shadow: 0 2px 24px rgba(5, 10, 30, .5); }
   .lead { font-size: 19px; line-height: 1.5; color: rgba(255, 255, 255, .94); text-shadow: 0 1px 14px rgba(5, 10, 30, .6); }
   .faces { display: flex; justify-content: center; align-items: center; }
-  .face { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-weight: 800; font-size: 18px; color: #fff; border: 2.5px solid #fff; margin-left: -10px; box-shadow: 0 4px 14px rgba(0, 0, 0, .3); }
+  .face { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-weight: 800; font-size: 16px; color: #fff; border: 2px solid #fff; margin-left: -9px; box-shadow: 0 4px 14px rgba(0, 0, 0, .3); }
   .face:first-child { margin-left: 0; }
-  .who { margin: 8px 0 0; font-weight: 700; font-size: 16px; text-shadow: 0 1px 12px rgba(5, 10, 30, .7); }
+  .who { margin: 6px 0 0; font-weight: 700; font-size: 15px; text-shadow: 0 1px 12px rgba(5, 10, 30, .7); }
   .btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 18px 20px; border-radius: 999px; font-family: var(--display); font-weight: 800; font-size: 19px; text-decoration: none; }
   .btn.main { background: #fff; color: var(--ink); box-shadow: 0 10px 34px rgba(0, 0, 0, .35); }
   .btn.second { background: rgba(8, 20, 40, .55); color: #fff; border: 1.5px solid rgba(255, 255, 255, .4); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
