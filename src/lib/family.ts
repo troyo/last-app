@@ -52,6 +52,12 @@ export type FamilyPlan = {
   owner?: string;
   /** People taken out of the group, so an old link can't bring them back. */
   gone?: string[];
+  /** What the group is called ("The Alvarez family"). An admin picks it. */
+  name?: string;
+  /** Other people (ids) the admins have made admins too. */
+  admins?: string[];
+  /** When the name or the admins last changed (ms). */
+  metaAt?: number;
 };
 
 const BLANK: FamilyPlan = {
@@ -190,8 +196,23 @@ export function saveSelf(change: Partial<Member>): FamilyPlan {
   return saveFamily({ self, id: f.id ?? newMember().id, ...(owner ? { owner } : {}) });
 }
 
-/** This phone's person started the group (or nobody else is in charge of it). */
-export const isAdmin = (f = getFamily()) => !f.owner || f.owner === f.self?.id;
+/** Whether a person can invite, edit and remove people: whoever started it, and anyone they chose. */
+export const adminId = (f: FamilyPlan, id?: string) =>
+  !!id && (f.owner === id || (f.admins ?? []).includes(id));
+
+/** This phone's person is an admin (or nobody else is in charge of the group). */
+export const isAdmin = (f = getFamily()) => !f.owner || adminId(f, f.self?.id);
+
+/** Name the group. */
+export const nameGroup = (name: string) =>
+  saveFamily({ name: name.slice(0, 40), metaAt: Date.now() });
+
+/** Make someone an admin, or take that away. Whoever started the group always stays one. */
+export function setAdmin(id: string, on: boolean): FamilyPlan {
+  const f = getFamily();
+  const rest = (f.admins ?? []).filter((x) => x !== id);
+  return saveFamily({ admins: on ? [...rest, id].slice(-12) : rest, metaAt: Date.now() });
+}
 
 /** Take someone out of the group, and remember it so an old link can't bring them back. */
 export function removeMember(id: string): FamilyPlan {
@@ -287,6 +308,9 @@ type Wire = {
   pa: number;
   o?: string;
   x?: string[];
+  g?: string;
+  ad?: string[];
+  ma?: number;
   p: { i: string; n: string; h?: string; l?: [number, number]; a?: number; j?: 1 }[];
 };
 
@@ -303,6 +327,9 @@ export function encodePlan(f: FamilyPlan): string {
     pa: f.placesAt ?? 0,
     ...(f.owner || f.self ? { o: f.owner ?? f.self?.id } : {}),
     ...(f.gone?.length ? { x: f.gone.slice(-20) } : {}),
+    ...(f.name?.trim() ? { g: f.name.trim() } : {}),
+    ...(f.admins?.length ? { ad: f.admins.slice(-12) } : {}),
+    ...(f.metaAt ? { ma: f.metaAt } : {}),
     p: everyone(f)
       .slice(0, 12)
       .map((m) => ({
@@ -331,6 +358,9 @@ export type Incoming = {
   placesAt: number;
   owner?: string;
   gone: string[];
+  name: string;
+  admins: string[];
+  metaAt: number;
   people: Member[];
 };
 
@@ -374,6 +404,9 @@ export function decodePlan(data: string): Incoming | null {
       // Older links don't say who started the group: it is whoever already had the plan.
       owner: w.o ? clip(w.o, 40) : people.find((x) => x.joined)?.id,
       gone: Array.isArray(w.x) ? w.x.slice(0, 30).map((x) => clip(x, 40)) : [],
+      name: clip(w.g, 40).trim(),
+      admins: Array.isArray(w.ad) ? w.ad.slice(0, 12).map((x) => clip(x, 40)) : [],
+      metaAt: Number(w.ma) || 0,
       people,
     };
   } catch {
@@ -426,6 +459,9 @@ export function joinPlan(inc: Incoming, meId?: string, meName?: string): FamilyP
     members,
     gone,
     owner: (same ? mine.owner : undefined) ?? inc.owner,
+    ...(!same || inc.metaAt > (mine.metaAt ?? 0)
+      ? { name: inc.name, admins: inc.admins, metaAt: inc.metaAt }
+      : {}),
     ...(newer
       ? {
           near: inc.near,

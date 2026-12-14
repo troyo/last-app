@@ -468,8 +468,11 @@ export default function Home() {
           ) : hasPlan() ? (
             <Card onPress={() => router.push('/family')} style={[s.row, { marginTop: 12 }]}>
               <IconTile name="account-group" hue="violet" size={44} />
-              <Text style={{ color: t.text, fontSize: 17, fontWeight: '800', flex: 1 }}>
-                My group
+              <Text
+                style={{ color: t.text, fontSize: 17, fontWeight: '800', flex: 1 }}
+                numberOfLines={1}
+              >
+                {getFamily().name?.trim() || 'My group'}
               </Text>
               <Text style={{ color: t.text, fontSize: 17 }}>
                 {joinedCount().all} {joinedCount().all === 1 ? 'person' : 'people'}

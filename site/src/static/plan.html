@@ -123,19 +123,12 @@
   </div>
 </div>
 
-<section id="planSec" hidden>
-  <div class="wrap">
-    <h2 id="planTitle">The plan</h2>
-    <div class="card" id="card"></div>
-  </div>
-</section>
-
 <section>
   <div class="wrap">
     <h2>How to join</h2>
     <div class="card steps">
       <div class="row"><div class="num">1</div><div><div class="v">Download Last App</div><div class="s">It's free and takes a minute.</div></div></div>
-      <div class="row"><div class="num">2</div><div><div class="v">Tap this link again</div><div class="s">The plan opens in the app with your name already on it.</div></div></div>
+      <div class="row"><div class="num">2</div><div><div class="v">Tap this link again</div><div class="s">The plan opens in the app: where to meet and who is in the group.</div></div></div>
       <div class="row"><div class="num">3</div><div><div class="v">Add your home</div><div class="s">Everyone in the group gets pinned on a map that works with no signal.</div></div></div>
     </div>
   </div>
@@ -212,7 +205,8 @@
     el('lead').textContent = 'If phones and the internet ever go down, ' + first + ' wants a meeting point with you that works offline.';
     el('getText').textContent = el('getText2').textContent = 'Download to join ' + first;
     el('stickTitle').textContent = 'Join ' + first + "'s plan";
-    el('planTitle').textContent = first + "'s plan";
+    var group = clip(plan.g, 40);
+    if (group) el('lead').textContent = first + ' wants you in ' + group + ': a meeting point that works offline if phones and the internet ever go down.';
     document.title = from + ' invited you to an emergency plan | Last App';
   }
 
@@ -233,24 +227,6 @@
     who.hidden = false;
   }
 
-  // The plan itself, so it is useful even before the app is on the phone.
-  var card = el('card');
-  var row = function (n, cls, title, text) {
-    text = clip(text, 140);
-    if (!text) return;
-    var r = make('div', 'row');
-    r.appendChild(make('div', 'num ' + cls, n));
-    var c = make('div');
-    c.appendChild(make('div', 't', title));
-    c.appendChild(make('div', 'v', text));
-    r.appendChild(c);
-    card.appendChild(r);
-  };
-  row('1', 'red', 'Meet here first', plan.n);
-  row('2', 'red', "If we can't get there", plan.r);
-  row('3', '', 'Everyone checks in with', plan.an ? clip(plan.an, 80) + (plan.ap ? '\n' + clip(plan.ap, 30) : '') : '');
-  el('planSec').hidden = !card.childNodes.length;
-
   var open = el('open');
   open.href = 'lastapp:///family?join=' + data + (code ? '&code=' + code : '');
   open.hidden = false;
@@ -260,8 +236,8 @@
   var apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && 'ontouchend' in document);
   if (!apple) {
     el('fine').textContent = /Android/.test(ua)
-      ? 'Last App is on iPhone for now. The plan is below: take a screenshot so you have it with no signal.'
-      : 'Open this link on your iPhone to join. The plan is below.';
+      ? 'Last App is on iPhone for now. Ask them to tell you the meeting place.'
+      : 'Open this link on your iPhone to join.';
     open.hidden = true;
   }
 })();

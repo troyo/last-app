@@ -14,9 +14,12 @@ import {
   FamilyPlan,
   getFamily,
   hasPin,
+  adminId,
   hasPlan,
   holdJoin,
   isAdmin,
+  nameGroup,
+  setAdmin,
   joinedCount,
   leaveGroup,
   nudgeText,
@@ -486,6 +489,7 @@ function Page({ plan, change, setSelf, send }: Shared) {
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [editPlaces, setEditPlaces] = useState(false);
+  const [naming, setNaming] = useState(false);
   /** Who the "are you sure?" pop-up is asking about ('leave' for leaving the group). */
   const [sure, setSure] = useState<string | null>(null);
   const boss = people.find((m) => m.id === plan.owner)?.name.trim() || plan.from?.trim() || '';
@@ -565,7 +569,7 @@ function Page({ plan, change, setSelf, send }: Shared) {
             ))}
           </View>
           <Text style={{ color: t.text, fontSize: 28, fontWeight: '800', textAlign: 'center' }}>
-            {!admin && boss ? `${boss}’s group` : 'Your group'}
+            {plan.name?.trim() || (!admin && boss ? `${boss}’s group` : 'Your group')}
           </Text>
           <Text style={{ color: t.text, fontSize: 18, lineHeight: 25, textAlign: 'center' }}>
             {all === 0
@@ -574,6 +578,25 @@ function Page({ plan, change, setSelf, send }: Shared) {
                 ? `All ${all} have joined`
                 : `${joined} of ${all} have joined`}
           </Text>
+          {admin &&
+            (naming ? (
+              <View style={{ alignSelf: 'stretch', gap: 10, paddingTop: 6 }}>
+                <Input
+                  ink={ink}
+                  label="Group name"
+                  hint="Like: The Alvarez family"
+                  value={plan.name ?? ''}
+                  onChange={(name) => change(nameGroup(name))}
+                />
+                <Button label="Done" onPress={() => setNaming(false)} />
+              </View>
+            ) : (
+              <Button
+                kind="quiet"
+                label={plan.name?.trim() ? 'Rename the group' : 'Name your group'}
+                onPress={() => setNaming(true)}
+              />
+            ))}
         </View>
 
         <Text style={[s.h, { color: t.text }]}>People</Text>
@@ -598,7 +621,7 @@ function Page({ plan, change, setSelf, send }: Shared) {
                     <Text style={{ color: t.text, fontSize: 18, fontWeight: '800' }}>
                       {m.name.trim()}
                       {me ? ' (you)' : ''}
-                      {m.id === plan.owner && !me ? ' (started it)' : ''}
+                      {adminId(plan, m.id) ? ' · Admin' : ''}
                     </Text>
                     <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>{status(m)}</Text>
                   </View>
@@ -646,10 +669,23 @@ function Page({ plan, change, setSelf, send }: Shared) {
                       value={m.phone}
                       onChange={(phone) => setMember(m.id, { phone })}
                     />
-                    <Button
-                      label={m.joined ? 'Ask them to update their info' : 'Send the invite again'}
-                      onPress={() => nudge(m)}
-                    />
+                    {admin && (
+                      <Button
+                        label={m.joined ? 'Ask them to update their info' : 'Send the invite again'}
+                        onPress={() => nudge(m)}
+                      />
+                    )}
+                    {admin && m.id !== plan.owner && (
+                      <Button
+                        kind="secondary"
+                        label={
+                          adminId(plan, m.id)
+                            ? `Stop ${m.name.trim()} being an admin`
+                            : `Make ${m.name.trim()} an admin`
+                        }
+                        onPress={() => change(setAdmin(m.id, !adminId(plan, m.id)))}
+                      />
+                    )}
                     {admin && !m.joined && (
                       <Input
                         ink={ink}
@@ -659,7 +695,7 @@ function Page({ plan, change, setSelf, send }: Shared) {
                         onChange={(name) => setMember(m.id, { name })}
                       />
                     )}
-                    {admin && (
+                    {admin && m.id !== plan.owner && (
                       <Button
                         kind="danger"
                         label={`Remove ${m.name.trim()}`}
@@ -692,7 +728,7 @@ function Page({ plan, change, setSelf, send }: Shared) {
         ) : (
           !!boss && (
             <Text style={{ color: t.text, fontSize: 16, lineHeight: 23 }}>
-              {boss} started this group and can add or remove people.
+              Admins invite, add and remove people. {boss} started this group.
             </Text>
           )
         )}
@@ -719,10 +755,14 @@ function Page({ plan, change, setSelf, send }: Shared) {
         {hasPlan(plan) && (
           <>
             <Text style={[s.h, { color: t.text }]}>Keep everyone up to date</Text>
-            <Button label="Send the latest plan to everyone" onPress={sendAll} />
+            <Button
+              label={admin ? 'Send the latest plan to everyone' : 'Send my update to the group'}
+              onPress={sendAll}
+            />
             <Text style={{ color: t.text, fontSize: 16, lineHeight: 23 }}>
-              They tap the link, add or fix their home, and send it back. When you open what they
-              send, your list and map update.
+              {admin
+                ? 'They tap the link, add or fix their home, and send it back. When you open what they send, your list and map update.'
+                : 'Changed your home? Send it so everyone’s list and map update.'}
             </Text>
           </>
         )}
@@ -1165,7 +1205,9 @@ function Join(props: { data: string; code: string; setPlan: (f: FamilyPlan) => v
         <View style={{ alignItems: 'center' }}>
           <Beacon size={96} />
         </View>
-        <Text style={[sceneType.title, { textAlign: 'center' }]}>{from} added you to a plan</Text>
+        <Text style={[sceneType.title, { textAlign: 'center' }]}>
+          {inc.name ? `${from} added you to ${inc.name}` : `${from} added you to a plan`}
+        </Text>
         <Text style={[sceneType.lead, { textAlign: 'center' }]}>
           If phones go down, this is how you find each other.
         </Text>
