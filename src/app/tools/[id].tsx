@@ -1,0 +1,403 @@
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
+import { AppIcon, Button, Card, Text } from '../../components/ui';
+import { pointWords, useHeading } from '../../lib/compass';
+import { Fix, locate } from '../../lib/locate';
+import { flashes, toMorse } from '../../lib/morse';
+import { findState, getProfile } from '../../lib/place';
+import { clock, spanWords, sunTimes } from '../../lib/sun';
+import { useTheme } from '../../lib/theme';
+import { ToolId, toolTitle } from '../../lib/tools';
+
+// One page per tool. Each does one thing, says what it is doing in plain words,
+// and has one big button.
+export default function Tool() {
+  const { id } = useLocalSearchParams<{ id: ToolId }>();
+  return (
+    <>
+      <Stack.Screen options={{ title: toolTitle(id) }} />
+      <ScrollView contentContainerStyle={s.wrap} keyboardShouldPersistTaps="handled">
+        {id === 'sos' && <Sos />}
+        {id === 'morse' && <Morse />}
+        {id === 'compass' && <Compass />}
+        {id === 'where' && <Where />}
+        {id === 'daylight' && <Daylight />}
+      </ScrollView>
+    </>
+  );
+}
+
+/**
+ * The whole screen as a signal lamp: white for "on", black for "off", at full size.
+ * It repeats until tapped. The screen is kept awake while it runs.
+ */
+function Flasher(props: { morse: string; label: string; onStop: () => void }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const plan = flashes(props.morse);
+    if (!plan.length) return;
+    activateKeepAwakeAsync('signal').catch(() => {});
+    let i = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const step = () => {
+      const now = plan[i % plan.length];
+      setOn(now.on);
+      i += 1;
+      timer = setTimeout(step, now.ms);
+    };
+    step();
+    return () => {
+      clearTimeout(timer);
+      deactivateKeepAwake('signal').catch(() => {});
+    };
+  }, [props.morse]);
+  return (
+    <Modal animationType="fade" onRequestClose={props.onStop} statusBarTranslucent>
+      <Pressable
+        onPress={props.onStop}
+        accessibilityRole="button"
+        accessibilityLabel="Stop the signal"
+        style={[s.flash, { backgroundColor: on ? '#FFFFFF' : '#000000' }]}
+      >
+        <Text style={[s.flashLabel, { color: on ? '#000000' : '#FFFFFF' }]}>{props.label}</Text>
+        <Text style={{ color: on ? '#000000' : '#FFFFFF', fontSize: 18, fontWeight: '700' }}>
+          Tap anywhere to stop
+        </Text>
+      </Pressable>
+    </Modal>
+  );
+}
+
+function Sos() {
+  const t = useTheme();
+  const [running, setRunning] = useState(false);
+  return (
+    <>
+      <Card style={s.center}>
+        <Text style={[s.big, { color: t.text }]}>· · · — — — · · ·</Text>
+        <Text style={{ color: t.text, fontSize: 17, lineHeight: 24, textAlign: 'center' }}>
+          Three short, three long, three short. It means “I need help” everywhere in the world.
+        </Text>
+      </Card>
+      <Button label="Start flashing SOS" onPress={() => setRunning(true)} />
+      <Card style={{ gap: 8 }}>
+        <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>To be seen</Text>
+        <Tip text="Turn your screen brightness all the way up." />
+        <Tip text="Hold the screen toward where help may come from: a road, the sky, open water." />
+        <Tip text="It shows best at night. In daylight, wave something bright instead." />
+        <Tip text="It uses a lot of battery. Signal when you hear or see someone, then rest." />
+      </Card>
+      {running && <Flasher morse="... --- ..." label="SOS" onStop={() => setRunning(false)} />}
+    </>
+  );
+}
+
+function Morse() {
+  const t = useTheme();
+  const [words, setWords] = useState('');
+  const [running, setRunning] = useState(false);
+  const morse = toMorse(words);
+  return (
+    <>
+      <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>
+        Type a short message. The screen will flash it in Morse code, over and over.
+      </Text>
+      <TextInput
+        value={words}
+        onChangeText={setWords}
+        placeholder="Like: NEED WATER"
+        placeholderTextColor={t.muted}
+        autoCapitalize="characters"
+        autoCorrect={false}
+        maxLength={40}
+        accessibilityLabel="Message to flash"
+        style={[s.input, { color: t.text, backgroundColor: t.card, borderColor: t.cardEdge }]}
+      />
+      {!!morse && (
+        <Card>
+          <Text style={{ color: t.text, fontSize: 22, lineHeight: 32, letterSpacing: 2 }}>
+            {morse.replace(/\./g, '·').replace(/-/g, '—')}
+          </Text>
+        </Card>
+      )}
+      <Button label="Start flashing" disabled={!morse} onPress={() => setRunning(true)} />
+      <Text style={{ color: t.text, fontSize: 16, lineHeight: 23 }}>
+        Keep it short. Few people read Morse, so use SOS if you just need help.
+      </Text>
+      {running && (
+        <Flasher
+          morse={morse}
+          label={words.trim().toUpperCase()}
+          onStop={() => setRunning(false)}
+        />
+      )}
+    </>
+  );
+}
+
+function Compass() {
+  const t = useTheme();
+  const { heading, missing } = useHeading();
+  const size = 280;
+  const c = size / 2;
+  if (missing) {
+    return (
+      <Card style={s.center}>
+        <AppIcon name="compass-off" size={44} color={t.muted} />
+        <Text style={{ color: t.text, fontSize: 19, fontWeight: '800', textAlign: 'center' }}>
+          This phone can’t show a compass
+        </Text>
+        <Text style={{ color: t.text, fontSize: 17, lineHeight: 24, textAlign: 'center' }}>
+          You can still find north. The sun rises in the east and sets in the west. At midday in
+          North America it sits to the south.
+        </Text>
+      </Card>
+    );
+  }
+  const deg = heading ?? 0;
+  return (
+    <>
+      <View style={s.center}>
+        <Text style={{ color: t.text, fontSize: 40, fontWeight: '800' }}>
+          {heading === null ? 'Finding north…' : pointWords(deg)}
+        </Text>
+        <Text style={{ color: t.text, fontSize: 19 }}>
+          {heading === null ? ' ' : `${Math.round(deg)}° · the top of your phone points this way`}
+        </Text>
+      </View>
+      <View style={s.center}>
+        <Svg width={size} height={size} accessibilityLabel="Compass">
+          <Circle cx={c} cy={c} r={c - 4} fill={t.card} stroke={t.text} strokeWidth={3} />
+          {/* The dial turns so that N always sits where north really is. */}
+          <Svg x={0} y={0} width={size} height={size}>
+            {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => {
+              const r = ((a - deg - 90) * Math.PI) / 180;
+              const label = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][a / 45];
+              const main = a % 90 === 0;
+              return (
+                <SvgText
+                  key={a}
+                  x={c + Math.cos(r) * (c - 34)}
+                  y={c + Math.sin(r) * (c - 34) + (main ? 10 : 7)}
+                  fontSize={main ? 28 : 18}
+                  fontWeight="800"
+                  fill={a === 0 ? '#E03A40' : t.text}
+                  textAnchor="middle"
+                >
+                  {label}
+                </SvgText>
+              );
+            })}
+            {(() => {
+              const r = ((-deg - 90) * Math.PI) / 180;
+              return (
+                <Line
+                  x1={c}
+                  y1={c}
+                  x2={c + Math.cos(r) * (c - 70)}
+                  y2={c + Math.sin(r) * (c - 70)}
+                  stroke="#E03A40"
+                  strokeWidth={6}
+                  strokeLinecap="round"
+                />
+              );
+            })()}
+          </Svg>
+          {/* A fixed mark at the top: the way the phone is pointing. */}
+          <Path d={`M ${c - 12} 2 L ${c + 12} 2 L ${c} 24 Z`} fill={t.text} />
+          <Circle cx={c} cy={c} r={7} fill={t.text} />
+        </Svg>
+      </View>
+      <Card style={{ gap: 8 }}>
+        <Tip text="Hold the phone flat, like a plate." />
+        <Tip text="The red line points north. Turn until N is at the top to face north." />
+        <Tip text="Step away from cars, metal and magnets. They pull the needle off." />
+        <Tip text="If it looks wrong, wave the phone in a figure 8 a few times." />
+      </Card>
+    </>
+  );
+}
+
+const spot = (v: number, pos: string, neg: string) =>
+  `${Math.abs(v).toFixed(5)}° ${v >= 0 ? pos : neg}`;
+
+function Where() {
+  const t = useTheme();
+  const [fix, setFix] = useState<Fix | null>(null);
+  const [state, setState] = useState<'idle' | 'looking' | 'failed'>('idle');
+  const find = () => {
+    setState('looking');
+    locate(60000).then((f) => {
+      setFix(f);
+      setState(f ? 'idle' : 'failed');
+    });
+  };
+  return (
+    <>
+      {fix ? (
+        <Card style={s.center}>
+          <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>You are at</Text>
+          <Text style={[s.coords, { color: t.text }]} selectable>
+            {spot(fix.lat, 'N', 'S')}
+          </Text>
+          <Text style={[s.coords, { color: t.text }]} selectable>
+            {spot(fix.lon, 'E', 'W')}
+          </Text>
+          <Text style={{ color: t.text, fontSize: 17, lineHeight: 24, textAlign: 'center' }}>
+            Read these two numbers to a rescuer, or write them on a note. They pin your spot to
+            within a few steps, anywhere on Earth.
+          </Text>
+        </Card>
+      ) : (
+        <Card style={s.center}>
+          <AppIcon name="crosshairs-gps" size={44} color={t.accent} />
+          <Text style={{ color: t.text, fontSize: 17, lineHeight: 24, textAlign: 'center' }}>
+            {state === 'failed'
+              ? 'Couldn’t find you yet. Go outside where you can see open sky, wait a minute, and try again.'
+              : 'Your phone can find where you are from satellites. It works with no cell signal and no Wi-Fi.'}
+          </Text>
+        </Card>
+      )}
+      <Button
+        label={
+          state === 'looking' ? 'Looking… this can take a minute' : fix ? 'Check again' : 'Find me'
+        }
+        disabled={state === 'looking'}
+        onPress={find}
+      />
+      <Card style={{ gap: 8 }}>
+        <Tip text="It works best outside, with open sky above you." />
+        <Tip text="The first time can take a minute or two. Hold still." />
+        <Tip text="If you’re moving, check again before you tell anyone." />
+      </Card>
+    </>
+  );
+}
+
+function Daylight() {
+  const t = useTheme();
+  const profile = getProfile();
+  const home = findState(profile?.state);
+  const [fix, setFix] = useState<Fix | null>(null);
+  const [looking, setLooking] = useState(false);
+  const [now, setNow] = useState(() => new Date());
+  const tick = useRef<ReturnType<typeof setInterval> | null>(null);
+  useEffect(() => {
+    tick.current = setInterval(() => setNow(new Date()), 30000);
+    return () => {
+      if (tick.current) clearInterval(tick.current);
+    };
+  }, []);
+
+  const at = fix ?? (home ? { lat: home.lat, lon: home.lon } : null);
+  const today = at ? sunTimes(at.lat, at.lon, now) : null;
+  const useGps = () => {
+    setLooking(true);
+    locate(60000).then((f) => {
+      if (f) setFix(f);
+      setLooking(false);
+    });
+  };
+
+  if (!at || !today) {
+    return (
+      <>
+        <Card style={s.center}>
+          <AppIcon name="weather-sunset" size={44} color={t.accent} />
+          <Text style={{ color: t.text, fontSize: 17, lineHeight: 24, textAlign: 'center' }}>
+            To work out when it gets dark, the app needs to know roughly where you are.
+          </Text>
+        </Card>
+        <Button
+          label={looking ? 'Looking…' : 'Use where I am now'}
+          disabled={looking}
+          onPress={useGps}
+        />
+      </>
+    );
+  }
+
+  const { rise, set } = today;
+  const up = !!rise && !!set && now >= rise && now < set;
+  const tomorrow = sunTimes(at.lat, at.lon, new Date(now.getTime() + 86400000));
+  const nextRise = rise && now < rise ? rise : tomorrow.rise;
+  return (
+    <>
+      <Card style={s.center}>
+        {up && set ? (
+          <>
+            <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>Daylight left</Text>
+            <Text style={[s.huge, { color: t.text }]}>
+              {spanWords(set.getTime() - now.getTime())}
+            </Text>
+            <Text style={{ color: t.text, fontSize: 19 }}>The sun sets at {clock(set)}</Text>
+          </>
+        ) : nextRise ? (
+          <>
+            <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>It’s dark now</Text>
+            <Text style={[s.huge, { color: t.text }]}>
+              {spanWords(nextRise.getTime() - now.getTime())}
+            </Text>
+            <Text style={{ color: t.text, fontSize: 19 }}>until sunrise at {clock(nextRise)}</Text>
+          </>
+        ) : (
+          <Text style={{ color: t.text, fontSize: 19, textAlign: 'center' }}>
+            This far north or south, the sun doesn’t rise and set as usual today.
+          </Text>
+        )}
+      </Card>
+      {!fix && (
+        <>
+          <Text style={{ color: t.text, fontSize: 16, lineHeight: 23, textAlign: 'center' }}>
+            Worked out for the middle of {home?.name}. It can be off by up to half an hour.
+          </Text>
+          <Button
+            label={looking ? 'Looking…' : 'Make it exact for where I am'}
+            kind="secondary"
+            disabled={looking}
+            onPress={useGps}
+          />
+        </>
+      )}
+      <Card style={{ gap: 8 }}>
+        <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>
+          Use the light you have
+        </Text>
+        <Tip text="Stop and set up shelter while you still have two hours of light." />
+        <Tip text="It stays light enough to see for about 30 minutes after sunset." />
+        <Tip text="No clock? Hold your hand out at arm’s length. Each finger between the sun and the horizon is about 15 minutes." />
+      </Card>
+    </>
+  );
+}
+
+function Tip({ text }: { text: string }) {
+  const t = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', gap: 10 }}>
+      <Text style={{ color: t.accent, fontSize: 17, fontWeight: '800' }}>•</Text>
+      <Text style={{ color: t.text, fontSize: 17, lineHeight: 24, flex: 1 }}>{text}</Text>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  wrap: { padding: 18, gap: 14, paddingBottom: 40 },
+  center: { alignItems: 'center', gap: 8 },
+  big: { fontSize: 30, fontWeight: '800', letterSpacing: 1, textAlign: 'center' },
+  huge: { fontSize: 38, fontWeight: '800', lineHeight: 46, textAlign: 'center' },
+  coords: { fontSize: 32, fontWeight: '800', lineHeight: 40, fontVariant: ['tabular-nums'] },
+  input: {
+    borderWidth: 1,
+    borderRadius: 18,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    fontSize: 20,
+    fontWeight: '700',
+  },
+  flash: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
+  flashLabel: { fontSize: 64, fontWeight: '900', textAlign: 'center' },
+});

@@ -6,6 +6,7 @@ import { refreshPaywallConfig } from '../lib/paywall';
 import { checkStore } from '../lib/purchases';
 import { StatusBar } from 'expo-status-bar';
 import { LaunchAnimation } from '../components/LaunchAnimation';
+import { BatteryPrompt, NightWash } from '../components/NightMode';
 import { PackPopupHost } from '../components/PackPopup';
 import { SharePopupHost } from '../components/SharePrompt';
 import { LibraryProvider } from '../lib/LibraryContext';
@@ -33,6 +34,7 @@ const NO_TITLE_BAR = new Set([
   'show/[id]',
   'map-download',
   'map-view',
+  'family',
 ]);
 
 export default function RootLayout() {
@@ -99,6 +101,10 @@ export default function RootLayout() {
         <Stack.Screen name="group" options={{ title: 'Your group' }} />
         <Stack.Screen name="skills/[id]" options={{ title: 'Skill path' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+        <Stack.Screen name="tools/index" options={{ title: 'Tools' }} />
+        <Stack.Screen name="tools/[id]" options={{ title: 'Tools' }} />
+        <Stack.Screen name="me" options={{ title: 'My emergency card' }} />
+        <Stack.Screen name="family" options={{ title: 'Family plan' }} />
         <Stack.Screen name="packs" options={{ title: 'My library' }} />
         <Stack.Screen name="paywall" options={{ headerShown: false, presentation: 'modal' }} />
         <Stack.Screen name="about" options={{ title: 'How Last App works' }} />
@@ -118,6 +124,9 @@ export default function RootLayout() {
       {/* Now and then, after someone leaves a guide: "there's more in the library". */}
       <PackPopupHost />
       <SharePopupHost />
+      {/* Night mode's red wash goes over everything; the low-battery offer over that. */}
+      <NightWash />
+      <BatteryPrompt />
       {opening && (
         <LaunchAnimation
           onReady={() => SplashScreen.hideAsync().catch(() => {})}

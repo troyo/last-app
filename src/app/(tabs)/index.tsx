@@ -25,6 +25,7 @@ import {
   UpgradeNudge,
 } from '../../components/UpgradeCard';
 import { hasAgreed } from '../../lib/agreement';
+import { familyAsked, getFamily, hasPlan, saveFamily, showFamilyReminder } from '../../lib/family';
 import { formatBytes, itemsForPack } from '../../lib/catalog';
 import { getChecklists, goalChecklist, isGoal, progressOf } from '../../lib/checklists';
 import { CLIMATE_TIPS, HAZARDS } from '../../lib/hazards';
@@ -106,6 +107,8 @@ export default function Home() {
   const [question, setQuestion] = useState('');
   // How tall the typed question is, so the Ask box can grow to show all of it.
   const [askTall, setAskTall] = useState(40);
+  // Closing the family plan reminder redraws Home without it.
+  const [, redraw] = useState(0);
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
@@ -123,6 +126,9 @@ export default function Home() {
   if (!hasSeenWelcome()) return <Redirect href="/welcome" />;
   if (!hasAgreed()) return <Redirect href="/agree" />;
   if (!placeAsked()) return <Redirect href="/place" />;
+  // New in setup: the family plan ("how will you find each other?"). It can be skipped, and
+  // people who set the app up before it existed are not sent back; Home reminds them instead.
+  if (!setupDone() && !familyAsked()) return <Redirect href="/family?setup=1" />;
   // The last pages of setup: "you're all set", a rating, and a look at the bigger packs.
   if (!setupDone()) return <Redirect href="/ready" />;
 
@@ -406,6 +412,66 @@ export default function Home() {
               />
             </View>
           </View>
+
+          {/* Things the phone itself can do, and the facts about you a helper would need. */}
+          <View style={[s.grid, { marginTop: 7 }]}>
+            <View style={s.half}>
+              <Card onPress={() => router.push('/tools')} style={s.duo}>
+                <IconTile name="compass" hue="blue" size={40} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: t.text, fontSize: 16.5, fontWeight: '700' }}>Tools</Text>
+                </View>
+              </Card>
+            </View>
+            <View style={s.half}>
+              <Card onPress={() => router.push('/me')} style={s.duo}>
+                <IconTile name="medical-bag" hue="red" size={40} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: t.text, fontSize: 16.5, fontWeight: '700' }}>My card</Text>
+                </View>
+              </Card>
+            </View>
+          </View>
+
+          {/* The family plan: a reminder until it is made or closed, then a quiet way back in. */}
+          {showFamilyReminder() ? (
+            <Card style={{ marginTop: 12, gap: 10 }}>
+              <View style={s.row}>
+                <IconTile name="account-group" hue="violet" size={44} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>
+                    Make your family plan
+                  </Text>
+                  <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
+                    How you’ll find each other if phones stop working. One minute.
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={() => {
+                    saveFamily({ hidden: true });
+                    redraw((n) => n + 1);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close this reminder"
+                  hitSlop={12}
+                >
+                  <Ionicons name="close" size={22} color={t.text} />
+                </Pressable>
+              </View>
+              <Button label="Set it up" onPress={() => router.push('/family')} />
+            </Card>
+          ) : hasPlan() ? (
+            <Card onPress={() => router.push('/family')} style={[s.row, { marginTop: 12 }]}>
+              <IconTile name="account-group" hue="violet" size={44} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>Family plan</Text>
+                <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }} numberOfLines={1}>
+                  Meet at: {getFamily().near.trim() || getFamily().far.trim()}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={t.text} />
+            </Card>
+          ) : null}
 
           {/* Unlimited, always in sight but small: emergencies stay on the first screen. In the
               last days of a free trial, the reminder we promised takes its place. */}
@@ -847,6 +913,8 @@ const s = StyleSheet.create({
   section: { fontSize: 22, fontWeight: '800', lineHeight: 28, flex: 1, letterSpacing: -0.4 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', margin: -5 },
   third: { width: '33.333%', padding: 5 },
+  half: { width: '50%', padding: 5 },
+  duo: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12 },
   alert: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 22 },
   alertIcon: {
     width: 44,
@@ -884,7 +952,6 @@ const s = StyleSheet.create({
     borderRadius: 20,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  half: { width: '50%', padding: 5 },
   plan: {
     flexDirection: 'row',
     alignItems: 'center',

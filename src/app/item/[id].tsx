@@ -10,7 +10,6 @@ import {
   Pressable,
   StyleSheet,
   TextInput,
-  useColorScheme,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -26,7 +25,7 @@ import { cardForGuide, isEasy, otherVersion, plainTitle } from '../../lib/guide-
 import { fileFor, isDownloaded } from '../../lib/library';
 import { buildReaderPage } from '../../lib/reader-page';
 import { getTextSize, stepTextSize, TEXT_SIZE_NAMES, TEXT_SIZES } from '../../lib/text-size';
-import { useTheme } from '../../lib/theme';
+import { useTheme, useDark } from '../../lib/theme';
 import { blurbOf, useSharePicture } from '../../components/ShareCard';
 import { APP_LINK } from '../../lib/share';
 
@@ -103,7 +102,7 @@ function Credit({ item }: { item: Item }) {
 
 function Article({ item }: { item: Item }) {
   const t = useTheme();
-  const dark = useColorScheme() === 'dark';
+  const dark = useDark();
   const insets = useSafeAreaInsets();
   const [html, setHtml] = useState<string | null>(null);
   const [size, setSize] = useState(getTextSize);
