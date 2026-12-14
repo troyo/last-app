@@ -127,7 +127,9 @@ export function TellGroup(props: { why: 'leave' | 'no-signal' }) {
       <Text style={[s.body, { color: t.text }]}>
         {sent
           ? 'If it says “Not Delivered”, leave it. Tap it to try again each time you find a bar of signal.'
-          : 'Your Messages app opens with the text written. You tap send.'}
+          : props.why === 'no-signal'
+            ? 'Messages opens with the text written. You tap send. It needs one bar to go, so send it now and it’s ready to retry the moment you find signal.'
+            : 'Your Messages app opens with the text written. You tap send.'}
       </Text>
     </Card>
   );
