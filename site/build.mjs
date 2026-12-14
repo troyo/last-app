@@ -11,6 +11,7 @@ import sharp from 'sharp';
 import { loadData } from './load-data.mjs';
 import { EXTRAS, HAZARD_SOURCES, HAZARD_EXTRAS, GLOSSARY, PATH_EXTRAS, SIT_EXTRAS, TOPIC_EXTRAS } from './src/extras.mjs';
 import { STEP_TITLES, NUMBERS } from './src/guide-notes.mjs';
+import { GRID_HUB, GRID_PAGES, GRID_SOURCES, GRID_SRC } from './src/grid-down.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..');
@@ -241,7 +242,7 @@ const topbar = () => `<header class="top"><div class="wrap">
   <nav class="main" aria-label="Main"><a href="/guides/">Guides</a><a href="/disasters/">Disasters</a><a href="/prep/">Get ready</a><a href="/tools/">Calculators</a></nav>
   <a class="get" href="${APP_HREF}" data-cta="top">Get the app</a>
   <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></summary>
-    <nav aria-label="Menu"><a href="/guides/">Guides</a><a href="/disasters/">Disasters</a><a href="/prep/">Get ready</a><a href="/tools/">Calculators</a><a href="/help/">What’s happening?</a><a href="/best-offline-survival-app/">Best survival apps</a><a href="/about/">About</a></nav></details>
+    <nav aria-label="Menu"><a href="/guides/">Guides</a><a href="/disasters/">Disasters</a><a href="/prep/">Get ready</a><a href="/tools/">Calculators</a><a href="/help/">What’s happening?</a><a href="/grid-down/">Grid down</a><a href="/best-offline-survival-app/">Best survival apps</a><a href="/about/">About</a></nav></details>
 </div></header>`;
 
 const li = (t, u) => `<li><a href="${u}">${esc(t)}</a></li>`;
@@ -250,7 +251,7 @@ function footer() {
   return `<footer><div class="wrap">
   <div class="fcols">
     <div><h4>First aid</h4><ul>${pick(['bleeding', 'cpr', 'choking', 'burn', 'broken-bone', 'wound', 'allergy', 'seizure'])}${li('All first aid', '/guides/first-aid/')}</ul></div>
-    <div><h4>Power’s out</h4><ul>${pick(['power', 'light', 'warm', 'cool', 'cook', 'food-cold', 'toilet', 'phone'])}${li('All power outage guides', '/guides/power-outage/')}</ul></div>
+    <div><h4>Power’s out</h4><ul>${pick(['power', 'light', 'warm', 'cool', 'cook', 'food-cold', 'toilet', 'phone'])}${li('If the grid goes down', GRID_HUB)}${li('All power outage guides', '/guides/power-outage/')}</ul></div>
     <div><h4>Disasters</h4><ul>${d.HAZARDS.map((h) => li(h.title, hazUrl(h))).join('')}${li('All disaster guides', '/disasters/')}</ul></div>
     <div><h4>Get ready</h4><ul>${LISTS.map((l) => li(LIST[l.id].h1.replace(' checklist', ''), listUrl(l))).join('')}${li('First-year survival plan', YEAR_URL)}${li('All prep lists', '/prep/')}</ul></div>
     <div><h4>Survival skills</h4><ul>${pick(['water', 'find-water', 'fire', 'shelter', 'signal', 'lost'])}${TOPICS.slice(3).map((t) => li(t.title, `/guides/${t.id}/`)).join('')}${li('All survival guides', '/guides/')}</ul></div>
@@ -833,7 +834,7 @@ page({
     ['/best-offline-map-app-for-emergencies/', 'Best offline map apps for emergencies', 'Maps that work when the network is down'],
     ['/apps-to-download-before-a-hurricane/', 'Apps to download before a hurricane or blackout', 'And what to set up on your phone first'],
   ];
-  const relatedBlock = (except) => `<div class="block"><h2>Related</h2><div class="rows">${[[BEST_URL, 'Best offline survival apps for preppers', 'Every option compared side by side'], ...RELATED].filter(([u]) => u !== except).map(([u, t, s]) => row('cellphone', 'green', t, s, u)).join('')}</div></div>`;
+  const relatedBlock = (except) => `<div class="block"><h2>Related</h2><div class="rows">${[[BEST_URL, 'Best offline survival apps for preppers', 'Every option compared side by side'], ...RELATED].filter(([u]) => u !== except).map(([u, t, s]) => row('cellphone', 'green', t, s, u)).join('')}${row('power-off', 'green', 'Grid down, cyberattack and no internet', 'What to do when the things you rely on stop', GRID_HUB)}</div></div>`;
   const articleLdB = (headline, description, url, src) => ({ '@context': 'https://schema.org', '@type': 'Article', headline, description, dateModified: TODAY, mainEntityOfPage: SITE + url, author: { '@type': 'Organization', name: 'Last App', url: SITE }, publisher: { '@type': 'Organization', name: 'Last App', url: SITE }, citation: src.map((x) => ({ '@type': 'CreativeWork', name: `${x.by}: ${x.title}`, url: x.url })) });
   const bestSrc = [
     { by: 'Apple App Store', title: 'FEMA app listing', url: 'https://apps.apple.com/us/app/fema/id474807486' },
@@ -1010,6 +1011,73 @@ page({
   }
 }
 
+// ---------- grid down, cyberattack, no internet ----------
+// Pages for the searches people make when the power grid, the internet, the phones or the banks are in the news.
+// The writing lives in src/grid-down.mjs. Each page leans on the app's own guides and links to the others.
+const gridUrl = (g) => `${GRID_HUB}${g.slug}/`;
+const gridRow = (g) => row(g.icon, 'green', g.name, g.sub, gridUrl(g));
+const gridRows = (except) => GRID_PAGES.filter((g) => g.slug !== except).map(gridRow).join('');
+{
+  const HUB_H1 = 'Grid down, cyberattack and no internet: what to do';
+  const link = (html) => html.replace(/\{([a-z0-9-]+)\}/g, (all, id) => { if (!byId[id]) throw new Error(`grid-down.mjs links to a guide that does not exist: ${id}`); return cardUrl(byId[id]); });
+  const lis = (items, raw) => items.map((t) => `<li>${raw ? link(t) : esc(t)}</li>`).join('');
+  const listOf = (kind, items) => (kind === 'steps' ? `<ol class="steps gd">${lis(items, true)}</ol>` : kind === 'check' ? `<ul class="check have">${lis(items)}</ul>` : `<ul class="${kind} gd">${lis(items, true)}</ul>`);
+  const blockOf = (b) => `<div class="block"><h2>${esc(b.h)}</h2>${b.lead ? `<p class="lead">${esc(b.lead)}</p>` : ''}${b.kind === 'pc' ? `<div class="pc">${b.cols.map(([h, kind, items]) => `<div><h3>${esc(h)}</h3>${listOf(kind, items)}</div>`).join('')}</div>` : listOf(b.kind, b.items)}</div>`;
+  for (const g of GRID_PAGES) {
+    const url = gridUrl(g);
+    const peeks = g.peeks.filter(([id]) => byId[id]);
+    const cards = g.rows.filter((id) => byId[id]).map((id) => byId[id]);
+    const lists = (g.lists || []).map((id) => LISTS.find((l) => l.id === id)).filter(Boolean);
+    const src = mergeSrc(g.src.map((k) => GRID_SRC[k]), ...peeks.map(([id]) => d.sourcesFor(id))).slice(0, 10);
+    page({
+      url, title: `${g.title} | Last App`, priority: 0.9, desc: g.desc, nums: g.nums,
+      trail: [['Home', '/'], ['Grid down', GRID_HUB], [g.name, url]],
+      image: peeks.map(([id]) => stepPic(byId[id], 0)).find(Boolean)?.src,
+      body: `<div class="wrap"><div class="head"><h1>${esc(g.h1)}</h1><p class="when">${esc(g.when)}</p>${byline(src)}</div>
+      <div class="cols"><article>
+        ${g.med ? MED_NOTE : ''}
+        <p class="intro">${esc(g.intro)}</p>
+        <div class="answer"><h2>The short answer</h2><p>${esc(g.answer)}</p></div>
+        ${g.blocks.slice(0, 2).map(blockOf).join('')}
+        ${inlineApp('Keep this when the internet is gone', 'Last App saves its guides and your maps on your iPhone, so they open with no power, no Wi-Fi and no cell service.')}
+        ${g.blocks.slice(2).map(blockOf).join('')}
+        <div class="block"><h2>Guides to open next</h2><p class="lead">What each guide is for and how it starts. Open a guide for the steps and pictures.</p><div class="peeks">${peeks.map(([id, why]) => peek(byId[id], 0, why)).join('')}</div><div class="rows" style="margin-top:18px">${cards.map(cardRow).join('')}${lists.map((l) => row(l.icon, l.hue, LIST[l.id].h1, l.blurb, listUrl(l))).join('')}</div></div>
+        ${lockBox(g.lock, 'grid')}
+        ${faqBlock(g)}
+        <div class="block"><h2>More on grid down and cyberattacks</h2><div class="rows">${gridRows(g.slug)}${row('cellphone', 'green', 'Best offline survival apps for preppers', 'Which ones still work with no signal', '/best-offline-survival-app/')}${row('fridge', 'green', 'Power outage food checker', 'Is the food in your fridge still safe?', '/tools/power-outage-food-safety/')}</div></div>
+        ${sourcesBlock(src, 'The facts on this page come from published guidance:')}
+      </article><div class="side">${appCard(g.side)}${compareLink}</div></div></div>`,
+      lds: [faqLd(g), articleLd(g.h1, g.desc, url, src)],
+    });
+  }
+  const hubDesc = 'What to do if the power grid goes down, a cyberattack hits, or the internet, phones or banks stop working. Plain steps for families, with sources.';
+  const hubFaq = { faq: [
+    ['What should I do if the power grid goes down?', GRID_PAGES[0].answer],
+    ['How do I prepare for a cyberattack?', GRID_PAGES[1].answer],
+    ['What do I do if the internet and phones stop working?', 'Get news from a car or battery radio, text instead of calling, pay with cash and use the maps and guides already saved on your phone. Then fall back on your family plan: a meeting place and set check-in times.'],
+  ] };
+  const start = ['power', 'store-water', 'food-cold', 'radio-listen', 'phone', 'walkie', 'generator', 'car-charge'].filter((id) => byId[id]).map((id) => byId[id]);
+  page({
+    url: GRID_HUB, title: 'Grid Down, Cyberattack, No Internet: What to Do | Last App', priority: 0.9, desc: hubDesc,
+    trail: [['Home', '/'], ['Grid down', GRID_HUB]],
+    body: `<div class="wrap"><div class="hub-head">${icon('power-off', 'green')}<h1 style="margin-top:16px">${HUB_H1}</h1><p>The power grid, the internet, phone networks and banks are all in the news. If one of them stops, here is what to do, in plain steps that work with what you already have at home.</p></div>
+      <div class="hub-body">
+      ${byline(GRID_SOURCES.slice(0, 4))}
+      <p class="intro">You do not need to know who caused an outage to get through it. A storm, a breakdown and a cyberattack all look the same from your kitchen: something you rely on has stopped. These pages cover each one, and they all start the same way. Stay calm, save water and battery, and get real news from a radio.</p>
+      </div>
+      <div class="group"><h2>Pick what is happening</h2><div class="rows">${gridRows()}</div></div>
+      ${inlineApp('All of this works offline in Last App', 'Download once while you have signal. After that the guides, pictures and maps work anywhere.')}
+      <div class="group"><h2>The guides behind these pages</h2><div class="rows">${start.map(cardRow).join('')}</div><a class="more-link" style="margin-top:14px" href="/guides/power-outage/">All power outage guides</a></div>
+      <div class="hub-body">
+      ${faqBlock(hubFaq)}
+      <div class="block"><h2>Get ready before it happens</h2><div class="rows">${LISTS.slice(0, 2).map((l) => row(l.icon, l.hue, LIST[l.id].h1, l.blurb, listUrl(l))).join('')}${TOOLS.map((t) => row(t.icon, t.hue, t.title, t.blurb, t.url)).join('')}${row('cellphone', 'green', 'Best offline survival apps for preppers', 'Which ones still work with no signal', '/best-offline-survival-app/')}</div></div>
+      ${sourcesBlock(GRID_SOURCES, 'The facts on these pages come from published guidance:')}
+      </div>
+      <div style="height:60px"></div></div>`,
+    lds: [{ '@context': 'https://schema.org', '@type': 'ItemList', name: HUB_H1, itemListElement: GRID_PAGES.map((g, i) => ({ '@type': 'ListItem', position: i + 1, name: g.h1, url: SITE + gridUrl(g) })) }, articleLd(HUB_H1, hubDesc, GRID_HUB, GRID_SOURCES), faqLd(hubFaq)],
+  });
+}
+
 // ---------- sources and how we write ----------
 {
   const groups = new Map();
@@ -1017,6 +1085,7 @@ page({
   d.allCardSources().forEach((g) => g.items.forEach(add));
   Object.values(HAZARD_SOURCES).flat().forEach(add);
   Object.values(EXTRAS).flatMap((x) => x.src || []).forEach(add);
+  GRID_SOURCES.forEach(add);
   const all = [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   page({
     url: '/sources/', title: 'Sources for every Last App guide | Last App', priority: 0.5,
@@ -1191,7 +1260,8 @@ const home = `${head({
     // Skill paths and "what's happening" pages get a direct homepage link too, so search engines reach them in one hop.
     const skills = `<div class="group"><h2><a href="/skills/" style="color:inherit;text-decoration:none">Skill paths</a></h2><div class="rows">${d.SKILL_PATHS.map((p) => row(p.icon, p.hue, p.title, '', skillUrl(p))).join('')}</div></div>`;
     const happening = `<div class="group"><h2><a href="/help/" style="color:inherit;text-decoration:none">What’s happening?</a></h2><div class="rows">${d.SITUATIONS.map((s) => row(s.icon, s.hue, s.title, '', sitUrl(s))).join('')}</div></div>`;
-    return first.map(topic).join('') + disasters + skills + happening + rest.map(topic).join('');
+    const grid = `<div class="group"><h2><a href="${GRID_HUB}" style="color:inherit;text-decoration:none">Grid down and cyberattacks</a></h2><div class="rows">${GRID_PAGES.map((g) => row(g.icon, 'green', g.name, '', gridUrl(g))).join('')}</div></div>`;
+    return first.map(topic).join('') + disasters + grid + skills + happening + rest.map(topic).join('');
   })()}
 </div></section>
 </main>
@@ -1224,6 +1294,7 @@ ${sect('First aid and survival guides', (u) => u.startsWith('/guides/'))}
 ${sect('Disaster guides', (u) => u.startsWith('/disasters/'))}
 ${sect('Prep lists and plans', (u) => u.startsWith('/prep/'))}
 ${sect('Situations and skill paths', (u) => u.startsWith('/help/') || u.startsWith('/skills/'))}
+${sect('Grid down, cyberattack and no internet', (u) => u.startsWith(GRID_HUB))}
 ${sect('Choosing an app, calculators and reference', (u) => ['/best-offline-survival-app/', '/offline-ai-survival-app/', '/best-offline-map-app-for-emergencies/', '/apps-to-download-before-a-hurricane/', '/glossary/', '/sources/', '/how-we-write/'].includes(u) || u.startsWith('/tools/'))}
 ${sect('About', (u) => u === '/' || u.startsWith('/about') || u.startsWith('/privacy') || u.startsWith('/support') || u.startsWith('/terms'))}`);
 
