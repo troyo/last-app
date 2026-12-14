@@ -5,7 +5,7 @@ import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { GroupPlanNow, TellGroup } from '../../components/GroupNow';
 import { SourcesCard } from '../../components/SourcesCard';
 import { UpgradeNudge } from '../../components/UpgradeCard';
-import { AppIcon, Card, IconName, IconTile, Steps, Text, TitleBar } from '../../components/ui';
+import { Card, IconName, IconTile, Steps, Text, TitleBar } from '../../components/ui';
 import { findChecklist } from '../../lib/checklists';
 import { DIAGRAMS } from '../../lib/diagrams';
 import { HAZARDS } from '../../lib/hazards';
@@ -108,7 +108,13 @@ export default function SituationScreen() {
         }}
       />
       <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
-        {!sit.triage && <Text style={[s.blurb, { color: t.text }]}>{sit.blurb}</Text>}
+        {/* One lead line. Where a situation has a line that can't wait, that is the lead. */}
+        {!sit.triage &&
+          (sit.now ? (
+            <Text style={[s.nowLine, { color: t.text }]}>{sit.now}</Text>
+          ) : (
+            <Text style={[s.blurb, { color: t.text }]}>{sit.blurb}</Text>
+          ))}
 
         {q && (
           <Card style={{ gap: 14, paddingVertical: 20 }}>
@@ -184,17 +190,6 @@ export default function SituationScreen() {
               />
             </View>
           </Card>
-        )}
-
-        {!!sit.now && (
-          <View style={[s.now, { backgroundColor: t.dangerTint }]}>
-            <AppIcon name="alert" size={24} color={t.bad} />
-            <Text
-              style={{ flex: 1, color: t.text, fontSize: 17, lineHeight: 24, fontWeight: '700' }}
-            >
-              {sit.now}
-            </Text>
-          </View>
         )}
 
         {/* Leaving: one thing at a time, cut to the minutes they have. */}
@@ -338,7 +333,7 @@ const s = StyleSheet.create({
     padding: 10,
     gap: 2,
   },
-  now: { flexDirection: 'row', gap: 10, alignItems: 'center', padding: 14, borderRadius: 18 },
+  nowLine: { fontSize: 19, lineHeight: 26, fontWeight: '700' },
   time: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -115,7 +115,7 @@ export const SITUATIONS: Situation[] = [
     hue: 'coral',
     title: 'Need to leave',
     blurb: 'Fire, flood or an order to go. Leave early, not late.',
-    now: 'Told to go, or you see flames, rising water or smell gas? Go now. Things can be replaced.',
+    now: 'Told to go? See flames, rising water, or smell gas? Leave now. Stuff can be replaced.',
     first: [
       'Go now if you are told to, or if you see flames, rising water or smell gas. Things can be replaced.',
       'Grab: water, medicine, phone and charger, papers and cash, warm clothes, sturdy shoes.',

@@ -176,52 +176,51 @@ export default function Leave() {
           contentContainerStyle={[s.end, { paddingBottom: bottom + 24 }]}
           keyboardDismissMode="on-drag"
         >
-          <Text style={[s.title, { color: t.text }]}>You’re ready. Go.</Text>
-          <Text style={[s.text, { color: t.text }]}>
-            Take roads you know. Never drive or walk through moving water. You did this right.
-          </Text>
+          <View style={{ alignItems: 'center', gap: 10, paddingVertical: 8 }}>
+            <IconTile name="check-bold" {...HUES.green} size={84} />
+            <Text style={[s.title, { color: t.text }]}>You’re ready. Go.</Text>
+            <Text style={[s.text, { color: t.text }]}>
+              Take roads you know. Never drive or walk through moving water.
+            </Text>
+          </View>
           <TellGroup why="leave" />
           <Button label="Back to Home" kind="secondary" onPress={() => router.replace('/')} />
           <SourcesCard id="situation:leave" />
         </ScrollView>
       ) : (
         <View style={[s.page, { backgroundColor: t.bg, paddingBottom: bottom + 16 }]}>
-          <View style={{ gap: 8 }}>
-            <Text style={{ color: t.text, fontSize: 16, fontWeight: '700' }}>
-              Step {at + 1} of {steps.length}
-            </Text>
-            <View style={[s.track, { backgroundColor: t.soft }]}>
-              <View
-                style={[
-                  s.fill,
-                  { backgroundColor: t.accent, width: `${((at + 1) / steps.length) * 100}%` },
-                ]}
-              />
-            </View>
+          {/* One bar per step, so you can see how little is left. */}
+          <View style={s.bars} accessibilityLabel={`Step ${at + 1} of ${steps.length}`}>
+            {steps.map((_, i) => (
+              <View key={i} style={[s.bar, { backgroundColor: i <= at ? t.accent : t.soft }]} />
+            ))}
           </View>
           <FadeIn key={at} style={s.middle}>
-            <IconTile name={step.icon} {...HUES[step.hue]} size={96} />
+            <View style={[s.halo, { backgroundColor: t.soft }]}>
+              <View style={[s.halo2, { backgroundColor: t.card, borderColor: t.cardEdge }]}>
+                <IconTile name={step.icon} {...HUES[step.hue]} size={120} />
+              </View>
+            </View>
+            <Text style={[s.count, { color: t.accent }]}>
+              {at + 1} of {steps.length}
+            </Text>
             <Text style={[s.title, { color: t.text }]}>{step.title}</Text>
             <Text style={[s.text, { color: t.text }]}>{step.text}</Text>
           </FadeIn>
-          <View style={{ gap: 6 }}>
-            <Button label="Done. Next" onPress={() => setAt(at + 1)} />
-            <View style={s.links}>
-              {at > 0 ? (
-                <Pressable onPress={() => setAt(at - 1)} hitSlop={10} accessibilityRole="button">
-                  <Text style={[s.link, { color: t.text }]}>Back</Text>
-                </Pressable>
-              ) : (
-                <View />
-              )}
-              <Pressable
-                onPress={() => setAt(steps.length)}
-                hitSlop={10}
-                accessibilityRole="button"
-              >
-                <Text style={[s.link, { color: t.text }]}>Out of time? Go now</Text>
-              </Pressable>
-            </View>
+          <View style={{ gap: 4 }}>
+            <Button
+              label={at === steps.length - 1 ? 'Done. I’m ready' : 'Done. Next'}
+              onPress={() => setAt(at + 1)}
+              style={{ paddingVertical: 20 }}
+            />
+            <Pressable
+              onPress={() => setAt(steps.length)}
+              hitSlop={10}
+              accessibilityRole="button"
+              style={s.links}
+            >
+              <Text style={[s.link, { color: t.text }]}>Out of time? Go now</Text>
+            </Pressable>
           </View>
         </View>
       )}
@@ -230,13 +229,30 @@ export default function Leave() {
 }
 
 const s = StyleSheet.create({
-  page: { flex: 1, paddingHorizontal: 22, paddingTop: 6, gap: 12 },
+  page: { flex: 1, paddingHorizontal: 22, paddingTop: 18, gap: 12 },
   end: { paddingHorizontal: 18, paddingTop: 10, gap: 14 },
-  track: { height: 8, borderRadius: 4, overflow: 'hidden' },
-  fill: { height: 8, borderRadius: 4 },
-  middle: { flex: 1, justifyContent: 'center', gap: 16 },
-  title: { fontSize: 34, lineHeight: 40, fontWeight: '800' },
-  text: { fontSize: 20, lineHeight: 28 },
-  links: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10 },
-  link: { fontSize: 16, fontWeight: '700', textDecorationLine: 'underline' },
+  bars: { flexDirection: 'row', gap: 5 },
+  bar: { flex: 1, height: 7, borderRadius: 4 },
+  middle: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 },
+  halo: {
+    width: 232,
+    height: 232,
+    borderRadius: 116,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
+  },
+  halo2: {
+    width: 180,
+    height: 180,
+    borderRadius: 90,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  count: { fontSize: 17, fontWeight: '800' },
+  title: { fontSize: 38, lineHeight: 44, fontWeight: '800', textAlign: 'center' },
+  text: { fontSize: 22, lineHeight: 31, textAlign: 'center' },
+  links: { alignItems: 'center', paddingVertical: 12 },
+  link: { fontSize: 17, fontWeight: '700', textDecorationLine: 'underline' },
 });
