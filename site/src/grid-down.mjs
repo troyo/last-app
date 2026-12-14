@@ -5,6 +5,8 @@
 // - Every fact comes from one of the sources in SRC below or from one of the app's own guides (named in `guides`).
 // - No "just call 911". These pages assume the power or the phones may be down.
 // - Plain words for beginners. No news stories or dates that go stale.
+// - Last App is named inside the steps where it truly helps (saved maps, offline guides, Ask, prep lists), never in a
+//   section of its own (Troy, 2026-12-14). `{app}` is the App Store link. Only name features that are in the live app.
 // - Steps may hold links. `{id}` in a link is swapped for that guide's address by the build.
 
 export const GRID_HUB = '/grid-down/';
@@ -37,6 +39,7 @@ const CO_DONT = 'Never run a generator, grill or camp stove indoors or in a gara
 export const GRID_PAGES = [
   {
     slug: 'what-to-do-if-the-power-grid-goes-down',
+    appFaq: ["What app works when the power grid is down?", "Any app that keeps its content on the phone. Last App is built for this: its survival guides, first aid steps and the maps you saved all open with no power, no Wi-Fi and no cell service. Download it and save your town map before you need it."],
     name: 'If the power grid goes down',
     sub: 'The first hour, the first day and the days after',
     icon: 'power-off',
@@ -55,12 +58,14 @@ export const GRID_PAGES = [
         '<b>Unplug TVs and computers</b> so a surge does not fry them when the power returns. Leave one lamp switched on so you know when it is back.',
         '<b>Save your phone.</b> Low Power Mode, screen dim, Airplane Mode when there is no signal anyway.',
         '<b>Find out how big it is.</b> Look outside. Ask a neighbor. Then get news from a car radio or a battery radio. <a href="{radio-listen}">How to find news on a radio</a>.',
+        '<b>Open the guides you saved.</b> The internet often goes down with the power, so you can’t look things up. An offline app like <a href="{app}" data-cta="text">Last App</a> keeps its survival guides on your phone, and they open with no signal.',
       ] },
       { h: 'The first day', kind: 'steps', items: [
         '<b>Eat from the fridge first,</b> then the freezer, then cans and dry food. Before 4 hours are up, move milk, meat, eggs and leftovers into a cooler with ice.',
         '<b>Count what you have:</b> water, food, medicine, cash, fuel, batteries. Plan on 1 gallon of water for each person each day.',
         '<b>Pick one room to live in.</b> In the cold, choose a small room, close the doors and layer up. In the heat, stay low and shaded and drink water.',
         '<b>Check on neighbors,</b> most of all anyone old, sick or living alone. Agree on a time to check in each day.',
+        '<b>Know where help is.</b> Find the nearest hospital, shelter and fire station while it is light. If you saved an offline map in an app like <a href="{app}" data-cta="text">Last App</a>, it shows them and gives walking directions with no signal.',
         '<b>Ask about medicine.</b> If someone depends on medicine that must stay cold or on a powered medical device, sort that out today, not on day three.',
         '<b>Listen at the start of each hour,</b> when most radio stations read the news. Turn the radio off in between to save power.',
       ] },
@@ -71,11 +76,12 @@ export const GRID_PAGES = [
         '<b>Make your food last.</b> Work out how many days you have and plan meals. <a href="{ration}">How to ration your food</a>.',
         '<b>Charge from a car.</b> One phone charge takes very little from a car battery. <a href="{car-charge}">How to charge a phone from a car</a>.',
         '<b>Work with your street.</b> Share news, tools and cooking. A group does better than one house alone.',
+        '<b>Look things up offline.</b> By day three you will have questions nobody planned for. In <a href="{app}" data-cta="text">Last App</a> you can type one in your own words and get steps from its guides, with no internet.',
       ] },
       { h: 'What else stops when the grid stops', lead: 'The power is only the first thing. Plan for these too.', kind: 'plain', items: [
         '<b>Tap water.</b> A power outage can affect how city water is cleaned. Follow any boil-water notice you hear, and treat water if you are not sure.',
         '<b>Cards and ATMs.</b> They may not work. Keep a small amount of cash at home, mostly in small bills.',
-        '<b>Phones and internet.</b> Cell towers and home internet need power too. A landline can also fail if the lines are damaged.',
+        '<b>Phones and internet.</b> Cell towers and home internet need power too. A landline can also fail if the lines are damaged. This is why it pays to save maps and guides on your phone ahead of time, with an app like <a href="{app}" data-cta="text">Last App</a>.',
         '<b>Gas stations.</b> The pumps run on electricity, so stations may close. Keep your tank at least half full.',
         '<b>Fridges at stores and pharmacies.</b> Refrigerated medicine that has been warm for a day or more should be replaced, unless the label says otherwise.',
       ] },
@@ -103,6 +109,7 @@ export const GRID_PAGES = [
   },
   {
     slug: 'how-to-prepare-for-a-cyberattack',
+    appFaq: ["What apps should I have before a cyberattack?", "Ones that work with no internet. Use an app like Last App to save survival guides and a map of your town on your phone, where an outage can’t reach them. Test any app in Airplane Mode before you rely on it."],
     name: 'How to prepare for a cyberattack',
     sub: 'Protect your accounts and get your home ready',
     icon: 'shield-check',
@@ -130,7 +137,7 @@ export const GRID_PAGES = [
         'A power bank, kept charged',
         'Important phone numbers written on paper',
         'Paper copies of ID, insurance and medicine lists',
-        'Maps and guides saved on your phone, so they open with no internet',
+        'Maps and guides saved on your phone with an app like Last App, so they open with no internet',
         'A family meeting place, and a relative out of town everyone checks in with',
       ] },
       { h: 'If an attack is happening', kind: 'steps', items: [
@@ -139,6 +146,7 @@ export const GRID_PAGES = [
         '<b>Get news from a radio.</b> Don’t trust one report of something big. Wait to hear it twice, from two stations if you can.',
         '<b>Be careful with messages.</b> Attacks bring scams with them. Be wary of anything urgent that asks for your password, a code or money, even if it uses your bank’s name.',
         '<b>Use cash for what you need.</b> Don’t rush to move money around while things are unclear.',
+        '<b>Use what is already on your phone.</b> An attack can take down websites, but it can’t reach guides and maps you saved earlier. Apps like <a href="{app}" data-cta="text">Last App</a> keep them on the phone and need no internet.',
         '<b>Save your phone battery.</b> You may need it for days.',
       ] },
       { h: 'After an attack', lead: 'When things are working again, check your own accounts.', kind: 'steps', items: [
@@ -150,7 +158,7 @@ export const GRID_PAGES = [
       ] },
       { h: 'What a big cyberattack can and can’t do', kind: 'pc', cols: [
         ['It can', 'plain', ['Knock out power, payments or websites for a while', 'Lock people out of accounts', 'Steal personal details', 'Start a wave of scams and rumors']],
-        ['It can’t', 'plain', ['Stop a radio, a flashlight or a gas grill from working', 'Reach guides and maps already saved on your phone', 'Take the water, food and cash you have at home']],
+        ['It can’t', 'plain', ['Stop a radio, a flashlight or a gas grill from working', 'Reach guides and maps already saved on your phone, in an app like Last App', 'Take the water, food and cash you have at home']],
       ] },
     ],
     peeks: [['radio-listen', 'When the internet is down or full of rumors, a radio is how you find out what is true.'], ['phone', 'Your phone is your light, map and guide. Make it last.']],
@@ -169,6 +177,7 @@ export const GRID_PAGES = [
   },
   {
     slug: 'what-to-do-if-the-internet-goes-down',
+    appFaq: ["What apps work without the internet?", "Apps that store their content on your phone. Last App keeps survival and first aid guides, prep lists and your saved maps on your iPhone, so they open in Airplane Mode. Most chat, streaming and AI apps do not."],
     name: 'If the internet goes down',
     sub: 'News, family, money and maps with no internet',
     icon: 'wifi-off',
@@ -185,6 +194,7 @@ export const GRID_PAGES = [
         '<b>Turn Wi-Fi off on your phone</b> and see if phone data works.',
         '<b>Ask a neighbor,</b> or someone on a different phone company.',
         '<b>If it is everyone,</b> stop checking every few minutes. Turn on Airplane Mode and look again at set times, such as once an hour.',
+        '<b>Switch to what is saved on your phone.</b> Apps that keep their content on the phone still open. <a href="{app}" data-cta="text">Last App</a> is built that way: its guides and your saved maps work with no internet.',
       ] },
       { h: 'How to get news', kind: 'steps', items: [
         '<b>Find a radio.</b> Every car has one. Turn the key one click to “ACC” and it works with the engine off.',
@@ -201,12 +211,12 @@ export const GRID_PAGES = [
         'Phones down too? See <a href="/grid-down/what-to-do-when-cell-service-is-down/">what to do when cell service is down</a>.',
       ] },
       { h: 'What still works with no internet', kind: 'pc', cols: [
-        ['Still works', 'plain', ['AM, FM and weather radio', 'GPS on your phone, with a map you saved earlier', 'Photos, files and apps that keep their content on the phone', 'Cash', 'Walkie-talkies']],
+        ['Still works', 'plain', ['AM, FM and weather radio', 'GPS on your phone, with a map you saved earlier in an app like Last App', 'Photos, files and offline apps such as Last App, which keep their content on the phone', 'Cash', 'Walkie-talkies']],
         ['Probably won’t', 'dont', ['Card readers and ATMs', 'Streaming, email and most chat apps', 'Maps you did not save', 'Most AI chat apps', 'Smart-home gadgets that need the cloud']],
       ] },
       { h: 'Get ready before it happens', lead: 'Ten minutes now, while everything still works.', kind: 'check', items: [
-        'Save an offline map of your town',
-        'Put survival and first aid guides on your phone that open in Airplane Mode',
+        'Use an app like Last App to save an offline map of your town',
+        'Keep survival and first aid guides on your phone that open in Airplane Mode. Last App’s do',
         'Write important phone numbers and addresses on paper',
         'Keep a small amount of cash in small bills',
         'Own one radio that runs on batteries or a crank',
@@ -229,6 +239,7 @@ export const GRID_PAGES = [
   },
   {
     slug: 'what-to-do-when-cell-service-is-down',
+    appFaq: ["Is there a map app that works with no cell service?", "Yes. Use an app like Last App to save a map of your town ahead of time. It marks hospitals, shelters, police and fire stations and gives walking directions with no signal, because your phone’s GPS does not need the network."],
     name: 'When cell service is down',
     sub: 'How to reach family and get help with no bars',
     icon: 'cellphone',
@@ -251,8 +262,8 @@ export const GRID_PAGES = [
       { h: 'In an emergency with no service', lead: 'If you can reach emergency services, do that first. Here is how the phone can help, and what to do if it can’t.', kind: 'plain', items: [
         '<b>“SOS” at the top of an iPhone</b> means your own network is down, but you can still make emergency calls through other networks.',
         '<b>iPhone 14 or later:</b> if a call or text to emergency services fails, the phone can offer to text them by satellite. You need to be outside with a clear view of the sky.',
-        '<b>No way to call?</b> Send someone to the nearest fire station, police station or hospital in person. A saved offline map shows you where they are.',
-        '<b>While you wait, start first aid.</b> See the <a href="/guides/first-aid/">first aid guides</a>.',
+        '<b>No way to call?</b> Send someone to the nearest fire station, police station or hospital in person. An offline map saved in an app like <a href="{app}" data-cta="text">Last App</a> marks each one and gives walking directions with no signal.',
+        '<b>While you wait, start first aid.</b> See the <a href="/guides/first-aid/">first aid guides</a>. In <a href="{app}" data-cta="text">Last App</a> the same steps open with no service, with a picture for each one.',
         '<b>Need to be found?</b> <a href="{signal}">How to signal for help</a>.',
       ] },
       { h: 'How to reach family without phones', kind: 'steps', items: [
@@ -268,7 +279,7 @@ export const GRID_PAGES = [
         'Write key phone numbers on paper for every wallet and school bag',
         'Agree on check-in times',
         'Turn on Wi-Fi calling in your phone’s settings',
-        'Save an offline map with hospitals and shelters marked',
+        'Save an offline map with hospitals and shelters marked, using an app like Last App',
         'Keep one non-cordless landline phone if you have a landline',
         'Buy a pair of walkie-talkies and try them',
       ] },
@@ -289,6 +300,7 @@ export const GRID_PAGES = [
   },
   {
     slug: 'what-to-do-if-banks-and-atms-go-down',
+    appFaq: ["Is there an app that helps me get ready for this?", "Last App builds a prep list for your household, from 3 days up to a year, and keeps guides for making food and water last on your phone. It works with no internet."],
     name: 'If banks, cards and ATMs go down',
     sub: 'How to pay for food and fuel when cards stop',
     icon: 'cash-check',
@@ -305,7 +317,7 @@ export const GRID_PAGES = [
         '<b>Count your cash, and what is in the house:</b> food, water, medicine and fuel.',
         '<b>Buy only what you can’t do without.</b> Medicine first, then food and fuel.',
         '<b>Pay with small bills.</b> A store with no working till may not be able to give change.',
-        '<b>Eat from the fridge and cupboard</b> before you spend cash on food.',
+        '<b>Eat from the fridge and cupboard</b> before you spend cash on food. Not sure how long it will last? The rationing guide in <a href="{app}" data-cta="text">Last App</a> helps you work it out, and it opens even if the internet is down too.',
         '<b>Keep receipts and write down what you spend,</b> so you can check it against your account later.',
       ] },
       { h: 'Watch out for scams', lead: 'Outages bring scammers. They know people are worried.', kind: 'dont', items: [
@@ -322,7 +334,7 @@ export const GRID_PAGES = [
       ] },
       { h: 'Get ready before it happens', kind: 'check', items: [
         'Keep a small amount of cash at home in a safe place, mostly in small bills',
-        'Keep 3 days of food and water at home, so you don’t need to shop',
+        'Keep 3 days of food and water at home, so you don’t need to shop. An app like Last App can size the list for your household',
         'Keep the gas tank at least half full',
         'Keep a few days of medicine ahead, if your doctor and pharmacy allow',
         'Write account numbers and your bank’s phone number on paper',
@@ -346,6 +358,7 @@ export const GRID_PAGES = [
   },
   {
     slug: 'checklist',
+    appFaq: ["Is there a grid-down checklist app?", "Last App has prep checklists for 3 days, 2 weeks, 3 months and 1 year, sized for the number of people in your home. You tick items off on your phone, and it works with no signal."],
     name: 'Grid-down checklist',
     sub: 'Tick it off: before, first hour, first day, first week',
     icon: 'clipboard-check',
@@ -367,7 +380,7 @@ export const GRID_PAGES = [
         'A first aid kit and at least a few days of medicine',
         'Smoke and carbon monoxide alarms with battery backup',
         'Phone numbers and key papers on paper',
-        'Guides and a map of your town saved on your phone',
+        'Guides and a map of your town saved on your phone, with an app like Last App',
         'Gas tank at least half full',
         'A family meeting place',
       ] },
@@ -395,6 +408,7 @@ export const GRID_PAGES = [
         'Charge phones from a car, engine off, and run the engine outside now and then',
         'Wash hands every time, to keep everyone well',
         'Share news, tools and cooking with your street',
+        'Look up what you don’t know in the guides saved on your phone',
       ] },
       { h: 'Never', kind: 'dont', items: [
         CO_DONT,

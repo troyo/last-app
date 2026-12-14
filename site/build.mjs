@@ -1019,7 +1019,7 @@ const gridRow = (g) => row(g.icon, 'green', g.name, g.sub, gridUrl(g));
 const gridRows = (except) => GRID_PAGES.filter((g) => g.slug !== except).map(gridRow).join('');
 {
   const HUB_H1 = 'Grid down, cyberattack and no internet: what to do';
-  const link = (html) => html.replace(/\{([a-z0-9-]+)\}/g, (all, id) => { if (!byId[id]) throw new Error(`grid-down.mjs links to a guide that does not exist: ${id}`); return cardUrl(byId[id]); });
+  const link = (html) => html.replace(/\{([a-z0-9-]+)\}/g, (all, id) => { if (id === 'app') return APP_HREF; if (!byId[id]) throw new Error(`grid-down.mjs links to a guide that does not exist: ${id}`); return cardUrl(byId[id]); });
   const lis = (items, raw) => items.map((t) => `<li>${raw ? link(t) : esc(t)}</li>`).join('');
   const listOf = (kind, items) => (kind === 'steps' ? `<ol class="steps gd">${lis(items, true)}</ol>` : kind === 'check' ? `<ul class="check have">${lis(items)}</ul>` : `<ul class="${kind} gd">${lis(items, true)}</ul>`);
   const blockOf = (b) => `<div class="block"><h2>${esc(b.h)}</h2>${b.lead ? `<p class="lead">${esc(b.lead)}</p>` : ''}${b.kind === 'pc' ? `<div class="pc">${b.cols.map(([h, kind, items]) => `<div><h3>${esc(h)}</h3>${listOf(kind, items)}</div>`).join('')}</div>` : listOf(b.kind, b.items)}</div>`;
@@ -1028,6 +1028,7 @@ const gridRows = (except) => GRID_PAGES.filter((g) => g.slug !== except).map(gri
     const peeks = g.peeks.filter(([id]) => byId[id]);
     const cards = g.rows.filter((id) => byId[id]).map((id) => byId[id]);
     const lists = (g.lists || []).map((id) => LISTS.find((l) => l.id === id)).filter(Boolean);
+    const fq = { faq: [...g.faq.slice(0, 2), g.appFaq, ...g.faq.slice(2)] };
     const src = mergeSrc(g.src.map((k) => GRID_SRC[k]), ...peeks.map(([id]) => d.sourcesFor(id))).slice(0, 10);
     page({
       url, title: `${g.title} | Last App`, priority: 0.9, desc: g.desc, nums: g.nums,
@@ -1043,11 +1044,11 @@ const gridRows = (except) => GRID_PAGES.filter((g) => g.slug !== except).map(gri
         ${g.blocks.slice(2).map(blockOf).join('')}
         <div class="block"><h2>Guides to open next</h2><p class="lead">What each guide is for and how it starts. Open a guide for the steps and pictures.</p><div class="peeks">${peeks.map(([id, why]) => peek(byId[id], 0, why)).join('')}</div><div class="rows" style="margin-top:18px">${cards.map(cardRow).join('')}${lists.map((l) => row(l.icon, l.hue, LIST[l.id].h1, l.blurb, listUrl(l))).join('')}</div></div>
         ${lockBox(g.lock, 'grid')}
-        ${faqBlock(g)}
+        ${faqBlock(fq)}
         <div class="block"><h2>More on grid down and cyberattacks</h2><div class="rows">${gridRows(g.slug)}${row('cellphone', 'green', 'Best offline survival apps for preppers', 'Which ones still work with no signal', '/best-offline-survival-app/')}${row('fridge', 'green', 'Power outage food checker', 'Is the food in your fridge still safe?', '/tools/power-outage-food-safety/')}</div></div>
         ${sourcesBlock(src, 'The facts on this page come from published guidance:')}
       </article><div class="side">${appCard(g.side)}${compareLink}</div></div></div>`,
-      lds: [faqLd(g), articleLd(g.h1, g.desc, url, src)],
+      lds: [faqLd(fq), articleLd(g.h1, g.desc, url, src)],
     });
   }
   const hubDesc = 'What to do if the power grid goes down, a cyberattack hits, or the internet, phones or banks stop working. Plain steps for families, with sources.';
