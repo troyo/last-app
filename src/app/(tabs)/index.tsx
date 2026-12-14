@@ -45,6 +45,7 @@ import { findQuickHelp, QUICK_HELP, QuickHelp } from '../../lib/quick-help';
 import { recentHelp } from '../../lib/recent';
 import { logPressure } from '../../lib/pressure';
 import { SITUATIONS } from '../../lib/situations';
+import { cardTotal } from '../../lib/card-tiers';
 import { cardFor, learnedIn, SKILL_PATHS, todaysSkill } from '../../lib/skills';
 import { useHues, useTheme } from '../../lib/theme';
 import { currentPhase, planProgress } from '../../lib/year-plan';
@@ -133,6 +134,9 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [state.pack, version],
   );
+  // The number shown: saved library guides plus the built-in cards that size opens, the same
+  // way guideCount() counts everywhere else, so Home never disagrees with the other screens.
+  const savedCount = onPhone.length + (state.pack ? cardTotal(state.pack) : 0);
 
   if (!hasSeenWelcome()) return <Redirect href="/welcome" />;
   if (!hasAgreed()) return <Redirect href="/agree" />;
@@ -284,7 +288,7 @@ export default function Home() {
                   </Text>
                 </View>
                 <View style={s.stats}>
-                  <Stat big={onPhone.length.toLocaleString()} small="guides" />
+                  <Stat big={savedCount.toLocaleString()} small="guides" />
                   <Stat big={pct(goalPct.done, goalPct.total)} small="3-day kit" line />
                   <Stat big={pct(plan.done, plan.total)} small="year plan" line />
                 </View>
@@ -776,7 +780,7 @@ export default function Home() {
             <View style={[s.row, { gap: 8, marginTop: 26, justifyContent: 'center' }]}>
               <Ionicons name="checkmark-circle" size={20} color={t.good} />
               <Text style={{ color: t.text, fontSize: 15 }}>
-                {onPhone.length.toLocaleString()} guides saved. All of it works offline.
+                {savedCount.toLocaleString()} guides saved. All of it works offline.
               </Text>
             </View>
           )}
