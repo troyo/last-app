@@ -18,6 +18,7 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { SYMBOL_NAME, SYMBOL_PATH } from '../lib/symbol-paths';
+import { useTextScale } from '../lib/text-scale';
 import { GRADIENTS, Hue, hueOf, useDark, useNight, useTheme } from '../lib/theme';
 
 // Type. The phone's own typeface (San Francisco on iPhone, Roboto on Android) is the one
@@ -33,9 +34,13 @@ const CALMER: Record<string, string> = { '900': '700', '800': '700', '700': '600
 export function Text({ style, ...rest }: TextProps) {
   const flat = StyleSheet.flatten(style) ?? {};
   const asked = flat.fontSize ?? 16;
-  const size = MIN_SIZE[asked] ?? asked;
+  // "Bigger text" in Settings grows everything. Headlines grow a little less than body
+  // text: they are already big, and they are the first thing to spill out of a card.
+  const scale = useTextScale();
+  const base = MIN_SIZE[asked] ?? asked;
+  const size = Math.round(base * (base >= 24 ? 1 + (scale - 1) * 0.5 : scale) * 10) / 10;
   const weight = String(flat.fontWeight ?? '400');
-  const headline = size >= 20;
+  const headline = base >= 20;
   return (
     <RNText
       // If the phone is set to extra-large text, grow a little but never so
@@ -49,7 +54,7 @@ export function Text({ style, ...rest }: TextProps) {
           fontWeight: (headline ? weight : (CALMER[weight] ?? weight)) as TextStyle['fontWeight'],
           // Keep the line height roomy when the size was bumped up.
           lineHeight: flat.lineHeight
-            ? Math.max(flat.lineHeight, Math.round(size * 1.3))
+            ? Math.max(Math.round(flat.lineHeight * (size / base)), Math.round(size * 1.3))
             : undefined,
           letterSpacing: flat.letterSpacing ?? (headline ? -0.3 : 0),
         },

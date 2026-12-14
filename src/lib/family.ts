@@ -23,6 +23,8 @@ export type FamilyPlan = {
   asked: boolean;
   /** The Home reminder was closed. */
   hidden: boolean;
+  /** When the plan was last sent to the people in it (ms). */
+  sentAt?: number;
 };
 
 const BLANK: FamilyPlan = {

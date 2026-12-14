@@ -8,6 +8,7 @@ import { pointWords, useHeading } from '../../lib/compass';
 import { Fix, locate } from '../../lib/locate';
 import { flashes, toMorse } from '../../lib/morse';
 import { findState, getProfile } from '../../lib/place';
+import { shareSheet } from '../../lib/share';
 import { clock, spanWords, sunTimes } from '../../lib/sun';
 import { useTheme } from '../../lib/theme';
 import { ToolId, toolTitle } from '../../lib/tools';
@@ -25,6 +26,7 @@ export default function Tool() {
         {id === 'compass' && <Compass />}
         {id === 'where' && <Where />}
         {id === 'daylight' && <Daylight />}
+        {id === 'storm' && <Storm />}
       </ScrollView>
     </>
   );
@@ -261,7 +263,20 @@ function Where() {
           </Text>
         </Card>
       )}
+      {fix && (
+        <Button
+          label="Send my spot to someone"
+          onPress={() =>
+            shareSheet(
+              `I am at ${spot(fix.lat, 'N', 'S')}, ${spot(fix.lon, 'E', 'W')}. Type those two numbers into any map to find me.`,
+              undefined,
+              'my_spot',
+            )
+          }
+        />
+      )}
       <Button
+        kind={fix ? 'secondary' : 'primary'}
         label={
           state === 'looking' ? 'Looking… this can take a minute' : fix ? 'Check again' : 'Find me'
         }
@@ -349,6 +364,13 @@ function Daylight() {
           </Text>
         )}
       </Card>
+      {rise && set && (
+        <View style={s.times}>
+          <Time label="Sunrise" value={clock(rise)} />
+          <Time label="Sunset" value={clock(set)} />
+          <Time label="Daylight" value={spanWords(set.getTime() - rise.getTime())} />
+        </View>
+      )}
       {!fix && (
         <>
           <Text style={{ color: t.text, fontSize: 16, lineHeight: 23, textAlign: 'center' }}>
@@ -374,6 +396,96 @@ function Daylight() {
   );
 }
 
+function Time(p: { label: string; value: string }) {
+  const t = useTheme();
+  return (
+    <Card style={{ flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: 6 }}>
+      <Text style={{ color: t.text, fontSize: 15 }}>{p.label}</Text>
+      <Text style={{ color: t.text, fontSize: 18, fontWeight: '800', textAlign: 'center' }}>
+        {p.value}
+      </Text>
+    </Card>
+  );
+}
+
+// Count the seconds between the flash and the thunder. Sound takes about five seconds to
+// travel a mile, so seconds / 5 = miles. Under 30 seconds means it is close enough to hit you.
+// (US National Weather Service lightning safety guidance.)
+function Storm() {
+  const t = useTheme();
+  const [from, setFrom] = useState<number | null>(null);
+  const [secs, setSecs] = useState<number | null>(null);
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (from === null) return;
+    const id = setInterval(() => tick((n) => n + 1), 200);
+    return () => clearInterval(id);
+  }, [from]);
+  const counting = from !== null;
+  const live = counting ? (Date.now() - from) / 1000 : 0;
+  const miles = secs === null ? null : secs / 5;
+  const close = secs !== null && secs < 30;
+  const whole = Math.round(miles ?? 0);
+  const milesWords =
+    (miles ?? 0) < 0.5
+      ? 'right on top of you'
+      : `about ${whole} ${whole === 1 ? 'mile' : 'miles'} away`;
+  return (
+    <>
+      <Card style={s.center}>
+        {secs === null ? (
+          <>
+            <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>
+              {counting ? 'Counting… tap when you hear thunder' : 'How far away is the lightning?'}
+            </Text>
+            <Text style={[s.huge, { color: t.text }]}>
+              {counting ? `${Math.floor(live)} seconds` : 'Tap at the flash'}
+            </Text>
+          </>
+        ) : (
+          <>
+            <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>The lightning is</Text>
+            <Text style={[s.huge, { color: t.text }]}>{milesWords}</Text>
+            <Text
+              style={{
+                color: close ? t.bad : t.text,
+                fontSize: 19,
+                fontWeight: '700',
+                textAlign: 'center',
+              }}
+            >
+              {close
+                ? 'Close enough to strike you. Get inside a building or a car now.'
+                : 'Not close yet. Count again in a few minutes to see if it’s coming your way.'}
+            </Text>
+          </>
+        )}
+      </Card>
+      {secs === null ? (
+        <Button
+          label={counting ? 'I hear the thunder' : 'I see the flash'}
+          onPress={() => {
+            if (counting) {
+              setSecs(live);
+              setFrom(null);
+            } else setFrom(Date.now());
+          }}
+        />
+      ) : (
+        <Button label="Count again" onPress={() => setSecs(null)} />
+      )}
+      <Card style={{ gap: 8 }}>
+        <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>Staying safe</Text>
+        <Tip text="If you can hear thunder at all, lightning can reach you." />
+        <Tip text="A building or a hard-top car with the windows up is safe. A tent or a porch is not." />
+        <Tip text="Stay in for 30 minutes after the last thunder you hear." />
+        <Tip text="Caught outside? Get away from tall trees, open fields, hilltops and water. Don’t lie flat." />
+        <Text style={{ color: t.text, fontSize: 15 }}>Source: US National Weather Service</Text>
+      </Card>
+    </>
+  );
+}
+
 function Tip({ text }: { text: string }) {
   const t = useTheme();
   return (
@@ -387,6 +499,7 @@ function Tip({ text }: { text: string }) {
 const s = StyleSheet.create({
   wrap: { padding: 18, gap: 14, paddingBottom: 40 },
   center: { alignItems: 'center', gap: 8 },
+  times: { flexDirection: 'row', gap: 8 },
   big: { fontSize: 30, fontWeight: '800', letterSpacing: 1, textAlign: 'center' },
   huge: { fontSize: 38, fontWeight: '800', lineHeight: 46, textAlign: 'center' },
   coords: { fontSize: 32, fontWeight: '800', lineHeight: 40, fontVariant: ['tabular-nums'] },

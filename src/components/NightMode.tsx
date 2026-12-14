@@ -1,9 +1,12 @@
 // Night mode, in two parts:
 //   NightWash     - a red wash over the whole app, so every pixel that is lit is red.
 //   BatteryPrompt - a pop-up that offers night mode when the battery is getting low.
+//   NightBar      - a strip along the bottom, on every page, with a button to turn it off.
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LOW_BATTERY, usePower } from '../lib/battery';
+import { File, Paths } from '../lib/fs';
 import { setNight, useNight, useTheme } from '../lib/theme';
 import { AppIcon, Button, Text } from './ui';
 
@@ -19,8 +22,57 @@ export function NightWash() {
   );
 }
 
-// Asked once each time the battery runs low. Charging back up past the line re-arms it.
-let askedThisDrain = false;
+/**
+ * While night mode is on, a strip sits under every page: what is going on, and one button out.
+ * Nobody should have to hunt through Settings to get their normal screen back.
+ */
+export function NightBar() {
+  const on = useNight();
+  const bottom = useSafeAreaInsets().bottom;
+  if (!on) return null;
+  return (
+    <View style={[s.bar, { paddingBottom: Math.max(bottom, 8) }]}>
+      <AppIcon name="weather-night" size={20} color="#FFFFFF" />
+      <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700', flex: 1 }}>
+        Night mode is on
+      </Text>
+      <Pressable
+        onPress={() => setNight(false)}
+        accessibilityRole="button"
+        accessibilityLabel="Turn off night mode"
+        hitSlop={10}
+        style={({ pressed }) => [s.off, pressed && { opacity: 0.8 }]}
+      >
+        <Text style={{ color: '#000000', fontSize: 16, fontWeight: '800' }}>Turn off</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+// Asked once each time the battery runs low, and remembered on the phone so that closing the
+// app, or turning night mode off again, does not bring the question straight back.
+// Charging back up past the line re-arms it.
+const ASKED = new File(Paths.document, 'battery-asked.json');
+let asked: boolean | null = null;
+function wasAsked(): boolean {
+  if (asked === null) {
+    try {
+      asked = ASKED.exists && !!JSON.parse(ASKED.textSync()).asked;
+    } catch {
+      asked = false;
+    }
+  }
+  return asked;
+}
+function setAsked(v: boolean) {
+  if (wasAsked() === v) return;
+  asked = v;
+  try {
+    ASKED.writeSync(JSON.stringify({ asked: v }));
+  } catch {
+    // remembered for this session at least
+  }
+}
 
 export function BatteryPrompt() {
   const t = useTheme();
@@ -31,11 +83,13 @@ export function BatteryPrompt() {
   useEffect(() => {
     if (level === null) return;
     if (charging || level > LOW_BATTERY) {
-      askedThisDrain = false;
+      setAsked(false);
       return;
     }
-    if (!night && !askedThisDrain) {
-      askedThisDrain = true;
+    // Already in night mode counts as answered: turning it off later is the person's call.
+    if (night) return setAsked(true);
+    if (!wasAsked()) {
+      setAsked(true);
       setOpen(true);
     }
   }, [level, charging, night]);
@@ -77,6 +131,24 @@ export function BatteryPrompt() {
 }
 
 const s = StyleSheet.create({
+  bar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 18,
+    paddingTop: 8,
+    backgroundColor: '#000000',
+    borderTopWidth: 1,
+    borderTopColor: '#3A3A3C',
+  },
+  off: {
+    backgroundColor: '#E6E6E6',
+    borderRadius: 999,
+    paddingHorizontal: 18,
+    minHeight: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   dim: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.55)',
