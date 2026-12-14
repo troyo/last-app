@@ -611,7 +611,8 @@ ul.check li[aria-checked='true']::before { border-color: var(--green); backgroun
 }
 @media (prefers-reduced-motion: reduce) { .scan-pop { transition: none; } }
 @media (min-width: 980px) and (hover: hover) and (pointer: fine) {
-  .mini .scan-show { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 10px 12px 10px 10px; background: #fff; border: 1px solid var(--rule); border-radius: 14px; }
-  .mini .scan-show .scan-code { width: 92px; height: 92px; }
-  .mini .scan-show > span:last-child { font-family: var(--display); font-size: 17px; font-weight: 600; line-height: 1.22; letter-spacing: -0.01em; color: var(--ink); }
+  .mini .scan-show { display: flex; align-items: center; gap: 14px; margin-top: 16px; }
+  .mini .scan-show .scan-code { width: 84px; height: 84px; mix-blend-mode: multiply; }
+  .mini .scan-show .scan-icon { box-shadow: 0 0 0 2px #f4f6f8; }
+  .mini .scan-show > span:last-child { font-size: 15px; line-height: 1.45; color: var(--soft); }
 }
