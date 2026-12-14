@@ -1,10 +1,10 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Beacon, BEACON_RED, PlanArt } from '../components/Beacon';
-import { AppIcon, Button, Card, FadeIn, Text } from '../components/ui';
+import { Beacon } from '../components/Beacon';
+import { Glass, ON, Scene, SceneButton, SceneDots, sceneType } from '../components/Scene';
+import { AppIcon, Button, Card, FadeIn, IconName, Text } from '../components/ui';
 import {
   FamilyPlan,
   getFamily,
@@ -40,10 +40,10 @@ export default function Family() {
 
 type Shared = { plan: FamilyPlan; change: (c: Partial<FamilyPlan>) => void; send: () => void };
 
-// Setup's own look: a black page, white words, one red light. Plain and easy to read, with
-// enough weight to say "this matters" without shouting.
-const DARK: Ink = { text: '#FFFFFF', soft: '#E5E5EA', field: '#1C1C1E', edge: '#48484A' };
-const RED_BUTTON = '#D70015'; // deep enough for white words to pass the contrast test
+// Setup runs on the same film as the rest of setup (welcome, your place, "you're all set"),
+// with the same white button and glass panels. The one thing of its own is a small red
+// beacon at the top of the first page.
+const FILM: Ink = { text: ON.text, soft: ON.soft, field: ON.card, edge: ON.edge };
 
 function Setup({ plan, change, send }: Shared) {
   const [step, setStep] = useState(0);
@@ -61,10 +61,9 @@ function Setup({ plan, change, send }: Shared) {
     change({ sentAt: Date.now() });
   };
   return (
-    <View style={{ flex: 1, backgroundColor: '#000000' }}>
+    <Scene dim={0.62}>
       {/* Setup draws its own top: no back arrow and title from the app. */}
       <Stack.Screen options={{ header: () => null, gestureEnabled: false }} />
-      <StatusBar style="light" />
       <SafeAreaView style={{ flex: 1 }}>
         <View style={s.top}>
           {step > 0 && (
@@ -78,7 +77,7 @@ function Setup({ plan, change, send }: Shared) {
               >
                 <AppIcon name="chevron-left" size={30} color="#FFFFFF" />
               </Pressable>
-              <StepDots at={step - 1} />
+              <SceneDots count={3} at={step - 1} />
             </>
           )}
         </View>
@@ -88,49 +87,47 @@ function Setup({ plan, change, send }: Shared) {
           automaticallyAdjustKeyboardInsets
         >
           {step === 0 && (
-            <FadeIn key="why" style={{ gap: 16 }}>
-              <View style={{ alignItems: 'center', marginBottom: 4 }}>
-                <Beacon size={170} />
-              </View>
-              <Text style={s.title}>When phones go down, find your people.</Text>
-              <Text style={s.lead}>
-                Big storms have left families with no way to call for days. Set this up once, and
+            <FadeIn key="why" style={{ gap: 14 }}>
+              <Beacon size={64} />
+              <Text style={sceneType.title}>If phones go down, how will you find each other?</Text>
+              <Text style={sceneType.lead}>
+                After big storms, families have gone days with no way to call. Make a plan now and
                 everyone knows where to go.
               </Text>
-              <View style={{ gap: 14, marginTop: 4 }}>
-                <Promise art="people" title="Pick your people" sub="Family, friends, neighbors" />
-                <Promise art="meet" title="Choose where to meet" sub="One near home, one farther" />
-                <Promise art="send" title="Text them the plan" sub="So they have it too" />
-              </View>
+              <Glass style={{ gap: 12 }}>
+                <Point icon="account-group" text="Pick your people" />
+                <Point icon="map-marker" text="Choose two places to meet" />
+                <Point icon="send" text="Text them the plan" />
+              </Glass>
             </FadeIn>
           )}
           {step === 1 && (
             <FadeIn key="who" style={{ gap: 14 }}>
-              <Text style={s.title}>Who are your people?</Text>
-              <Text style={s.lead}>Pick the ones you’d look for first.</Text>
+              <Text style={sceneType.title}>Who are your people?</Text>
+              <Text style={sceneType.lead}>Pick the ones you’d look for first.</Text>
               <PeoplePicker plan={plan} change={change} />
             </FadeIn>
           )}
           {step === 2 && (
             <FadeIn key="where" style={{ gap: 14 }}>
-              <Text style={s.title}>Where will you meet?</Text>
-              <Text style={s.lead}>
-                Pick one place close to home, and one farther away in case you can’t get home.
+              <Text style={sceneType.title}>Where will you meet?</Text>
+              <Text style={sceneType.lead}>
+                One place close to home, and one farther away in case you can’t get home.
               </Text>
-              <Places plan={plan} change={change} ink={DARK} />
+              <Places plan={plan} change={change} ink={FILM} />
             </FadeIn>
           )}
           {step === 3 && (
             <FadeIn key="send" style={{ gap: 14 }}>
-              <Text style={s.title}>Send everyone the plan</Text>
-              <Text style={s.lead}>
+              <Text style={sceneType.title}>Send everyone the plan</Text>
+              <Text style={sceneType.lead}>
                 A plan only works if everyone has it. Send it now, while phones still work.
               </Text>
-              <View style={s.panel}>
-                <Summary plan={plan} ink={DARK} />
-              </View>
+              <Glass>
+                <Summary plan={plan} ink={FILM} />
+              </Glass>
               {!!plan.sentAt && (
-                <Text style={[s.lead, { color: '#FFFFFF', fontWeight: '700' }]}>
+                <Text style={[sceneType.lead, { color: ON.text, fontWeight: '700' }]}>
                   Sent. You can change or resend it any time from Home.
                 </Text>
               )}
@@ -138,16 +135,16 @@ function Setup({ plan, change, send }: Shared) {
           )}
         </ScrollView>
         <View style={s.footer}>
-          {step === 0 && <BigButton label="Set it up · 1 minute" onPress={() => setStep(1)} />}
+          {step === 0 && <SceneButton label="Make our plan" onPress={() => setStep(1)} />}
           {step === 1 && (
-            <BigButton
+            <SceneButton
               label={named.length ? `Continue with ${named.length}` : 'Pick at least one person'}
               disabled={!named.length}
               onPress={() => setStep(2)}
             />
           )}
           {step === 2 && (
-            <BigButton
+            <SceneButton
               label={hasPlan(plan) ? 'Continue' : 'Add one meeting place'}
               disabled={!hasPlan(plan)}
               onPress={() => setStep(3)}
@@ -155,9 +152,9 @@ function Setup({ plan, change, send }: Shared) {
           )}
           {step === 3 &&
             (plan.sentAt ? (
-              <BigButton label="Done" onPress={leave} />
+              <SceneButton label="Done" onPress={leave} />
             ) : (
-              <BigButton
+              <SceneButton
                 label={
                   phones.length
                     ? `Text it to ${phones.length} ${phones.length === 1 ? 'person' : 'people'}`
@@ -167,61 +164,25 @@ function Setup({ plan, change, send }: Shared) {
               />
             ))}
           {!(step === 3 && plan.sentAt) && (
-            <Pressable onPress={leave} accessibilityRole="button" style={s.skip} hitSlop={6}>
-              <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '700' }}>
-                {step === 3 ? 'Not now' : 'Skip for now'}
-              </Text>
-            </Pressable>
+            <SceneButton
+              kind="quiet"
+              label={step === 3 ? 'Not now' : 'Skip for now'}
+              onPress={leave}
+            />
           )}
         </View>
       </SafeAreaView>
-    </View>
+    </Scene>
   );
 }
 
-function StepDots({ at }: { at: number }) {
+function Point(p: { icon: IconName; text: string }) {
   return (
-    <View style={{ flexDirection: 'row', gap: 6 }}>
-      {[0, 1, 2].map((i) => (
-        <View
-          key={i}
-          style={{
-            height: 8,
-            borderRadius: 4,
-            width: i === at ? 24 : 8,
-            backgroundColor: i <= at ? BEACON_RED : '#48484A',
-          }}
-        />
-      ))}
-    </View>
-  );
-}
-
-function BigButton(p: { label: string; onPress: () => void; disabled?: boolean }) {
-  return (
-    <Pressable
-      onPress={p.onPress}
-      disabled={p.disabled}
-      accessibilityRole="button"
-      style={({ pressed }) => [
-        s.big,
-        { backgroundColor: p.disabled ? '#3A3A3C' : RED_BUTTON },
-        pressed && { opacity: 0.85 },
-      ]}
-    >
-      <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '800' }}>{p.label}</Text>
-    </Pressable>
-  );
-}
-
-function Promise(p: { art: 'people' | 'meet' | 'send'; title: string; sub: string }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-      <PlanArt name={p.art} size={52} />
-      <View style={{ flex: 1 }}>
-        <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '800' }}>{p.title}</Text>
-        <Text style={{ color: DARK.soft, fontSize: 16, lineHeight: 22 }}>{p.sub}</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <View style={s.pointIcon}>
+        <AppIcon name={p.icon} size={20} color={ON.glow} />
       </View>
+      <Text style={{ color: ON.text, fontSize: 17, lineHeight: 24, flex: 1 }}>{p.text}</Text>
     </View>
   );
 }
@@ -294,12 +255,14 @@ function PeoplePicker({ plan, change }: Pick<Shared, 'plan' | 'change'>) {
             accessibilityRole="button"
             style={({ pressed }) => [s.pick, pressed && { opacity: 0.85 }]}
           >
-            <PlanArt name="people" size={48} />
+            <View style={s.optionIcon}>
+              <AppIcon name="account-group" size={24} color="#FFFFFF" />
+            </View>
             <View style={{ flex: 1 }}>
               <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '800' }}>
                 {busy ? 'Opening…' : 'Pick from my contacts'}
               </Text>
-              <Text style={{ color: DARK.soft, fontSize: 16, lineHeight: 22 }}>
+              <Text style={{ color: ON.soft, fontSize: 16, lineHeight: 22 }}>
                 The fastest way. Names stay on your phone.
               </Text>
             </View>
@@ -313,7 +276,7 @@ function PeoplePicker({ plan, change }: Pick<Shared, 'plan' | 'change'>) {
             value={find}
             onChangeText={setFind}
             placeholder="Search your contacts"
-            placeholderTextColor="#AEAEB2"
+            placeholderTextColor={ON.soft}
             accessibilityLabel="Search your contacts"
             style={[s.input, s.darkField, { color: '#FFFFFF', fontSize: 18 }]}
           />
@@ -329,15 +292,15 @@ function PeoplePicker({ plan, change }: Pick<Shared, 'plan' | 'change'>) {
                 style={s.contact}
               >
                 <View
-                  style={[s.tick, on && { backgroundColor: BEACON_RED, borderColor: BEACON_RED }]}
+                  style={[s.tick, on && { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' }]}
                 >
-                  {on && <AppIcon name="check" size={18} color="#FFFFFF" />}
+                  {on && <AppIcon name="check" size={18} color={ON.ink} />}
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '700' }}>
                     {p.name}
                   </Text>
-                  <Text style={{ color: DARK.soft, fontSize: 16 }}>{p.phone}</Text>
+                  <Text style={{ color: ON.soft, fontSize: 16 }}>{p.phone}</Text>
                 </View>
               </Pressable>
             );
@@ -352,7 +315,7 @@ function PeoplePicker({ plan, change }: Pick<Shared, 'plan' | 'change'>) {
           onSubmitEditing={addTyped}
           returnKeyType="done"
           placeholder="Or type a name"
-          placeholderTextColor="#AEAEB2"
+          placeholderTextColor={ON.soft}
           accessibilityLabel="Type a name"
           maxLength={40}
           style={[s.input, s.darkField, { color: '#FFFFFF', fontSize: 18, flex: 1, minWidth: 0 }]}
@@ -583,26 +546,16 @@ function Tip({ text }: { text: string }) {
 }
 
 const s = StyleSheet.create({
-  top: { height: 52, justifyContent: 'center', alignItems: 'center' },
+  top: { height: 48, justifyContent: 'center', alignItems: 'center' },
   backBtn: { position: 'absolute', left: 14, top: 8 },
-  film: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 12 },
-  footer: { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 12, gap: 2 },
-  title: { color: '#FFFFFF', fontSize: 32, fontWeight: '800', lineHeight: 38 },
-  lead: { color: '#E5E5EA', fontSize: 18, lineHeight: 26 },
-  big: {
-    borderRadius: 999,
-    minHeight: 58,
-    paddingHorizontal: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  skip: { minHeight: 50, alignItems: 'center', justifyContent: 'center' },
-  panel: { backgroundColor: '#1C1C1E', borderRadius: 22, padding: 18 },
+  // Starts at the top like the other setup pages, so short pages don't sink to the bottom.
+  film: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 12, paddingBottom: 20 },
+  footer: { paddingHorizontal: 24, paddingTop: 14, paddingBottom: 12, gap: 4 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#3A3A3C',
+    backgroundColor: ON.chip,
     borderRadius: 999,
     paddingHorizontal: 14,
     paddingVertical: 10,
@@ -610,12 +563,28 @@ const s = StyleSheet.create({
   pick: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    backgroundColor: '#1C1C1E',
-    borderColor: '#48484A',
-    borderWidth: 1,
+    gap: 12,
+    backgroundColor: ON.card,
+    borderColor: ON.edge,
+    borderWidth: 1.5,
     borderRadius: 22,
     padding: 14,
+  },
+  optionIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.16)',
+  },
+  pointIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(123, 227, 180, 0.16)',
   },
   book: { gap: 4 },
   contact: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 },
@@ -624,7 +593,7 @@ const s = StyleSheet.create({
     height: 30,
     borderRadius: 15,
     borderWidth: 2,
-    borderColor: '#8E8E93',
+    borderColor: 'rgba(255,255,255,0.6)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -632,11 +601,11 @@ const s = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 16,
-    backgroundColor: '#3A3A3C',
+    backgroundColor: ON.chip,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  darkField: { backgroundColor: '#1C1C1E', borderColor: '#48484A' },
+  darkField: { backgroundColor: ON.card, borderColor: ON.edge },
   page: { padding: 18, gap: 12, paddingBottom: 48 },
   h: { fontSize: 20, fontWeight: '800', marginTop: 8 },
   person: {

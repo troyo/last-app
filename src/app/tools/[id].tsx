@@ -27,6 +27,7 @@ export default function Tool() {
         {id === 'where' && <Where />}
         {id === 'daylight' && <Daylight />}
         {id === 'storm' && <Storm />}
+        {id === 'light' && <Light />}
       </ScrollView>
     </>
   );
@@ -70,6 +71,50 @@ function Flasher(props: { morse: string; label: string; onStop: () => void }) {
         </Text>
       </Pressable>
     </Modal>
+  );
+}
+
+// The screen as a lamp: plain white, as bright as the phone allows, until tapped.
+function Light() {
+  const t = useTheme();
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (!on) return;
+    activateKeepAwakeAsync('light').catch(() => {});
+    return () => {
+      deactivateKeepAwake('light').catch(() => {});
+    };
+  }, [on]);
+  return (
+    <>
+      <Card style={s.center}>
+        <AppIcon name="lightbulb-on" size={44} color={t.accent} />
+        <Text style={{ color: t.text, fontSize: 17, lineHeight: 24, textAlign: 'center' }}>
+          Turns your whole screen white, like a small lamp. Good for reading, finding things, or
+          lighting a room a little.
+        </Text>
+      </Card>
+      <Button label="Turn the light on" onPress={() => setOn(true)} />
+      <Card style={{ gap: 8 }}>
+        <Tip text="Turn your screen brightness all the way up for the most light." />
+        <Tip text="Stand the phone against a clear water bottle to spread the light around a room." />
+        <Tip text="It uses battery fast. Turn it off as soon as you’re done." />
+      </Card>
+      {on && (
+        <Modal animationType="fade" onRequestClose={() => setOn(false)} statusBarTranslucent>
+          <Pressable
+            onPress={() => setOn(false)}
+            accessibilityRole="button"
+            accessibilityLabel="Turn the light off"
+            style={[s.flash, { backgroundColor: '#FFFFFF', justifyContent: 'flex-end' }]}
+          >
+            <Text style={{ color: '#6B6B6B', fontSize: 18, fontWeight: '700', marginBottom: 40 }}>
+              Tap anywhere to turn off
+            </Text>
+          </Pressable>
+        </Modal>
+      )}
+    </>
   );
 }
 

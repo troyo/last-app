@@ -1,8 +1,6 @@
-// The family plan's own pictures: a red beacon that pulses like a light on a tower, and three
-// small drawings for its steps. Drawn here (not from the icon set) so the plan has its own look.
+// The family plan's mark: a small red beacon that pulses like a light on a tower.
 import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 export const BEACON_RED = '#FF3B30';
 
@@ -90,48 +88,6 @@ export function Beacon({ size = 150 }: { size?: number }) {
   );
 }
 
-/** Small two-color drawings for the steps: white lines, one red accent each. */
-export function PlanArt({ name, size = 44 }: { name: 'people' | 'meet' | 'send'; size?: number }) {
-  const W = '#FFFFFF';
-  const R = BEACON_RED;
-  const line = {
-    stroke: W,
-    strokeWidth: 3,
-    strokeLinecap: 'round',
-    strokeLinejoin: 'round',
-  } as const;
-  return (
-    <View style={[s.art, { width: size, height: size, borderRadius: size * 0.3 }]}>
-      <Svg width={size * 0.68} height={size * 0.68} viewBox="0 0 48 48">
-        {name === 'people' && (
-          <>
-            <Circle cx={17} cy={15} r={7} fill="none" {...line} />
-            <Path d="M4 41c0-8 6-13 13-13s13 5 13 13" fill="none" {...line} />
-            <Circle cx={35} cy={18} r={5.5} fill={R} />
-            <Path d="M30 41c0-6 3-10 8-10 4 0 7 3 8 8" fill="none" {...line} stroke={R} />
-          </>
-        )}
-        {name === 'meet' && (
-          <>
-            <Path d="M24 44s14-13 14-24a14 14 0 1 0-28 0c0 11 14 24 14 24z" fill="none" {...line} />
-            <Circle cx={24} cy={20} r={5.5} fill={R} />
-          </>
-        )}
-        {name === 'send' && (
-          <>
-            <Rect x={5} y={9} width={38} height={26} rx={7} fill="none" {...line} />
-            <Path d="M15 35l-3 8 11-8" fill="none" {...line} />
-            <Circle cx={16} cy={22} r={2.6} fill={R} />
-            <Circle cx={24} cy={22} r={2.6} fill={R} />
-            <Circle cx={32} cy={22} r={2.6} fill={R} />
-          </>
-        )}
-      </Svg>
-    </View>
-  );
-}
-
 const s = StyleSheet.create({
   ring: { position: 'absolute', borderWidth: 2, borderColor: BEACON_RED },
-  art: { backgroundColor: '#1C1C1E', alignItems: 'center', justifyContent: 'center' },
 });
