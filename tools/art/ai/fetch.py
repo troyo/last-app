@@ -14,7 +14,7 @@ out = os.path.join(os.path.dirname(__file__), '..', '..', '..', 'assets', 'show'
 os.makedirs(out, exist_ok=True)
 total = 0
 for line in open(sys.argv[1]):
-    if not line.strip():
+    if not line.strip() or line.startswith('#'):
         continue
     name, fid = line.split()
     dest = os.path.join(out, name + '.webp')

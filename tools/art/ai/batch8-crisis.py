@@ -6,6 +6,7 @@ ONE="The person is an adult wearing a sage green shirt and dark gray trousers. "
 NO=" Shown with a big red 'not allowed' circle with a diagonal red slash over it."
 H=" Hands only, no faces. Exactly two hands, each with five fingers."
 BABY=" The baby is a calm sleeping infant with a round face."
+AWAKE=" The baby is a calm, awake infant with open eyes and a round face, held semi-upright."
 S={
 # ---- drowning
 'rb-drowning-0':(1,"A person stands firmly on a grassy riverbank, cupping one hand by their mouth and calling out, while pointing with the other hand toward a small head and raised arm in the water a short way out. The person stays on dry land."),
@@ -67,11 +68,11 @@ S={
 'rb-baby-feed-3':(0,"A pot of water at a rolling boil on a small camping stove outdoors next to a sealed jug of bottled water. A simple round timer shape with a curved arrow floats nearby."),
 'rb-baby-feed-4':(0,"Close-up: a hand pours water from a jug into an empty baby bottle first, while a can of powdered formula with a scoop rests on the counter waiting. A curved arrow goes from the jug to the bottle."+H),
 'rb-baby-feed-5':(0,"Close-up: two hands shake a closed baby bottle with the cap on, with small motion lines around it."+H),
-'rb-baby-feed-6':(1,"A parent sits holding a calm baby and feeding it from a small baby bottle. A simple round clock shape floats nearby showing a short time."+BABY),
-'rb-baby-feed-7':(1,"A parent sits holding a calm baby upright on their lap and gently tilts a small paper cup of milk so it just touches the baby's lips, letting the baby sip."+BABY),
+'rb-baby-feed-6':(1,"A parent sits holding a calm baby and feeding it from a small baby bottle. A simple round clock shape floats nearby showing a short time."+AWAKE),
+'rb-baby-feed-7':(1,"A parent sits holding a calm baby upright on their lap and gently tilts a small paper cup of milk so it just touches the baby's lips, letting the baby sip."+AWAKE),
 # ---- baby-care
 'rb-baby-care-0':(2,"A small cozy room with a closed door and a rug, two adults and a toddler gathered together under blankets on a couch, a battery lantern on the table. Through the window it is snowing."),
-'rb-baby-care-1':(0,"A soft cozy baby outfit laid flat: a long-sleeved onesie, footed pajamas on top and a small knit hat, arranged as layers side by side with a plus sign between them."),
+'rb-baby-care-1':(0,"A soft cozy baby outfit laid flat: a long-sleeved onesie, footed pajamas on top and soft socks, no hat, arranged as layers side by side with a plus sign between them."),
 'rb-baby-care-2':(0,"Top-down view: a calm sleeping baby in a zipped sage green wearable blanket (sleep sack), lying on its back in an empty crib with a fitted sheet. No pillows, toys or loose blankets."+BABY),
 'rb-baby-care-3':(0,"Side view of a simple wooden crib: a calm baby sleeps on its back on a firm flat mattress with a fitted sheet, wearing a sleep sack, nothing else in the crib."+BABY),
 'rb-baby-care-4':(1,"A bedroom at night: a person sleeps in an adult bed while a baby sleeps in its own crib right beside the bed, close by in the same room."+BABY),
@@ -90,7 +91,7 @@ S={
 'rb-pet-hurt-0':(1,"A person crouches slowly near a lying dog, keeping a little distance, one hand held low and open, approaching calmly and carefully."),
 'rb-pet-hurt-1':(1,"A person kneels beside a calm medium-size dog and gently loops a long soft strip of cloth around the dog's long snout to make a loose muzzle. The dog has a long nose."),
 'rb-pet-hurt-2':(0,"Close-up: a hand presses a folded clean cloth firmly on the side of a dog's front leg. No blood shown."+H),
-'rb-pet-hurt-3':(1,"In the shade of a tree, a person drapes a wet towel over the back of a dog lying on its side panting, a bucket of cool water beside them."),
+'rb-pet-hurt-3':(1,"In the shade of a tree, a person gently pours cool water from a cup over the body and belly of a dog lying on its side panting, a bucket of cool water beside them."),
 'rb-pet-hurt-4':(1,"In the shade, a person holds a small bowl of water low so a resting dog can lap a little."),
 'rb-pet-hurt-5':(2,"Two people carefully slide a lying dog onto a flat wooden board, one supporting the dog's head and neck, the other the hips."),
 'rb-pet-hurt-6':(0,"A calm cat wrapped snugly in a soft towel next to an open cardboard box with several small round air holes in the sides."),
@@ -119,12 +120,37 @@ S={
 'rb-mold-1':(1,"A person stands at the open front door of a house on a bright day, looking in carefully before stepping inside, holding a flashlight."),
 'rb-mold-2':(1,"A person standing in full cleanup gear: white N95 face mask, sealed safety goggles, green rubber gloves and tall rubber boots."),
 'rb-mold-3':(0,"A room with doors and windows wide open, a box fan in a window blowing air outside, shown by airflow arrows leaving the house."),
-'rb-mold-4':(0,"A wet room drying: sunlight through open windows, a floor fan blowing, a rug hanging outside over a railing to dry. A simple sun-and-clock symbol shows one to two days."),
+'rb-mold-4':(0,"A wet room drying: sunlight through open windows, a floor fan blowing across a bare wet floor, the walls drying. A simple sun-and-clock symbol shows one to two days."),
 'rb-mold-5':(2,"Two people in gloves and masks carry a soggy rolled-up carpet out the front door to a pile at the curb with a wet mattress and couch cushions."),
 'rb-mold-6':(1,"A person in mask, goggles and gloves cuts out the lower wet section of a drywall wall with a utility knife, showing the wooden studs behind. A dark water line marks where the flood reached."),
 'rb-mold-7':(0,"Close-up: a hand in a green rubber glove scrubs a hard tiled wall with a stiff brush, next to a bucket of water. A plain bleach jug stands beside the bucket."+H),
 'rb-mold-8':(0,"A clean, empty room with bare dry floor and studs, open windows and sunlight, everything drying. A small green tick floats in the corner."),
 }
+# Scenes rewritten after review (the first pictures broke a rule: dust flying, mixed skin tones,
+# a flame lantern, sun on a hot baby, a hand at a hurt dog's mouth, an axe instead of a saw,
+# a ladder leaning on nothing...). These are the briefs the kept pictures were made from.
+REDO={
+'rb-fallout-clean-0':"A person slowly and carefully peels an outer jacket off their shoulders, rolling it inward and holding it out at arm's length, away from their face. Their hands stay away from their eyes, nose and mouth. A few fine gray dust specks sit on the jacket fabric only; nothing falls or flies off it.",
+'rb-fallout-clean-5':"A person standing at a kitchen counter wipes the back of their hand with a damp folded cloth. A bowl of clean water sits on the counter beside them.",
+'rb-tear-gas-3':"Close-up from above: one person's two hands, both the same skin tone with matching sleeves, use blunt-tipped scissors to cut straight up the front of a t-shirt lying flat on a table. One hand holds the scissors, the other flattens the shirt."+H,
+'rb-baby-feed-2':"A parent stands in a kitchen next to a baby bottle and a can of formula, pressing the pump of a hand sanitizer bottle to squirt gel into their open palm before making a bottle. Plain empty counter.",
+'rb-baby-care-0':"A small cozy room with a closed door and a rug: two adults sit awake on a couch with a toddler between them, all wrapped in blankets and wearing sweaters. A battery-powered LED lantern with no flame glows on the table. Through the window it is snowing.",
+'rb-baby-care-2':"Laid flat side by side: a zipped sage green baby sleep sack (wearable blanket) and a one-piece footed baby sleeper, each with a small green tick. Beside them a loose fluffy blanket with a red not-allowed circle and slash over it.",
+'rb-baby-care-6':"A dim, shady, cool room: the curtains are fully closed so no sunlight comes in. A parent sits in an armchair holding a baby dressed only in a light short-sleeved onesie, gently fanning the air with a hand fan."+AWAKE,
+'rb-pets-3':"Side view: a person kneels on the floor beside a calm, happy golden-brown dog that is sitting, and clips a round metal name tag onto the dog's navy collar. A pet carrier with a paper label stands nearby. One person, two arms, two hands.",
+'rb-pet-hurt-0':"A person crouches slowly a safe distance away from a lying dog that looks hurt and wary, more than an arm's length apart, both hands kept close to their own body, watching the dog calmly before coming closer. A dotted gap on the ground shows the distance.",
+'rb-chainsaw-1':"A fallen tree lies on the ground with its top branches resting against a sagging power line between two poles. A dotted circle on the ground surrounds the tree and the wire. A person in a hard hat stands OUTSIDE the circle, well away from it, looking up and around before doing anything.",
+'rb-chainsaw-3':"A person in full safety gear (hard hat, safety glasses, ear muffs, gloves, orange chaps, boots) starts a chainsaw on flat ground: the saw sits on the ground, one hand presses the top handle down, the toe of one boot is through the rear handle, and the other hand pulls the starter cord. One person, two arms, two hands.",
+'rb-chainsaw-5':"A person in a hard hat, safety glasses, ear muffs, gloves and orange chaps holds an orange CHAINSAW (not an axe) with both hands and cuts a fallen log lying on the ground, the cut at knee height. Above them, a high tree branch is marked with a red not-allowed circle and slash. One person, two arms, two hands.",
+'rb-chainsaw-6':"Simple flat technical diagram, no people: side view of a chainsaw lying flat. The upper half of the rounded tip of the guide bar is shaded red as the danger zone, with a curved red arrow showing the saw kicking up and back toward the handle. The straight lower edge of the bar near the body is shaded green as the safe cutting area.",
+'rb-chainsaw-8':"Wide outdoor scene on a sunny day: a worker in a hard hat and orange chaps trims small branches off a fallen tree with an orange chainsaw. Far back on the grass, behind a long dotted line, a second person stands calmly and watches. A big empty gap between them.",
+'rb-roof-tarp-0':"A person stands on the lawn in front of a house and looks up at the roof, which has a few missing shingles and a small dip. They study it calmly from the ground.",
+'rb-roof-tarp-2':"Beside a house, a person carries a long fiberglass ladder held flat and level at waist height, parallel to the ground. High above the edge of the roof runs an overhead power line. A long dotted gap shows the big distance between the ladder and the wire. The person looks up to check the wire.",
+'rb-roof-tarp-3':"Simple side diagram: a tall house wall on the right and flat firm ground. An extension ladder leans against the wall at a steep angle, about 75 degrees, almost upright. Its foot sits only a short distance out from the wall, one quarter of the ladder's height. A small bracket on the ground marks that short gap and a tall bracket on the wall marks the height, labeled 1 and 4.",
+'rb-roof-tarp-5':"Side view of a house wall with an extension ladder leaning firmly against the roof edge. A person climbs it facing the ladder, both hands gripping the rails, a tool bag slung on their shoulder. A second person stands on the ground holding the base of the ladder steady with both hands.",
+'rb-roof-tarp-7':"Simple side view of a pitched house roof with no people. One big smooth blue tarp, with no holes, lies over the front slope and continues up over the top ridge and a little way down the back slope. The edges are held flat by wooden boards. Small arrows show rain running down over the tarp and off the edge.",
+}
+for k,v in REDO.items(): S[k]=(S[k][0],v)+S[k][2:]
 import json
 out={}
 for k,v in S.items():
