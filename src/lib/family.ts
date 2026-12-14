@@ -48,6 +48,10 @@ export type FamilyPlan = {
   placesAt?: number;
   /** Who sent this plan to this phone, if it came from someone else. */
   from?: string;
+  /** The person who started the group (their id). They can add and remove people. */
+  owner?: string;
+  /** People taken out of the group, so an old link can't bring them back. */
+  gone?: string[];
 };
 
 const BLANK: FamilyPlan = {
@@ -181,7 +185,43 @@ export function planPins(
 export function saveSelf(change: Partial<Member>): FamilyPlan {
   const f = getFamily();
   const self = { ...(f.self ?? newMember()), ...change, at: Date.now() };
-  return saveFamily({ self, id: f.id ?? newMember().id });
+  // Whoever starts a plan on their own phone runs the group.
+  const owner = f.owner ?? (f.from ? undefined : self.id);
+  return saveFamily({ self, id: f.id ?? newMember().id, ...(owner ? { owner } : {}) });
+}
+
+/** This phone's person started the group (or nobody else is in charge of it). */
+export const isAdmin = (f = getFamily()) => !f.owner || f.owner === f.self?.id;
+
+/** Take someone out of the group, and remember it so an old link can't bring them back. */
+export function removeMember(id: string): FamilyPlan {
+  const f = getFamily();
+  return saveFamily({
+    members: f.members.filter((m) => m.id !== id),
+    gone: [...(f.gone ?? []), id].slice(-30),
+  });
+}
+
+/** Leave a group someone else started: this phone forgets it. Your own name and home stay. */
+export function leaveGroup(): FamilyPlan {
+  const f = getFamily();
+  const self = f.self ? { ...f.self, id: newMember().id, joined: false } : undefined;
+  cache = { ...BLANK, asked: true, hidden: true, id: newMember().id, self, owner: self?.id };
+  return saveFamily({});
+}
+
+/** How many people have the plan on their own phone, out of everyone in it. */
+export function joinedCount(f = getFamily()): { joined: number; all: number } {
+  const all = everyone(f);
+  return { joined: all.filter((m) => m.joined || m.id === f.self?.id).length, all: all.length };
+}
+
+/** A short ask to one person: join, or check your details. */
+export function nudgeText(m: Member, link: string): string {
+  const first = m.name.trim().split(/\s+/)[0];
+  return m.joined
+    ? `${first}, can you check your home is still right in our emergency plan? Tap to update it:\n${link}`
+    : `${first}, I added you to our emergency plan: where we meet if phones go down. Tap to join and add your home:\n${link}`;
 }
 
 // ---- The plan inside a link -------------------------------------------------------------
@@ -245,6 +285,8 @@ type Wire = {
   np?: [number, number];
   rp?: [number, number];
   pa: number;
+  o?: string;
+  x?: string[];
   p: { i: string; n: string; h?: string; l?: [number, number]; a?: number; j?: 1 }[];
 };
 
@@ -259,6 +301,8 @@ export function encodePlan(f: FamilyPlan): string {
     an: f.awayName.trim(),
     ap: f.awayPhone.trim(),
     pa: f.placesAt ?? 0,
+    ...(f.owner || f.self ? { o: f.owner ?? f.self?.id } : {}),
+    ...(f.gone?.length ? { x: f.gone.slice(-20) } : {}),
     p: everyone(f)
       .slice(0, 12)
       .map((m) => ({
@@ -285,6 +329,8 @@ export type Incoming = {
   nearPin?: Pin;
   farPin?: Pin;
   placesAt: number;
+  owner?: string;
+  gone: string[];
   people: Member[];
 };
 
@@ -325,6 +371,9 @@ export function decodePlan(data: string): Incoming | null {
       nearPin: asPin(w.np),
       farPin: asPin(w.rp),
       placesAt: Number(w.pa) || 0,
+      // Older links don't say who started the group: it is whoever already had the plan.
+      owner: w.o ? clip(w.o, 40) : people.find((x) => x.joined)?.id,
+      gone: Array.isArray(w.x) ? w.x.slice(0, 30).map((x) => clip(x, 40)) : [],
       people,
     };
   } catch {
@@ -359,10 +408,11 @@ export function joinPlan(inc: Incoming, meId?: string, meName?: string): FamilyP
     }
   }
   const selfId = self.id;
+  const gone = [...new Set([...(same ? (mine.gone ?? []) : []), ...inc.gone])].slice(-30);
   const old = same ? mine.members : [];
-  const members: Member[] = old.map((m) => ({ ...m }));
+  const members: Member[] = old.filter((m) => !gone.includes(m.id)).map((m) => ({ ...m }));
   for (const p of inc.people) {
-    if (p.id === selfId) continue;
+    if (p.id === selfId || gone.includes(p.id)) continue;
     const k = members.findIndex((m) => m.id === p.id);
     if (k < 0) members.push(p);
     else if ((p.at ?? 0) > (members[k].at ?? 0))
@@ -374,6 +424,8 @@ export function joinPlan(inc: Incoming, meId?: string, meName?: string): FamilyP
     id: inc.id,
     self,
     members,
+    gone,
+    owner: (same ? mine.owner : undefined) ?? inc.owner,
     ...(newer
       ? {
           near: inc.near,

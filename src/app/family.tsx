@@ -16,6 +16,11 @@ import {
   hasPin,
   hasPlan,
   holdJoin,
+  isAdmin,
+  joinedCount,
+  leaveGroup,
+  nudgeText,
+  removeMember,
   joinPlan,
   Member,
   newMember,
@@ -429,6 +434,31 @@ function PeoplePicker({ plan, change }: Pick<Shared, 'plan' | 'change'>) {
   );
 }
 
+const FACES = ['#1C8361', '#E8601E', '#3B6FD4', '#B0489A', '#C9952B', '#2A8F9C'];
+
+/** A person as a colored circle with their first letter. */
+function Face({ name, n, size = 46 }: { name: string; n: number; size?: number }) {
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size,
+        backgroundColor: FACES[n % FACES.length],
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Text style={{ color: '#FFFFFF', fontSize: size * 0.42, fontWeight: '800' }}>
+        {name.trim().charAt(0).toUpperCase()}
+      </Text>
+    </View>
+  );
+}
+
+// "My group": everyone in the plan, who has joined, where you meet, and the tools to keep
+// it current. Whoever started the group can add and remove people; everyone keeps their
+// own home up to date.
 function Page({ plan, change, setSelf, send }: Shared) {
   const t = useTheme();
   const dark = useDark();
@@ -441,28 +471,240 @@ function Page({ plan, change, setSelf, send }: Shared) {
     panel: t.card,
     edge: t.cardEdge,
   };
+  const admin = isAdmin(plan);
+  const people = everyone(plan);
   const pins = planPins(plan);
+  const { joined, all } = joinedCount(plan);
+  const [open, setOpen] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [editPlaces, setEditPlaces] = useState(false);
+  /** The id waiting for a second tap before it is removed ('leave' for leaving the group). */
+  const [sure, setSure] = useState<string | null>(null);
+  const boss = people.find((m) => m.id === plan.owner)?.name.trim() || plan.from?.trim() || '';
+  const setMember = (id: string, c: Partial<Member>) =>
+    change({ members: plan.members.map((m) => (m.id === id ? { ...m, ...c } : m)) });
+  const link = () => planLink(getFamily(), PLAN_PAGE, getInvite().code);
+  const nudge = async (m: Member) => {
+    const words = nudgeText(m, link());
+    const texted = !!m.phone.trim() && (await textPeople([m.phone.trim()], words));
+    if (!texted) shareSheet(words, undefined, 'family_plan');
+  };
+  const sendAll = async () => {
+    const phones = plan.members.map((m) => m.phone.trim()).filter(Boolean);
+    const texted = phones.length > 0 && (await textPeople(phones, planMessage()));
+    if (!texted) send();
+    change({ sentAt: Date.now() });
+  };
+
+  // Nothing yet: one clear way in, the same short steps as setup.
+  if (!people.length && !hasPlan(plan)) {
+    return (
+      <ScrollView contentContainerStyle={s.page}>
+        <Card style={{ alignItems: 'center', gap: 10, paddingVertical: 22 }}>
+          <Beacon size={96} />
+          <Text style={{ color: t.text, fontSize: 24, fontWeight: '800', textAlign: 'center' }}>
+            If phones go down, how will you find each other?
+          </Text>
+          <Text style={{ color: t.text, fontSize: 17, lineHeight: 24, textAlign: 'center' }}>
+            Start a group with the people you’d look for first. Agree where to meet, and see
+            everyone’s home on a map that works with no signal.
+          </Text>
+        </Card>
+        <Button label="Start my group" onPress={() => router.push('/family?setup=1')} />
+      </ScrollView>
+    );
+  }
+
+  const status = (m: Member) => {
+    if (m.id === plan.self?.id)
+      return hasPin(m)
+        ? 'Your home is pinned'
+        : m.home?.trim()
+          ? 'Your home is added'
+          : 'Add your home';
+    if (!m.joined) return 'Invited, hasn’t joined yet';
+    return hasPin(m)
+      ? 'Joined, home pinned'
+      : m.home?.trim()
+        ? 'Joined, home added'
+        : 'Joined, no home yet';
+  };
+
   return (
     <ScrollView
       contentContainerStyle={s.page}
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
     >
-      <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>
-        If phones stop working, this is how your family finds each other. Fill it in, then send it
-        to everyone in it.
-      </Text>
-      {hasPlan(plan) && (
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Beacon size={60} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: t.text, fontSize: 24, fontWeight: '800' }}>
+            {all > 0 ? `${joined} of ${all} joined` : 'Nobody in it yet'}
+          </Text>
+          <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>
+            {!admin && boss ? `${boss}’s group. ` : ''}
+            {hasPlan(plan)
+              ? `Meet at: ${plan.near.trim() || plan.far.trim()}`
+              : 'No meeting place yet'}
+          </Text>
+        </View>
+      </Card>
+
+      <Text style={[s.h, { color: t.text }]}>People</Text>
+      <Card style={{ paddingVertical: 4 }}>
+        {people.map((m, i) => {
+          const me = m.id === plan.self?.id;
+          const on = open === m.id;
+          return (
+            <View key={m.id} style={i > 0 && { borderTopWidth: 1, borderTopColor: t.cardEdge }}>
+              <Pressable
+                onPress={() => {
+                  setOpen(on ? null : m.id);
+                  setSure(null);
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: on }}
+                accessibilityLabel={`${m.name}. ${status(m)}`}
+                style={s.memberRow}
+              >
+                <Face name={m.name} n={i} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: t.text, fontSize: 18, fontWeight: '800' }}>
+                    {m.name.trim()}
+                    {me ? ' (you)' : ''}
+                    {m.id === plan.owner && !me ? ' (started it)' : ''}
+                  </Text>
+                  <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>{status(m)}</Text>
+                </View>
+                <AppIcon name={on ? 'chevron-up' : 'chevron-down'} size={24} color={t.text} />
+              </Pressable>
+              {on && me && (
+                <View style={s.memberOpen}>
+                  <HomeFields
+                    ink={ink}
+                    name={m.name}
+                    onName={(name) => setSelf({ name })}
+                    home={m.home ?? ''}
+                    onHome={(home) => setSelf({ home })}
+                    pin={hasPin(m) ? m : undefined}
+                    onPin={(pin) => setSelf(pin)}
+                  />
+                </View>
+              )}
+              {on && !me && (
+                <View style={s.memberOpen}>
+                  {!!m.home?.trim() && (
+                    <Text
+                      style={{ color: t.text, fontSize: 17, lineHeight: 24, fontWeight: '700' }}
+                    >
+                      Home: {m.home.trim()}
+                    </Text>
+                  )}
+                  {hasPin(m) && (
+                    <Button
+                      kind="secondary"
+                      label="Show their home on the map"
+                      onPress={() =>
+                        router.push({
+                          pathname: '/map-view',
+                          params: { lat: String(m.lat), lon: String(m.lon) },
+                        })
+                      }
+                    />
+                  )}
+                  <Input
+                    ink={ink}
+                    phone
+                    label="Their phone number"
+                    hint="Stays on your phone"
+                    value={m.phone}
+                    onChange={(phone) => setMember(m.id, { phone })}
+                  />
+                  <Button
+                    label={m.joined ? 'Ask them to update their info' : 'Send the invite again'}
+                    onPress={() => nudge(m)}
+                  />
+                  {admin && !m.joined && (
+                    <Input
+                      ink={ink}
+                      label="Name"
+                      hint="Name"
+                      value={m.name}
+                      onChange={(name) => setMember(m.id, { name })}
+                    />
+                  )}
+                  {admin && (
+                    <Button
+                      kind="danger"
+                      label={sure === m.id ? 'Tap again to remove' : `Remove ${m.name.trim()}`}
+                      onPress={() => {
+                        if (sure !== m.id) return setSure(m.id);
+                        change(removeMember(m.id));
+                        setOpen(null);
+                        setSure(null);
+                      }}
+                    />
+                  )}
+                </View>
+              )}
+            </View>
+          );
+        })}
+      </Card>
+      {admin ? (
+        adding ? (
+          <AddPerson
+            ink={ink}
+            onAdd={(m) => {
+              change({ members: [...plan.members, m] });
+              setAdding(false);
+              setOpen(m.id);
+            }}
+            onClose={() => setAdding(false)}
+            taken={plan.members.map((m) => m.id)}
+          />
+        ) : (
+          people.length < 12 && (
+            <Button kind="secondary" label="Add someone" onPress={() => setAdding(true)} />
+          )
+        )
+      ) : (
+        !!boss && (
+          <Text style={{ color: t.text, fontSize: 16, lineHeight: 23 }}>
+            {boss} started this group and can add or remove people.
+          </Text>
+        )
+      )}
+
+      <Text style={[s.h, { color: t.text }]}>Where we meet</Text>
+      {hasPlan(plan) && !editPlaces && (
         <Card>
-          <Summary plan={plan} ink={ink} />
+          <Summary plan={plan} ink={ink} placesOnly />
         </Card>
       )}
-      {hasPlan(plan) && <Button label="Send the plan to my family" onPress={send} />}
+      {editPlaces || !hasPlan(plan) ? (
+        <>
+          <Places plan={plan} change={change} ink={ink} pins />
+          {hasPlan(plan) && <Button label="Done" onPress={() => setEditPlaces(false)} />}
+        </>
+      ) : (
+        <Button
+          kind="secondary"
+          label="Change or pin the meeting places"
+          onPress={() => setEditPlaces(true)}
+        />
+      )}
+
       {hasPlan(plan) && (
-        <Text style={{ color: t.text, fontSize: 16, lineHeight: 23 }}>
-          They tap the link, add their home, and send it back. When you open what they send, their
-          home lands on your map.
-        </Text>
+        <>
+          <Text style={[s.h, { color: t.text }]}>Keep everyone up to date</Text>
+          <Button label="Send the latest plan to everyone" onPress={sendAll} />
+          <Text style={{ color: t.text, fontSize: 16, lineHeight: 23 }}>
+            They tap the link, add or fix their home, and send it back. When you open what they
+            send, your list and map update.
+          </Text>
+        </>
       )}
       {pins.length > 0 && (
         <Button
@@ -477,24 +719,7 @@ function Page({ plan, change, setSelf, send }: Shared) {
         />
       )}
 
-      <Text style={[s.h, { color: t.text }]}>You</Text>
-      <HomeFields
-        ink={ink}
-        name={plan.self?.name ?? ''}
-        onName={(name) => setSelf({ name })}
-        home={plan.self?.home ?? ''}
-        onHome={(home) => setSelf({ home })}
-        pin={hasPin(plan.self) ? plan.self : undefined}
-        onPin={(pin) => setSelf(pin)}
-      />
-
-      <Text style={[s.h, { color: t.text }]}>Who is in your plan</Text>
-      <People plan={plan} change={change} ink={ink} />
-
-      <Text style={[s.h, { color: t.text }]}>Where you’ll meet</Text>
-      <Places plan={plan} change={change} ink={ink} pins />
-
-      <Card style={{ gap: 8 }}>
+      <Card style={{ gap: 8, marginTop: 8 }}>
         <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>
           If you miss each other
         </Text>
@@ -502,70 +727,104 @@ function Page({ plan, change, setSelf, send }: Shared) {
         <Tip text="Check the meeting place at the same time each day, like noon." />
         <Tip text="A text often gets through when a call won’t. Keep it short." />
       </Card>
+
+      {!admin && (
+        <Button
+          kind="quiet"
+          label={sure === 'leave' ? 'Tap again to leave' : 'Leave this group'}
+          onPress={() => {
+            if (sure !== 'leave') return setSure('leave');
+            leaveGroup();
+            router.replace('/');
+          }}
+        />
+      )}
     </ScrollView>
   );
 }
 
-function People(props: { plan: FamilyPlan; change: (c: Partial<FamilyPlan>) => void; ink: Ink }) {
-  const { plan, change, ink } = props;
-  const members = plan.members;
-  const set = (id: string, c: Partial<Member>) =>
-    change({ members: members.map((m) => (m.id === id ? { ...m, ...c } : m)) });
+/** Add one person: from the phone's contacts, or typed. */
+function AddPerson(p: {
+  ink: Ink;
+  taken: string[];
+  onAdd: (m: Member) => void;
+  onClose: () => void;
+}) {
+  const t = useTheme();
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [book, setBook] = useState<Person[] | null>(null);
+  const [find, setFind] = useState('');
+  const [note, setNote] = useState('');
+  const openBook = async () => {
+    const r = await loadContacts();
+    if (r.ok) setBook(r.people);
+    else
+      setNote(
+        r.why === 'denied'
+          ? 'Contacts are turned off for Last App. Type their name instead, or turn contacts on in your phone’s Settings.'
+          : 'Contacts aren’t available here. Type their name instead.',
+      );
+  };
+  const want = find.trim().toLowerCase();
+  const shown = (book ?? [])
+    .filter((c) => !p.taken.includes(`c-${c.id}`))
+    .filter((c) => !want || c.name.toLowerCase().includes(want));
   return (
-    <View style={{ gap: 10 }}>
-      {members.map((m) => (
-        <View key={m.id} style={[s.person, { backgroundColor: ink.field, borderColor: ink.edge }]}>
-          <View style={{ flex: 1, gap: 6 }}>
-            <Input
-              ink={ink}
-              bare
-              value={m.name}
-              hint="Name"
-              onChange={(name) => set(m.id, { name })}
-            />
-            <Input
-              ink={ink}
-              bare
-              value={m.place}
-              hint="Usually at: school, work, home…"
-              onChange={(place) => set(m.id, { place })}
-            />
-            <Input
-              ink={ink}
-              bare
-              phone
-              value={m.phone}
-              hint="Phone number"
-              onChange={(phone) => set(m.id, { phone })}
-            />
-            <Text style={{ color: ink.text, fontSize: 16, lineHeight: 22, fontWeight: '700' }}>
-              {m.home?.trim()
-                ? `Home: ${m.home.trim()}${hasPin(m) ? ' (pinned on your map)' : ''}`
-                : hasPin(m)
-                  ? 'Home is pinned on your map'
-                  : m.joined
-                    ? 'Joined the plan'
-                    : 'Hasn’t added their home yet'}
-            </Text>
-          </View>
-          <Pressable
-            onPress={() => change({ members: members.filter((x) => x.id !== m.id) })}
-            accessibilityRole="button"
-            accessibilityLabel={`Remove ${m.name || 'this person'}`}
-            hitSlop={10}
-          >
-            <AppIcon name="close-circle" size={26} color={ink.soft} />
-          </Pressable>
-        </View>
-      ))}
-      {members.length < 8 && (
-        <Button
-          kind="secondary"
-          label={members.length ? 'Add another person' : 'Add a person'}
-          onPress={() => change({ members: [...members, newMember()] })}
-        />
+    <Card style={{ gap: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <Text style={{ color: t.text, fontSize: 19, fontWeight: '800', flex: 1 }}>Add someone</Text>
+        <Pressable
+          onPress={p.onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+          hitSlop={12}
+        >
+          <AppIcon name="close" size={24} color={t.text} />
+        </Pressable>
+      </View>
+      {book ? (
+        <>
+          <Input ink={p.ink} hint="Search your contacts" value={find} onChange={setFind} />
+          {shown.slice(0, 40).map((c) => (
+            <Pressable
+              key={c.id}
+              onPress={() => p.onAdd({ id: `c-${c.id}`, name: c.name, phone: c.phone, place: '' })}
+              accessibilityRole="button"
+              style={{ paddingVertical: 8 }}
+            >
+              <Text style={{ color: t.text, fontSize: 18, fontWeight: '700' }}>{c.name}</Text>
+              <Text style={{ color: t.text, fontSize: 16 }}>{c.phone}</Text>
+            </Pressable>
+          ))}
+        </>
+      ) : (
+        <>
+          <Button kind="secondary" label="Pick from my contacts" onPress={openBook} />
+          {!!note && <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>{note}</Text>}
+          <Input
+            ink={p.ink}
+            label="Or type their name"
+            hint="Name"
+            value={name}
+            onChange={setName}
+          />
+          <Input
+            ink={p.ink}
+            phone
+            label="Their phone number"
+            hint="So you can text them the invite"
+            value={phone}
+            onChange={setPhone}
+          />
+          <Button
+            label="Add to the group"
+            disabled={!name.trim()}
+            onPress={() => p.onAdd({ ...newMember(), name: name.trim(), phone: phone.trim() })}
+          />
+        </>
       )}
-    </View>
+    </Card>
   );
 }
 
@@ -630,7 +889,7 @@ function Places(props: {
   );
 }
 
-function Summary({ plan, ink }: { plan: FamilyPlan; ink: Ink }) {
+function Summary({ plan, ink, placesOnly }: { plan: FamilyPlan; ink: Ink; placesOnly?: boolean }) {
   const people = everyone(plan);
   const Row = (p: { n: string; title: string; text: string }) => (
     <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -654,7 +913,7 @@ function Summary({ plan, ink }: { plan: FamilyPlan; ink: Ink }) {
           text={`${plan.awayName.trim()}${plan.awayPhone.trim() ? `\n${plan.awayPhone.trim()}` : ''}`}
         />
       )}
-      {people.length > 0 && (
+      {!placesOnly && people.length > 0 && (
         <Text style={{ color: ink.text, fontSize: 16, lineHeight: 23 }}>
           {people
             .map((m) => {
@@ -1094,6 +1353,8 @@ const s = StyleSheet.create({
   whiteField: { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF', color: ON.ink },
   page: { padding: 18, gap: 12, paddingBottom: 48 },
   h: { fontSize: 20, fontWeight: '800', marginTop: 8 },
+  memberRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  memberOpen: { gap: 12, paddingBottom: 16 },
   person: {
     flexDirection: 'row',
     alignItems: 'center',

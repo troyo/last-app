@@ -58,7 +58,7 @@ export default function Settings() {
     {
       icon: 'human-male-female-child',
       hue: 'teal',
-      title: 'Family plan',
+      title: 'My group',
       sub: hasPlan()
         ? `Meet at: ${getFamily().near.trim() || getFamily().far.trim()}`
         : 'How you’ll find each other',

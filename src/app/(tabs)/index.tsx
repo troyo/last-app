@@ -28,6 +28,7 @@ import { hasAgreed } from '../../lib/agreement';
 import {
   familyAsked,
   getFamily,
+  joinedCount,
   heldJoin,
   hasPlan,
   saveFamily,
@@ -444,10 +445,10 @@ export default function Home() {
                 <IconTile name="account-group" hue="violet" size={44} />
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>
-                    Make your family plan
+                    Start your emergency group
                   </Text>
                   <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
-                    How you’ll find each other if phones stop working. One minute.
+                    Agree where to meet and find each other if phones stop working.
                   </Text>
                 </View>
                 <Pressable
@@ -468,9 +469,10 @@ export default function Home() {
             <Card onPress={() => router.push('/family')} style={[s.row, { marginTop: 12 }]}>
               <IconTile name="account-group" hue="violet" size={44} />
               <View style={{ flex: 1 }}>
-                <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>Family plan</Text>
-                <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }} numberOfLines={1}>
-                  Meet at: {getFamily().near.trim() || getFamily().far.trim()}
+                <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>My group</Text>
+                <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }} numberOfLines={2}>
+                  {joinedCount().joined} of {joinedCount().all} joined. Meet at:{' '}
+                  {getFamily().near.trim() || getFamily().far.trim()}
                 </Text>
               </View>
               <Ionicons name="chevron-forward" size={20} color={t.text} />
