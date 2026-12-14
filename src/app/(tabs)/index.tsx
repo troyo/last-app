@@ -454,7 +454,7 @@ export default function Home() {
                     Start your emergency group
                   </Text>
                   <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
-                    Agree where to meet and find each other if phones stop working.
+                    Pick where you’ll all meet if phones go down.
                   </Text>
                 </View>
                 <Pressable
