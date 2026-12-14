@@ -1,3 +1,4 @@
+import { CLEANUP_CARDS, CRISIS_CARDS, DROWNING, FAMILY_CARDS } from './crisis-cards';
 import { REBUILD_CARDS } from './rebuild-cards';
 import { TECH_CARDS } from './tech-cards';
 import type { DiagramId } from './diagrams';
@@ -37,9 +38,11 @@ export type QuickHelp = {
   /**
    * 'outage' = do-it-yourself fixes for life with no power. 'long' = skills for the weeks and months after.
    * 'vehicle' = cars, fuel and bicycles. 'electric' = batteries, solar, generators and radios.
+   * 'crisis' = nuclear fallout, a spreading disease, riots. 'family' = babies and pets.
+   * 'cleanup' = staying safe while cleaning up after a storm or flood.
    * Each is shown as its own group.
    */
-  group?: 'outage' | 'long' | 'rebuild' | 'vehicle' | 'electric';
+  group?: 'outage' | 'long' | 'rebuild' | 'vehicle' | 'electric' | 'crisis' | 'family' | 'cleanup';
   /** How much it asks of you. Basic: anyone, today, with what is around. Advanced: practice, special tools or a helper. */
   level?: 'basic' | 'advanced';
   /** A short safety warning. Kept apart from the level: "Basic" never means "safe". */
@@ -1397,13 +1400,43 @@ const LEVELS: Record<string, 'basic' | 'advanced'> = {
   trap: 'advanced',
 };
 
+// Drowning sits with the other "someone needs help now" cards, right after choking.
+const FIRST = CARDS.flatMap((c) => (c.id === 'choking' ? [c, DROWNING] : [c]));
+
 export const QUICK_HELP: QuickHelp[] = [
-  ...CARDS.map((c) => (LEVELS[c.id] ? { ...c, level: LEVELS[c.id] } : c)),
+  ...FIRST.map((c) => (LEVELS[c.id] ? { ...c, level: LEVELS[c.id] } : c)),
+  ...CRISIS_CARDS,
+  ...FAMILY_CARDS,
+  ...CLEANUP_CARDS,
   ...REBUILD_CARDS,
   ...TECH_CARDS,
 ];
 
 const WORDS: Record<string, string> = {
+  drowning:
+    'drown drowning drowned swimming pool lake river sea ocean water rescue pulled from water near drowning life ring',
+  nuclear:
+    'nuclear bomb atomic blast explosion fallout radiation radioactive mushroom cloud nuke war missile power plant meltdown shelter in place',
+  'fallout-clean':
+    'fallout radiation radioactive dust decontaminate decontamination wash off shower clothes contaminated',
+  pandemic:
+    'pandemic epidemic outbreak virus flu bird flu covid plague disease spreading contagious quarantine lockdown mask masks infection',
+  unrest:
+    'riot riots unrest civil unrest looting looters protest protests mob crowd violence curfew martial law chaos breakdown of order',
+  'tear-gas':
+    'tear gas pepper spray mace cs gas eyes burning chemical spray riot police irritant',
+  'baby-feed':
+    'baby infant newborn formula bottle breastfeed breastfeeding breast milk feed feeding no clean water',
+  'baby-care':
+    'baby infant newborn cold warm hot sleep crib safe sleep diaper nappy toddler keep baby warm',
+  pets: 'pet pets dog dogs cat cats animal evacuate with pets pet food lost pet',
+  'pet-hurt':
+    'pet first aid hurt dog hurt cat injured dog bleeding dog heatstroke vet no vet animal injury',
+  chainsaw:
+    'chainsaw chain saw fallen tree trees branches limbs storm cleanup debris cut wood',
+  'roof-tarp':
+    'roof leak tarp hole shingles damaged roof storm damage ladder rain coming in',
+  mold: 'mold mould flood flooded house cleanup wet drywall water damage bleach dry out',
   'car-no-start':
     'car wont start dead car engine not starting clicking key ignition starter truck vehicle no start cranks',
   'jump-start': 'jump start jumper cables dead battery boost car battery flat battery jump leads',
