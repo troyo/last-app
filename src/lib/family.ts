@@ -17,6 +17,8 @@ export type Member = {
   at?: number;
   /** They opened the plan on their own phone and sent their details back. */
   joined?: boolean;
+  /** When this phone last sent them their invite (ms). Kept on this phone only. */
+  invited?: number;
 };
 
 /** A spot on the map. */

@@ -73,6 +73,17 @@ const planMessage = (forId = '') => {
  * are and nobody has to pick a name. People with no phone number get the plain link through
  * the share sheet.
  */
+/**
+ * Opens a text to one person with their own invite link. Phones don't let an app send a text by
+ * itself, so the person still taps Send. With no number (or no texting) the share sheet opens.
+ */
+async function inviteOne(m: Member): Promise<boolean> {
+  const words = nudgeText(m, planLink(getFamily(), PLAN_PAGE, getInvite().code, m.id));
+  const phone = m.phone.trim();
+  if (phone && (await textPeople([phone], words))) return true;
+  return shareSheet(words, undefined, 'family_plan');
+}
+
 async function sendToEach(members: Member[]): Promise<boolean> {
   let texted = false;
   let missed = false;
@@ -137,6 +148,8 @@ const DIM = { story: 0.62, form: 0.84 };
 
 function Setup({ plan, change, setSelf, send }: Shared) {
   const [step, setStep] = useState(0);
+  const openContacts = useRef<() => void>(() => {});
+  const [picking, setPicking] = useState(false);
   // Start with the name from their emergency card, if they made one.
   useEffect(() => {
     if (!plan.self?.name && getMyCard().name.trim()) setSelf({ name: getMyCard().name.trim() });
@@ -148,14 +161,16 @@ function Setup({ plan, change, setSelf, send }: Shared) {
     router.replace('/');
   };
   const named = plan.members.filter((m) => m.name.trim());
-  const phones = named.map((m) => m.phone.trim()).filter(Boolean);
   // Text everyone at once where the phone can; otherwise the usual share sheet.
-  const sendToAll = async () => {
-    await sendToEach(named);
-    change({ sentAt: Date.now() });
+  const invite = async (m: Member) => {
+    if (!(await inviteOne(m))) return;
+    change({
+      sentAt: Date.now(),
+      members: getFamily().members.map((x) => (x.id === m.id ? { ...x, invited: Date.now() } : x)),
+    });
   };
   return (
-    <Scene dim={step === 0 || step === 5 ? DIM.story : DIM.form}>
+    <Scene dim={step === 0 || step === 4 ? DIM.story : DIM.form}>
       {/* Setup draws its own top: no back arrow and title from the app. */}
       <Stack.Screen options={{ header: () => null, gestureEnabled: false }} />
       <SafeAreaView style={{ flex: 1 }}>
@@ -171,13 +186,14 @@ function Setup({ plan, change, setSelf, send }: Shared) {
               >
                 <AppIcon name="chevron-left" size={30} color="#FFFFFF" />
               </Pressable>
-              <SceneDots count={5} at={step - 1} />
+              <SceneDots count={4} at={step - 1} />
             </>
           )}
         </View>
         <ScrollView
           contentContainerStyle={s.film}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           automaticallyAdjustKeyboardInsets
         >
           {step === 0 && (
@@ -193,7 +209,7 @@ function Setup({ plan, change, setSelf, send }: Shared) {
                 everyone knows where to go.
               </Text>
               <Glass style={{ gap: 12 }}>
-                <Point icon="account-group" text="Pick your people" />
+                <Point icon="account-group" text="Pick the people you’d go find" />
                 <Point icon="map-marker" text="Choose two places to meet" />
                 <Point icon="send" text="Send it. They add their homes to your map" />
               </Glass>
@@ -218,9 +234,17 @@ function Setup({ plan, change, setSelf, send }: Shared) {
           )}
           {step === 2 && (
             <FadeIn key="who" style={{ gap: 14 }}>
-              <Text style={sceneType.title}>Who are your people?</Text>
-              <Text style={sceneType.lead}>Pick the ones you’d look for first.</Text>
-              <PeoplePicker plan={plan} change={change} />
+              <Text style={sceneType.title}>Who would you go find?</Text>
+              <Text style={sceneType.lead}>
+                Pick the people you’d want to meet up with if phones went down. Each one gets an
+                invite to your group.
+              </Text>
+              <PeoplePicker
+                plan={plan}
+                change={change}
+                openRef={openContacts}
+                onStarted={setPicking}
+              />
             </FadeIn>
           )}
           {step === 3 && (
@@ -229,34 +253,57 @@ function Setup({ plan, change, setSelf, send }: Shared) {
               <Text style={sceneType.lead}>
                 One place close to home, and one farther away in case you can’t get home.
               </Text>
-              <Places plan={plan} change={change} ink={FILM} away={false} />
+              <Places plan={plan} change={change} ink={FILM} />
             </FadeIn>
           )}
           {step === 4 && (
-            <FadeIn key="away" style={{ gap: 14 }}>
-              <Text style={sceneType.title}>Who lives far away?</Text>
-              <Text style={sceneType.lead}>
-                Pick one person in another city. If you can’t reach each other, everyone calls or
-                texts this person to say they’re OK.
-              </Text>
-              <Away plan={plan} change={change} ink={FILM} />
-            </FadeIn>
-          )}
-          {step === 5 && (
             <FadeIn key="send" style={{ gap: 14 }}>
-              <Text style={sceneType.title}>Send everyone the plan</Text>
+              <Text style={sceneType.title}>Invite your people</Text>
               <Text style={sceneType.lead}>
-                A plan only works if everyone has it. They tap the link, add their home, and you can
-                all find each other on the map with no signal.
+                Tap Invite and a text opens with their own link. Press Send, and they add their home
+                to your map.
               </Text>
-              <Glass>
-                <Summary plan={plan} ink={FILM} />
-              </Glass>
-              {!!plan.sentAt && (
-                <Text style={[sceneType.lead, { color: ON.text, fontWeight: '700' }]}>
-                  Sent. You can change or resend it any time from Home.
-                </Text>
-              )}
+              <View style={{ gap: 8 }}>
+                {named.map((m) => (
+                  <View key={m.id} style={s.inviteRow}>
+                    <View style={{ flex: 1 }}>
+                      <Text
+                        numberOfLines={1}
+                        style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '800' }}
+                      >
+                        {m.name}
+                      </Text>
+                      <Text numberOfLines={1} style={{ color: ON.soft, fontSize: 16 }}>
+                        {m.invited ? 'Invite sent' : m.phone.trim() || 'No number: share the link'}
+                      </Text>
+                    </View>
+                    <Pressable
+                      onPress={() => invite(m)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${m.invited ? 'Send again to' : 'Invite'} ${m.name}`}
+                      style={({ pressed }) => [
+                        s.inviteBtn,
+                        !!m.invited && s.inviteDone,
+                        pressed && { opacity: 0.8 },
+                      ]}
+                    >
+                      {!!m.invited && <AppIcon name="check" size={18} color="#FFFFFF" />}
+                      <Text
+                        style={{
+                          color: m.invited ? '#FFFFFF' : ON.ink,
+                          fontSize: 17,
+                          fontWeight: '800',
+                        }}
+                      >
+                        {m.invited ? 'Send again' : 'Invite'}
+                      </Text>
+                    </Pressable>
+                  </View>
+                ))}
+              </View>
+              <Text style={sceneType.lead}>
+                You can invite or remind anyone later from My group.
+              </Text>
             </FadeIn>
           )}
         </ScrollView>
@@ -269,13 +316,16 @@ function Setup({ plan, change, setSelf, send }: Shared) {
               onPress={() => setStep(2)}
             />
           )}
-          {step === 2 && (
-            <SceneButton
-              label={named.length ? `Continue with ${named.length}` : 'Pick at least one person'}
-              disabled={!named.length}
-              onPress={() => setStep(3)}
-            />
-          )}
+          {step === 2 &&
+            (picking ? (
+              <SceneButton
+                label={named.length ? `Continue with ${named.length}` : 'Pick at least one person'}
+                disabled={!named.length}
+                onPress={() => setStep(3)}
+              />
+            ) : (
+              <SceneButton label="Choose from my contacts" onPress={() => openContacts.current()} />
+            ))}
           {step === 3 && (
             <SceneButton
               label={hasPlan(plan) ? 'Continue' : 'Add one meeting place'}
@@ -285,30 +335,11 @@ function Setup({ plan, change, setSelf, send }: Shared) {
           )}
           {step === 4 && (
             <SceneButton
-              label={plan.awayName.trim() ? 'Continue' : 'I’ll add this later'}
-              onPress={() => setStep(5)}
-            />
-          )}
-          {step === 5 &&
-            (plan.sentAt ? (
-              <SceneButton label="Done" onPress={leave} />
-            ) : (
-              <SceneButton
-                label={
-                  phones.length
-                    ? `Text it to ${phones.length} ${phones.length === 1 ? 'person' : 'people'}`
-                    : 'Send the plan'
-                }
-                onPress={sendToAll}
-              />
-            ))}
-          {!(step === 5 && plan.sentAt) && (
-            <SceneButton
-              kind="quiet"
-              label={step === 5 ? 'Not now' : 'Skip for now'}
+              label={named.some((m) => m.invited) ? 'Done' : 'I’ll invite them later'}
               onPress={leave}
             />
           )}
+          {step < 4 && <SceneButton kind="quiet" label="Skip for now" onPress={leave} />}
         </View>
       </SafeAreaView>
     </Scene>
@@ -330,12 +361,25 @@ function Point(p: { icon: IconName; text: string }) {
  * Pick people from the phone's contacts (after its own permission question), or type a name.
  * Whoever is picked shows as a row on top, so it is always clear who is in the plan.
  */
-function PeoplePicker({ plan, change }: Pick<Shared, 'plan' | 'change'>) {
+function PeoplePicker({
+  plan,
+  change,
+  openRef,
+  onStarted,
+}: Pick<Shared, 'plan' | 'change'> & {
+  /** Lets the page's main button open the contact list. */
+  openRef: React.MutableRefObject<() => void>;
+  /** True once the list is open or someone is being typed in, so the page swaps its button. */
+  onStarted: (started: boolean) => void;
+}) {
   const [book, setBook] = useState<Person[] | null>(null);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [find, setFind] = useState('');
   const [typed, setTyped] = useState('');
+  const [typedPhone, setTypedPhone] = useState('');
+  const [byHand, setByHand] = useState(false);
+  const [going, setGoing] = useState<Member | null>(null);
   const members = plan.members;
   const has = (p: Person) => members.some((m) => m.id === `c-${p.id}`);
   const toggle = (p: Person) =>
@@ -348,70 +392,126 @@ function PeoplePicker({ plan, change }: Pick<Shared, 'plan' | 'change'>) {
     setBusy(true);
     const r = await loadContacts();
     setBusy(false);
+    if (!r.ok) setByHand(true);
     if (r.ok) {
       setBook(r.people);
       setNote(r.people.length ? '' : 'No contacts with a phone number were found.');
     } else {
       setNote(
         r.why === 'denied'
-          ? 'Contacts are turned off for Last App. You can type names below, or turn contacts on in your phone’s Settings.'
-          : 'Contacts aren’t available here. You can type names below.',
+          ? 'Contacts are turned off for Last App. Add people manually below, or turn contacts on in your phone’s Settings.'
+          : 'Contacts aren’t available here. Add people manually below.',
       );
     }
   };
   const addTyped = () => {
     const name = typed.trim();
     if (!name) return;
-    change({ members: [...members, { ...newMember(), name }] });
+    change({ members: [...members, { ...newMember(), name, phone: typedPhone.trim() }] });
     setTyped('');
+    setTypedPhone('');
   };
+  openRef.current = open;
+  const started = !!book || byHand || members.length > 0;
+  useEffect(() => onStarted(started), [started, onStarted]);
   const want = find.trim().toLowerCase();
   const shown = (book ?? []).filter((p) => !want || p.name.toLowerCase().includes(want));
   return (
     <View style={{ gap: 12 }}>
       {members.length > 0 && (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          style={s.chips}
+          contentContainerStyle={{ gap: 8, paddingHorizontal: 24 }}
+        >
           {members.map((m) => (
             <Pressable
               key={m.id}
-              onPress={() => change({ members: members.filter((x) => x.id !== m.id) })}
+              onPress={() => setGoing(m)}
               accessibilityRole="button"
               accessibilityLabel={`Remove ${m.name}`}
+              hitSlop={4}
               style={s.chip}
             >
               <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '700' }}>{m.name}</Text>
               <AppIcon name="close" size={18} color="#FFFFFF" />
             </Pressable>
           ))}
-        </View>
+        </ScrollView>
+      )}
+      {going && (
+        <Confirm
+          title={`Take ${going.name.trim()} off your list?`}
+          text="You can add them back any time."
+          yes={`Remove ${going.name.trim()}`}
+          onYes={() => {
+            change({ members: members.filter((x) => x.id !== going.id) });
+            setGoing(null);
+          }}
+          onNo={() => setGoing(null)}
+        />
       )}
 
       {!book ? (
         <>
-          <Pressable
-            onPress={open}
-            disabled={busy}
-            accessibilityRole="button"
-            style={({ pressed }) => [s.pick, pressed && { opacity: 0.85 }]}
-          >
-            <View style={s.optionIcon}>
-              <AppIcon name="account-group" size={24} color="#FFFFFF" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '800' }}>
-                {busy ? 'Opening…' : 'Pick from my contacts'}
+          {!started ? (
+            <View style={s.crowd}>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                {[52, 62, 76, 62, 52].map((size, i) => (
+                  <View
+                    key={i}
+                    style={[
+                      s.crowdFace,
+                      {
+                        width: size,
+                        height: size,
+                        borderRadius: size,
+                        marginLeft: i ? -12 : 0,
+                        zIndex: 3 - Math.abs(i - 2),
+                        backgroundColor: i === 2 ? '#FFFFFF' : FACES[i],
+                      },
+                    ]}
+                  >
+                    <AppIcon
+                      name={i === 2 ? 'plus' : 'account'}
+                      size={size * 0.5}
+                      color={i === 2 ? ON.ink : '#FFFFFF'}
+                    />
+                  </View>
+                ))}
+              </View>
+              <Text style={{ color: '#FFFFFF', fontSize: 17, lineHeight: 24, textAlign: 'center' }}>
+                Family, close friends, a neighbor you trust. Most people pick three to six.
               </Text>
-              <Text style={{ color: ON.soft, fontSize: 16, lineHeight: 22 }}>
-                The fastest way. Names stay on your phone.
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <AppIcon name="lock" size={18} color="#FFFFFF" />
+                <Text style={{ color: '#FFFFFF', fontSize: 15 }}>
+                  Your contacts stay on your phone
+                </Text>
+              </View>
             </View>
-            <AppIcon name="chevron-right" size={26} color="#FFFFFF" />
-          </Pressable>
+          ) : (
+            <Pressable
+              onPress={open}
+              disabled={busy}
+              accessibilityRole="button"
+              style={({ pressed }) => [s.pick, pressed && { opacity: 0.85 }]}
+            >
+              <AppIcon name="account-multiple-plus" size={24} color="#FFFFFF" />
+              <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '800', flex: 1 }}>
+                {busy ? 'Opening…' : 'Add from my contacts'}
+              </Text>
+              <AppIcon name="chevron-right" size={26} color="#FFFFFF" />
+            </Pressable>
+          )}
           {!!note && <Text style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 23 }}>{note}</Text>}
         </>
       ) : (
         <View style={s.book}>
           <TextInput
+            returnKeyType="done"
             value={find}
             onChangeText={setFind}
             placeholder="Search your contacts"
@@ -447,28 +547,48 @@ function PeoplePicker({ plan, change }: Pick<Shared, 'plan' | 'change'>) {
         </View>
       )}
 
-      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-        <TextInput
-          value={typed}
-          onChangeText={setTyped}
-          onSubmitEditing={addTyped}
-          returnKeyType="done"
-          placeholder="Or type a name"
-          placeholderTextColor={FIELD_HINT}
-          accessibilityLabel="Type a name"
-          maxLength={40}
-          style={[s.input, s.whiteField, { fontSize: 18, flex: 1, minWidth: 0 }]}
-        />
-        <Pressable
-          onPress={addTyped}
-          disabled={!typed.trim()}
-          accessibilityRole="button"
-          accessibilityLabel="Add this name"
-          style={[s.add, !typed.trim() && { opacity: 0.4 }]}
-        >
-          <AppIcon name="plus" size={26} color="#FFFFFF" />
+      {!byHand ? (
+        <Pressable onPress={() => setByHand(true)} accessibilityRole="button" hitSlop={8}>
+          <Text style={[s.byHand, !started && { textAlign: 'center' }]}>Or add manually</Text>
         </Pressable>
-      </View>
+      ) : (
+        <View style={{ gap: 8 }}>
+          <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>Add manually</Text>
+          <TextInput
+            returnKeyType="done"
+            value={typed}
+            onChangeText={setTyped}
+            placeholder="Their name"
+            placeholderTextColor={FIELD_HINT}
+            accessibilityLabel="Their name"
+            maxLength={40}
+            style={[s.input, s.whiteField, { fontSize: 18 }]}
+          />
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+            <TextInput
+              returnKeyType="done"
+              value={typedPhone}
+              onChangeText={setTypedPhone}
+              onSubmitEditing={addTyped}
+              keyboardType="phone-pad"
+              placeholder="Their phone number"
+              placeholderTextColor={FIELD_HINT}
+              accessibilityLabel="Their phone number"
+              maxLength={24}
+              style={[s.input, s.whiteField, { fontSize: 18, flex: 1, minWidth: 0 }]}
+            />
+            <Pressable
+              onPress={addTyped}
+              disabled={!typed.trim()}
+              accessibilityRole="button"
+              accessibilityLabel="Add this person"
+              style={[s.add, !typed.trim() && { opacity: 0.4 }]}
+            >
+              <AppIcon name="plus" size={26} color="#FFFFFF" />
+            </Pressable>
+          </View>
+        </View>
+      )}
     </View>
   );
 }
@@ -532,9 +652,7 @@ function Page({ plan, change, setSelf, send }: Shared) {
   const setMember = (id: string, c: Partial<Member>) =>
     change({ members: plan.members.map((m) => (m.id === id ? { ...m, ...c } : m)) });
   const nudge = async (m: Member) => {
-    const words = nudgeText(m, planLink(getFamily(), PLAN_PAGE, getInvite().code, m.id));
-    const texted = !!m.phone.trim() && (await textPeople([m.phone.trim()], words));
-    if (!texted) shareSheet(words, undefined, 'family_plan');
+    if ((await inviteOne(m)) && !m.joined) setMember(m.id, { invited: Date.now() });
   };
   const sendAll = async () => {
     await sendToEach(plan.members);
@@ -567,7 +685,7 @@ function Page({ plan, change, setSelf, send }: Shared) {
         : m.home?.trim()
           ? 'Your home is added'
           : 'Add your home';
-    if (!m.joined) return 'Invited, hasn’t joined yet';
+    if (!m.joined) return m.invited ? 'Invited, hasn’t joined yet' : 'Not invited yet';
     return hasPin(m)
       ? 'Joined, home pinned'
       : m.home?.trim()
@@ -581,6 +699,7 @@ function Page({ plan, change, setSelf, send }: Shared) {
       <ScrollView
         contentContainerStyle={s.page}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
       >
         {/* The group at a glance: everyone's face (filled in once they've joined) and the count. */}
@@ -704,7 +823,13 @@ function Page({ plan, change, setSelf, send }: Shared) {
                     />
                     {admin && (
                       <Button
-                        label={m.joined ? 'Ask them to update their info' : 'Send the invite again'}
+                        label={
+                          m.joined
+                            ? 'Ask them to update their info'
+                            : m.invited
+                              ? 'Send the invite again'
+                              : 'Send their invite'
+                        }
                         onPress={() => nudge(m)}
                       />
                     )}
@@ -1195,6 +1320,7 @@ function PlaceInput(p: {
           color={p.pin ? '#D32F2F' : ink.hint}
         />
         <TextInput
+          returnKeyType="done"
           value={p.value}
           onChangeText={type}
           placeholder={p.hint}
@@ -1419,6 +1545,7 @@ function Join(props: {
           </Pressable>
         ))}
         <TextInput
+          returnKeyType="done"
           value={name}
           onChangeText={(v) => {
             setName(v);
@@ -1504,6 +1631,7 @@ function Join(props: {
         <ScrollView
           contentContainerStyle={s.film}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           automaticallyAdjustKeyboardInsets
         >
           {body}
@@ -1531,6 +1659,7 @@ function Input(props: {
         <Text style={{ color: ink.text, fontSize: 16, fontWeight: '700' }}>{props.label}</Text>
       )}
       <TextInput
+        returnKeyType="done"
         value={props.value}
         onChangeText={props.onChange}
         placeholder={props.hint}
@@ -1652,6 +1781,41 @@ const s = StyleSheet.create({
   },
   input: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  // The row runs edge to edge so names slide under the sides of the screen.
+  chips: { marginHorizontal: -24, flexGrow: 0 },
+  crowd: { alignItems: 'center', gap: 16, paddingTop: 28, paddingBottom: 8 },
+  crowdFace: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 3,
+    borderColor: '#0B1B26',
+  },
+  inviteRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: ON.chip,
+    borderRadius: 18,
+    paddingLeft: 16,
+    paddingRight: 10,
+    paddingVertical: 10,
+  },
+  inviteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 999,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+  },
+  inviteDone: {
+    backgroundColor: 'transparent',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+    paddingVertical: 8.5,
+  },
+  byHand: { color: '#FFFFFF', fontSize: 17, fontWeight: '700', textDecorationLine: 'underline' },
   found: { borderWidth: 1, borderRadius: 16, overflow: 'hidden' },
   foundRow: {
     flexDirection: 'row',
