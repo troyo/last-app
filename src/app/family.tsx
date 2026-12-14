@@ -1,5 +1,5 @@
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Beacon } from '../components/Beacon';
@@ -38,6 +38,7 @@ import { loadContacts, Person, textPeople } from '../lib/contacts';
 import { fetchInvite, getInvite, joinWithCode } from '../lib/invite';
 import { locate } from '../lib/locate';
 import { getMyCard } from '../lib/my-card';
+import { Found, foundLabel, searchPlaces } from '../lib/place-search';
 import { APP_LINK, shareSheet } from '../lib/share';
 import { useDark, useTheme } from '../lib/theme';
 
@@ -62,16 +63,36 @@ type Ink = {
 };
 
 /** The message that carries the plan: the words, then the link that opens it in the app. */
-const planMessage = () => {
+const planMessage = (forId = '') => {
   const f = getFamily();
-  return planAsText(f, APP_LINK, planLink(f, PLAN_PAGE, getInvite().code));
+  return planAsText(f, APP_LINK, planLink(f, PLAN_PAGE, getInvite().code, forId));
 };
 
+/**
+ * Sends each person their own link, one text at a time, so their phone already knows who they
+ * are and nobody has to pick a name. People with no phone number get the plain link through
+ * the share sheet.
+ */
+async function sendToEach(members: Member[]): Promise<boolean> {
+  let texted = false;
+  let missed = false;
+  for (const m of members) {
+    if (!m.name.trim()) continue;
+    const phone = m.phone.trim();
+    if (phone && (await textPeople([phone], planMessage(m.id)))) texted = true;
+    else missed = true;
+  }
+  if (missed || !texted)
+    return (await shareSheet(planMessage(), undefined, 'family_plan')) || texted;
+  return texted;
+}
+
 export default function Family() {
-  const { setup, join, code } = useLocalSearchParams<{
+  const { setup, join, code, me } = useLocalSearchParams<{
     setup?: string;
     join?: string;
     code?: string;
+    me?: string;
   }>();
   const [plan, setPlan] = useState(getFamily);
   const change = (c: Partial<FamilyPlan>) => setPlan(saveFamily(c));
@@ -81,7 +102,7 @@ export default function Family() {
   useEffect(() => {
     fetchInvite().catch(() => {});
   }, []);
-  if (join) return <Join data={join} code={code ?? ''} setPlan={setPlan} />;
+  if (join) return <Join data={join} code={code ?? ''} me={me ?? ''} setPlan={setPlan} />;
   return setup ? (
     <Setup plan={plan} change={change} setSelf={setSelf} send={send} />
   ) : (
@@ -130,8 +151,7 @@ function Setup({ plan, change, setSelf, send }: Shared) {
   const phones = named.map((m) => m.phone.trim()).filter(Boolean);
   // Text everyone at once where the phone can; otherwise the usual share sheet.
   const sendToAll = async () => {
-    const texted = phones.length > 0 && (await textPeople(phones, planMessage()));
-    if (!texted) send();
+    await sendToEach(named);
     change({ sentAt: Date.now() });
   };
   return (
@@ -495,16 +515,13 @@ function Page({ plan, change, setSelf, send }: Shared) {
   const boss = people.find((m) => m.id === plan.owner)?.name.trim() || plan.from?.trim() || '';
   const setMember = (id: string, c: Partial<Member>) =>
     change({ members: plan.members.map((m) => (m.id === id ? { ...m, ...c } : m)) });
-  const link = () => planLink(getFamily(), PLAN_PAGE, getInvite().code);
   const nudge = async (m: Member) => {
-    const words = nudgeText(m, link());
+    const words = nudgeText(m, planLink(getFamily(), PLAN_PAGE, getInvite().code, m.id));
     const texted = !!m.phone.trim() && (await textPeople([m.phone.trim()], words));
     if (!texted) shareSheet(words, undefined, 'family_plan');
   };
   const sendAll = async () => {
-    const phones = plan.members.map((m) => m.phone.trim()).filter(Boolean);
-    const texted = phones.length > 0 && (await textPeople(phones, planMessage()));
-    if (!texted) send();
+    await sendToEach(plan.members);
     change({ sentAt: Date.now() });
   };
 
@@ -949,38 +966,29 @@ function Places(props: {
   pins?: boolean;
 }) {
   const { plan, change, ink } = props;
+  const home = hasPin(plan.self) ? { lat: plan.self.lat, lon: plan.self.lon } : undefined;
   return (
     <View style={{ gap: 12 }}>
-      <Input
+      <PlaceInput
         ink={ink}
         label="1. Close to home"
-        hint="Like: the big oak at the end of our street"
+        hint="Search a landmark or address"
         value={plan.near}
-        onChange={(near) => change({ near })}
+        pin={plan.nearPin}
+        near={home}
+        onChange={(near, nearPin) => change({ near, nearPin })}
+        here={props.pins}
       />
-      {props.pins && !!plan.near.trim() && (
-        <PinButton
-          ink={ink}
-          label="Pin this place: I’m there now"
-          pin={plan.nearPin}
-          onPin={(nearPin) => change({ nearPin })}
-        />
-      )}
-      <Input
+      <PlaceInput
         ink={ink}
         label="2. Farther away"
-        hint="Like: Grandma’s house, the library on 5th"
+        hint="Like: Central Library, a school, a park"
         value={plan.far}
-        onChange={(far) => change({ far })}
+        pin={plan.farPin}
+        near={home}
+        onChange={(far, farPin) => change({ far, farPin })}
+        here={props.pins}
       />
-      {props.pins && !!plan.far.trim() && (
-        <PinButton
-          ink={ink}
-          label="Pin this place: I’m there now"
-          pin={plan.farPin}
-          onPin={(farPin) => change({ farPin })}
-        />
-      )}
       <Input
         ink={ink}
         label="Someone out of town to check in with"
@@ -1061,68 +1069,182 @@ function HomeFields(p: {
           onChange={p.onName}
         />
       )}
-      <Input
+      <PlaceInput
         ink={p.ink}
         label="Your home"
-        hint="Like: 88 Pine St, the blue house"
+        hint="Search your address"
         value={p.home}
-        onChange={p.onHome}
+        pin={p.pin}
+        onChange={(home, pin) => {
+          p.onHome(home);
+          if (pin) p.onPin(pin);
+        }}
+        here
+        hereLabel="I’m home now: pin it here"
       />
-      <PinButton ink={p.ink} label="Pin my home: I’m home now" pin={p.pin} onPin={p.onPin} />
     </View>
   );
 }
 
-/** Saves where the phone is right now as a pin. GPS needs no signal, only a view of the sky. */
-function PinButton(p: { ink: Ink; label: string; pin?: Pin; onPin: (pin: Pin) => void }) {
+/**
+ * One box that finds a real place. Type a landmark or an address, pick a match, and the spot is
+ * pinned on the map. With no signal it still finds the places saved in the app, and the
+ * "I'm there now" row pins from GPS.
+ */
+function PlaceInput(p: {
+  ink: Ink;
+  label: string;
+  hint: string;
+  value: string;
+  pin?: Pin;
+  /** Typing keeps the pin only while the words still match what was picked. */
+  onChange: (text: string, pin?: Pin) => void;
+  near?: Pin;
+  here?: boolean;
+  hereLabel?: string;
+}) {
+  const { ink } = p;
+  const [found, setFound] = useState<Found[]>([]);
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [locating, setLocating] = useState(false);
   const [note, setNote] = useState('');
-  const press = async () => {
+  const turn = useRef(0);
+  const type = (text: string) => {
+    p.onChange(text, undefined);
+    setNote('');
+    const mine = ++turn.current;
+    if (text.trim().length < 3) {
+      setFound([]);
+      setOpen(false);
+      return;
+    }
+    setOpen(true);
     setBusy(true);
+    setTimeout(async () => {
+      if (mine !== turn.current) return;
+      const got = await searchPlaces(text, p.near);
+      if (mine !== turn.current) return;
+      setFound(got);
+      setBusy(false);
+    }, 350);
+  };
+  const pick = (f: Found) => {
+    turn.current++;
+    setOpen(false);
+    setFound([]);
+    p.onChange(foundLabel(f), { lat: f.lat, lon: f.lon });
+  };
+  const here = async () => {
+    setLocating(true);
     setNote('');
     const fix = await locate();
-    setBusy(false);
-    if (fix) p.onPin({ lat: fix.lat, lon: fix.lon });
-    else setNote('Couldn’t find you. Step outside for a clear view of the sky and try again.');
+    setLocating(false);
+    if (fix) {
+      setOpen(false);
+      p.onChange(p.value.trim() || 'Pinned spot', { lat: fix.lat, lon: fix.lon });
+    } else setNote('Couldn’t find you. Step outside for a clear view of the sky and try again.');
   };
   return (
     <View style={{ gap: 6 }}>
-      <Pressable
-        onPress={press}
-        disabled={busy}
-        accessibilityRole="button"
-        style={({ pressed }) => [
-          s.pin,
-          { backgroundColor: p.ink.panel, borderColor: p.ink.edge },
-          pressed && { opacity: 0.85 },
-        ]}
-      >
-        <AppIcon name={p.pin ? 'check-circle' : 'map-marker'} size={26} color={p.ink.text} />
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: p.ink.text, fontSize: 18, fontWeight: '800' }}>
-            {busy ? 'Finding you…' : p.pin ? 'Pinned on the map' : p.label}
-          </Text>
-          <Text style={{ color: p.ink.soft, fontSize: 15, lineHeight: 21 }}>
-            {p.pin
-              ? 'Tap to pin again from where you are now.'
-              : 'Only tap while you’re standing there. Works with no signal.'}
-          </Text>
+      <Text style={{ color: ink.text, fontSize: 16, fontWeight: '700' }}>{p.label}</Text>
+      <View style={[s.input, s.search, { backgroundColor: ink.field, borderColor: ink.edge }]}>
+        <AppIcon
+          name={p.pin ? 'map-marker' : 'magnify'}
+          size={22}
+          color={p.pin ? '#D32F2F' : ink.hint}
+        />
+        <TextInput
+          value={p.value}
+          onChangeText={type}
+          placeholder={p.hint}
+          placeholderTextColor={ink.hint}
+          maxLength={80}
+          accessibilityLabel={p.label}
+          style={{ flex: 1, color: ink.fieldText, fontSize: 18, paddingVertical: 0 }}
+        />
+      </View>
+      {open && (
+        <View style={[s.found, { backgroundColor: ink.field, borderColor: ink.edge }]}>
+          {found.map((f, i) => (
+            <Pressable
+              key={`${f.title}${f.lat}${f.lon}`}
+              onPress={() => pick(f)}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                s.foundRow,
+                i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#C9CEC8' },
+                pressed && { opacity: 0.7 },
+              ]}
+            >
+              <AppIcon name="map-marker" size={20} color="#D32F2F" />
+              <View style={{ flex: 1 }}>
+                <Text
+                  numberOfLines={1}
+                  style={{ color: ink.fieldText, fontSize: 17, fontWeight: '700' }}
+                >
+                  {f.title}
+                </Text>
+                {!!f.sub && (
+                  <Text numberOfLines={1} style={{ color: ink.fieldText, fontSize: 15 }}>
+                    {f.sub}
+                  </Text>
+                )}
+              </View>
+            </Pressable>
+          ))}
+          {!found.length && (
+            <Text style={{ color: ink.fieldText, fontSize: 16, lineHeight: 22, padding: 12 }}>
+              {busy
+                ? 'Searching…'
+                : 'No match. Try the street address, or pin it when you’re standing there.'}
+            </Text>
+          )}
         </View>
-      </Pressable>
-      {!!note && <Text style={{ color: p.ink.text, fontSize: 16, lineHeight: 22 }}>{note}</Text>}
+      )}
+      {!open && !!p.value.trim() && (
+        <Text style={{ color: ink.text, fontSize: 15, lineHeight: 21 }}>
+          {p.pin
+            ? 'Pinned on the map. Everyone can walk to it with no signal.'
+            : 'Not on the map yet. Pick a match from the list to pin it.'}
+        </Text>
+      )}
+      {p.here && !p.pin && !open && (
+        <Pressable onPress={here} disabled={locating} accessibilityRole="button" hitSlop={6}>
+          <Text
+            style={{
+              color: ink.text,
+              fontSize: 16,
+              fontWeight: '700',
+              textDecorationLine: 'underline',
+            }}
+          >
+            {locating ? 'Finding you…' : (p.hereLabel ?? 'I’m there now: pin it here')}
+          </Text>
+        </Pressable>
+      )}
+      {!!note && <Text style={{ color: ink.text, fontSize: 16, lineHeight: 22 }}>{note}</Text>}
     </View>
   );
 }
 
 // A plan someone sent. Four short pages on the film: their plan, which person you are, where
 // your home is, and sending your home back so it lands on everyone's map.
-function Join(props: { data: string; code: string; setPlan: (f: FamilyPlan) => void }) {
+function Join(props: {
+  data: string;
+  code: string;
+  /** Who the link was made for, when it is a personal one. */
+  me: string;
+  setPlan: (f: FamilyPlan) => void;
+}) {
   const inc = useMemo(() => decodePlan(props.data), [props.data]);
   const mine = useMemo(getFamily, []);
   // A link for the plan this phone is already in just brings newer details.
   const same = !!inc && mine.id === inc.id && !!mine.self;
   const [step, setStep] = useState(0);
-  const [meId, setMeId] = useState('');
+  // A personal link already says which person this is, so there is nothing to pick.
+  const preset = inc?.people.find((p) => p.id === props.me && !p.joined)?.id ?? '';
+  const [meId, setMeId] = useState(preset);
   const [name, setName] = useState('');
   const [home, setHome] = useState(mine.self?.home ?? '');
   const [pin, setPin] = useState<Pin | undefined>(
@@ -1144,7 +1266,7 @@ function Join(props: { data: string; code: string; setPlan: (f: FamilyPlan) => v
 
   // Opened before setup: keep the link, finish the first pages, and setup brings them back.
   if (!agreed) {
-    if (inc) holdJoin(props.data, props.code);
+    if (inc) holdJoin(props.data, props.code, props.me);
     return <Redirect href="/" />;
   }
   const leave = () => router.replace('/');
@@ -1206,6 +1328,7 @@ function Join(props: { data: string; code: string; setPlan: (f: FamilyPlan) => v
           <Beacon size={96} />
         </View>
         <Text style={[sceneType.title, { textAlign: 'center' }]}>
+          {preset ? `${who.split(/\s+/)[0]}, ` : ''}
           {inc.name ? `${from} added you to ${inc.name}` : `${from} added you to a plan`}
         </Text>
         <Text style={[sceneType.lead, { textAlign: 'center' }]}>
@@ -1223,7 +1346,7 @@ function Join(props: { data: string; code: string; setPlan: (f: FamilyPlan) => v
     );
     foot = (
       <>
-        <SceneButton label="Join the plan" onPress={() => setStep(1)} />
+        <SceneButton label="Join the plan" onPress={() => setStep(preset ? 2 : 1)} />
         <SceneButton kind="quiet" label="Not now" onPress={leave} />
       </>
     );
@@ -1326,7 +1449,7 @@ function Join(props: { data: string; code: string; setPlan: (f: FamilyPlan) => v
           {!!inc && !same && step > 0 && step < 3 && (
             <>
               <Pressable
-                onPress={() => setStep(step - 1)}
+                onPress={() => setStep(preset && step === 2 ? 0 : step - 1)}
                 accessibilityRole="button"
                 accessibilityLabel="Back"
                 hitSlop={12}
@@ -1334,7 +1457,7 @@ function Join(props: { data: string; code: string; setPlan: (f: FamilyPlan) => v
               >
                 <AppIcon name="chevron-left" size={30} color="#FFFFFF" />
               </Pressable>
-              <SceneDots count={3} at={step - 1} />
+              {!preset && <SceneDots count={3} at={step - 1} />}
             </>
           )}
         </View>
@@ -1488,4 +1611,13 @@ const s = StyleSheet.create({
     paddingVertical: 10,
   },
   input: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  found: { borderWidth: 1, borderRadius: 16, overflow: 'hidden' },
+  foundRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
 });

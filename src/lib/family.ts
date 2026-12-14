@@ -110,19 +110,19 @@ export function saveFamily(change: Partial<FamilyPlan>): FamilyPlan {
 // terms, then setup shows it in place of "make your own plan".
 const WAITING = new File(Paths.document, 'family-join.json');
 
-export function holdJoin(data: string, code = '') {
+export function holdJoin(data: string, code = '', me = '') {
   try {
-    WAITING.writeSync(JSON.stringify({ data, code }));
+    WAITING.writeSync(JSON.stringify({ data, code, me }));
   } catch {
     // they can tap the link again
   }
 }
 
-export function heldJoin(): { data: string; code: string } | null {
+export function heldJoin(): { data: string; code: string; me: string } | null {
   try {
     if (!WAITING.exists) return null;
-    const j = JSON.parse(WAITING.textSync()) as { data?: string; code?: string };
-    return j.data ? { data: j.data, code: j.code ?? '' } : null;
+    const j = JSON.parse(WAITING.textSync()) as { data?: string; code?: string; me?: string };
+    return j.data ? { data: j.data, code: j.code ?? '', me: j.me ?? '' } : null;
   } catch {
     return null;
   }
@@ -479,8 +479,12 @@ export function joinPlan(inc: Incoming, meId?: string, meName?: string): FamilyP
 }
 
 /** The link that opens this plan: on the website for anyone, which hands it to the app. */
-export function planLink(f: FamilyPlan, page: string, inviteCode = ''): string {
-  return `${page}${inviteCode ? `?c=${inviteCode}` : ''}#${encodePlan(f)}`;
+export function planLink(f: FamilyPlan, page: string, inviteCode = '', forId = ''): string {
+  // `m` says who this link was made for, so their phone doesn't have to ask which person they are.
+  const q = [inviteCode ? `c=${inviteCode}` : '', forId ? `m=${encodeURIComponent(forId)}` : '']
+    .filter(Boolean)
+    .join('&');
+  return `${page}${q ? `?${q}` : ''}#${encodePlan(f)}`;
 }
 
 /** The plan as a message to send to everyone in it, with the app link so they can keep it too. */

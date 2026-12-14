@@ -140,7 +140,9 @@ export default function Home() {
   const held = heldJoin();
   if (held)
     return (
-      <Redirect href={{ pathname: '/family', params: { join: held.data, code: held.code } }} />
+      <Redirect
+        href={{ pathname: '/family', params: { join: held.data, code: held.code, me: held.me } }}
+      />
     );
   if (!setupDone() && !familyAsked()) return <Redirect href="/family?setup=1" />;
   // The last pages of setup: "you're all set", a rating, and a look at the bigger packs.

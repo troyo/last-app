@@ -169,6 +169,7 @@
 (function () {
   var data = location.hash.replace(/^#/, '');
   var code = (new URLSearchParams(location.search).get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  var me = (new URLSearchParams(location.search).get('m') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24);
   var el = function (id) { return document.getElementById(id); };
   var make = function (tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 
@@ -207,6 +208,10 @@
     el('stickTitle').textContent = 'Join ' + first + "'s plan";
     var group = clip(plan.g, 40);
     if (group) el('lead').textContent = first + ' wants you in ' + group + ': a meeting point that works offline if phones and the internet ever go down.';
+    // A personal link greets the person it was made for.
+    var you = '';
+    plan.p.forEach(function (p) { if (me && p && p.i === me) you = clip(p.n, 40).split(/\s+/)[0]; });
+    if (you) el('title').textContent = you + ', ' + from + ' invited you to be part of their emergency plan';
     document.title = from + ' invited you to an emergency plan | Last App';
   }
 
@@ -228,7 +233,7 @@
   }
 
   var open = el('open');
-  open.href = 'lastapp:///family?join=' + data + (code ? '&code=' + code : '');
+  open.href = 'lastapp:///family?join=' + data + (code ? '&code=' + code : '') + (me ? '&me=' + me : '');
   open.hidden = false;
 
   // Not an iPhone: the app can't be installed here, so say so plainly and keep the plan readable.

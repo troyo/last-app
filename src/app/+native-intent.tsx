@@ -11,7 +11,8 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
     );
     if (!m) return path;
     const code = /[?&]c=([A-Za-z0-9]{1,6})(?:&|$)/.exec(m[1] ?? '')?.[1] ?? '';
-    return `/family?join=${m[2]}${code ? `&code=${code}` : ''}`;
+    const me = /[?&]m=([A-Za-z0-9_-]{1,24})(?:&|$)/.exec(m[1] ?? '')?.[1] ?? '';
+    return `/family?join=${m[2]}${code ? `&code=${code}` : ''}${me ? `&me=${me}` : ''}`;
   } catch {
     return path;
   }
