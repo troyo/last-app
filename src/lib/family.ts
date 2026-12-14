@@ -540,6 +540,8 @@ export function tellText(p: {
   why: 'leave' | 'no-signal';
   /** Where they are going, in words. Empty means staying where they are. */
   to: string;
+  /** The pin of the place they are going, when it has one. */
+  toPin?: Pin;
   here?: Pin;
   at?: Date;
 }): string {
@@ -553,11 +555,17 @@ export function tellText(p: {
       : to
         ? `Signal is bad here, so I may not answer. I’m heading to ${to}.`
         : 'Signal is bad here, so I may not answer. I’m staying where I am.';
+  // Each spot goes as plain numbers and as a link. The numbers need no data to read, work in
+  // any map, and can be read out loud on a call.
+  const nums = (pin: Pin) => `${pin.lat.toFixed(5)}, ${pin.lon.toFixed(5)}`;
+  const link = (pin: Pin, name: string) =>
+    `https://maps.apple.com/?ll=${pin.lat.toFixed(5)},${pin.lon.toFixed(5)}&q=${encodeURIComponent(name)}`;
+  const goal = to && p.toPin ? `\nWhere I’m going (${nums(p.toPin)}): ${link(p.toPin, to)}` : '';
   const spot = p.here
-    ? `\nWhere I am right now: https://maps.apple.com/?ll=${p.here.lat.toFixed(5)},${p.here.lon.toFixed(5)}&q=${encodeURIComponent(first || 'Here')}`
+    ? `\nWhere I am right now (${nums(p.here)}): ${link(p.here, first || 'Here')}`
     : '';
   return (
-    `${first ? `This is ${first}. ` : ''}I’m OK. It’s ${time}. ${move}${spot}\n` +
+    `${first ? `This is ${first}. ` : ''}I’m OK. It’s ${time}. ${move}${goal}${spot}\n` +
     'I’ll turn my phone on at the top of every hour to look for you.'
   );
 }

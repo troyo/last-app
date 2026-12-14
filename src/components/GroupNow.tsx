@@ -56,6 +56,7 @@ export function TellGroup(props: { why: 'leave' | 'no-signal' }) {
       f,
       why: props.why,
       to: to === 'stay' ? '' : to === 'other' ? other : short(to),
+      toPin: to === f.near.trim() ? f.nearPin : to === f.far.trim() ? f.farPin : undefined,
       here: fix && hasPin(fix) ? { lat: fix.lat, lon: fix.lon } : undefined,
     });
     const ok =
