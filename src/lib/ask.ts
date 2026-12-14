@@ -23,6 +23,8 @@ export type Answer = {
   /** Where "Read the full guide" goes. */
   href: string;
   linkLabel: string;
+  /** A little more of the source than is shown, for the on-phone AI to read (ask-ai.ts). */
+  context?: string;
 };
 
 const clean = (html: string) =>
@@ -41,13 +43,17 @@ const clean = (html: string) =>
     .replace(/\(\s*[,;]?\s*\)/g, '')
     .trim();
 
-/** How many of the question's words (or their everyday synonyms) a text mentions. */
-function hits(words: string[], text: string): number {
+/**
+ * How many of the question's words (or their everyday synonyms) a text mentions. `weak` words
+ * (the AI's suggestions, not what the person typed) count for half.
+ */
+function hits(words: string[], text: string, weak?: Set<string>): number {
   const hay = text.toLowerCase();
   let n = 0;
   for (const w of words) {
-    if (hay.includes(w)) n += 2;
-    else if ((SYNONYMS[w] ?? []).some((alt) => hay.includes(alt))) n += 1;
+    const k = weak?.has(w) ? 0.5 : 1;
+    if (hay.includes(w)) n += 2 * k;
+    else if ((SYNONYMS[w] ?? []).some((alt) => hay.includes(alt))) n += k;
   }
   return n;
 }
@@ -60,7 +66,7 @@ const ABOUT_HEADING =
 type Passage = { heading: string; text: string; score: number };
 
 /** Split a guide into its paragraphs and list items, remembering the heading above each. */
-function passagesOf(html: string, words: string[]): Passage[] {
+function passagesOf(html: string, words: string[], weak?: Set<string>): Passage[] {
   const out: Passage[] = [];
   let heading = '';
   const blocks = html.match(/<(h[2-4]|p|li)\b[^>]*>[\s\S]*?<\/\1>/gi) ?? [];
@@ -71,7 +77,7 @@ function passagesOf(html: string, words: string[]): Passage[] {
       continue;
     }
     if (text.length < 50) continue;
-    let score = hits(words, text) + hits(words, heading) * 0.75;
+    let score = hits(words, text, weak) + hits(words, heading, weak) * 0.75;
     if (score === 0) continue;
     // Prefer instructions over background, and skip walls of text.
     if (
@@ -107,16 +113,22 @@ function shorten(text: string, max = 420): string {
   return end > 120 ? cut.slice(0, end + 1) : cut.replace(/\s\S*$/, '') + '…';
 }
 
-export async function ask(question: string): Promise<Answer[]> {
-  const words = wordsOf(question);
+/**
+ * `hints` are extra search words, such as the everyday terms the on-phone AI picked out of a
+ * worried, rambling question ("my buddy's leg won't stop gushing" -> bleeding, tourniquet).
+ */
+export async function ask(question: string, hints: string[] = []): Promise<Answer[]> {
+  const typed = wordsOf(question);
+  const weak = new Set(wordsOf(hints.join(' ')).filter((w) => !typed.includes(w)));
+  const words = [...typed, ...weak];
   if (words.length === 0) return [];
   const answers: (Answer & { score: number })[] = [];
   const need = 2; // at least one of the question's words, said outright
 
   // 1. Emergency cards: the most carefully written steps we have.
   for (const h of QUICK_HELP) {
-    const about = hits(words, helpText(h)); // the card is about this
-    const inside = hits(words, h.steps.join(' ')); // or its steps mention it a lot
+    const about = hits(words, helpText(h), weak); // the card is about this
+    const inside = hits(words, h.steps.join(' '), weak); // or its steps mention it a lot
     if (about < 2 && inside < 4) continue;
     answers.push({
       key: `help-${h.id}`,
@@ -131,7 +143,7 @@ export async function ask(question: string): Promise<Answer[]> {
 
   // 2. Disaster guides.
   for (const h of HAZARDS) {
-    if (hits(words, `${h.title} ${h.search}`) < 2) continue;
+    if (hits(words, `${h.title} ${h.search}`, weak) < 2) continue;
     answers.push({
       key: `hazard-${h.id}`,
       from: 'Disaster guide',
@@ -139,7 +151,7 @@ export async function ask(question: string): Promise<Answer[]> {
       steps: h.during,
       href: `/hazard/${h.id}`,
       linkLabel: 'See before, during and after',
-      score: hits(words, `${h.title} ${h.search}`) * 2 + 2,
+      score: hits(words, `${h.title} ${h.search}`, weak) * 2 + 2,
     });
   }
 
@@ -148,7 +160,7 @@ export async function ask(question: string): Promise<Answer[]> {
     for (const g of list.groups)
       for (const item of g.items) {
         if (!item.why) continue;
-        const score = hits(words, `${item.text} ${item.why}`);
+        const score = hits(words, `${item.text} ${item.why}`, weak);
         if (score < 4) continue;
         answers.push({
           key: `list-${list.id}-${item.id}`,
@@ -167,6 +179,15 @@ export async function ask(question: string): Promise<Answer[]> {
       .guides.map((g) => g.item)
       .filter((item) => item.type === 'article' && isDownloaded(item));
   let guides = saved(question);
+  // The AI's everyday words find guides a worried, rambling question would miss.
+  if (hints.length) {
+    const ids = new Set(guides.map((g) => g.id));
+    for (const item of saved(hints.join(' ')).slice(0, 6))
+      if (!ids.has(item.id)) {
+        ids.add(item.id);
+        guides.push(item);
+      }
+  }
   // A whole sentence can match only guides in packs this phone doesn't have.
   // Then look word by word, so "how do I build a shelter" still finds the shelter guide.
   if (guides.length < 3 && words.length > 1) {
@@ -183,8 +204,9 @@ export async function ask(question: string): Promise<Answer[]> {
     guides.map(async (item, rank) => {
       try {
         const html = await fileFor(item).text();
-        const best = passagesOf(html, words).sort((a, b) => b.score - a.score)[0];
-        return best ? { item, best, rank } : null;
+        const ranked = passagesOf(html, words, weak).sort((a, b) => b.score - a.score);
+        const best = ranked[0];
+        return best ? { item, best, next: ranked[1], rank } : null;
       } catch {
         return null;
       }
@@ -197,6 +219,10 @@ export async function ask(question: string): Promise<Answer[]> {
       from: r.best.heading || 'Saved guide',
       title: r.item.title,
       text: shorten(r.best.text),
+      context: shorten(
+        r.next && r.next.score >= need ? `${r.best.text} ${r.next.text}` : r.best.text,
+        900,
+      ),
       href: `/item/${r.item.id}`,
       linkLabel: 'Read the full guide',
       score: r.best.score + (8 - r.rank) * 0.3,

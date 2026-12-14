@@ -1,13 +1,16 @@
-// Which plan opens each built-in car and electronics card.
+// Which plan opens each built-in card that is counted in the guide totals.
 //
 // Troy's split (2026-12-11): safety cards and the most-wanted fixes are free, everyday
 // fixes are in Medium, long-haul setups are in Large. Medium and Large need Unlimited.
 // A card that isn't listed here is free, like every other built-in card.
+//
+// Every card listed here is counted in guideCount(), so a new card shows up in every
+// number the app and the website show. List new cards here.
 import { itemsForPack, PackId } from './catalog';
 import { canOpen } from './purchases';
 import { findQuickHelp } from './quick-help';
 
-export type CardSection = 'vehicle' | 'electric';
+export type CardSection = 'vehicle' | 'electric' | 'crisis' | 'family' | 'cleanup';
 
 const TIERS: Record<string, { tier: PackId; section: CardSection }> = {
   // Free: could hurt you, or the thing people look for first.
@@ -37,6 +40,21 @@ const TIERS: Record<string, { tier: PackId; section: CardSection }> = {
   'solar-12v': { tier: 'large', section: 'electric' },
   inverter: { tier: 'large', section: 'electric' },
   'wire-join': { tier: 'large', section: 'electric' },
+  // Big emergencies, babies and pets, storm cleanup (2026-12-14). Same rule: anything that
+  // keeps someone alive right now is free; the clean-up jobs and pet first aid are in Medium.
+  drowning: { tier: 'small', section: 'crisis' },
+  nuclear: { tier: 'small', section: 'crisis' },
+  'fallout-clean': { tier: 'small', section: 'crisis' },
+  pandemic: { tier: 'small', section: 'crisis' },
+  unrest: { tier: 'small', section: 'crisis' },
+  'tear-gas': { tier: 'small', section: 'crisis' },
+  'baby-feed': { tier: 'small', section: 'family' },
+  'baby-care': { tier: 'small', section: 'family' },
+  pets: { tier: 'small', section: 'family' },
+  'pet-hurt': { tier: 'medium', section: 'family' },
+  chainsaw: { tier: 'medium', section: 'cleanup' },
+  'roof-tarp': { tier: 'medium', section: 'cleanup' },
+  mold: { tier: 'medium', section: 'cleanup' },
 };
 
 const RANK: Record<PackId, number> = { small: 0, medium: 1, large: 2 };
@@ -48,10 +66,10 @@ export const cardTier = (id: string): PackId => TIERS[id]?.tier ?? 'small';
  *  component so it redraws after a purchase. */
 export const cardLocked = (id: string): boolean => !canOpen(cardTier(id));
 
-/** How many car and electronics cards a size includes (bigger sizes include smaller ones).
- *  Only counts cards that are really in the app. */
+/** How many counted built-in cards a size includes, per section (bigger sizes include
+ *  smaller ones). Only counts cards that are really in the app. */
 export function cardCounts(pack: PackId): Record<CardSection, number> {
-  const out = { vehicle: 0, electric: 0 };
+  const out: Record<CardSection, number> = { vehicle: 0, electric: 0, crisis: 0, family: 0, cleanup: 0 };
   for (const [id, c] of Object.entries(TIERS)) {
     if (RANK[c.tier] <= RANK[pack] && findQuickHelp(id)) out[c.section] += 1;
   }
@@ -60,20 +78,21 @@ export function cardCounts(pack: PackId): Record<CardSection, number> {
 
 export const CARD_SECTION_LOOK: Record<
   CardSection,
-  { title: string; icon: string; hue: 'blue' | 'sun' }
+  { title: string; icon: string; hue: 'blue' | 'sun' | 'coral' | 'brown' | 'teal' }
 > = {
   vehicle: { title: 'Cars & fuel', icon: 'car', hue: 'blue' },
   electric: { title: 'Power & radio', icon: 'lightning-bolt', hue: 'sun' },
+  crisis: { title: 'Nuclear, pandemic & unrest', icon: 'radioactive', hue: 'coral' },
+  family: { title: 'Babies & pets', icon: 'paw', hue: 'brown' },
+  cleanup: { title: 'Storm cleanup', icon: 'home-roof', hue: 'teal' },
 };
 
-/** How many of those cards a size includes, both sections together. */
-export const cardTotal = (pack: PackId): number => {
-  const c = cardCounts(pack);
-  return c.vehicle + c.electric;
-};
+/** How many of those cards a size includes, all sections together. */
+export const cardTotal = (pack: PackId): number =>
+  Object.values(cardCounts(pack)).reduce((a, b) => a + b, 0);
 
 /**
- * The guide count to show for a size: the library guides in it plus the car and power cards
+ * The guide count to show for a size: the library guides in it plus the counted built-in cards
  * it opens. Always worked out from what is really in the app, so it stays right as guides
  * are added. Use this anywhere a number of guides is shown.
  */
