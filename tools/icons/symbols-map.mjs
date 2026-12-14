@@ -12,6 +12,8 @@ export const SYMBOLS = {
   'baby-bottle': 'water_bottle',
   'saw-blade': 'carpenter',
   'water-alert': 'water_damage',
+  // Camping with no signal.
+  waves: 'waves',
   // Vehicles and fuel; power, batteries and radio.
   'car-off': 'key_off',
   'car-battery': 'battery_alert',

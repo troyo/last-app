@@ -8,6 +8,7 @@ import { DIAGRAMS } from './diagrams';
 import { REBUILD_CARDS } from './rebuild-cards';
 import { TECH_CARDS } from './tech-cards';
 import { DROWNING, CRISIS_CARDS, FAMILY_CARDS, CLEANUP_CARDS } from './crisis-cards';
+import { CAMP_CARDS } from './camp-cards';
 import { REBUILD_PICS } from './rebuild-pictures';
 
 const P = {
@@ -1409,7 +1410,7 @@ const sayOf = (step: string) => {
   const parts = step.split(/(?<=[.?!])\s+/);
   return parts[0].split(' ').length <= 4 && parts[1] ? `${parts[0]} ${parts[1]}` : parts[0];
 };
-for (const card of [...REBUILD_CARDS, ...TECH_CARDS, DROWNING, ...CRISIS_CARDS, ...FAMILY_CARDS, ...CLEANUP_CARDS]) {
+for (const card of [...REBUILD_CARDS, ...TECH_CARDS, DROWNING, ...CRISIS_CARDS, ...FAMILY_CARDS, ...CLEANUP_CARDS, ...CAMP_CARDS]) {
   const pics = REBUILD_PICS[card.id];
   if (!pics || SHOW_ME[card.id]) continue;
   SHOW_ME[card.id] = Object.keys(pics)

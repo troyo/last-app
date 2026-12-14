@@ -76,14 +76,16 @@ const TOPIC_CARDS: Record<string, string[]> = {
     'remedies',
     'elders',
     'death',
+    'camp-ticks',
+    'camp-feet',
   ],
   water: ['water', 'find-water', 'store-water', 'well'],
-  sanitation: ['germs', 'toilet', 'latrine', 'soap'],
-  food: ['ration', 'food-cold', 'cook', 'keep-food', 'meat', 'forage', 'trap', 'grain'],
+  sanitation: ['germs', 'toilet', 'latrine', 'soap', 'camp-toilet'],
+  food: ['ration', 'food-cold', 'cook', 'keep-food', 'meat', 'forage', 'trap', 'grain', 'camp-food'],
   grow: ['garden', 'staples', 'soil', 'save-seed', 'chickens', 'goats'],
-  shelter: ['shelter', 'fire', 'warm', 'cool', 'firewood', 'mud-brick', 'lime'],
+  shelter: ['shelter', 'fire', 'warm', 'cool', 'firewood', 'mud-brick', 'lime', 'camp-site', 'camp-sleep', 'camp-long'],
   power: ['power', 'light', 'phone', 'mend'],
-  prep: ['lost', 'find-way', 'signal', 'calendar'],
+  prep: ['camp-start', 'lost', 'find-way', 'signal', 'camp-plan', 'camp-pack', 'camp-animals', 'camp-lightning', 'camp-stream', 'calendar'],
   security: ['watch', 'meeting', 'morale', 'teach'],
   diy: ['rope', 'cloth', 'tan', 'clay-pots', 'charcoal', 'forge', 'mend'],
 };
@@ -126,6 +128,11 @@ const GUIDE_CARD: [RegExp, string][] = [
   [/power outage|blackout/i, 'power'],
   [/distress signal|signal mirror/i, 'signal'],
   [/compass|orienteering|navigation/i, 'find-way'],
+  [/\btick\b|ticks\b|lyme|poison ivy|poison oak|urushiol/i, 'camp-ticks'],
+  [/blister/i, 'camp-feet'],
+  [/lightning/i, 'camp-lightning'],
+  [/\bbears?\b|cougar|mountain lion/i, 'camp-animals'],
+  [/backpacking|camping|campsite/i, 'camp-start'],
 ];
 
 export function cardForGuide(item: Item): QuickHelp | undefined {

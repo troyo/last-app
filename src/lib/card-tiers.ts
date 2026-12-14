@@ -10,7 +10,7 @@ import { itemsForPack, PackId } from './catalog';
 import { canOpen } from './purchases';
 import { findQuickHelp } from './quick-help';
 
-export type CardSection = 'vehicle' | 'electric' | 'crisis' | 'family' | 'cleanup';
+export type CardSection = 'vehicle' | 'electric' | 'crisis' | 'family' | 'cleanup' | 'camp';
 
 const TIERS: Record<string, { tier: PackId; section: CardSection }> = {
   // Free: could hurt you, or the thing people look for first.
@@ -55,6 +55,21 @@ const TIERS: Record<string, { tier: PackId; section: CardSection }> = {
   chainsaw: { tier: 'medium', section: 'cleanup' },
   'roof-tarp': { tier: 'medium', section: 'cleanup' },
   mold: { tier: 'medium', section: 'cleanup' },
+  // Camping with no signal (2026-12-14, split suggested for Troy's OK). Same rule: what keeps you
+  // safe or gets you found is free; comfort and care are Medium; living outside for weeks is Large.
+  'camp-start': { tier: 'small', section: 'camp' },
+  'camp-plan': { tier: 'small', section: 'camp' },
+  'camp-pack': { tier: 'small', section: 'camp' },
+  'camp-site': { tier: 'small', section: 'camp' },
+  'camp-animals': { tier: 'small', section: 'camp' },
+  'camp-lightning': { tier: 'small', section: 'camp' },
+  'camp-stream': { tier: 'small', section: 'camp' },
+  'camp-food': { tier: 'medium', section: 'camp' },
+  'camp-sleep': { tier: 'medium', section: 'camp' },
+  'camp-ticks': { tier: 'medium', section: 'camp' },
+  'camp-feet': { tier: 'medium', section: 'camp' },
+  'camp-toilet': { tier: 'medium', section: 'camp' },
+  'camp-long': { tier: 'large', section: 'camp' },
 };
 
 const RANK: Record<PackId, number> = { small: 0, medium: 1, large: 2 };
@@ -69,7 +84,7 @@ export const cardLocked = (id: string): boolean => !canOpen(cardTier(id));
 /** How many counted built-in cards a size includes, per section (bigger sizes include
  *  smaller ones). Only counts cards that are really in the app. */
 export function cardCounts(pack: PackId): Record<CardSection, number> {
-  const out: Record<CardSection, number> = { vehicle: 0, electric: 0, crisis: 0, family: 0, cleanup: 0 };
+  const out: Record<CardSection, number> = { vehicle: 0, electric: 0, crisis: 0, family: 0, cleanup: 0, camp: 0 };
   for (const [id, c] of Object.entries(TIERS)) {
     if (RANK[c.tier] <= RANK[pack] && findQuickHelp(id)) out[c.section] += 1;
   }
@@ -78,13 +93,14 @@ export function cardCounts(pack: PackId): Record<CardSection, number> {
 
 export const CARD_SECTION_LOOK: Record<
   CardSection,
-  { title: string; icon: string; hue: 'blue' | 'sun' | 'coral' | 'brown' | 'teal' }
+  { title: string; icon: string; hue: 'blue' | 'sun' | 'coral' | 'brown' | 'teal' | 'green' }
 > = {
   vehicle: { title: 'Cars & fuel', icon: 'car', hue: 'blue' },
   electric: { title: 'Power & radio', icon: 'lightning-bolt', hue: 'sun' },
   crisis: { title: 'Nuclear, pandemic & unrest', icon: 'radioactive', hue: 'coral' },
   family: { title: 'Babies & pets', icon: 'paw', hue: 'brown' },
   cleanup: { title: 'Storm cleanup', icon: 'home-roof', hue: 'teal' },
+  camp: { title: 'Camping with no signal', icon: 'tent', hue: 'green' },
 };
 
 /** How many of those cards a size includes, all sections together. */

@@ -536,6 +536,17 @@ export const SIT_EXTRAS = {
 
 /** Topic pages (/guides/<topic>/). Facts come from the app's own cards in that topic. */
 export const TOPIC_EXTRAS = {
+  camping: {
+    intro: 'Most camping advice assumes you can call for help. Out past the last cell tower, you can’t. These guides are for that trip, and for anyone who ends up outside with no signal because they are lost, the grid is down or home is gone. Start with the trip plan and the 10 essentials before you leave, then read the campsite, lightning and bear guides. Fire, shelter, safe water, finding your way and signaling for help each have their own guide too.',
+    faq: [
+      ['What should I do before camping with no cell service?', 'Leave a trip plan with someone who is not going: where you will be, your route, your car and the day and time you will be back. Tell them to call the rangers or emergency services if you are late. Save a map of the area on your phone while you still have internet, and pack the 10 essentials.'],
+      ['What are the 10 essentials?', 'A map and compass, a headlamp or flashlight, sun protection, extra clothes, a first aid kit, fire starters, a knife and repair kit, an extra day of food, water and a way to make more safe, and emergency shelter such as a tent, tarp or space blanket.'],
+      ['Does my phone’s GPS work without cell service?', 'Yes. GPS works with no cell service, so a map you saved before the trip can still show where you are. An iPhone 14 or newer can also text emergency services by satellite in many countries, when you are outside with a clear view of the sky.'],
+      ['Is a tent safe in a thunderstorm?', 'No. A tent gives no protection from lightning. Get into a car with a hard roof or a building if one is close. If not, get off hilltops and ridges, stay away from tall lone trees and water, spread out, and wait 30 minutes after the last thunder.'],
+      ['What do I do if I meet a bear?', 'Stay calm and don’t run. Talk in a calm voice, stand your ground and slowly wave your arms. If it is not moving, back away slowly and sideways. If a grizzly attacks, play dead on your stomach. If a black bear attacks, fight back.'],
+      ['How far from water should I camp?', 'At least 200 feet, about 70 big steps, from lakes and streams. Stay out of low ground next to streams and out of dry streambeds, which can flood in minutes from rain miles away.'],
+    ],
+  },
   'first-aid': {
     intro: 'Most first aid advice ends with "call for help". These guides are for the times you cannot: the lines are down, the roads are closed or help is hours away. Each one gives a single action per step, with a picture, in the order to do them. Read the first three now, while things are calm.',
     faq: [

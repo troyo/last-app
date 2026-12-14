@@ -522,6 +522,74 @@ const S = {
     title: 'Staying safe around buildings damaged after a disaster',
     url: 'https://www.cdc.gov/natural-disasters/psa-toolkit/staying-safe-around-buildings-damaged-after-a-disaster.html',
   },
+  // Camping with no signal
+  npsTenEssentials: { by: 'National Park Service', title: 'The 10 essentials', url: 'https://www.nps.gov/articles/10essentials.htm' },
+  npsTripPlan: {
+    by: 'National Park Service',
+    title: 'Trip planning guide and trip plan template',
+    url: 'https://www.nps.gov/subjects/healthandsafety/trip-planning-guide.htm',
+  },
+  npsBears: { by: 'National Park Service', title: 'Staying safe around bears', url: 'https://www.nps.gov/subjects/bears/safety.htm' },
+  npsLions: { by: 'National Park Service', title: 'Mountain lion safety', url: 'https://www.nps.gov/articles/mountain-lion-safety.htm' },
+  npsStoringFood: { by: 'National Park Service', title: 'Storing food in bear country', url: 'https://www.nps.gov/subjects/bears/storingfood.htm' },
+  npsFoodHang: {
+    by: 'National Park Service',
+    title: 'Food storage: hanging a bear bag (Shenandoah National Park)',
+    url: 'https://www.nps.gov/shen/planyourvisit/food-storage.htm',
+  },
+  npsRiverCrossing: { by: 'National Park Service', title: 'Safe river crossings', url: 'https://www.nps.gov/articles/safe-river-crossings.htm' },
+  npsSwiftWater: {
+    by: 'National Park Service',
+    title: 'Water safety: if you fall into swift water (Yosemite)',
+    url: 'https://www.nps.gov/yose/planyourvisit/watersafety.htm',
+  },
+  nwsLightningOutdoors: {
+    by: 'National Weather Service (NOAA)',
+    title: 'Lightning safety outdoors and when camping',
+    url: 'https://www.weather.gov/safety/lightning-outdoors',
+  },
+  cdcLightning: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Lightning safety and first aid',
+    url: 'https://www.cdc.gov/lightning/safety/',
+  },
+  nwsFloodCamping: {
+    by: 'National Weather Service (NOAA)',
+    title: 'Flood safety when camping and hiking',
+    url: 'https://www.weather.gov/rnk/outdoorsflooding',
+  },
+  fsHazardTrees: { by: 'US Forest Service', title: 'Hazard trees', url: 'https://www.fs.usda.gov/visit/know-before-you-go/hazard-trees' },
+  lntCamp: {
+    by: 'Leave No Trace',
+    title: 'Principle 2: travel and camp on durable surfaces',
+    url: 'https://lnt.org/why/7-principles/travel-camp-on-durable-surfaces/',
+  },
+  lntWaste: { by: 'Leave No Trace', title: 'Principle 3: dispose of waste properly', url: 'https://lnt.org/learn/principle-3' },
+  cdcTickBite: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'What to do after a tick bite',
+    url: 'https://www.cdc.gov/ticks/after-a-tick-bite/',
+  },
+  cdcTickPrevent: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Preventing tick bites',
+    url: 'https://www.cdc.gov/ticks/prevention/',
+  },
+  cdcPoisonPlants: {
+    by: 'Centers for Disease Control and Prevention (CDC / NIOSH)',
+    title: 'Poisonous plants',
+    url: 'https://www.cdc.gov/niosh/outdoor-workers/about/poisonous-plants.html',
+  },
+  aadBlisters: {
+    by: 'American Academy of Dermatology',
+    title: 'How to prevent and treat blisters',
+    url: 'https://www.aad.org/public/skin-hair-nails/injured-skin/blisters',
+  },
+  appleSatellite: {
+    by: 'Apple',
+    title: 'Connect to a satellite with your iPhone (Emergency SOS)',
+    url: 'https://support.apple.com/en-us/105097',
+  },
 } satisfies Record<string, Source>;
 
 type Key = keyof typeof S;
@@ -621,6 +689,20 @@ const CARDS: Record<string, Key[]> = {
   chainsaw: ['cdcChainsaws', 'oshaChainsaws', 'oshaRoofs'],
   'roof-tarp': ['oshaRoofs', 'oshaLadders', 'doeTarps', 'cdcDamagedBuildings'],
   mold: ['cdcCleanup', 'cdcMold', 'cdcDamagedBuildings'],
+  // Camping with no signal
+  'camp-start': ['npsTenEssentials', 'npsTripPlan', 'nwsFloodCamping', 'nwsLightningOutdoors', 'appleSatellite', 'forestLost'],
+  'camp-plan': ['npsTripPlan', 'npsTenEssentials'],
+  'camp-pack': ['npsTenEssentials'],
+  'camp-site': ['fsHazardTrees', 'nwsFloodCamping', 'lntCamp', 'nwsLightningOutdoors', 'npsStoringFood'],
+  'camp-animals': ['npsBears', 'npsLions'],
+  'camp-food': ['npsStoringFood', 'npsFoodHang', 'npsBears', 'lntWaste'],
+  'camp-lightning': ['nwsLightningOutdoors', 'cdcLightning'],
+  'camp-stream': ['npsRiverCrossing', 'npsSwiftWater', 'nwsFloodCamping'],
+  'camp-sleep': ['armySurvival', 'cdcWinter', 'cdcCarbonMonoxide'],
+  'camp-ticks': ['cdcTickBite', 'cdcTickPrevent', 'cdcPoisonPlants'],
+  'camp-feet': ['aadBlisters'],
+  'camp-toilet': ['lntWaste'],
+  'camp-long': ['lntCamp', 'lntWaste', 'cdcHands', 'cdcWater', 'fsHazardTrees', 'armySurvival'],
   // What's happening?
   'situation:hurt': ['redcrossFirstAid', 'medFirstAid', 'whoBasicCare'],
   'situation:power': ['readyPower', 'cdcCarbonMonoxide', 'usdaFoodSafety'],
