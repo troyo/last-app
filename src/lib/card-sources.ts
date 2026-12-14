@@ -381,6 +381,147 @@ const S = {
     title: 'NOAA Weather Radio',
     url: 'https://www.weather.gov/nwr/',
   },
+  // Big emergencies, babies and pets, storm clean-up (2026-12-14)
+  readyRadiation: {
+    by: 'Ready.gov (FEMA)',
+    title: 'Radiation emergencies',
+    url: 'https://www.ready.gov/radiation',
+  },
+  cdcGetInside: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Radiation emergencies: get inside',
+    url: 'https://www.cdc.gov/radiation-emergencies/response/get-inside.html',
+  },
+  cdcSelfDecon: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'How to self-decontaminate after a radiation emergency',
+    url: 'https://www.cdc.gov/radiation-emergencies/prevention/self-decontaminate.html',
+  },
+  cdcPotassiumIodide: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Potassium iodide (KI)',
+    url: 'https://www.cdc.gov/radiation-emergencies/treatment/potassium-iodide.html',
+  },
+  ahaDrowning: {
+    by: 'American Heart Association',
+    title: 'CPR with rescue breaths after drowning (2024 guidance)',
+    url: 'https://www.heart.org/en/news/2024/11/12/cpr-with-rescue-breaths-vital-to-resuscitation-after-drowning',
+  },
+  reachThrow: {
+    by: 'Palm Beach County Drowning Prevention Coalition',
+    title: 'Reach, throw, don’t go',
+    url: 'https://discover.pbc.gov/drowningprevention/Pages/Reach-Throw-DontGo.aspx',
+  },
+  redcrossDrowningSigns: {
+    by: 'Canadian Red Cross',
+    title: 'What does drowning sound and look like?',
+    url: 'https://www.redcross.ca/blog/2019/6/what-does-drowning-sound-and-look-like',
+  },
+  readyPandemic: {
+    by: 'Ready.gov (FEMA)',
+    title: 'Pandemic',
+    url: 'https://www.ready.gov/pandemic',
+  },
+  smartravellerUnrest: {
+    by: 'Australian Government (Smartraveller)',
+    title: 'Demonstrations and civil unrest',
+    url: 'https://www.smartraveller.gov.au/before-you-go/safety/demonstrations',
+  },
+  ucUnrest: {
+    by: 'University of California Risk Services',
+    title: 'Security advice: civil unrest',
+    url: 'https://www.ucop.edu/risk-services-travel/_files/security-advice-civil-unrest.pdf',
+  },
+  cdcRiotControl: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Riot control agents (tear gas)',
+    url: 'https://www.cdc.gov/chemical-emergencies/chemical-fact-sheets/riot-control-agents.html',
+  },
+  cdcFormulaEmergency: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Prepare and store powdered infant formula in an emergency',
+    url: 'https://www.cdc.gov/infant-feeding-emergencies-toolkit/php/powdered-infant-formula.html',
+  },
+  cdcInfantFeedingEmergency: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Infant feeding in emergencies: special considerations',
+    url: 'https://www.cdc.gov/infant-feeding-emergencies-toolkit/php/special-considerations.html',
+  },
+  cdcSafeSleep: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Helping babies sleep safely',
+    url: 'https://www.cdc.gov/sudden-infant-death/sleep-safely/index.html',
+  },
+  aapPowerOut: {
+    by: 'American Academy of Pediatrics (HealthyChildren.org)',
+    title: 'Keeping kids warm and safe when the power goes out',
+    url: 'https://www.healthychildren.org/English/tips-tools/ask-the-pediatrician/Pages/warm-when-the-power-goes-out.aspx',
+  },
+  aapColdWeather: {
+    by: 'American Academy of Pediatrics (HealthyChildren.org)',
+    title: 'Cold weather safety for children',
+    url: 'https://www.healthychildren.org/English/safety-prevention/at-play/Pages/Cold-Weather-Safety.aspx',
+  },
+  cdcPets: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Pet safety in emergencies',
+    url: 'https://www.cdc.gov/healthy-pets/emergency-preparedness/',
+  },
+  readyPets: {
+    by: 'Ready.gov (FEMA)',
+    title: 'Prepare your pets for disasters',
+    url: 'https://www.ready.gov/pets',
+  },
+  vetEmergency: {
+    by: 'Merck Veterinary Manual',
+    title: 'Emergency care for dogs and cats',
+    url: 'https://www.msdvetmanual.com/special-pet-topics/emergencies/emergency-care-for-dogs-and-cats',
+  },
+  vetHumanDrugs: {
+    by: 'Merck Veterinary Manual',
+    title: 'Poisoning from human over-the-counter drugs',
+    url: 'https://www.msdvetmanual.com/special-pet-topics/poisoning/poisoning-from-human-over-the-counter-drugs',
+  },
+  cdcChainsaws: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Chain saw safety',
+    url: 'https://www.cdc.gov/disasters/chainsaws.html',
+  },
+  oshaChainsaws: {
+    by: 'Occupational Safety and Health Administration (OSHA)',
+    title: 'Hurricane recovery: chain saw safety',
+    url: 'https://www.osha.gov/OshDoc/data_Hurricane_Facts/chainsaws.pdf',
+  },
+  oshaRoofs: {
+    by: 'Occupational Safety and Health Administration (OSHA)',
+    title: 'Hurricane eTool: roof inspection and tarping',
+    url: 'https://www.osha.gov/etools/hurricane/activity-sheets/building/roof-inspection',
+  },
+  oshaLadders: {
+    by: 'South Carolina OSHA',
+    title: 'Hurricane recovery: ladders',
+    url: 'https://osha.llr.sc.gov/pdfs/emergency/Fact%20Sheet%20Hurricane%20Recovery%20-%20Ladders.pdf',
+  },
+  doeTarps: {
+    by: 'US Department of Energy (Building America)',
+    title: 'Flooded homes: installing roof, window and door tarps',
+    url: 'https://basc.pnnl.gov/sites/default/files/video-transcripts/Flooded%20Homes_%20Installing%20Roof%2C%20Window%2C%20and%20Door%20Tarps.pdf',
+  },
+  cdcMold: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Mold clean-up guidelines',
+    url: 'https://www.cdc.gov/mold-health/about/clean-up.html',
+  },
+  cdcCleanup: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Guidelines for cleaning safely after a disaster',
+    url: 'https://www.cdc.gov/disasters/cleanup/facts.html',
+  },
+  cdcDamagedBuildings: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Staying safe around buildings damaged after a disaster',
+    url: 'https://www.cdc.gov/natural-disasters/psa-toolkit/staying-safe-around-buildings-damaged-after-a-disaster.html',
+  },
 } satisfies Record<string, Source>;
 
 type Key = keyof typeof S;
@@ -466,6 +607,20 @@ const CARDS: Record<string, Key[]> = {
   lithium: ['fireBatteries'],
   'radio-listen': ['nwsRadio', 'readyKit'],
   walkie: ['fccFrs'],
+  // Big emergencies, babies and pets, storm clean-up
+  drowning: ['reachThrow', 'ahaDrowning', 'redcrossDrowningSigns', 'redcrossFirstAid', 'readyFloods'],
+  nuclear: ['readyRadiation', 'cdcGetInside', 'cdcPotassiumIodide'],
+  'fallout-clean': ['cdcSelfDecon', 'readyRadiation', 'cdcGetInside'],
+  pandemic: ['readyPandemic'],
+  unrest: ['smartravellerUnrest', 'ucUnrest'],
+  'tear-gas': ['cdcRiotControl'],
+  'baby-feed': ['cdcFormulaEmergency', 'cdcInfantFeedingEmergency'],
+  'baby-care': ['cdcSafeSleep', 'aapColdWeather', 'aapPowerOut'],
+  pets: ['cdcPets', 'readyPets'],
+  'pet-hurt': ['vetEmergency', 'vetHumanDrugs'],
+  chainsaw: ['cdcChainsaws', 'oshaChainsaws', 'oshaRoofs'],
+  'roof-tarp': ['oshaRoofs', 'oshaLadders', 'doeTarps', 'cdcDamagedBuildings'],
+  mold: ['cdcCleanup', 'cdcMold', 'cdcDamagedBuildings'],
   // What's happening?
   'situation:hurt': ['redcrossFirstAid', 'medFirstAid', 'whoBasicCare'],
   'situation:power': ['readyPower', 'cdcCarbonMonoxide', 'usdaFoodSafety'],

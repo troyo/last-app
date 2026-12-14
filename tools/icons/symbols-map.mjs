@@ -3,6 +3,15 @@
 // names, plus a few plain words like 'blood'). Anything missing here falls back to the
 // old MaterialCommunityIcons drawing, so nothing ever shows up blank.
 export const SYMBOLS = {
+  // Big emergencies, babies and pets, storm clean-up.
+  radioactive: 'emergency_home',
+  shower: 'shower',
+  lifebuoy: 'support',
+  virus: 'coronavirus',
+  'weather-fog': 'air',
+  'baby-bottle': 'water_bottle',
+  'saw-blade': 'carpenter',
+  'water-alert': 'water_damage',
   // Vehicles and fuel; power, batteries and radio.
   'car-off': 'key_off',
   'car-battery': 'battery_alert',

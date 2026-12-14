@@ -30,13 +30,15 @@ When the power is out and the phone lines are down, Last App still works.
 Last App is a complete offline survival guide. Download it once and everything is saved on your phone: emergency first aid, disaster plans, prepper checklists and a full library of how-to guides. No internet, no signal and no account needed.
 
 KNOW WHAT TO DO IN SECONDS
-- 10 emergency cards with big, plain steps: bleeding, CPR, choking, burns, broken bones, overheating, hypothermia, safe water, lost outdoors and power outages
+- Emergency cards with big, plain steps: bleeding, CPR, choking, drowning, burns, broken bones, overheating, hypothermia, safe water, lost outdoors and power outages
 - "Show me" mode: moving pictures, one step at a time, read out loud
 - Built-in timers and a CPR beat you can follow
 - Written for when help can't come, in words anyone can follow
 
 READY FOR YOUR DISASTERS
 - Hurricanes, tornadoes, earthquakes, wildfires, floods, winter storms and extreme heat
+- Nuclear blasts and fallout, pandemics, riots and tear gas
+- Babies and pets with no power, and storm cleanup without getting hurt
 - What to do before, during and after
 - Advice that fits where you live and who is in your home
 

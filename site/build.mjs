@@ -27,9 +27,9 @@ const UPDATED = new Date().toLocaleDateString('en-US', { month: 'long', year: 'n
 const d = await loadData();
 // Order guides by how much they matter in a real emergency and how often people search for them.
 // (Our judgment of demand, not measured search volume.) Everything that lists guides follows this order.
-const RANK = ['water', 'cpr', 'bleeding', 'choking', 'power', 'food-cold', 'store-water', 'burn', 'warm', 'heat', 'cold', 'fire',
+const RANK = ['water', 'cpr', 'bleeding', 'choking', 'drowning', 'power', 'food-cold', 'store-water', 'burn', 'warm', 'heat', 'cold', 'fire',
   'shelter', 'wound', 'dehydration', 'broken-bone', 'allergy', 'seizure', 'snake-bite', 'find-water', 'cook', 'light', 'toilet', 'cool',
-  'phone', 'lost', 'signal', 'generator', 'elec-safe', 'car-no-start', 'jump-start', 'flat-tire', 'car-charge', 'radio-listen', 'lithium', 'keep-food', 'ration', 'garden', 'sick', 'firewood', 'forage', 'soap', 'latrine', 'find-way', 'trap',
+  'phone', 'lost', 'signal', 'nuclear', 'fallout-clean', 'pandemic', 'baby-feed', 'baby-care', 'unrest', 'tear-gas', 'pets', 'pet-hurt', 'mold', 'chainsaw', 'roof-tarp', 'generator', 'elec-safe', 'car-no-start', 'jump-start', 'flat-tire', 'car-charge', 'radio-listen', 'lithium', 'keep-food', 'ration', 'garden', 'sick', 'firewood', 'forage', 'soap', 'latrine', 'find-way', 'trap',
   'birth', 'tooth', 'chickens', 'watch', 'mend', 'death', 'germs', 'remedies', 'meat', 'staples', 'save-seed', 'well', 'overheat', 'car-stuck', 'car-battery', 'car-check', 'solar-phone', 'battery-test', 'flashlight', 'walkie', 'fuel', 'siphon', 'bike-flat', 'solar-12v', 'inverter', 'wire-join', 'car-layup', 'bike-care', 'grain', 'soil',
   'goats', 'charcoal', 'rope', 'cloth', 'clay-pots', 'mud-brick', 'tan', 'lime', 'forge', 'teach', 'calendar', 'meeting', 'morale', 'elders'];
 const rankOf = (id) => { const i = RANK.indexOf(id); return i < 0 ? RANK.length : i; };
@@ -113,6 +113,12 @@ const TOPICS = [
     blurb: 'Safe water, fire, shelter, signaling and what to do if you are lost.' },
   { id: 'power-outage', title: 'Power outage', h1: 'Living through a power outage', icon: 'power-off', hue: 'violet',
     blurb: 'Light, heat, cooking, food, water and toilets when the grid is down, using what is already in the house.' },
+  { id: 'big-emergencies', title: 'Big emergencies', h1: 'Nuclear fallout, pandemics and riots: what to do', icon: 'radioactive', hue: 'coral',
+    blurb: 'A nuclear blast or fallout, a disease spreading fast, riots and tear gas. Calm, plain steps for the emergencies people fear most.' },
+  { id: 'babies-and-pets', title: 'Babies and pets', h1: 'Babies and pets in an emergency', icon: 'paw', hue: 'brown',
+    blurb: 'Feeding a baby with no power or clean water, keeping a baby warm and sleeping safely, and keeping pets safe and helping a hurt one.' },
+  { id: 'storm-cleanup', title: 'Storm cleanup', h1: 'Clean up after a storm without getting hurt', icon: 'home-roof', hue: 'teal',
+    blurb: 'Chainsaws, ladders and damaged roofs, and drying out a flooded house before mold sets in.' },
   { id: 'vehicles', title: 'Vehicles and fuel', h1: 'Keep a car or bike running with no mechanic', icon: 'car-wrench', hue: 'coral',
     blurb: 'A car that will not start, a flat tire, an overheating engine, old fuel and bicycle repairs, in plain steps for people who have never opened a hood.' },
   { id: 'power-radio', title: 'Power, batteries and radio', h1: 'Power, batteries and radio when the grid is down', icon: 'solar-power', hue: 'sun',
@@ -122,12 +128,18 @@ const TOPICS = [
   { id: 'rebuild', title: 'Rebuild', h1: 'Skills to rebuild from scratch', icon: 'anvil', hue: 'brown',
     blurb: 'Old skills worth keeping: growing staple food, making rope, cloth, pots, bricks and tools, and living well as a group.' },
 ];
-const FIRST_AID = new Set(['bleeding', 'cpr', 'choking', 'burn', 'broken-bone', 'heat', 'cold', 'snake-bite', 'seizure', 'dehydration', 'wound', 'allergy']);
-const MEDICAL = new Set([...FIRST_AID, 'sick', 'birth', 'tooth', 'death', 'remedies', 'elders']);
+const FIRST_AID = new Set(['bleeding', 'cpr', 'choking', 'drowning', 'burn', 'broken-bone', 'heat', 'cold', 'snake-bite', 'seizure', 'dehydration', 'wound', 'allergy']);
+const MEDICAL = new Set([...FIRST_AID, 'sick', 'birth', 'tooth', 'death', 'remedies', 'elders', 'tear-gas', 'fallout-clean']);
 const topicOf = (c) =>
+  c.group === 'crisis' ? 'big-emergencies' : c.group === 'family' ? 'babies-and-pets' : c.group === 'cleanup' ? 'storm-cleanup' :
   c.group === 'vehicle' ? 'vehicles' : c.group === 'electric' ? 'power-radio' : c.group === 'outage' ? 'power-outage' : c.group === 'long' ? 'long-term-survival' : c.group === 'rebuild' ? 'rebuild' : FIRST_AID.has(c.id) ? 'first-aid' : 'outdoor-survival';
 
 const H1 = {
+  drowning: 'Someone is drowning: how to help without going under', nuclear: 'Nuclear blast or fallout: what to do', 'fallout-clean': 'How to wash off radioactive fallout',
+  pandemic: 'How to stay well when a disease is spreading', unrest: 'Riots or civil unrest nearby: how to stay safe', 'tear-gas': 'Tear gas or pepper spray: what to do',
+  'baby-feed': 'How to feed a baby with no power or clean water', 'baby-care': 'How to keep a baby warm and safe with no power',
+  pets: 'How to keep pets safe in a disaster', 'pet-hurt': 'Pet first aid when there is no vet', chainsaw: 'How to use a chainsaw safely after a storm',
+  'roof-tarp': 'How to cover a damaged roof with a tarp safely', mold: 'How to clean up a flooded house and stop mold',
   'car-no-start': 'Car won’t start: what to check, step by step', 'jump-start': 'How to jump-start a car safely', 'flat-tire': 'How to change a flat tire',
   overheat: 'Engine overheating: what to do', 'car-stuck': 'How to get a car unstuck from mud, snow or sand', 'car-check': 'The 5-minute car check anyone can do',
   'car-battery': 'How to keep a car battery from dying', fuel: 'How long gas lasts, and how to store fuel safely', siphon: 'How to move fuel between tanks safely',
@@ -831,7 +843,7 @@ const FAQ = [
   ['What is Last App?', `Last App is an offline survival guide for iPhone. It keeps first aid steps, disaster plans, prep checklists, offline maps and up to ${LIB} how-to guides saved on your phone, so they work with no power, no Wi-Fi and no cell service.`],
   ['Does Last App work without internet or cell service?', 'Yes. The emergency guides, disaster plans and checklists are built in and work from the first launch. Once you save a guide pack and a map of your area, everything works in airplane mode.'],
   ['Is Last App free?', `Yes. Last App is free to download, and the free version covers the essentials: the first aid guides, every disaster plan, the prep lists and one offline map of your area saved on your phone. For most emergencies, that is what you need. The Last App Unlimited Plan is for anyone who wants to be ready for anything. It unlocks the full library of ${LIB} how-to guides and as many offline maps as you want.`],
-  ['What emergencies does Last App cover?', `Hurricanes, tornadoes, earthquakes, wildfires, floods, winter storms and extreme heat, plus power outages, unsafe water and first aid such as bleeding, CPR, choking, burns and broken bones. There are ${CARDS.length} built-in step-by-step guides and prep plans for 3 days, 2 weeks, 3 months or 1 year.`],
+  ['What emergencies does Last App cover?', `Hurricanes, tornadoes, earthquakes, wildfires, floods, winter storms and extreme heat, plus power outages, unsafe water, nuclear fallout, pandemics, riots, storm cleanup, babies and pets, and first aid such as bleeding, CPR, choking, drowning, burns and broken bones. There are ${CARDS.length} built-in step-by-step guides and prep plans for 3 days, 2 weeks, 3 months or 1 year.`],
   ['Does Last App replace a doctor or 911?', 'No. Last App gives general information, not medical advice. If you can reach emergency services, do that first. The guides are written for the times when help can’t come, and every medical guide lists its sources, such as the American Red Cross, the CDC and the World Health Organization.'],
   ['Do I need an account?', 'No. There is no account and there are no ads in the app. Your place, your household, what you read and your location stay on your phone.'],
   ['How do the offline maps work?', 'You pick your town or neighborhood and Last App saves a map of it to your phone, with hospitals, shelters, police and fire stations marked. It can then give walking directions with no signal.'],
