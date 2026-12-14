@@ -303,7 +303,7 @@ const appCard = (line) => `<aside class="appcard">
   <span class="fine">Free to download.</span>
 </aside>`;
 
-// The site is a preview. What is held back is listed in a "lock" box that points to the app.
+// Pages show their full content. The "lock" box lists what the app adds on top (offline, sized lists, maps, ticks).
 const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3H9z"/></svg>';
 const lockBox = (items, where = 'lock', lead = 'The rest of this is in Last App') => `<div class="lock"><picture class="lock-ph" aria-hidden="true"><source media="(max-width: 760px)" srcset="/img/hero/dusk-m.webp?v=${HV['dusk-m']}"><img src="/img/hero/dusk.webp?v=${HV.dusk}" alt="" width="2200" height="1228" loading="lazy" decoding="async"></picture><div class="lock-in"><h2>Want all of this offline on your phone forever?</h2><p>${lead}:</p><ul>${items.filter(Boolean).map((x) => `<li>${LOCK}<span>${esc(x)}</span></li>`).join('')}</ul><div class="cta-row">${badge(where)}<span class="fine">Free to download. Works with no signal.</span></div></div></div>`;
 const moreLine = (n, what) => (n > 0 ? `<a class="more-in-app" href="${APP_HREF}" data-cta="more">${LOCK}<span>${n} more ${n === 1 ? what.replace(/s\b/, '') : what} in the app</span></a>` : '');
@@ -597,7 +597,7 @@ for (const h of d.HAZARDS) {
   const frames = (d.SHOW_ME[`hazard-${h.id}`] || []).filter((f) => f.pics?.[0]);
   const seenPic = new Set();
   const shots = frames.filter((f) => !seenPic.has(f.pics[0]) && seenPic.add(f.pics[0]));
-  const KEEP = 4;
+  const KEEP = shots.length;
   const picBlock = shots.length ? `<div class="block"><h2>In pictures</h2><p class="lead">The moves that matter most, one picture each.</p><div class="picgrid">${shots.slice(0, KEEP).map((f, i) => `<figure><img src="${pic(f.pics[0])}" alt="${esc(f.say)}" width="1080" height="780" loading="${i < 2 ? 'eager' : 'lazy'}"><figcaption>${esc(f.say)}</figcaption></figure>`).join('')}</div>${moreLine(shots.length - KEEP, 'pictures')}</div>` : '';
   const sec = (title, lead, items, cls = 'plain', keep = 99, what = 'steps') => `<div class="block"><h2>${title}</h2><p class="lead">${lead}</p><ul class="${cls}">${items.slice(0, keep).map((s) => `<li>${esc(s)}</li>`).join('')}</ul>${moreLine(items.length - keep, what)}</div>`;
   const desc = clip(`${h.blurb} What to do before, during and after, in plain steps, even with no power or phone service. From Last App.`, 158);
@@ -608,12 +608,12 @@ for (const h of d.HAZARDS) {
     <div class="cols"><article>
       ${introBlock(HAZARD_EXTRAS[h.id])}
       <div class="answer"><h2>The short answer</h2><p>${esc(`Before: ${h.before[0]} During: ${h.during[0]} After: ${h.after[0]}`)}</p></div>
-      ${sec('Get ready', 'Do these on a calm day.', h.before, 'check', 3)}
+      ${sec('Get ready', 'Do these on a calm day.', h.before, 'check')}
       ${sec('It’s happening', 'What to do right now.', h.during)}
       ${picBlock}
-      ${sec('Afterwards', 'The hours and days after, on your own.', h.after, 'plain', 2)}
-      ${sec('What not to do', 'These are the mistakes that hurt people.', h.dont, 'dont', 2, 'mistakes to avoid')}
-      ${lockBox([`The full ${lc(h.title)} plan: every get-ready job, and the days after`, 'A prep list sized for your household and your area', 'Offline maps to shelters and hospitals, with walking directions', `${CARDS.length} built-in guides for power, water and first aid`])}
+      ${sec('Afterwards', 'The hours and days after, on your own.', h.after)}
+      ${sec('What not to do', 'These are the mistakes that hurt people.', h.dont, 'dont')}
+      ${lockBox([`This ${lc(h.title)} plan saved on your phone, so it opens with no signal`, 'A prep list sized for your household and your area', 'Offline maps to shelters and hospitals, with walking directions', `${CARDS.length} built-in guides for power, water and first aid`], 'lock', 'There’s more for this in Last App')}
       ${faqBlock(HAZARD_EXTRAS[h.id])}
       <div class="block"><h2>Guides you may need</h2><div class="rows">${['power', 'store-water', 'water', 'food-cold', 'bleeding', 'wound'].map((id) => cardRow(byId[id])).join('')}${row(LISTS[1].icon, LISTS[1].hue, LIST['2-weeks'].h1, LISTS[1].blurb, listUrl(LISTS[1]))}</div></div>
       <div class="block"><h2>Other disasters</h2><div class="rows">${d.HAZARDS.filter((x) => x.id !== h.id).map((x) => row(x.icon, x.hue, x.title, x.blurb, hazUrl(x))).join('')}</div></div>
@@ -648,8 +648,8 @@ for (const l of LISTS) {
     <div class="cols"><article>
       ${introBlock(x)}
       <div class="answer"><h2>The short answer</h2><p>${esc(`Start with ${l.groups[0].items.slice(0, 3).map((i) => lc(i.text)).join('; ')}. Then work down the list a little at a time.`)}</p></div>
-      ${l.groups.map((g, gi) => { const keep = gi === 0 ? g.items.length : 2; return `<div class="block"><h2>${esc(g.title)}</h2>${g.note ? `<p class="lead">${esc(g.note)}</p>` : ''}<ul class="check">${g.items.slice(0, keep).map((i) => `<li>${esc(i.text)}${i.why && gi === 0 ? `<small>${esc(i.why)}</small>` : ''}</li>`).join('')}</ul>${moreLine(g.items.length - keep, 'items')}</div>`; }).join('')}
-      ${lockBox([`All ${n} items, with the reason for each one`, 'Amounts worked out for the number of people in your home', 'Extra items for the disasters where you live', 'Tick things off as you pack, saved on your phone'])}
+      ${l.groups.map((g, gi) => { const keep = g.items.length; return `<div class="block"><h2>${esc(g.title)}</h2>${g.note ? `<p class="lead">${esc(g.note)}</p>` : ''}<ul class="check">${g.items.slice(0, keep).map((i) => `<li>${esc(i.text)}${i.why ? `<small>${esc(i.why)}</small>` : ''}</li>`).join('')}</ul>${moreLine(g.items.length - keep, 'items')}</div>`; }).join('')}
+      ${lockBox(['Amounts worked out for the number of people in your home', 'Extra items for the disasters where you live', 'Tick things off as you pack, saved on your phone', 'The whole list on your phone, with no signal needed'], 'lock', 'There’s more for this list in Last App')}
       ${faqBlock(x)}
       <div class="block"><h2>Other prep lists</h2><div class="rows">${LISTS.filter((x) => x.id !== l.id).map((x) => row(x.icon, x.hue, LIST[x.id].h1, x.blurb, listUrl(x))).join('')}${row('calendar-month', 'green', 'First-year survival plan', 'What to do in the first hour, day, week, month and each season.', YEAR_URL)}</div></div>
       ${sourcesBlock(src, 'Official guidance to read alongside this list:')}
@@ -666,8 +666,8 @@ for (const l of LISTS) {
     body: `<div class="wrap"><div class="head">${icon('calendar-month', 'green')}<h1>The first-year survival plan</h1><p class="when">What to do first, and what can wait. ${jobs} jobs in the order that matters, from the first hour to the second year.</p>${byline(EXTRAS.year.src)}</div>
     <div class="cols"><article>
       ${introBlock(EXTRAS.year)}
-      ${d.YEAR_PLAN.map((p, pi) => `<div class="block" id="${p.id}"><h2>${esc(p.title)}</h2><p class="lead">Goal: ${esc(p.goal)}</p><ul class="check">${p.jobs.slice(0, pi < 2 ? 99 : 1).map((j) => { const u = j.open && appHref(j.open.href); return `<li>${esc(j.text)}${u ? `<small><a href="${u}">${esc(j.open.label)}</a></small>` : ''}</li>`; }).join('')}</ul>${pi < 2 ? '' : moreLine(p.jobs.length - 1, 'jobs')}</div>`).join('')}
-      ${lockBox([`All ${jobs} jobs, from the first hour to year two`, 'The right guide opens for each job', 'Tick jobs off as you go, saved on your phone', 'Works with no power and no signal'])}
+      ${d.YEAR_PLAN.map((p, pi) => `<div class="block" id="${p.id}"><h2>${esc(p.title)}</h2><p class="lead">Goal: ${esc(p.goal)}</p><ul class="check">${p.jobs.map((j) => { const u = j.open && appHref(j.open.href); return `<li>${esc(j.text)}${u ? `<small><a href="${u}">${esc(j.open.label)}</a></small>` : ''}</li>`; }).join('')}</ul></div>`).join('')}
+      ${lockBox(['The whole plan saved on your phone, with no power or signal needed', 'The right guide opens for each job, with pictures', 'Tick jobs off as you go, saved on your phone', `${CARDS.length} built-in guides, and up to ${LIB} with the Unlimited Plan`], 'lock', 'There’s more to this plan in Last App')}
       ${faqBlock(EXTRAS.year)}
       ${sourcesBlock(EXTRAS.year.src, 'Official guidance to read alongside this plan:')}
     </article><div class="side">${appCard('Last App keeps the whole plan and every guide it points to on your iPhone.')}${compareLink}</div></div></div>`,
@@ -1219,7 +1219,7 @@ page({
   body: `<div class="wrap"><div class="prose"><h1>Terms of Use</h1>
     <p>These are the terms you agree to when you first open Last App. They are written in plain words on purpose. By using the app or this website, you agree to them.</p>
     ${d.TERMS.map((t) => `<h2>${esc(t.title)}</h2><p>${esc(t.body)}</p>`).join('')}
-    <h2>This website</h2><p>The guides on trylastapp.com are previews of what is in the app. The same terms apply to them: general information only, used at your own risk.</p>
+    <h2>This website</h2><p>The guides on trylastapp.com come from the app. The same terms apply to them: general information only, used at your own risk.</p>
     <h2>Purchases and subscriptions</h2><p>Last App is free to download. Last App Unlimited is sold through Apple’s App Store, either as a yearly subscription or as a one-time Lifetime purchase. A yearly subscription renews each year until you cancel it in your iPhone’s Settings, under your name, then Subscriptions. Apple handles payments and refunds. Your use of the app is also covered by <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Apple’s standard licence agreement for apps</a>.</p>
     <h2>Your privacy</h2><p>See the <a href="/privacy/">Privacy Policy</a>.</p>
     <h2>Questions</h2><p>Visit the <a href="/support/">Support page</a>.</p>
