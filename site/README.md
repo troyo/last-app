@@ -12,3 +12,7 @@ static server (for example `npx serve dist`).
 
 Hosting: Vercel project with Root Directory set to `site`. The address is https://trylastapp.com. Set `SITE_URL` if the
 address changes (it is used for canonical links, the sitemap and llms.txt).
+
+## After each publish: tell Bing (IndexNow)
+
+Run `node indexnow.mjs` from `site/` after a production deploy. It sends every URL in `dist/sitemap.xml` to IndexNow so Bing (which also feeds Copilot and ChatGPT search) re-crawls within minutes. The key file lives in `src/static/` and is served at the site root; keep it.

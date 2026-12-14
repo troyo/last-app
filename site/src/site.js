@@ -194,3 +194,39 @@ document.querySelectorAll('.faq').forEach(function (box) {
     box.querySelectorAll('details[open]').forEach(function (o) { if (o !== d) o.open = false; });
   }, true);
 });
+
+// Guide pages: mark the part of the page being read in the "On this page" list.
+(function () {
+  var links = document.querySelectorAll('.toc a');
+  if (!links.length || !('IntersectionObserver' in window)) return;
+  var byId = {};
+  links.forEach(function (a) { byId[a.getAttribute('href').slice(1)] = a.parentNode; });
+  var mark = function (id) { links.forEach(function (a) { a.parentNode.classList.remove('on'); }); if (byId[id]) byId[id].classList.add('on'); };
+  var io = new IntersectionObserver(function (seen) {
+    seen.forEach(function (e) { if (e.isIntersecting) mark(e.target.id); });
+  }, { rootMargin: '-10% 0px -70% 0px' });
+  Object.keys(byId).forEach(function (id) { var el = document.getElementById(id); if (el) io.observe(el); });
+  mark(Object.keys(byId)[0]);
+})();
+
+// Checklists: tap a line to tick it. Ticks are kept on this device for this page.
+(function () {
+  var items = document.querySelectorAll('ul.check li');
+  if (!items.length) return;
+  var key = 'ticks:' + location.pathname, saved = {};
+  try { saved = JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) {}
+  var keep = function () { try { localStorage.setItem(key, JSON.stringify(saved)); } catch (e) {} };
+  items.forEach(function (li, i) {
+    li.setAttribute('role', 'checkbox');
+    li.setAttribute('tabindex', '0');
+    li.setAttribute('aria-checked', saved[i] ? 'true' : 'false');
+    var flip = function () {
+      var on = li.getAttribute('aria-checked') !== 'true';
+      li.setAttribute('aria-checked', on ? 'true' : 'false');
+      if (on) saved[i] = 1; else delete saved[i];
+      keep();
+    };
+    li.addEventListener('click', function (e) { if (!e.target.closest('a')) flip(); });
+    li.addEventListener('keydown', function (e) { if (e.key === ' ' || e.key === 'Enter') { if (e.target.closest('a')) return; e.preventDefault(); flip(); } });
+  });
+})();

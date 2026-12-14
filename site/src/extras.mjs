@@ -389,3 +389,147 @@ export const GLOSSARY = [
   ['Tourniquet', 'A tight band put high on an arm or leg to stop life-threatening bleeding.', '/guides/how-to-stop-bad-bleeding/'],
   ['Water filter and water purifier', 'A filter strains out dirt and most germs. Purifying, by boiling or with bleach, kills germs. Neither removes fuel or chemicals.', '/guides/how-to-make-water-safe-to-drink/'],
 ];
+
+/**
+ * Skill path pages. Every fact here comes from the app's own cards on that path
+ * (or from the sources listed), so the page and the guides never disagree.
+ */
+export const PATH_EXTRAS = {
+  water: {
+    intro: 'A person can go weeks without food but only a few days without water, so water is the first skill to learn. This path takes you from the easy part, saving tap water while it still runs, to the hard part, having a clean supply all year. Learn the guides in order. Each one covers a gap the one before it leaves open.',
+    have: ['Clean pots, jugs and bottles with lids', 'Plain, unscented household bleach', 'A clean cloth or coffee filters', 'A pot and a way to boil water', 'Sturdy trash bags and a bucket'],
+    faq: [
+      ['How much water does one person need a day?', 'Plan on 1 gallon per person per day for drinking and basic washing. A family of four needs about 12 gallons to get through 3 days. Hot weather, sickness and nursing mothers need more.'],
+      ['What is the safest way to make water drinkable?', 'Boiling. Bring the water to a full rolling boil for 1 minute, or 3 minutes high in the mountains, then let it cool. If the water is cloudy, let it settle and pour it through a clean cloth first.'],
+      ['Where can I find water in my home when the taps are dry?', 'The water heater tank once it has cooled, the toilet tank (not the bowl, and only if it has no blue cleaner in it), melted ice cubes and the liquid in canned food. Rain you catch yourself is the safest water from outdoors.'],
+      ['Why is a toilet guide on the water path?', 'Because waste is how water gets dirty. A latrine or toilet too close to your water undoes everything else. Keep it at least 200 feet from any well, stream or lake, and downhill from where you collect water.'],
+    ],
+    src: [S.readyWater, S.cdcWater, S.epaWater],
+  },
+  fire: {
+    intro: 'Fire gives you heat, light, cooked food and safe water, which is why everything else on this path depends on the first guide. Start with building a fire that lights the first time, then learn to cook and light a room safely, then how to keep people warm and spot the signs when someone is getting dangerously cold.',
+    have: ['Matches or lighters kept dry, in more than one place', 'Dry tinder: paper, lint or bark shavings', 'A grill or camp stove for outdoor cooking', 'A flashlight or headlamp for each person', 'Dry socks, hats and layers for everyone'],
+    faq: [
+      ['What do I need to start a fire?', 'Three piles, gathered before you light anything: tinder such as dry grass, paper or lint, kindling such as twigs thinner than a pencil, and fuel such as wrist-thick dead wood. Collect twice what you think you need.'],
+      ['Can I cook indoors on a grill or camp stove when the power is out?', 'No. A grill, camp stove or open fire must be used outdoors, well away from doors and windows. The fumes hold carbon monoxide, which has no smell and can kill.'],
+      ['How far ahead do I need to cut firewood?', 'Months. Fresh-cut wood needs 6 months to a year to dry. For this winter, gather dead branches and dead standing trees first, because they are already dry.'],
+      ['How do I know someone is getting too cold?', 'Watch for hard shivering, slurred words, clumsiness or sleepiness. Get them out of the wind, rain and snow, and swap wet clothes for dry ones.'],
+    ],
+    src: [S.readyPower],
+  },
+  food: {
+    intro: 'Food is a long game. In the first days the job is to save what is already in your fridge and count what is in the cupboard. After that it turns to keeping food without a fridge and bringing in more: a garden, wild plants you are sure of, fish, eggs and grain. This is the longest path, and the early guides matter most.',
+    have: ['A cooler and ice, or frozen water bottles', 'A written list of every can, bag and jar', 'Salt, for keeping meat and fish', 'Seeds, or sprouting potatoes and dry beans', 'A spade and a sunny patch near water'],
+    faq: [
+      ['How long does food stay safe in a fridge with no power?', 'About 4 hours if the door stays shut. A full freezer lasts about 2 days and a half-full one about 1 day. Keep both doors closed, because cold escapes every time you open them.'],
+      ['How do I work out how long my food will last?', 'Bring it all to one place and count it. An adult needs about 2,000 calories a day, and labels show the calories. With no labels, one pound of dry rice, beans, flour or pasta feeds one adult for about a day.'],
+      ['What should I plant first?', 'Beans and potatoes. They give the most food for the least skill and land. Pick a spot with sun for most of the day and start small, with a bed you can reach across without stepping on it.'],
+      ['Is it safe to eat wild plants?', 'Only a plant you can name for sure. If you are not sure, leave it. Hunger takes weeks to do harm, and the wrong plant can do it in a day. Start with a few that are easy to know, such as dandelion and cattail.'],
+    ],
+    src: [S.readyFood, S.foodSafety],
+  },
+  shelter: {
+    intro: 'Cold and wet can put a person in danger faster than hunger or thirst, so shelter comes before food. This path covers a night outdoors, what to do the moment you realise you are lost, finding your way without a compass and making yourself easy to find. It ends with keeping a group safe and your gear in working order.',
+    have: ['A tarp, plastic sheet or large trash bags', 'Cord or rope', 'A whistle and a small mirror', 'Warm layers and a hat', 'A needle and strong thread'],
+    faq: [
+      ['What should I do first if I am lost?', 'Stop. Sit down, breathe and stay where you are. People who stay put get found faster. Then get warm and dry: put on layers and get out of the wind and rain.'],
+      ['How do I signal for help without a phone?', 'Three of anything means help: 3 whistle blasts, 3 shouts, 3 flashes or 3 fires. Pause, then repeat. Get into the open and as high as is safe, such as a clearing, hilltop, shoreline or roof.'],
+      ['When should I start building a shelter?', 'At least 2 hours before dark. Pick a spot that is dry, flat and out of the wind, away from dead trees, cliffs and river banks that can flood.'],
+      ['How can I find north without a compass?', 'Use the sun. It rises in the east and sets in the west. In the United States it sits in the south at midday, so midday shadows point north.'],
+    ],
+    src: [],
+  },
+  medicine: {
+    intro: 'These are the injuries and illnesses most likely to put a life at risk when help can’t come, in the order to learn them. Bad bleeding comes first because it can be over in minutes. Read each guide now, while things are calm, so the steps are familiar when you need them. If you can reach 911 or a doctor, do that first. General info, not medical advice.',
+    have: ['Clean cloths or gauze', 'Soap and clean water', 'Gloves', 'Sugar and salt, for a rehydration drink', 'Something stiff for a splint, such as a rolled magazine'],
+    faq: [
+      ['What first aid should I learn first?', 'Bad bleeding, then CPR, then choking. Those three can be over in minutes, so there is no time to look them up. Cuts, burns, broken bones and caring for someone sick come after.'],
+      ['How do I stop bad bleeding?', 'Press hard, right on the wound, with a clean cloth or your bare hand. Keep pressing for at least 10 minutes and do not lift to peek. The bad bleeding guide has every step.'],
+      ['How long should I cool a burn?', 'Cool it with cool, clean water for 20 minutes. With no running water, pour it slowly from a jug or keep re-wetting a clean cloth. Take off rings, watches or tight clothes near the burn unless they are stuck to the skin.'],
+      ['Does this replace a first aid class?', 'No. A hands-on class is the best way to learn CPR and bleeding control, and a doctor or 911 always comes first when you can reach them. These guides are for when you cannot.'],
+    ],
+    src: [],
+  },
+  make: {
+    intro: 'Rope frays, pots crack, clothes wear thin and tools go blunt. This path is about making and mending the things that wear out. It starts with what needs nothing but your hands, such as rope from plants and a needle and thread, and works up to charcoal, clay, mud brick, leather, cloth and shaping steel.',
+    have: ['A needle, strong thread and dental floss', 'A sharp knife and a way to sharpen it', 'A bucket and a steel drum or large can', 'Hardwood ash and saved fat, for soap', 'Scrap steel and a heavy hammer'],
+    faq: [
+      ['What can I make first with no tools?', 'Rope and string. You need only your hands and some fibers: the inner bark of dead branches, nettle or milkweed stalks, long grass, or strips of cloth or plastic bags. Pull a fiber hard and knot it. If it does not snap, it will make string.'],
+      ['Why does soap matter so much?', 'Soap prevents more sickness than any medicine, because clean hands stop germs before they spread. It can be made from two things most groups have: white ash from hardwood fires and saved fat.'],
+      ['How do I know if dirt is clay?', 'Wet a lump and roll it into a snake as thick as a finger. If it bends into a ring without cracking, it is clay. Look in stream banks, pond edges and road cuts.'],
+      ['Should I mend things or make new ones?', 'Mend first. Fix small damage right away, because a small tear soon becomes a ruined coat. Making new takes far more time and material than a few stitches.'],
+    ],
+    src: [],
+  },
+  community: {
+    intro: 'People last longer together than alone, but only if the group stays healthy, fair and hopeful. This path covers the habits that prevent most sickness, how to make decisions and share the night watch, and how to keep track of the date and the stores. It ends with looking after spirits, children, elders and each other.',
+    have: ['Soap and a place to wash hands', 'Paper and pencils', 'A wall or board for rules and the date', 'A whistle or bell for the night watch', 'Plain honey and salt'],
+    faq: [
+      ['What keeps a group from falling apart?', 'A few fair rules agreed together before there is trouble, written where everyone can see them, and a meeting on the same day every week where everyone old enough to work may speak.'],
+      ['Which habits prevent the most sickness?', 'Washing hands, boiling or treating water, and keeping waste away from water and food. Germs get in through the mouth, nose, eyes and any break in the skin, so those few habits block most of them.'],
+      ['How do we keep track of the date with no phones?', 'Write down the full date today, while a phone still works, then mark one line for every day after. Give one person the job each morning and a second person to check them.'],
+      ['How do you keep spirits up in a long emergency?', 'Keep a daily rhythm: get up, eat, work and sleep at the same times. Give everyone a job that matters, including children, older people and anyone who is hurt. Feeling useful steadies people.'],
+    ],
+    src: [],
+  },
+};
+
+/** "What's happening?" pages. Same rule: facts come from the linked cards or the sources listed. */
+export const SIT_EXTRAS = {
+  hurt: {
+    intro: 'When someone is hurt, the hardest part is knowing where to start. Check the two things that cannot wait first: bad bleeding, and whether they are awake and breathing. After that, match what you see to a guide below. Each one gives big, plain steps, one action at a time.',
+    faq: [
+      ['What should I check first when someone is hurt?', 'Bad bleeding and breathing. If blood is flowing, spurting or soaking through, press hard on the wound. If they will not wake up and are not breathing normally, start CPR. Everything else can wait a moment.'],
+      ['What if I am not sure what is wrong?', 'Go by what you can see: blood, a burn, a limb that looks bent, trouble breathing, hard shivering or someone who is far too hot. Pick the guide that matches. If you can reach 911 or a doctor, do that first.'],
+      ['Can I use these guides without internet?', 'On this website you need a connection. In the Last App iPhone app, every guide is saved on the phone and works with no signal, with a picture for each step.'],
+    ],
+    src: [],
+  },
+  power: {
+    intro: 'Most power outages end within a few hours, but storms and grid failures can last days. The order matters: protect your home from fire first, then your food, then your phone battery, then heat or cooling. These guides use what is already in most homes.',
+    faq: [
+      ['What should I do first when the power goes out?', 'Grab a flashlight instead of candles and unplug TVs and computers so a surge does not damage them when the power returns. Then keep the fridge and freezer shut.'],
+      ['How long is food safe in the fridge without power?', 'About 4 hours if the door stays shut. A full freezer holds for about 2 days and a half-full one for about 1 day.'],
+      ['Is it safe to run a generator in the garage?', 'No. Never run a generator, grill or camp stove indoors or in a garage, even with the door open. The fumes hold carbon monoxide, which has no smell and can kill.'],
+      ['Should I save water during a power outage?', 'Yes, while the taps still run. Fill clean pots, bottles and jugs, then the bathtub. In a long outage, water pressure can drop or stop.'],
+    ],
+    src: [S.readyPower, S.foodSafety],
+  },
+  water: {
+    intro: 'If the taps are dry or the water is not safe, work through four jobs in order: save whatever still comes out, make any water safe before you drink it, find more, and keep the toilet from becoming a health problem. Plan on 1 gallon per person per day.',
+    faq: [
+      ['What should I do first when the water stops?', 'Save what is left. If any taps still run, fill every clean pot, bottle, jug and bowl and put lids on them. Fill the bathtub and sinks for washing and flushing.'],
+      ['Can I drink water from the water heater?', 'Yes. The water heater tank is one of the best sources in a home. Let it cool first. The toilet tank also works, but not the bowl, and only if there is no blue cleaner or tablet in it.'],
+      ['How do I make water safe to drink?', 'Bring it to a full rolling boil for 1 minute, or 3 minutes high in the mountains, then let it cool. If it is cloudy, let it settle and pour it through a clean cloth first.'],
+      ['How do I flush a toilet with no running water?', 'Pour a bucket of water that is not for drinking straight into the bowl. With no spare water, line the dry bowl or a sturdy bucket with two trash bags.'],
+    ],
+    src: [S.readyWater, S.cdcWater, S.epaWater],
+  },
+  storm: {
+    intro: 'A storm warning gives you something most emergencies do not: time. Use the hours before it arrives for the jobs that become impossible later, such as filling water containers, charging phones and fuelling the car. Then open the plan for your kind of storm.',
+    faq: [
+      ['What should I do first when a storm is coming?', 'Fill water containers and the bathtub, charge every phone and power bank, fill the car with fuel, bring in or tie down anything loose outside, and put medicine, papers, cash and chargers in one bag by the door.'],
+      ['How much water should I store before a storm?', 'Plan on 1 gallon per person per day, for at least 3 days. A family of four needs about 12 gallons. Fill the bathtub as well, for washing and flushing.'],
+      ['Should I stay or leave?', 'If officials tell you to leave, go, and go early. Roads fill up and flood. If you stay, the plan for your kind of storm shows the safest place in the home.'],
+    ],
+    src: [S.readyKit, S.readyPlan],
+  },
+  temp: {
+    intro: 'Heat and cold are dangerous in the same quiet way: a person slides into trouble without noticing. There are two different jobs here. One is helping a person who is already too hot or too cold. The other is keeping a home liveable with no heating or air conditioning.',
+    faq: [
+      ['What are the signs someone is too cold?', 'Hard shivering, slurred words, clumsiness or sleepiness. Get them out of the wind, rain and snow, and swap wet clothes for dry ones.'],
+      ['How do I stay warm in a house with no heat?', 'Put on layers before you feel cold: a snug layer next to the skin, a thick loose layer, and something that blocks wind on top. Cover your head, neck, hands and feet. Dry socks matter most.'],
+      ['Who is most at risk in extreme heat or cold?', 'Babies, older people, and anyone who is sick or cannot move around easily. Check on them often, because they may not notice or say that something is wrong.'],
+    ],
+    src: [],
+  },
+  leave: {
+    intro: 'Leaving early is almost always safer than leaving late. Fire, flood water and traffic all move faster than people expect. If you are told to go, or you see flames, rising water or smell gas, go now. The list below is what to grab, and the guides after it cover the trip itself.',
+    faq: [
+      ['What should I take if I have to leave fast?', 'Water, medicine, phone and charger, papers and cash, warm clothes and sturdy shoes. Take pets, with their food and a leash or carrier.'],
+      ['Should I turn off the gas, water and power before I go?', 'Only if there is time and you know how. Do not delay leaving to do it. Leave a note on the door saying where you went and when.'],
+      ['Is it safe to drive through flood water?', 'No. Never drive or walk through moving water. Take roads you know, and turn around if water covers the road.'],
+    ],
+    src: [S.readyPlan, S.readyKit],
+  },
+};
