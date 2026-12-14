@@ -115,6 +115,20 @@ export const STEP_TITLES = {
 // Names for the later steps of each guide. The website now shows every step (Troy, 2026-12-14), so these continue
 // each list above. Same rule: words from the step itself.
 const MORE = {
+  // ----- big emergencies, babies and pets, storm cleanup -----
+  drowning: ['Shout for help', 'Reach', 'Throw', 'Only go in with a float', 'Check for breathing', 'Not breathing? 2 breaths, then 30 pushes', 'Can’t give breaths? Keep pushing', 'Breathing? Roll them onto their side'],
+  nuclear: ['Don’t look at the flash', 'Get inside a building fast', 'Take off your outer layer', 'Go to the basement or the middle', 'Shut windows, doors and fans', 'Wash uncovered skin and hair', 'Stay inside for at least 24 hours', 'Stay where you are'],
+  'fallout-clean': ['Take off your outer layer slowly', 'Bag the clothes', 'Take a warm shower', 'Be gentle', 'No shower? Use a sink', 'No running water? Use a wet cloth', 'Blow your nose and wipe your eyes and ears', 'Put on clean clothes'],
+  pandemic: ['Stay home as much as you can', 'Wash your hands for 20 seconds', 'Wear a snug mask', 'Stay 6 feet away', 'Cough or sneeze into your elbow', 'Wipe what everyone touches', 'Someone at home gets sick?', 'Keep a few weeks of supplies'],
+  'baby-feed': ['Breastfeeding? Keep going', 'Ready-to-feed formula is safest', 'Using powder? Wash your hands first', 'Mix powder with safe water', 'Water first, then powder', 'Close the lid and shake', 'Make only what the baby will drink now', 'Bottles hard to clean? Use a cup'],
+  'baby-care': ['Cold? Keep everyone in one room', 'One more layer than you', 'Sleeper or sleep sack, not blankets', 'On their back, on a firm, flat surface', 'Same room, own bed', 'Feel the baby’s chest', 'Hot? Use the coolest room', 'Never heat with a gas stove, grill or car'],
+  unrest: ['Stay away from protests and crowds', 'At home? Stay home', 'Out? Leave the area', 'Caught in a crowd? Move with it', 'Keep away from glass', 'Driving? Turn off early', 'Crowd around your car? Stop', 'Gas or smoke? Move away and uphill'],
+  'tear-gas': ['Get to fresh air fast', 'Take out contact lenses', 'Rinse your eyes for 10 to 15 minutes', 'Take off clothes that got gas on them', 'Double-bag the clothes', 'Wash your skin and hair', 'Wash your glasses'],
+  pets: ['If you leave, take your pets', 'Never leave a pet tied up outside', 'Pack a pet bag', 'Collar and tag on each pet', 'Leash or carrier outside', 'Keep them out of floodwater', 'Watch for stress'],
+  'pet-hurt': ['Protect yourself first', 'Dog? Tie a soft muzzle', 'Bleeding? Press hard', 'Overheated? Shade and cool water', 'Offer small sips of water', 'Can’t walk? Slide it onto a board', 'Cat? Wrap it in a towel'],
+  mold: ['Turn the power off first', 'Go in by daylight', 'Wear a mask, gloves, goggles and boots', 'Open the doors and windows', 'Start within 1 to 2 days', 'Throw out what can’t be cleaned', 'Cut out wet drywall and insulation', 'Scrub hard surfaces', 'Rinse and dry completely'],
+  chainsaw: ['Gear up', 'Look up and around first', 'Fill the tank with the engine off', 'Start the saw on the ground', 'Both hands on, feet apart', 'Cut at waist height or lower', 'Keep the tip off the wood', 'Watch for bent branches and trunks', 'Keep others well away'],
+  'roof-tarp': ['Look from the ground first', 'Wait for a dry, calm day', 'Look up for power lines', 'Set the ladder on firm ground', 'Ladder 3 feet above the roof edge', 'Climb with 3 points of contact', 'Wear grippy shoes and step with care', 'Unroll the tarp over the peak', 'Fix the edges with boards'],
   water: ['Stir and wait 30 minutes', 'Store it clean and covered'],
   lost: ['Signal in threes', 'Sip your water'],
   power: ['Save your phone', 'Pick one room'],
