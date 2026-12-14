@@ -228,7 +228,7 @@ function Setup({ plan, change, setSelf, send }: Shared) {
                 home={plan.self?.home ?? ''}
                 onHome={(home) => setSelf({ home })}
                 pin={hasPin(plan.self) ? plan.self : undefined}
-                onPin={(pin) => setSelf(pin)}
+                onPin={(pin) => setSelf(pin ?? { lat: undefined, lon: undefined })}
               />
             </FadeIn>
           )}
@@ -809,7 +809,7 @@ function Page({ plan, change, setSelf, send }: Shared) {
                       home={m.home ?? ''}
                       onHome={(home) => setSelf({ home })}
                       pin={hasPin(m) ? m : undefined}
-                      onPin={(pin) => setSelf(pin)}
+                      onPin={(pin) => setSelf(pin ?? { lat: undefined, lon: undefined })}
                     />
                   </View>
                 )}
@@ -1242,7 +1242,8 @@ function HomeFields(p: {
   home: string;
   onHome: (v: string) => void;
   pin?: Pin;
-  onPin: (pin: Pin) => void;
+  /** No pin means the place was cleared, or typed and not yet picked from the list. */
+  onPin: (pin?: Pin) => void;
 }) {
   return (
     <View style={{ gap: 12 }}>
@@ -1263,10 +1264,10 @@ function HomeFields(p: {
         pin={p.pin}
         onChange={(home, pin) => {
           p.onHome(home);
-          if (pin) p.onPin(pin);
+          p.onPin(pin);
         }}
         here
-        hereLabel="I’m home now: pin it here"
+        hereLabel="I’m home now: use where I am"
       />
     </View>
   );
@@ -1277,6 +1278,9 @@ function HomeFields(p: {
  * pinned on the map. With no signal it still finds the places saved in the app, and the
  * "I'm there now" row pins from GPS.
  */
+/** What a place pinned from GPS is called, since it has no address. */
+const HERE = 'Pinned spot';
+
 function PlaceInput(p: {
   ink: Ink;
   label: string;
@@ -1328,18 +1332,47 @@ function PlaceInput(p: {
     setLocating(false);
     if (fix) {
       setOpen(false);
-      p.onChange(p.value.trim() || 'Pinned spot', { lat: fix.lat, lon: fix.lon });
+      p.onChange(HERE, { lat: fix.lat, lon: fix.lon });
     } else setNote('Couldn’t find you. Step outside for a clear view of the sky and try again.');
   };
+  const clear = () => {
+    turn.current++;
+    setOpen(false);
+    setFound([]);
+    setNote('');
+    p.onChange('', undefined);
+  };
+  // Chosen: one tidy row that says what was picked, with a way to change it. Nothing else to
+  // tap, so it is clear the place is set.
+  if (p.pin) {
+    const gps = p.value === HERE;
+    return (
+      <View style={{ gap: 6 }}>
+        <Text style={{ color: ink.text, fontSize: 16, fontWeight: '700' }}>{p.label}</Text>
+        <View style={[s.input, s.search, { backgroundColor: ink.field, borderColor: ink.edge }]}>
+          <AppIcon name="map-marker" size={22} color="#D32F2F" />
+          <Text
+            numberOfLines={2}
+            style={{ flex: 1, color: ink.fieldText, fontSize: 17, fontWeight: '700' }}
+          >
+            {gps ? 'Where you’re standing right now' : p.value}
+          </Text>
+          <Pressable onPress={clear} accessibilityRole="button" hitSlop={10}>
+            <Text style={{ color: ink.fieldText, fontSize: 16, fontWeight: '700' }}>Change</Text>
+          </Pressable>
+        </View>
+        <Text style={{ color: ink.text, fontSize: 15, lineHeight: 21 }}>
+          Pinned on the map. Everyone can walk to it with no signal.
+        </Text>
+      </View>
+    );
+  }
+  const typing = !!p.value.trim();
   return (
     <View style={{ gap: 6 }}>
       <Text style={{ color: ink.text, fontSize: 16, fontWeight: '700' }}>{p.label}</Text>
       <View style={[s.input, s.search, { backgroundColor: ink.field, borderColor: ink.edge }]}>
-        <AppIcon
-          name={p.pin ? 'map-marker' : 'magnify'}
-          size={22}
-          color={p.pin ? '#D32F2F' : ink.hint}
-        />
+        <AppIcon name="magnify" size={22} color={ink.hint} />
         <TextInput
           returnKeyType="done"
           value={p.value}
@@ -1382,33 +1415,39 @@ function PlaceInput(p: {
           ))}
           {!found.length && (
             <Text style={{ color: ink.fieldText, fontSize: 16, lineHeight: 22, padding: 12 }}>
-              {busy
-                ? 'Searching…'
-                : 'No match. Try the street address, or pin it when you’re standing there.'}
+              {busy ? 'Searching…' : 'No match. Try the street address.'}
             </Text>
           )}
         </View>
       )}
-      {!open && !!p.value.trim() && (
+      {!open && typing && (
         <Text style={{ color: ink.text, fontSize: 15, lineHeight: 21 }}>
-          {p.pin
-            ? 'Pinned on the map. Everyone can walk to it with no signal.'
-            : 'Not on the map yet. Pick a match from the list to pin it.'}
+          Not on the map yet. Pick a match from the list to pin it.
         </Text>
       )}
-      {p.here && !p.pin && !open && (
-        <Pressable onPress={here} disabled={locating} accessibilityRole="button" hitSlop={6}>
-          <Text
-            style={{
-              color: ink.text,
-              fontSize: 16,
-              fontWeight: '700',
-              textDecorationLine: 'underline',
-            }}
-          >
-            {locating ? 'Finding you…' : (p.hereLabel ?? 'I’m there now: pin it here')}
+      {/* The other way to set it, offered only while the box is empty: one or the other. */}
+      {p.here && !typing && (
+        <>
+          <Text style={{ color: ink.text, fontSize: 15, fontWeight: '700', textAlign: 'center' }}>
+            or
           </Text>
-        </Pressable>
+          <Pressable
+            onPress={here}
+            disabled={locating}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              s.input,
+              s.search,
+              { borderColor: ink.text, backgroundColor: 'transparent' },
+              pressed && { opacity: 0.7 },
+            ]}
+          >
+            <AppIcon name="crosshairs-gps" size={22} color={ink.text} />
+            <Text style={{ flex: 1, color: ink.text, fontSize: 17, fontWeight: '700' }}>
+              {locating ? 'Finding you…' : (p.hereLabel ?? 'Use where I am right now')}
+            </Text>
+          </Pressable>
+        </>
       )}
       {!!note && <Text style={{ color: ink.text, fontSize: 16, lineHeight: 22 }}>{note}</Text>}
     </View>

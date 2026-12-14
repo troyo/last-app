@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { GroupPlanNow, TellGroup } from '../../components/GroupNow';
 import { SourcesCard } from '../../components/SourcesCard';
 import { UpgradeNudge } from '../../components/UpgradeCard';
 import { Card, IconName, IconTile, Steps, Text, TitleBar } from '../../components/ui';
@@ -10,6 +11,7 @@ import { DIAGRAMS } from '../../lib/diagrams';
 import { HAZARDS } from '../../lib/hazards';
 import { findQuickHelp } from '../../lib/quick-help';
 import { findSituation, Link } from '../../lib/situations';
+import { LEAVE_TIMES } from '../leave';
 import { HUES, Hue, useDark, useTheme } from '../../lib/theme';
 
 type Row = { key: string; icon: string; hue: Hue; title: string; sub: string; href: string };
@@ -106,7 +108,7 @@ export default function SituationScreen() {
         }}
       />
       <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
-        {!sit.triage && <Text style={[s.blurb, { color: t.text }]}>{sit.blurb}</Text>}
+        {!sit.triage && !sit.now && <Text style={[s.blurb, { color: t.text }]}>{sit.blurb}</Text>}
 
         {q && (
           <Card style={{ gap: 14, paddingVertical: 20 }}>
@@ -184,9 +186,72 @@ export default function SituationScreen() {
           </Card>
         )}
 
-        {sit.first && (
+        {/* Leaving: one thing at a time, cut to the minutes they have. */}
+        {sit.id === 'leave' && (
+          <Card style={{ gap: 4, paddingBottom: 6 }}>
+            <View>
+              <Text style={{ color: t.text, fontSize: 22, fontWeight: '800' }}>
+                How long do you have?
+              </Text>
+              <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
+                Pick one. We’ll walk you out step by step.
+              </Text>
+            </View>
+            {/* The same rows as every other list in the app: picture, name, arrow. The one that
+                can't wait sits first, in red. */}
+            <View>
+              {[
+                {
+                  level: 0,
+                  label: 'No time. Leave now',
+                  sub: sit.now ?? '',
+                  icon: 'alert',
+                  hue: 'red',
+                },
+                ...LEAVE_TIMES.map((x, i) => ({
+                  ...x,
+                  icon: ['timer-sand', 'bag-personal', 'car'][i],
+                  hue: ['coral', 'sun', 'blue'][i],
+                })),
+              ].map((x, i) => (
+                <Pressable
+                  key={x.level}
+                  onPress={() => router.push(`/leave?time=${x.level}` as never)}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [
+                    s.row,
+                    i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.border },
+                    pressed && { opacity: 0.7 },
+                  ]}
+                >
+                  <IconTile name={x.icon as IconName} {...HUES[x.hue as Hue]} size={48} />
+                  <View style={{ flex: 1 }}>
+                    <Text
+                      style={{ color: x.level ? t.text : t.bad, fontSize: 19, fontWeight: '800' }}
+                    >
+                      {x.label}
+                    </Text>
+                    <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>{x.sub}</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={20} color={t.text} />
+                </Pressable>
+              ))}
+            </View>
+          </Card>
+        )}
+
+        {(sit.id === 'leave' || sit.id === 'no-signal') && (
           <>
-            <Text style={[s.label, { color: t.accent, marginTop: 4 }]}>Do these first</Text>
+            <TellGroup why={sit.id === 'leave' ? 'leave' : 'no-signal'} />
+            <GroupPlanNow />
+          </>
+        )}
+
+        {sit.first && sit.id !== 'leave' && (
+          <>
+            <Text style={[s.label, { color: t.accent, marginTop: 4 }]}>
+              {sit.id === 'no-signal' ? 'To get a message out' : 'Do these first'}
+            </Text>
             <Steps steps={sit.first} />
           </>
         )}
@@ -246,6 +311,19 @@ export default function SituationScreen() {
           </Pressable>
         )}
 
+        {(sit.id === 'leave' || sit.id === 'no-signal') && (
+          <Pressable
+            onPress={() => router.push('/calm')}
+            hitSlop={8}
+            accessibilityRole="button"
+            style={{ alignSelf: 'center', paddingVertical: 6 }}
+          >
+            <Text style={{ color: t.accent, fontSize: 16, fontWeight: '700' }}>
+              Feeling stressed? Take one minute
+            </Text>
+          </Pressable>
+        )}
+
         {/* More guides come with the bigger packs. Hidden once you have Large. */}
 
         <UpgradeNudge where="guides" />
@@ -270,6 +348,14 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     padding: 10,
     gap: 2,
+  },
+  time: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 18,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
   },
   label: { fontSize: 15, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },

@@ -18,6 +18,8 @@ export type Situation = {
   /** A few things to do first, before opening any card. */
   first?: string[];
   links: Link[];
+  /** When there is no time at all: the signs that mean go this second. */
+  now?: string;
   /** Ask a few yes/no questions first (used for "Someone's hurt"). */
   triage?: boolean;
 };
@@ -76,7 +78,6 @@ export const SITUATIONS: Situation[] = [
       'iPhone 14 or newer: go outside under open sky and open Messages. Follow the prompt to text by satellite. In an emergency, call 911. If the call won’t connect, tap “Emergency Text via Satellite”.',
       'Save your battery. A phone hunting for signal drains fast. Use airplane mode, and check for signal for a few minutes each hour.',
       'Get news from a radio. A car radio works. Try AM stations first.',
-      'Go to your family meeting place. No plan yet? Leave a note on your door: who you are, where you went, and when.',
       'Try higher ground or an open area. Hills, upper floors and open fields can pick up a far-off tower.',
     ],
     links: help('phone', 'radio-listen', 'signal', 'car-charge', 'walkie', 'solar-phone'),
@@ -114,6 +115,7 @@ export const SITUATIONS: Situation[] = [
     hue: 'coral',
     title: 'Need to leave',
     blurb: 'Fire, flood or an order to go. Leave early, not late.',
+    now: 'Told to go, flames, rising water or a gas smell',
     first: [
       'Go now if you are told to, or if you see flames, rising water or smell gas. Things can be replaced.',
       'Grab: water, medicine, phone and charger, papers and cash, warm clothes, sturdy shoes.',

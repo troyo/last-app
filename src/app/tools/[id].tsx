@@ -1,13 +1,29 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 import { AppIcon, Button, Card, Text } from '../../components/ui';
 import { pointWords, useHeading } from '../../lib/compass';
 import { Fix, locate } from '../../lib/locate';
 import { flashes, toMorse } from '../../lib/morse';
 import { findState, getProfile } from '../../lib/place';
+import {
+  addReading,
+  pressureLog,
+  Reading,
+  trendOf,
+  TrendKind,
+  usePressure,
+} from '../../lib/pressure';
 import { shareSheet } from '../../lib/share';
 import { clock, spanWords, sunTimes } from '../../lib/sun';
 import { useTheme } from '../../lib/theme';
@@ -27,6 +43,7 @@ export default function Tool() {
         {id === 'where' && <Where />}
         {id === 'daylight' && <Daylight />}
         {id === 'storm' && <Storm />}
+        {id === 'watch' && <Watch />}
         {id === 'light' && <Light />}
       </ScrollView>
     </>
@@ -39,6 +56,33 @@ export default function Tool() {
  */
 function Flasher(props: { morse: string; label: string; onStop: () => void }) {
   const [on, setOn] = useState(false);
+  // The words run along the long side of the phone, so they can be as big as possible and
+  // someone far away can read them. Long messages break into two lines.
+  const { width, height } = useWindowDimensions();
+  const long = Math.max(width, height);
+  const short = Math.min(width, height);
+  const words = props.label.trim().split(/\s+/);
+  let lines = [props.label.trim()];
+  if (props.label.trim().length > 9 && words.length > 1) {
+    // Break at the space nearest the middle.
+    let best = 1;
+    let gap = Infinity;
+    for (let i = 1; i < words.length; i++) {
+      const d = Math.abs(words.slice(0, i).join(' ').length - words.slice(i).join(' ').length);
+      if (d < gap) {
+        gap = d;
+        best = i;
+      }
+    }
+    lines = [words.slice(0, best).join(' '), words.slice(best).join(' ')];
+  }
+  // A wider gap between words: at this size a single space all but disappears.
+  lines = lines.map((l) => l.replace(/ /g, ' \u00A0'));
+  const longest = Math.max(1, ...lines.map((l) => l.length));
+  // Bold capitals are about 0.68 of their size wide.
+  const size = Math.floor(
+    Math.min((long * 0.86) / (longest * 0.68), (short * 0.7) / (lines.length * 1.05)),
+  );
   useEffect(() => {
     const plan = flashes(props.morse);
     if (!plan.length) return;
@@ -65,10 +109,38 @@ function Flasher(props: { morse: string; label: string; onStop: () => void }) {
         accessibilityLabel="Stop the signal"
         style={[s.flash, { backgroundColor: on ? '#FFFFFF' : '#000000' }]}
       >
-        <Text style={[s.flashLabel, { color: on ? '#000000' : '#FFFFFF' }]}>{props.label}</Text>
-        <Text style={{ color: on ? '#000000' : '#FFFFFF', fontSize: 18, fontWeight: '700' }}>
-          Tap anywhere to stop
-        </Text>
+        <View
+          style={{
+            width: long,
+            height: short,
+            alignItems: 'center',
+            justifyContent: 'center',
+            transform: [{ rotate: width < height ? '90deg' : '0deg' }],
+          }}
+        >
+          <Text
+            style={{
+              color: on ? '#000000' : '#FFFFFF',
+              fontSize: size,
+              lineHeight: size * 1.05,
+              fontWeight: '800',
+              textAlign: 'center',
+            }}
+          >
+            {lines.join('\n')}
+          </Text>
+          <Text
+            style={{
+              position: 'absolute',
+              bottom: 14,
+              color: on ? '#000000' : '#FFFFFF',
+              fontSize: 17,
+              fontWeight: '700',
+            }}
+          >
+            Tap anywhere to stop
+          </Text>
+        </View>
       </Pressable>
     </Modal>
   );
@@ -454,7 +526,8 @@ function Time(p: { label: string; value: string }) {
 }
 
 // Count the seconds between the flash and the thunder. Sound takes about five seconds to
-// travel a mile, so seconds / 5 = miles. Under 30 seconds means it is close enough to hit you.
+// travel a mile, so seconds / 5 = miles. Under 30 seconds is the danger zone, but thunder you
+// can hear at all means lightning can reach you, so the far answer still says to get inside.
 // (US National Weather Service lightning safety guidance.)
 function Storm() {
   const t = useTheme();
@@ -501,7 +574,7 @@ function Storm() {
             >
               {close
                 ? 'Close enough to strike you. Get inside a building or a car now.'
-                : 'Not close yet. Count again in a few minutes to see if it’s coming your way.'}
+                : 'Lightning can still reach you this far away. Get inside now, then count again to see if it’s coming closer.'}
             </Text>
           </>
         )}
@@ -526,6 +599,105 @@ function Storm() {
         <Tip text="Stay in for 30 minutes after the last thunder you hear." />
         <Tip text="Caught outside? Get away from tall trees, open fields, hilltops and water. Don’t lie flat." />
         <Text style={{ color: t.text, fontSize: 15 }}>Source: US National Weather Service</Text>
+      </Card>
+    </>
+  );
+}
+
+// What each pressure trend means, in plain words. A guess from one sensor, never a forecast.
+const WATCH: Record<TrendKind, { head: string; text: string; bad?: boolean }> = {
+  wait: {
+    head: 'Just started',
+    text: 'Open this again in about an hour. The change between readings is what tells you something.',
+  },
+  steady: {
+    head: 'Steady',
+    text: 'No big change is showing. The weather will likely hold for now.',
+  },
+  rising: {
+    head: 'Rising',
+    text: 'Pressure is going up. That usually means the weather is clearing.',
+  },
+  falling: {
+    head: 'Falling',
+    text: 'The weather is likely turning. Wind or rain may arrive in the next 12 hours. Check again in an hour.',
+  },
+  fast: {
+    head: 'Falling fast',
+    text: 'A storm is likely within hours. Get ready now: bring things in, charge phones, fill water.',
+    bad: true,
+  },
+  veryFast: {
+    head: 'Falling very fast',
+    text: 'Strong wind and heavy weather could be close. Get to solid shelter and stay there.',
+    bad: true,
+  },
+};
+
+function Watch() {
+  const t = useTheme();
+  const { hpa, missing } = usePressure();
+  const [rows, setRows] = useState<Reading[]>(pressureLog);
+  // Keep the first live reading, then one every ten minutes while this stays open.
+  useEffect(() => {
+    if (hpa !== null) setRows(addReading(hpa));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hpa === null, Math.floor(Date.now() / 600e3)]);
+  if (missing) {
+    return (
+      <Card style={{ gap: 8 }}>
+        <Text style={{ color: t.text, fontSize: 20, fontWeight: '800' }}>
+          This phone can’t read air pressure
+        </Text>
+        <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>
+          Watch the sky instead. Clouds getting lower and darker, a sudden cool wind, or the wind
+          swinging around all mean weather is coming.
+        </Text>
+      </Card>
+    );
+  }
+  if (hpa === null) {
+    return (
+      <Card style={s.center}>
+        <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>Reading the air…</Text>
+      </Card>
+    );
+  }
+  const trend = trendOf(rows, { at: Date.now(), hpa });
+  const w = WATCH[trend.kind];
+  const change = Math.abs(trend.per3h);
+  const hours = Math.round(trend.spanMin / 6) / 10;
+  return (
+    <>
+      <Card style={s.center}>
+        <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>Air pressure is</Text>
+        <Text style={[s.huge, { color: w.bad ? t.bad : t.text }]}>{w.head}</Text>
+        <Text style={{ color: t.text, fontSize: 19, lineHeight: 26, textAlign: 'center' }}>
+          {w.text}
+        </Text>
+      </Card>
+      <View style={s.times}>
+        <Time label="Right now" value={`${Math.round(hpa)} mb`} />
+        <Time
+          label={
+            trend.kind === 'wait' ? 'Change' : `Last ${hours === 1 ? 'hour' : `${hours} hours`}`
+          }
+          value={
+            trend.kind === 'wait'
+              ? 'Not yet'
+              : `${trend.per3h < 0 ? 'Down' : 'Up'} ${((change * trend.spanMin) / 180).toFixed(1)} mb`
+          }
+        />
+      </View>
+      <Card style={{ gap: 8 }}>
+        <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>Good to know</Text>
+        <Tip text="Works with no signal. It uses a sensor inside your phone." />
+        <Tip text="Your phone can only take a reading while Last App is open. Open the app every hour or so when the weather worries you." />
+        <Tip text="Stay at the same height. Going up a hill or a few floors drops the pressure too, and looks like a storm." />
+        <Tip text="This is a hint, not a forecast. A thunderstorm can build with no warning. Trust the sky and any official alert first." />
+        <Text style={{ color: t.text, fontSize: 15 }}>
+          Based on the 3-hour pressure bands used in marine weather forecasts (UK Met Office).
+        </Text>
       </Card>
     </>
   );
@@ -557,5 +729,4 @@ const s = StyleSheet.create({
     fontWeight: '700',
   },
   flash: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
-  flashLabel: { fontSize: 64, fontWeight: '900', textAlign: 'center' },
 });

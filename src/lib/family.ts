@@ -510,3 +510,62 @@ export function planAsText(f: FamilyPlan, appLink: string, link = ''): string {
       : `\nKeep this where you'll find it with no signal. I use Last App, it works offline: ${appLink}`)
   );
 }
+
+// ---- When it is happening ------------------------------------------------------------------
+
+/**
+ * The check-in rule. It is the same on every phone with the app, so a group has it agreed
+ * without anyone having to set it: phones stay off to save battery, and everyone looks at the
+ * same moment.
+ */
+export const CHECK_IN = 'Phones on at the top of every hour, for 5 minutes.';
+
+/** The people in the plan this phone can text: everyone but the person holding it. */
+export function groupPhones(f = getFamily()): string[] {
+  return f.members.map((m) => m.phone.trim()).filter(Boolean);
+}
+
+const clock = (d: Date) => {
+  const h = d.getHours();
+  const m = d.getMinutes();
+  return `${h % 12 || 12}:${m < 10 ? '0' : ''}${m} ${h < 12 ? 'AM' : 'PM'}`;
+};
+
+/**
+ * One short text for the whole group: I'm OK, the time, where I'm headed, and a map link to
+ * where I am now. The time is written out because a text can arrive hours after it was sent.
+ */
+export function tellText(p: {
+  f?: FamilyPlan;
+  why: 'leave' | 'no-signal';
+  /** Where they are going, in words. Empty means staying where they are. */
+  to: string;
+  /** The pin of the place they are going, when it has one. */
+  toPin?: Pin;
+  here?: Pin;
+  at?: Date;
+}): string {
+  const f = p.f ?? getFamily();
+  const first = f.self?.name.trim().split(/\s+/)[0] ?? '';
+  const time = clock(p.at ?? new Date());
+  const to = p.to.trim();
+  const move =
+    p.why === 'leave'
+      ? `I’m leaving home now${to ? ` and heading to ${to}` : ''}.`
+      : to
+        ? `Signal is bad here, so I may not answer. I’m heading to ${to}.`
+        : 'Signal is bad here, so I may not answer. I’m staying where I am.';
+  // Each spot goes as plain numbers and as a link. The numbers need no data to read, work in
+  // any map, and can be read out loud on a call.
+  const nums = (pin: Pin) => `${pin.lat.toFixed(5)}, ${pin.lon.toFixed(5)}`;
+  const link = (pin: Pin, name: string) =>
+    `https://maps.apple.com/?ll=${pin.lat.toFixed(5)},${pin.lon.toFixed(5)}&q=${encodeURIComponent(name)}`;
+  const goal = to && p.toPin ? `\nWhere I’m going (${nums(p.toPin)}): ${link(p.toPin, to)}` : '';
+  const spot = p.here
+    ? `\nWhere I am right now (${nums(p.here)}): ${link(p.here, first || 'Here')}`
+    : '';
+  return (
+    `${first ? `This is ${first}. ` : ''}I’m OK. It’s ${time}. ${move}${goal}${spot}\n` +
+    'I’ll turn my phone on at the top of every hour to look for you.'
+  );
+}
