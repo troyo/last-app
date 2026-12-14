@@ -155,7 +155,7 @@ function Setup({ plan, change, setSelf, send }: Shared) {
     change({ sentAt: Date.now() });
   };
   return (
-    <Scene dim={step === 0 || step === 4 ? DIM.story : DIM.form}>
+    <Scene dim={step === 0 || step === 5 ? DIM.story : DIM.form}>
       {/* Setup draws its own top: no back arrow and title from the app. */}
       <Stack.Screen options={{ header: () => null, gestureEnabled: false }} />
       <SafeAreaView style={{ flex: 1 }}>
@@ -171,7 +171,7 @@ function Setup({ plan, change, setSelf, send }: Shared) {
               >
                 <AppIcon name="chevron-left" size={30} color="#FFFFFF" />
               </Pressable>
-              <SceneDots count={4} at={step - 1} />
+              <SceneDots count={5} at={step - 1} />
             </>
           )}
         </View>
@@ -229,10 +229,20 @@ function Setup({ plan, change, setSelf, send }: Shared) {
               <Text style={sceneType.lead}>
                 One place close to home, and one farther away in case you can’t get home.
               </Text>
-              <Places plan={plan} change={change} ink={FILM} />
+              <Places plan={plan} change={change} ink={FILM} away={false} />
             </FadeIn>
           )}
           {step === 4 && (
+            <FadeIn key="away" style={{ gap: 14 }}>
+              <Text style={sceneType.title}>Who lives far away?</Text>
+              <Text style={sceneType.lead}>
+                Pick one person in another city. If you can’t reach each other, everyone calls or
+                texts this person to say they’re OK.
+              </Text>
+              <Away plan={plan} change={change} ink={FILM} />
+            </FadeIn>
+          )}
+          {step === 5 && (
             <FadeIn key="send" style={{ gap: 14 }}>
               <Text style={sceneType.title}>Send everyone the plan</Text>
               <Text style={sceneType.lead}>
@@ -273,7 +283,13 @@ function Setup({ plan, change, setSelf, send }: Shared) {
               onPress={() => setStep(4)}
             />
           )}
-          {step === 4 &&
+          {step === 4 && (
+            <SceneButton
+              label={plan.awayName.trim() ? 'Continue' : 'I’ll add this later'}
+              onPress={() => setStep(5)}
+            />
+          )}
+          {step === 5 &&
             (plan.sentAt ? (
               <SceneButton label="Done" onPress={leave} />
             ) : (
@@ -286,10 +302,10 @@ function Setup({ plan, change, setSelf, send }: Shared) {
                 onPress={sendToAll}
               />
             ))}
-          {!(step === 4 && plan.sentAt) && (
+          {!(step === 5 && plan.sentAt) && (
             <SceneButton
               kind="quiet"
-              label={step === 4 ? 'Not now' : 'Skip for now'}
+              label={step === 5 ? 'Not now' : 'Skip for now'}
               onPress={leave}
             />
           )}
@@ -958,12 +974,46 @@ function AddPerson(p: {
   );
 }
 
+/** The one person in another city everyone checks in with. */
+function Away(props: {
+  plan: FamilyPlan;
+  change: (c: Partial<FamilyPlan>) => void;
+  ink: Ink;
+  labelled?: boolean;
+}) {
+  const { plan, change, ink } = props;
+  return (
+    <View style={{ gap: 12 }}>
+      <Input
+        ink={ink}
+        label={props.labelled ? 'Someone out of town to check in with' : 'Their name'}
+        hint="Like: Aunt Carmen in Atlanta"
+        value={plan.awayName}
+        onChange={(awayName) => change({ awayName })}
+      />
+      <Input
+        ink={ink}
+        label={props.labelled ? undefined : 'Their phone number'}
+        hint={props.labelled ? 'Their phone number' : 'So everyone has it saved'}
+        value={plan.awayPhone}
+        onChange={(awayPhone) => change({ awayPhone })}
+        phone
+      />
+      <Text style={{ color: ink.soft, fontSize: 15, lineHeight: 21 }}>
+        Far-away calls often work when local ones don’t. Everyone tells this person they’re OK.
+      </Text>
+    </View>
+  );
+}
+
 function Places(props: {
   plan: FamilyPlan;
   change: (c: Partial<FamilyPlan>) => void;
   ink: Ink;
   /** Offer to pin each meeting place (left out of setup, which happens on the couch). */
   pins?: boolean;
+  /** The out-of-town person has a page of their own in setup. */
+  away?: boolean;
 }) {
   const { plan, change, ink } = props;
   const home = hasPin(plan.self) ? { lat: plan.self.lat, lon: plan.self.lon } : undefined;
@@ -989,23 +1039,7 @@ function Places(props: {
         onChange={(far, farPin) => change({ far, farPin })}
         here={props.pins}
       />
-      <Input
-        ink={ink}
-        label="Someone out of town to check in with"
-        hint="Name"
-        value={plan.awayName}
-        onChange={(awayName) => change({ awayName })}
-      />
-      <Input
-        ink={ink}
-        hint="Their phone number"
-        value={plan.awayPhone}
-        onChange={(awayPhone) => change({ awayPhone })}
-        phone
-      />
-      <Text style={{ color: ink.soft, fontSize: 15, lineHeight: 21 }}>
-        Far-away calls often work when local ones don’t. Everyone tells this person they’re OK.
-      </Text>
+      {props.away !== false && <Away plan={plan} change={change} ink={ink} labelled />}
     </View>
   );
 }
@@ -1026,10 +1060,16 @@ function Summary({ plan, ink, placesOnly }: { plan: FamilyPlan; ink: Ink; places
   return (
     <View style={{ gap: 12 }}>
       {!!plan.near.trim() && <Row n="1" title="Meet here first" text={plan.near.trim()} />}
-      {!!plan.far.trim() && <Row n="2" title="If we can’t get there" text={plan.far.trim()} />}
+      {!!plan.far.trim() && (
+        <Row
+          n={plan.near.trim() ? '2' : '1'}
+          title="If we can’t get there"
+          text={plan.far.trim()}
+        />
+      )}
       {!!plan.awayName.trim() && (
         <Row
-          n="3"
+          n={String(1 + (plan.near.trim() ? 1 : 0) + (plan.far.trim() ? 1 : 0))}
           title="Everyone checks in with"
           text={`${plan.awayName.trim()}${plan.awayPhone.trim() ? `\n${plan.awayPhone.trim()}` : ''}`}
         />
