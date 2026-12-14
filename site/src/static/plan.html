@@ -23,33 +23,39 @@
   .wrap { width: min(520px, 100% - 44px); margin-inline: auto; }
 
   /* First screen: the cabin at dusk, the invitation over the sky. */
-  .hero { position: relative; min-height: 100svh; display: flex; flex-direction: column; isolation: isolate; overflow: hidden; }
+  .hero { position: relative; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; isolation: isolate; overflow: hidden; }
+  .hero > .wrap { flex: 1; display: flex; flex-direction: column; }
   .hero picture, .hero .shade { position: absolute; inset: 0; z-index: -1; }
   .hero img.bg { width: 100%; height: 100%; object-fit: cover; object-position: 60% 100%; display: block; }
-  .hero .shade { background: linear-gradient(180deg, rgba(9, 16, 38, .82) 0%, rgba(9, 16, 38, .62) 38%, rgba(9, 16, 38, .08) 66%, rgba(11, 22, 38, .1) 82%, var(--night) 100%); }
+  .hero .shade { background: linear-gradient(180deg, rgba(9, 16, 38, .84) 0%, rgba(9, 16, 38, .66) 40%, rgba(9, 16, 38, .2) 62%, rgba(9, 16, 38, .34) 80%, rgba(11, 22, 38, .92) 100%); }
   .brand { display: flex; align-items: center; gap: 10px; padding: max(18px, env(safe-area-inset-top)) 0 0; font-family: var(--display); font-weight: 800; font-size: 19px; color: #fff; text-decoration: none; }
   .brand img { width: 34px; height: 34px; border-radius: 9px; }
-  .invite { padding: 20px 0 0; text-align: center; }
-  .pill { display: inline-flex; align-items: center; gap: 10px; padding: 8px 16px 8px 10px; border-radius: 999px; background: rgba(8, 20, 40, .55); border: 1px solid rgba(255, 255, 255, .22); font-weight: 700; font-size: 16px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-  .beacon { position: relative; width: 26px; height: 26px; flex: none; }
-  .beacon i { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid var(--halo); opacity: 0; animation: ring 3.6s ease-out infinite; }
-  .beacon i:nth-child(2) { animation-delay: 1.8s; }
-  .beacon b { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: var(--red); box-shadow: 0 0 12px 4px rgba(255, 107, 94, .5); }
-  @keyframes ring { 0% { transform: scale(.3); opacity: 0; } 12% { opacity: .7; } 100% { transform: scale(1.15); opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .beacon i { animation: none; opacity: .25; } }
-  h1 { font-size: clamp(32px, 8.6vw, 44px); margin: 18px 0 12px; text-shadow: 0 2px 24px rgba(5, 10, 30, .5); }
+  /* The invitation fills the first screen: words spread down it, buttons at the bottom. */
+  .invite { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 18px 0 max(18px, env(safe-area-inset-bottom)); text-align: center; }
+  .invite .words { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 14px; width: 100%; padding: 6px 0 18px; }
+  /* The same calm beacon as in the app: a steady light, a slow glow, soft rings. */
+  .beacon { position: relative; width: 84px; height: 84px; flex: none; }
+  .beacon i { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid var(--halo); background: rgba(255, 107, 94, .08); opacity: 0; animation: ring 3.6s cubic-bezier(.22, .61, .36, 1) infinite; }
+  .beacon i:nth-child(2) { animation-delay: 1.2s; }
+  .beacon i:nth-child(3) { animation-delay: 2.4s; }
+  .beacon u { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 107, 94, .55), rgba(255, 107, 94, 0) 70%); animation: breathe 3.6s ease-in-out infinite; }
+  .beacon b { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px; border-radius: 50%; background: radial-gradient(circle, #ffe3dc 0 22%, var(--red) 30%); box-shadow: 0 0 16px 4px rgba(255, 59, 48, .55); }
+  @keyframes breathe { 0%, 100% { transform: scale(.86); opacity: .7; } 50% { transform: scale(1.12); opacity: 1; } }
+  @keyframes ring { 0% { transform: scale(.22); opacity: 0; } 12% { opacity: .5; } 100% { transform: scale(1); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .beacon i, .beacon u { animation: none; } .beacon i { opacity: .2; } .beacon i:nth-child(2) { transform: scale(.66); } .beacon i:nth-child(3) { transform: scale(.4); } }
+  h1 { font-size: clamp(34px, 9.2vw, 46px); margin: 0; text-shadow: 0 2px 24px rgba(5, 10, 30, .5); }
   .lead { font-size: 19px; line-height: 1.5; color: rgba(255, 255, 255, .94); text-shadow: 0 1px 14px rgba(5, 10, 30, .6); }
-  .faces { display: flex; justify-content: center; align-items: center; margin: 22px 0 0; }
+  .faces { display: flex; justify-content: center; align-items: center; }
   .face { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-weight: 800; font-size: 18px; color: #fff; border: 2.5px solid #fff; margin-left: -10px; box-shadow: 0 4px 14px rgba(0, 0, 0, .3); }
   .face:first-child { margin-left: 0; }
-  .who { margin: 10px 0 0; font-weight: 700; font-size: 16px; text-shadow: 0 1px 12px rgba(5, 10, 30, .7); }
+  .who { margin: 8px 0 0; font-weight: 700; font-size: 16px; text-shadow: 0 1px 12px rgba(5, 10, 30, .7); }
   .btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 18px 20px; border-radius: 999px; font-family: var(--display); font-weight: 800; font-size: 19px; text-decoration: none; }
   .btn.main { background: #fff; color: var(--ink); box-shadow: 0 10px 34px rgba(0, 0, 0, .35); }
   .btn.second { background: rgba(8, 20, 40, .55); color: #fff; border: 1.5px solid rgba(255, 255, 255, .4); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
   .btn svg { width: 22px; height: 22px; flex: none; }
-  .cta { margin: 26px 0 0; display: grid; gap: 12px; }
+  .cta { width: 100%; display: grid; gap: 10px; }
+  .have { font-weight: 700; font-size: 17px; color: #fff; text-align: center; text-underline-offset: 3px; text-shadow: 0 1px 10px rgba(5, 10, 30, .7); padding: 4px 0; }
   .fine { font-size: 15px; font-weight: 600; text-align: center; color: rgba(255, 255, 255, .92); text-shadow: 0 1px 10px rgba(5, 10, 30, .7); }
-  .spacer { flex: 1; min-height: 300px; }
 
   section { padding: 44px 0 0; }
   h2 { font-size: 29px; margin: 0 0 16px; }
@@ -96,22 +102,25 @@
   <div class="wrap">
     <a class="brand" href="/"><img src="/img/icon-96.png" alt="" width="34" height="34">Last App</a>
     <div class="invite">
-      <span class="pill"><span class="beacon"><i></i><i></i><b></b></span><span id="pill">You're invited</span></span>
-      <h1 id="title">You're invited to an emergency plan</h1>
-      <p class="lead" id="lead">If phones and the internet ever go down, they want a meeting point with you that works offline.</p>
-      <div class="faces" id="faces" hidden></div>
-      <p class="who" id="who" hidden></p>
+      <div class="words">
+        <div class="beacon" aria-hidden="true"><i></i><i></i><i></i><u></u><b></b></div>
+        <h1 id="title">You're invited to an emergency plan</h1>
+        <p class="lead" id="lead">If phones and the internet ever go down, they want a meeting point with you that works offline.</p>
+        <div>
+          <div class="faces" id="faces" hidden></div>
+          <p class="who" id="who" hidden></p>
+        </div>
+      </div>
       <div class="cta">
         <a class="btn main" id="get" data-get href="https://apps.apple.com/app/apple-store/id6836123951?pt=128427043&amp;ct=family-plan&amp;mt=8">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.05 12.54c-.03-2.7 2.2-4 2.3-4.06-1.25-1.83-3.2-2.08-3.9-2.11-1.66-.17-3.24.98-4.08.98-.84 0-2.14-.96-3.52-.93-1.81.03-3.48 1.05-4.41 2.67-1.88 3.26-.48 8.09 1.35 10.74.9 1.3 1.97 2.75 3.37 2.7 1.35-.05 1.86-.87 3.5-.87 1.63 0 2.09.87 3.52.84 1.45-.02 2.37-1.32 3.26-2.62 1.03-1.5 1.45-2.96 1.48-3.03-.03-.02-2.84-1.09-2.87-4.31zM14.37 4.6c.74-.9 1.24-2.15 1.1-3.4-1.07.04-2.36.71-3.13 1.61-.69.8-1.29 2.07-1.13 3.3 1.19.09 2.41-.61 3.16-1.51z"/></svg>
           <span id="getText">Download Last App to join</span>
         </a>
-        <a class="btn second" id="open" href="#" hidden>I have the app. Open the plan</a>
-        <p class="fine" id="fine">Free on iPhone. Come back and tap this link again after you download.</p>
+        <p class="fine" id="fine">Free on iPhone. Tap this link again after you download.</p>
+        <a class="have" id="open" href="#" hidden>Already have the app? Open the plan</a>
       </div>
     </div>
   </div>
-  <div class="spacer"></div>
 </div>
 
 <section id="planSec" hidden>

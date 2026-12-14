@@ -1,0 +1,18 @@
+// Links that open the app from outside it.
+//
+// A family plan invite is a normal web link (https://trylastapp.com/plan/?c=CODE#PLAN) so it
+// works for someone who doesn't have the app yet. When the app IS installed, the phone hands
+// that link straight to us (a "universal link") and this turns it into the plan screen, so
+// nobody with the app ever sees the web page. Every other link is left exactly as it came.
+export function redirectSystemPath({ path }: { path: string; initial: boolean }) {
+  try {
+    const m = /^https?:\/\/(?:www\.)?trylastapp\.com\/plan\/?(\?[^#]*)?#([A-Za-z0-9_-]+)$/.exec(
+      path,
+    );
+    if (!m) return path;
+    const code = /[?&]c=([A-Za-z0-9]{1,6})(?:&|$)/.exec(m[1] ?? '')?.[1] ?? '';
+    return `/family?join=${m[2]}${code ? `&code=${code}` : ''}`;
+  } catch {
+    return path;
+  }
+}

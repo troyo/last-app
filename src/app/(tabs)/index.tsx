@@ -468,13 +468,12 @@ export default function Home() {
           ) : hasPlan() ? (
             <Card onPress={() => router.push('/family')} style={[s.row, { marginTop: 12 }]}>
               <IconTile name="account-group" hue="violet" size={44} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>My group</Text>
-                <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }} numberOfLines={2}>
-                  {joinedCount().joined} of {joinedCount().all} joined. Meet at:{' '}
-                  {getFamily().near.trim() || getFamily().far.trim()}
-                </Text>
-              </View>
+              <Text style={{ color: t.text, fontSize: 17, fontWeight: '800', flex: 1 }}>
+                My group
+              </Text>
+              <Text style={{ color: t.text, fontSize: 17 }}>
+                {joinedCount().all} {joinedCount().all === 1 ? 'person' : 'people'}
+              </Text>
               <Ionicons name="chevron-forward" size={20} color={t.text} />
             </Card>
           ) : null}

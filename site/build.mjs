@@ -334,6 +334,17 @@ fs.copyFileSync(path.join(here, 'src/site.js'), path.join(dist, 'site.js'));
 fs.copyFileSync(path.join(here, 'src/tools.js'), path.join(dist, 'tools.js'));
 // Files served as they are from the site root (search engine ownership checks).
 for (const f of fs.readdirSync(path.join(here, 'src/static')).filter((x) => !x.startsWith('.'))) fs.copyFileSync(path.join(here, 'src/static', f), path.join(dist, f));
+// Family plan invites (/plan/) open straight in the app when it is installed. Apple checks this
+// file to allow that. It needs the Apple developer Team ID, which is public but not known to
+// this repo yet: set APPLE_TEAM_ID when building (Vercel env) and the file is written.
+const TEAM = (process.env.APPLE_TEAM_ID || '').trim();
+if (/^[A-Z0-9]{10}$/.test(TEAM)) {
+  fs.mkdirSync(path.join(dist, '.well-known'), { recursive: true });
+  fs.writeFileSync(
+    path.join(dist, '.well-known/apple-app-site-association'),
+    JSON.stringify({ applinks: { details: [{ appIDs: [`${TEAM}.com.troyo.lastapp`], components: [{ '/': '/plan', comment: 'family plan invite' }, { '/': '/plan/*' }] }] } }),
+  );
+} else console.warn('APPLE_TEAM_ID is not set: plan links will open the web page first, even with the app installed.');
 fs.mkdirSync(path.join(dist, 'img/hero'), { recursive: true });
 for (const f of fs.readdirSync(path.join(here, 'src/hero'))) fs.copyFileSync(path.join(here, 'src/hero', f), path.join(dist, 'img/hero', f));
 if (fs.existsSync(path.join(here, 'src/og.jpg'))) fs.copyFileSync(path.join(here, 'src/og.jpg'), path.join(dist, 'img/og.jpg'));
