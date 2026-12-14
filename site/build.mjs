@@ -378,6 +378,35 @@ fs.copyFileSync(path.join(here, 'src/styles.css'), path.join(dist, 'styles.css')
 fs.copyFileSync(path.join(here, 'src/site.js'), path.join(dist, 'site.js'));
 fs.copyFileSync(path.join(here, 'src/tools.js'), path.join(dist, 'tools.js'));
 // Files served as they are from the site root (search engine ownership checks).
+// /get/ is where the desktop QR code points. It records the scan for Google Analytics, then opens the
+// App Store. It moves on after a moment even if analytics is blocked, and is kept out of search.
+{
+  const store = APP_LINK.replace('ct=website&', 'ct=website_qr&');
+  const storeHref = store.replace(/&/g, '&amp;');
+  fs.mkdirSync(path.join(dist, 'get'), { recursive: true });
+  fs.writeFileSync(path.join(dist, 'get/index.html'), `<!doctype html>
+<html lang="en">
+<head>
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5WTGV8HN"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  var gone = false, go = function () { if (gone) return; gone = true; location.replace(${JSON.stringify(store)}); };
+  gtag('event', 'qr_scan', { link_url: ${JSON.stringify(store)}, link_area: 'qr code', page_path: '/get/', transport_type: 'beacon', event_callback: go });
+  setTimeout(go, 900);
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Get Last App</title>
+<noscript><meta http-equiv="refresh" content="0;url=${storeHref}"></noscript>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0e1b2b;color:#fff;font:600 19px/1.4 -apple-system,system-ui,sans-serif;text-align:center}a{color:#fff}</style>
+</head>
+<body><p>Opening the App Store…<br><a href="${storeHref}">Tap here if nothing happens</a></p></body>
+</html>
+`);
+}
 for (const f of fs.readdirSync(path.join(here, 'src/static')).filter((x) => !x.startsWith('.'))) fs.copyFileSync(path.join(here, 'src/static', f), path.join(dist, f));
 fs.mkdirSync(path.join(dist, 'img/hero'), { recursive: true });
 for (const f of fs.readdirSync(path.join(here, 'src/hero'))) fs.copyFileSync(path.join(here, 'src/hero', f), path.join(dist, 'img/hero', f));

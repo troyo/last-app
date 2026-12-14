@@ -1,13 +1,15 @@
 // Redraws src/static/qr-app.svg, the "scan with your phone" code shown to desktop visitors.
-// It points at the App Store with its own campaign name (ct=website_qr), so App Store Connect
-// can tell scans apart from button taps (ct=website). Only needed if the link or the look changes:
+// It points at /get/ on this site, a tiny page that records the scan in Google Analytics and then
+// opens the App Store with its own campaign name (ct=website_qr), so both Google and App Store
+// Connect can tell scans apart from button taps. A short link also means bigger squares, which
+// scan more easily at small sizes. Only needed if the link or the look changes:
 //   npm i --no-save qrcode && node make-qr.mjs
 // The code is drawn by hand so it matches the site: soft-cornered modules, round-cornered
 // finder squares, and a clear middle where the page lays the app icon. Error correction is
 // "H" (30%), which is what lets the middle be covered and the code still scan.
 import QRCode from 'qrcode';
 import fs from 'node:fs';
-const url = 'https://apps.apple.com/app/apple-store/id6836123951?pt=128427043&ct=website_qr&mt=8';
+const url = 'https://trylastapp.com/get/';
 const INK = '#0b1a15';
 const q = QRCode.create(url, { errorCorrectionLevel: 'H' });
 const n = q.modules.size;
