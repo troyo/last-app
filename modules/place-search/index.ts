@@ -1,0 +1,16 @@
+import { requireOptionalNativeModule } from 'expo';
+
+/** One Apple Maps match, in parts, so callers can build their own labels. */
+export type AppleHit = {
+  name: string;
+  street: string;
+  city: string;
+  state: string;
+  lat: number;
+  lon: number;
+};
+
+type Native = { search(query: string, lat?: number, lon?: number): Promise<AppleHit[]> };
+
+/** Apple Maps search on iPhone; null where it isn't built in (Android, web, older builds). */
+export const ApplePlaceSearch = requireOptionalNativeModule<Native>('PlaceSearch');

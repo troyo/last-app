@@ -2,6 +2,9 @@
 // With a signal it asks an address search service. With no signal it still finds the
 // hospitals, fire stations, police, shelters and pharmacies that ship inside the app.
 // All of the online part lives in `online()` so the service can be swapped in one place.
+// iPhone: Apple Maps search (the Maps app's own places, no key; the words go only to Apple).
+// Android, web and builds without it: Photon, an OpenStreetMap search.
+import { ApplePlaceSearch, AppleHit } from '../../modules/place-search';
 import { getProfile } from './place';
 import { milesBetween, placesIn } from './places-db';
 
@@ -15,7 +18,30 @@ type Feature = {
   properties?: Record<string, string | undefined>;
 };
 
+/** Apple's parts in the same shape as Photon's: an address has no name, so it leads with the street. */
+const fromApple = (h: AppleHit): Found | null => {
+  const title = h.name || h.street;
+  if (!title || !Number.isFinite(h.lat) || !Number.isFinite(h.lon)) return null;
+  const sub = [h.name && h.name !== h.street ? h.street : '', h.city, h.state]
+    .filter(Boolean)
+    .join(', ');
+  return { title, sub, lat: h.lat, lon: h.lon };
+};
+
 async function online(q: string, near?: Near): Promise<Found[]> {
+  if (ApplePlaceSearch) {
+    try {
+      const hits = await ApplePlaceSearch.search(q, near?.lat, near?.lon);
+      const found = hits.map(fromApple).filter((f): f is Found => !!f);
+      if (found.length) return found.slice(0, 5);
+    } catch {
+      // Fall through to Photon.
+    }
+  }
+  return photon(q, near);
+}
+
+async function photon(q: string, near?: Near): Promise<Found[]> {
   const bias = near ? `&lat=${near.lat.toFixed(3)}&lon=${near.lon.toFixed(3)}` : '';
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), 5000);
