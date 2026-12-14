@@ -63,9 +63,9 @@ type Ink = {
 };
 
 /** The message that carries the plan: the words, then the link that opens it in the app. */
-const planMessage = (forId = '') => {
+const planMessage = (forId = '', update = false) => {
   const f = getFamily();
-  return planAsText(f, APP_LINK, planLink(f, PLAN_PAGE, getInvite().code, forId));
+  return planAsText(APP_LINK, planLink(f, PLAN_PAGE, getInvite().code, forId), update);
 };
 
 /**
@@ -90,7 +90,7 @@ async function sendToEach(members: Member[]): Promise<boolean> {
   for (const m of members) {
     if (!m.name.trim()) continue;
     const phone = m.phone.trim();
-    if (phone && (await textPeople([phone], planMessage(m.id)))) texted = true;
+    if (phone && (await textPeople([phone], planMessage(m.id, !!m.joined)))) texted = true;
     else missed = true;
   }
   if (missed || !texted)
@@ -1513,8 +1513,9 @@ function Join(props: {
     const phones = getFamily()
       .members.map((m) => m.phone.trim())
       .filter(Boolean);
-    const texted = phones.length > 0 && (await textPeople(phones, planMessage()));
-    if (texted || (await shareSheet(planMessage(), undefined, 'family_plan'))) setSent(true);
+    const texted = phones.length > 0 && (await textPeople(phones, planMessage('', true)));
+    if (texted || (await shareSheet(planMessage('', true), undefined, 'family_plan')))
+      setSent(true);
   };
 
   let body: React.ReactNode;

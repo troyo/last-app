@@ -106,10 +106,6 @@
         <div class="beacon" aria-hidden="true"><i></i><i></i><i></i><u></u><b></b></div>
         <h1 id="title">You're invited to an emergency plan</h1>
         <p class="lead" id="lead">If phones and the internet ever go down, they want a meeting point with you that works offline.</p>
-        <div>
-          <div class="faces" id="faces" hidden></div>
-          <p class="who" id="who" hidden></p>
-        </div>
       </div>
       <div class="cta">
         <a class="btn main" id="get" data-get href="https://apps.apple.com/app/apple-store/id6836123951?pt=128427043&amp;ct=family-plan&amp;mt=8">
@@ -128,7 +124,7 @@
     <h2>How to join</h2>
     <div class="card steps">
       <div class="row"><div class="num">1</div><div><div class="v">Download Last App</div><div class="s">It's free and takes a minute.</div></div></div>
-      <div class="row"><div class="num">2</div><div><div class="v">Tap this link again</div><div class="s">The plan opens in the app: where to meet and who is in the group.</div></div></div>
+      <div class="row"><div class="num">2</div><div><div class="v">Tap this link again</div><div class="s">Your group opens in the app, ready to join.</div></div></div>
       <div class="row"><div class="num">3</div><div><div class="v">Add your home</div><div class="s">Everyone in the group gets pinned on a map that works with no signal.</div></div></div>
     </div>
   </div>
@@ -215,22 +211,8 @@
     document.title = from + ' invited you to an emergency plan | Last App';
   }
 
-  // Who is in it: a row of initials, with an empty seat for you.
-  var names = plan.p.map(function (p) { return clip(p && p.n, 40); }).filter(Boolean);
-  var colors = ['#1c8361', '#e8601e', '#3b6fd4', '#b0489a', '#c9952b', '#2a8f9c'];
-  var faces = el('faces');
-  names.slice(0, 6).forEach(function (n, i) {
-    var f = make('div', 'face', n.charAt(0).toUpperCase());
-    f.style.background = colors[i % colors.length];
-    faces.appendChild(f);
-  });
-  if (faces.childNodes.length) {
-    faces.hidden = false;
-    var who = el('who');
-    var shown = names.slice(0, 4);
-    who.textContent = names.length > 4 ? shown.join(', ') + ' and ' + (names.length - 4) + ' more' : shown.length > 1 ? shown.slice(0, -1).join(', ') + ' and ' + shown[shown.length - 1] : shown[0];
-    who.hidden = false;
-  }
+  // The page never shows the plan or who is in it (Troy, 2026-12-14): only what Last App is,
+  // why it helps and how to join. The plan opens in the app.
 
   var open = el('open');
   open.href = 'lastapp:///family?join=' + data + (code ? '&code=' + code : '') + (me ? '&me=' + me : '');
