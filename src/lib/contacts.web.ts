@@ -17,4 +17,9 @@ const SAMPLE: Person[] = [
 ].map(([name, phone], i) => ({ id: String(i), name, phone }));
 
 export const loadContacts = async (): Promise<ContactsResult> => ({ ok: true, people: SAMPLE });
-export const textPeople = async (_phones: string[], _message: string) => false;
+// Pretends the text was sent, and keeps what would have gone out so the preview can be checked.
+export const textPeople = async (phones: string[], message: string) => {
+  const w = globalThis as { __texts?: { phones: string[]; message: string }[] };
+  (w.__texts ??= []).push({ phones, message });
+  return true;
+};
