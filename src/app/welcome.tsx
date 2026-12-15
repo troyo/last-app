@@ -108,7 +108,14 @@ export default function Welcome() {
             style={{ flex: 1 }}
           >
             {SLIDES.map((slide, i) => (
-              <View key={slide.title} style={[s.slide, { width, minHeight: tall }]}>
+              <ScrollView
+                key={slide.title}
+                // On a short screen (the Duo closed) a full slide can be taller than the room
+                // there is, so each slide can scroll instead of being cut off.
+                style={{ width, height: tall || undefined }}
+                contentContainerStyle={[s.slide, { minHeight: tall }]}
+                showsVerticalScrollIndicator={false}
+              >
                 <FadeIn delay={i === 0 ? 600 : 0}>
                   {slide.tags.length > 0 && (
                     <View style={s.tags}>
@@ -137,7 +144,7 @@ export default function Welcome() {
                     </Glass>
                   )}
                 </FadeIn>
-              </View>
+              </ScrollView>
             ))}
           </ScrollView>
           <View style={{ paddingVertical: 16 }}>

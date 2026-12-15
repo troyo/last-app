@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Card, IconName, IconTile, Text, TitleBar } from '../../components/ui';
 import { cardFor, findSkillPath, isLearned, learnedIn, toggleLearned } from '../../lib/skills';
 import { HUES, useHues, useTheme } from '../../lib/theme';
+import { Spread } from '../../components/Book';
 
 // One skill path: a short list of cards in the order to learn them.
 export default function SkillPathScreen() {
@@ -33,7 +34,7 @@ export default function SkillPathScreen() {
           ),
         }}
       />
-      <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
+      <Spread style={{ backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
         <View
           style={[s.hero, { backgroundColor: t.card, borderColor: t.cardEdge, borderWidth: 1 }]}
         >
@@ -125,7 +126,7 @@ export default function SkillPathScreen() {
         <Text style={{ color: t.muted, fontSize: 15, lineHeight: 21, textAlign: 'center' }}>
           Open a card, read it, try it if you can. Then tick the number.
         </Text>
-      </ScrollView>
+      </Spread>
     </>
   );
 }

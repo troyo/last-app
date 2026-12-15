@@ -6,6 +6,7 @@ import { allCardSources } from '../lib/card-sources';
 import { getCatalog } from '../lib/catalog';
 import { useLibrary } from '../lib/LibraryContext';
 import { useTheme } from '../lib/theme';
+import { Spread } from '../components/Book';
 
 // Credits every source, as the licenses require (CC BY-SA asks for attribution).
 export default function Sources() {
@@ -31,7 +32,7 @@ export default function Sources() {
   const cardSources = useMemo(() => allCardSources(), []);
 
   return (
-    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
+    <Spread style={{ backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
       <Text style={[s.h2, { color: t.text }]}>First aid and emergency cards</Text>
       <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
         The built-in cards for injuries, illness, power cuts and disasters follow guidance from the
@@ -63,7 +64,7 @@ export default function Sources() {
           </Text>
         </View>
       ))}
-    </ScrollView>
+    </Spread>
   );
 }
 

@@ -365,9 +365,10 @@ export function Backdrop() {
  */
 export function TitleBar(props: { title: string; icon?: ReactNode }) {
   const t = useTheme();
-  const top = useSafeAreaInsets().top;
+  const { top, left, right } = useSafeAreaInsets();
   return (
-    <View style={[s.bar, { paddingTop: top + 4 }]}>
+    // Sideways or opened out, the camera and the tab rail sit down one side: keep clear of them.
+    <View style={[s.bar, { paddingTop: top + 4, marginLeft: left, marginRight: right }]}>
       <Pressable
         onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
         accessibilityRole="button"

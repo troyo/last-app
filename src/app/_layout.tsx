@@ -16,6 +16,7 @@ import { hasSeenWelcome } from '../lib/welcome';
 import { hasAgreed } from '../lib/agreement';
 import { askTrackingPermission, startMetaAds } from '../lib/meta-ads';
 import { trackScreen } from '../lib/analytics';
+import { useBook } from '../components/Book';
 
 // Hold the splash screen until the first screen is ready to draw.
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -36,6 +37,7 @@ const NO_TITLE_BAR = new Set([
 ]);
 
 export default function RootLayout() {
+  const book = useBook();
   const t = useTheme();
   // Google Analytics: which screens people use (the address, like /maps or /help/cpr).
   const path = usePathname();
@@ -100,7 +102,11 @@ export default function RootLayout() {
         <Stack.Screen name="skills/[id]" options={{ title: 'Skill path' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
         <Stack.Screen name="packs" options={{ title: 'My library' }} />
-        <Stack.Screen name="paywall" options={{ headerShown: false, presentation: 'modal' }} />
+        {/* Open like a book, the paywall takes the whole spread instead of floating as a small card. */}
+        <Stack.Screen
+          name="paywall"
+          options={{ headerShown: false, presentation: book ? 'fullScreenModal' : 'modal' }}
+        />
         <Stack.Screen name="about" options={{ title: 'How Last App works' }} />
         <Stack.Screen name="legal" options={{ title: 'Safety and terms' }} />
         <Stack.Screen name="sources" options={{ title: 'Sources' }} />

@@ -2,7 +2,16 @@ import { guideCount } from '../lib/card-tiers';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ReactNode, useEffect, useRef, useState } from 'react';
-import { Alert, Image, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  Alert,
+  Image,
+  Linking,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon, IconName, Text } from '../components/ui';
 import { itemsForPack } from '../lib/catalog';
@@ -87,6 +96,9 @@ export default function Paywall() {
   const t = useLook();
   const insets = useSafeAreaInsets();
   const book = useBook();
+  // A short screen, like the Duo's front one: the picture gives up room so both plans and
+  // the button are in view at once.
+  const short = useWindowDimensions().height < 720;
   const { from } = useLocalSearchParams<{ from?: string }>();
   const source = (from || 'more') as PaywallSource;
   const plan = usePlan();
@@ -240,11 +252,8 @@ export default function Paywall() {
     );
   }
 
-  const pitch = (
+  const proof = (
     <>
-      <Text style={[s.h1, { color: t.text, textAlign: 'center' }]}>{copy.title}</Text>
-      <Text style={[s.lead, { color: t.text, textAlign: 'center' }]}>{copy.lead}</Text>
-
       {layout === 'timeline' && trial ? (
         <Box style={s.box}>
           <Text style={[s.label, { color: t.text, marginBottom: 8 }]}>
@@ -281,6 +290,13 @@ export default function Paywall() {
           <Benefit icon="map-marker-multiple" text="Unlimited offline maps" />
         </Box>
       )}
+    </>
+  );
+  const pitch = (
+    <>
+      <Text style={[s.h1, { color: t.text, textAlign: 'center' }]}>{copy.title}</Text>
+      <Text style={[s.lead, { color: t.text, textAlign: 'center' }]}>{copy.lead}</Text>
+      {proof}
     </>
   );
   const plans = (
@@ -343,22 +359,24 @@ export default function Paywall() {
     </>
   );
 
-  // Open like a book: why it's worth it on the left page, the choice and the button on the
-  // right page. Nothing to scroll for, and the button sits under the right thumb.
+  // Open like a book: the cabin picture fills the left page with the promise in big type
+  // under it, like the cover of a book. The right page is the whole decision: what you get,
+  // the two plans and the button, all in view with nothing to scroll.
   if (book)
     return (
       <View style={[s.page, { backgroundColor: t.solid }]}>
         <Book
           left={
-            <BookPage pad={18} top={10} contentContainerStyle={{ gap: 11 }}>
+            <View style={[s.bookCover, { paddingTop: insets.top + 14 }]}>
               <Image
                 source={require('../../assets/illustrations/paywall-cabin.png')}
                 style={s.bookArt}
                 resizeMode="cover"
               />
-              {pitch}
+              <Text style={[s.bookTitle, { color: t.text }]}>{copy.title}</Text>
+              <Text style={[s.bookLead, { color: t.text }]}>{copy.lead}</Text>
               <KeepPromise />
-            </BookPage>
+            </View>
           }
           right={
             <View
@@ -368,6 +386,7 @@ export default function Paywall() {
                 <CloseButton onPress={close} />
               </View>
               <View style={s.bookPick}>
+                {proof}
                 {plans}
                 {cta}
                 {fine}
@@ -384,7 +403,7 @@ export default function Paywall() {
         <View>
           <Image
             source={require('../../assets/illustrations/paywall-cabin.png')}
-            style={[s.hero, { height: insets.top + 176 }]}
+            style={[s.hero, { height: insets.top + (short ? 104 : 176) }]}
             resizeMode="cover"
           />
           <View style={[s.heroClose, { top: insets.top + 8 }]}>
@@ -542,8 +561,12 @@ function Link({ label, onPress }: { label: string; onPress: () => void }) {
 
 const s = StyleSheet.create({
   page: { flex: 1 },
-  bookArt: { width: '100%', height: 150, borderRadius: 24 },
-  bookPick: { flex: 1, justifyContent: 'center', paddingHorizontal: 18, gap: 12 },
+  bookCover: { flex: 1, paddingLeft: 18, paddingRight: 4, paddingBottom: 16, gap: 10 },
+  // The picture takes whatever room the words leave, so it is as big as the page allows.
+  bookArt: { width: '100%', flex: 1, minHeight: 120, borderRadius: 28, marginBottom: 6 },
+  bookTitle: { fontSize: 34, fontWeight: '800', lineHeight: 39, letterSpacing: -0.6 },
+  bookLead: { fontSize: 18, lineHeight: 25, marginBottom: 4 },
+  bookPick: { flex: 1, justifyContent: 'center', paddingHorizontal: 18, gap: 11 },
   hero: {
     width: '100%',
     borderBottomLeftRadius: 28,

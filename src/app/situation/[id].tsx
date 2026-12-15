@@ -11,6 +11,7 @@ import { HAZARDS } from '../../lib/hazards';
 import { findQuickHelp } from '../../lib/quick-help';
 import { findSituation, Link } from '../../lib/situations';
 import { HUES, Hue, useDark, useTheme } from '../../lib/theme';
+import { Spread } from '../../components/Book';
 
 type Row = { key: string; icon: string; hue: Hue; title: string; sub: string; href: string };
 
@@ -105,7 +106,12 @@ export default function SituationScreen() {
           ),
         }}
       />
-      <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
+      <Spread
+        // Open like a book: the question (or the first thing to do) has the left page to itself.
+        split={sit.triage ? 1 : 2}
+        style={{ backgroundColor: t.bg }}
+        contentContainerStyle={s.wrap}
+      >
         {!sit.triage && <Text style={[s.blurb, { color: t.text }]}>{sit.blurb}</Text>}
 
         {q && (
@@ -251,7 +257,7 @@ export default function SituationScreen() {
         <UpgradeNudge where="guides" />
 
         <SourcesCard id={`situation:${sit.id}`} />
-      </ScrollView>
+      </Spread>
     </>
   );
 }

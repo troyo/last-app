@@ -38,8 +38,16 @@ export function Book(props: {
   night?: boolean;
 }) {
   const dark = useDark() || !!props.night;
+  // Open, the camera and the phone's own tab rail sit down one side. Both pages stay clear
+  // of them, so nothing to read or tap ends up underneath.
+  const insets = useSafeAreaInsets();
   return (
-    <View style={[{ flex: 1, flexDirection: 'row' }, props.style]}>
+    <View
+      style={[
+        { flex: 1, flexDirection: 'row', paddingLeft: insets.left, paddingRight: insets.right },
+        props.style,
+      ]}
+    >
       <View style={{ flex: 1, paddingRight: SPINE }}>{props.left}</View>
       {/* A whisper of a line where the pages meet, like the gutter of a book. */}
       <View
