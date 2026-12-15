@@ -32,8 +32,6 @@ export function useBook(): boolean {
 /** Open, the camera sits on the side, so the phone gives no room at the top. Keep our own. */
 export const BOOK_TOP = 18;
 
-const RIBBON = '#E4572E';
-
 /** The soft shadow a real book has where its pages dip into the spine. */
 function SpineShade(props: { side: 'left' | 'right'; dark: boolean }) {
   const strips = [0.11, 0.075, 0.05, 0.032, 0.018, 0.008];
@@ -61,79 +59,112 @@ function SpineShade(props: { side: 'left' | 'right'; dark: boolean }) {
   );
 }
 
-/** One paper page, with the edges of the pages under it peeking out at the outer side. */
-function Sheet(props: { side: 'left' | 'right'; dark: boolean; children: ReactNode }) {
-  const { side, dark } = props;
-  const left = side === 'left';
-  const round = left
-    ? { borderTopLeftRadius: 24, borderBottomLeftRadius: 24 }
-    : { borderTopRightRadius: 24, borderBottomRightRadius: 24 };
-  const paper = dark ? 'rgba(255,255,255,0.055)' : 'rgba(255,255,255,0.5)';
-  const edge = dark ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.9)';
-  const under = (n: number) => (
+// The open book is bound in the app's own green leather (Troy's pick): a slim stitched cover,
+// a thin stack of pages down each outer edge, and warm white paper. It is kept slim on
+// purpose: what is on the pages matters more than the binding.
+type Leather = {
+  cover: string;
+  coverEdge: string;
+  stitch: string;
+  paper: string;
+  frame: number;
+  block: number;
+};
+const LEATHER: Leather = {
+  cover: '#1F5A44',
+  coverEdge: '#143D2E',
+  stitch: 'rgba(255,255,255,0.38)',
+  paper: '#FDFBF6',
+  frame: 9,
+  block: 5,
+};
+
+/** The stack of pages you see at the outer edge of a thick book. */
+function PageBlock(props: { side: 'left' | 'right'; width: number; dark: boolean }) {
+  const lines = Math.max(2, Math.round(props.width / 2.5));
+  return (
     <View
       pointerEvents="none"
-      style={[
-        {
-          position: 'absolute',
-          top: 3 * n,
-          bottom: -3 * n,
-          left: left ? -3 * n : 0,
-          right: left ? 0 : -3 * n,
-          backgroundColor: dark ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.32)',
-          borderWidth: 1,
-          borderColor: dark ? 'rgba(255,255,255,0.06)' : 'rgba(20,40,30,0.06)',
-        },
-        round,
-      ]}
-    />
-  );
-  return (
-    <View style={{ flex: 1, [left ? 'marginLeft' : 'marginRight']: 12 }}>
-      {under(2)}
-      {under(1)}
-      <View
-        style={[
-          {
+      style={{
+        width: props.width,
+        flexDirection: 'row',
+        marginVertical: 5,
+        overflow: 'hidden',
+        borderTopLeftRadius: props.side === 'left' ? 6 : 0,
+        borderBottomLeftRadius: props.side === 'left' ? 6 : 0,
+        borderTopRightRadius: props.side === 'right' ? 6 : 0,
+        borderBottomRightRadius: props.side === 'right' ? 6 : 0,
+      }}
+    >
+      {Array.from({ length: lines }, (_, i) => (
+        <View
+          key={i}
+          style={{
             flex: 1,
-            overflow: 'hidden',
-            backgroundColor: paper,
-            borderWidth: 1,
-            borderColor: edge,
-          },
-          left
-            ? { borderRightWidth: 0, paddingRight: SPINE }
-            : { borderLeftWidth: 0, paddingLeft: SPINE },
-          round,
-        ]}
-      >
-        {props.children}
-        <SpineShade side={side} dark={dark} />
-      </View>
+            backgroundColor: props.dark ? '#2A322E' : '#F3EDE0',
+            borderRightWidth: 1,
+            borderRightColor: props.dark ? 'rgba(0,0,0,0.5)' : 'rgba(120,95,60,0.28)',
+          }}
+        />
+      ))}
     </View>
   );
 }
 
-/** A ribbon bookmark hanging over the spine, the way a field guide has one. */
-function Ribbon() {
+function LeatherBook(props: { look: Leather; dark: boolean; left: ReactNode; right: ReactNode }) {
+  const { look: k, dark } = props;
+  const paper = dark ? '#161D1A' : k.paper;
+  const page = (side: 'left' | 'right', kids: ReactNode) => (
+    <View
+      style={[
+        { flex: 1, overflow: 'hidden', backgroundColor: paper },
+        side === 'left'
+          ? { paddingRight: SPINE, borderTopLeftRadius: 10, borderBottomLeftRadius: 10 }
+          : { paddingLeft: SPINE, borderTopRightRadius: 10, borderBottomRightRadius: 10 },
+      ]}
+    >
+      {kids}
+      <SpineShade side={side} dark={dark} />
+    </View>
+  );
   return (
     <View
-      pointerEvents="none"
-      style={{ position: 'absolute', top: 0, left: '50%', marginLeft: -9 }}
+      style={{
+        flex: 1,
+        marginTop: 4,
+        marginBottom: 12,
+        marginHorizontal: k.frame ? 6 : 8,
+        backgroundColor: k.frame ? k.cover : 'transparent',
+        borderRadius: 22,
+        borderWidth: k.frame ? 1 : 0,
+        borderColor: k.coverEdge,
+        paddingHorizontal: k.frame,
+        paddingTop: k.frame * 0.75,
+        paddingBottom: k.frame,
+      }}
     >
-      <View style={{ width: 18, height: 40, backgroundColor: RIBBON }} />
-      <View
-        style={{
-          width: 0,
-          height: 0,
-          borderLeftWidth: 9,
-          borderRightWidth: 9,
-          borderBottomWidth: 9,
-          borderLeftColor: RIBBON,
-          borderRightColor: RIBBON,
-          borderBottomColor: 'transparent',
-        }}
-      />
+      {k.frame > 0 && (
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: 3,
+            left: 3,
+            right: 3,
+            bottom: 3,
+            borderRadius: 19,
+            borderWidth: 1,
+            borderStyle: 'dashed',
+            borderColor: k.stitch,
+          }}
+        />
+      )}
+      <View style={{ flex: 1, flexDirection: 'row' }}>
+        <PageBlock side="left" width={k.block} dark={dark} />
+        {page('left', props.left)}
+        {page('right', props.right)}
+        <PageBlock side="right" width={k.block} dark={dark} />
+      </View>
     </View>
   );
 }
@@ -170,15 +201,7 @@ export function Book(props: {
     );
   return (
     <View style={[{ flex: 1 }, side, props.style]}>
-      <View style={{ flex: 1, flexDirection: 'row', marginTop: 6, marginBottom: 14 }}>
-        <Sheet side="left" dark={dark}>
-          {props.left}
-        </Sheet>
-        <Sheet side="right" dark={dark}>
-          {props.right}
-        </Sheet>
-        <Ribbon />
-      </View>
+      <LeatherBook look={LEATHER} dark={dark} left={props.left} right={props.right} />
     </View>
   );
 }
