@@ -47,9 +47,27 @@ function Diagram({ id, source }: { id?: DiagramId; source?: number }) {
 
 // One "what do I do right now" card: big type, numbered steps, nothing else.
 export default function QuickHelpScreen() {
-  const t = useTheme();
-  const book = useBook();
   const { id } = useLocalSearchParams<{ id: string }>();
+  return <HelpCard id={id} />;
+}
+
+/**
+ * The card itself. As a screen it has its own title bar. With `inPage` it is drawn inside
+ * another screen's page instead (the right-hand page on a phone that opens like a book), so
+ * it brings its own heading and a close button.
+ */
+export function HelpCard({
+  id,
+  inPage,
+  onClose,
+}: {
+  id: string;
+  inPage?: boolean;
+  onClose?: () => void;
+}) {
+  const t = useTheme();
+  const wide = useBook();
+  const book = wide && !inPage;
   const h = findQuickHelp(id);
   const hues = useHues();
   useTier(); // redraw when they unlock
@@ -65,21 +83,39 @@ export default function QuickHelpScreen() {
   const after = useMemo(() => readNext(id ?? ''), [id, version]);
   if (!h) return null;
   const hue = hues[h.hue];
+  const heading = (
+    <View style={s.inPageHead}>
+      <IconTile name={h.icon as IconName} {...HUES[h.hue]} size={44} />
+      <Text style={[s.title, { color: t.text }]}>{h.title}</Text>
+      <Pressable
+        onPress={onClose}
+        hitSlop={10}
+        accessibilityRole="button"
+        accessibilityLabel="Close this card"
+        style={[s.inPageClose, { backgroundColor: t.card, borderColor: t.cardEdge }]}
+      >
+        <Ionicons name="close" size={24} color={t.text} />
+      </Pressable>
+    </View>
+  );
 
   // Part of Unlimited: show what the card is for and a taste of it, then the way in.
   if (cardLocked(h.id)) {
     return (
       <>
-        <Stack.Screen
-          options={{
-            header: () => (
-              <TitleBar
-                title={h.title}
-                icon={<IconTile name={h.icon as IconName} {...HUES[h.hue]} size={44} />}
-              />
-            ),
-          }}
-        />
+        {!inPage && (
+          <Stack.Screen
+            options={{
+              header: () => (
+                <TitleBar
+                  title={h.title}
+                  icon={<IconTile name={h.icon as IconName} {...HUES[h.hue]} size={44} />}
+                />
+              ),
+            }}
+          />
+        )}
+        {inPage && heading}
         <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
           <Card style={{ gap: 10 }}>
             <Text style={[s.when, { color: t.text }]}>{h.when}</Text>
@@ -327,16 +363,19 @@ export default function QuickHelpScreen() {
 
   return (
     <>
-      <Stack.Screen
-        options={{
-          header: () => (
-            <TitleBar
-              title={h.title}
-              icon={<IconTile name={h.icon as IconName} {...HUES[h.hue]} size={44} />}
-            />
-          ),
-        }}
-      />
+      {!inPage && (
+        <Stack.Screen
+          options={{
+            header: () => (
+              <TitleBar
+                title={h.title}
+                icon={<IconTile name={h.icon as IconName} {...HUES[h.hue]} size={44} />}
+              />
+            ),
+          }}
+        />
+      )}
+      {inPage && heading}
       {book ? (
         <Book
           style={{ backgroundColor: t.bg }}
@@ -362,6 +401,22 @@ export default function QuickHelpScreen() {
 }
 
 const s = StyleSheet.create({
+  inPageHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 18,
+    paddingTop: 14,
+    paddingBottom: 8,
+  },
+  inPageClose: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   page: { gap: 12 },
   wrap: { paddingHorizontal: 18, paddingTop: 4, gap: 12, paddingBottom: 40 },
   sourceLine: {

@@ -13,12 +13,16 @@ import { getProfile } from '../../lib/place';
 import { useTier } from '../../lib/purchases';
 import { helpText, QUICK_HELP, QuickHelp } from '../../lib/quick-help';
 import { HUES, useTheme } from '../../lib/theme';
+import { HelpCard } from '../help/[id]';
 
 // Every "what do I do right now" card as big tiles you can hit with a shaking
 // thumb. Built into the app, so it works with no download, power or signal.
 export default function Emergency() {
   const t = useTheme();
   const book = useBook();
+  // Open like a book, a card you tap opens on the right page and the list stays on the left.
+  const [picked, setPicked] = useState<string | null>(null);
+  const open = (id: string) => (book ? setPicked(id) : router.push(`/help/${id}`));
   // Tapping the Emergency tab again jumps back to the top.
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   useScrollToTop(scroller);
@@ -89,7 +93,7 @@ export default function Emergency() {
           {cards.map((h) => (
             <Pressable
               key={h.id}
-              onPress={() => router.push(`/help/${h.id}`)}
+              onPress={() => open(h.id)}
               accessibilityRole="button"
               accessibilityLabel={`${h.title}. ${h.when}`}
               style={({ pressed }) => [
@@ -120,7 +124,7 @@ export default function Emergency() {
             {outage.map((h) => (
               <Pressable
                 key={h.id}
-                onPress={() => router.push(`/help/${h.id}`)}
+                onPress={() => open(h.id)}
                 accessibilityRole="button"
                 accessibilityLabel={`${h.title}. ${h.when}`}
                 style={({ pressed }) => [
@@ -140,21 +144,29 @@ export default function Emergency() {
       )}
 
       <CardSection
+        open={open}
         title="Camping with no signal"
         blurb="Out in the wild with no way to call. Everything for the trip, and for living outside if you have to."
         cards={camp}
       />
       <CardSection
+        open={open}
         title="Big emergencies"
         blurb="Fallout, a spreading disease, or riots nearby."
         cards={crisis}
       />
       <CardSection
+        open={open}
         title="Babies and pets"
         blurb="Feeding, warmth and safety for the ones who need you most."
         cards={family}
       />
-      <CardSection title="After the storm" blurb="Clean up without getting hurt." cards={cleanup} />
+      <CardSection
+        open={open}
+        title="After the storm"
+        blurb="Clean up without getting hurt."
+        cards={cleanup}
+      />
 
       {vehicle.length > 0 && (
         <>
@@ -166,7 +178,7 @@ export default function Emergency() {
             {vehicle.map((h) => (
               <Pressable
                 key={h.id}
-                onPress={() => router.push(`/help/${h.id}`)}
+                onPress={() => open(h.id)}
                 accessibilityRole="button"
                 accessibilityLabel={`${h.title}. ${h.when}${cardLocked(h.id) ? ' Needs Unlimited.' : ''}`}
                 style={({ pressed }) => [
@@ -200,7 +212,7 @@ export default function Emergency() {
             {electric.map((h) => (
               <Pressable
                 key={h.id}
-                onPress={() => router.push(`/help/${h.id}`)}
+                onPress={() => open(h.id)}
                 accessibilityRole="button"
                 accessibilityLabel={`${h.title}. ${h.when}${cardLocked(h.id) ? ' Needs Unlimited.' : ''}`}
                 style={({ pressed }) => [
@@ -234,7 +246,7 @@ export default function Emergency() {
             {long.map((h) => (
               <Pressable
                 key={h.id}
-                onPress={() => router.push(`/help/${h.id}`)}
+                onPress={() => open(h.id)}
                 accessibilityRole="button"
                 accessibilityLabel={`${h.title}. ${h.when}`}
                 style={({ pressed }) => [
@@ -263,7 +275,7 @@ export default function Emergency() {
             {rebuild.map((h) => (
               <Pressable
                 key={h.id}
-                onPress={() => router.push(`/help/${h.id}`)}
+                onPress={() => open(h.id)}
                 accessibilityRole="button"
                 accessibilityLabel={`${h.title}. ${h.when}`}
                 style={({ pressed }) => [
@@ -353,16 +365,23 @@ export default function Emergency() {
               keyboardDismissMode="on-drag"
             >
               {urgent}
+              {picked ? more : null}
             </BookPage>
           }
           right={
-            <BookPage
-              top={TAB_PAGE.top}
-              contentContainerStyle={s.page}
-              keyboardDismissMode="on-drag"
-            >
-              {more}
-            </BookPage>
+            picked ? (
+              <SafeAreaView edges={['top']} style={{ flex: 1 }}>
+                <HelpCard key={picked} id={picked} inPage onClose={() => setPicked(null)} />
+              </SafeAreaView>
+            ) : (
+              <BookPage
+                top={TAB_PAGE.top}
+                contentContainerStyle={s.page}
+                keyboardDismissMode="on-drag"
+              >
+                {more}
+              </BookPage>
+            )
           }
         />
       </TabPage>
@@ -392,10 +411,12 @@ function CardSection({
   title,
   blurb,
   cards,
+  open,
 }: {
   title: string;
   blurb: string;
   cards: QuickHelp[];
+  open: (id: string) => void;
 }) {
   const t = useTheme();
   if (cards.length === 0) return null;
@@ -407,7 +428,7 @@ function CardSection({
         {cards.map((h) => (
           <Pressable
             key={h.id}
-            onPress={() => router.push(`/help/${h.id}`)}
+            onPress={() => open(h.id)}
             accessibilityRole="button"
             accessibilityLabel={`${h.title}. ${h.when}${cardLocked(h.id) ? ' Needs Unlimited.' : ''}`}
             style={({ pressed }) => [
