@@ -24,7 +24,9 @@ export const SPINE = 14;
  */
 export function useBook(): boolean {
   const { width, height } = useWindowDimensions();
-  return width >= 700 && width > height;
+  // The height check keeps an ordinary phone turned on its side (wide but very short) on
+  // the one-page layout: two pages there would each be a thin strip.
+  return width >= 700 && width > height && height >= 560;
 }
 
 /** Two pages side by side with the fold between them. */
