@@ -30,6 +30,7 @@ import {
 } from '../lib/purchases';
 import { useTheme } from '../lib/theme';
 import { whatPackAdds } from '../lib/upgrade';
+import { Book, BookPage, useBook } from '../components/Book';
 
 const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 const PRIVACY_URL = 'https://troyo.github.io/last-app/privacy.html';
@@ -85,6 +86,7 @@ function Cta(props: { label: string; onPress: () => void; disabled?: boolean; qu
 export default function Paywall() {
   const t = useLook();
   const insets = useSafeAreaInsets();
+  const book = useBook();
   const { from } = useLocalSearchParams<{ from?: string }>();
   const source = (from || 'more') as PaywallSource;
   const plan = usePlan();
@@ -238,6 +240,144 @@ export default function Paywall() {
     );
   }
 
+  const pitch = (
+    <>
+      <Text style={[s.h1, { color: t.text, textAlign: 'center' }]}>{copy.title}</Text>
+      <Text style={[s.lead, { color: t.text, textAlign: 'center' }]}>{copy.lead}</Text>
+
+      {layout === 'timeline' && trial ? (
+        <Box style={s.box}>
+          <Text style={[s.label, { color: t.text, marginBottom: 8 }]}>
+            How your free trial works
+          </Text>
+          <Step icon="lock-open-variant" title="Today" body="Everything opens. Pay nothing." />
+          <Step
+            icon="bell-ring"
+            title={`Day ${Math.max(days - 2, 1)}`}
+            body="We remind you in the app."
+          />
+          <Step
+            icon="calendar-check"
+            title={`Day ${days}`}
+            body={`Your year starts at ${yearly}.`}
+            last
+          />
+        </Box>
+      ) : (
+        <Box style={[s.box, { gap: 9 }]}>
+          <Benefit
+            icon="book-open-page-variant"
+            text={`All ${total.toLocaleString()} guides, offline`}
+          />
+          <Benefit
+            icon="medical-bag"
+            text={
+              medical >= 100
+                ? `${(Math.floor(medical / 100) * 100).toLocaleString()}+ medical guides`
+                : 'A full shelf of medical guides'
+            }
+          />
+          <Benefit icon="shield-star" text="Army survival and medic manuals" />
+          <Benefit icon="map-marker-multiple" text="Unlimited offline maps" />
+        </Box>
+      )}
+    </>
+  );
+  const plans = (
+    <View style={{ gap: 10 }}>
+      <PlanRow
+        on={picked === 'yearly'}
+        onPress={() => pick('yearly')}
+        name="Yearly"
+        price={yearly}
+        per="a year"
+        note={days > 0 ? 'Cancel anytime.' : 'Renews yearly. Cancel anytime.'}
+        badge={days > 0 ? `${days} days free` : undefined}
+      />
+      <PlanRow
+        on={picked === 'lifetime'}
+        onPress={() => pick('lifetime')}
+        name="Lifetime"
+        price={lifetime}
+        per="once"
+        note={medium ? 'Medium owner price.' : 'Pay once, yours for life.'}
+        badge="Best value"
+        gold
+      />
+    </View>
+  );
+  const fine = (
+    <>
+      <View style={s.links}>
+        <Link label="Restore" onPress={restorePurchase} />
+        <Link label="Terms" onPress={() => Linking.openURL(TERMS_URL)} />
+        <Link label="Privacy" onPress={() => Linking.openURL(PRIVACY_URL)} />
+      </View>
+      {TEST_MODE && (
+        <Text style={{ color: t.warn, fontSize: 15, textAlign: 'center' }}>
+          Test mode (web preview): nobody is charged.
+        </Text>
+      )}
+    </>
+  );
+  const cta = (
+    <>
+      <Cta
+        label={
+          picked === 'lifetime'
+            ? `Get Lifetime · ${lifetime}`
+            : trial
+              ? `Try free for ${days} days`
+              : `Start Yearly · ${yearly}`
+        }
+        onPress={() => purchase(key)}
+        disabled={busy}
+      />
+      <Text style={[s.terms, { color: t.text }]}>
+        {picked === 'lifetime'
+          ? 'One payment. No subscription.'
+          : trial
+            ? `Then ${yearly} a year. Cancel anytime.`
+            : `${yearly} a year, renews each year. Cancel anytime.`}
+      </Text>
+    </>
+  );
+
+  // Open like a book: why it's worth it on the left page, the choice and the button on the
+  // right page. Nothing to scroll for, and the button sits under the right thumb.
+  if (book)
+    return (
+      <View style={[s.page, { backgroundColor: t.solid }]}>
+        <Book
+          left={
+            <BookPage pad={18} top={10} contentContainerStyle={{ gap: 11 }}>
+              <Image
+                source={require('../../assets/illustrations/paywall-cabin.png')}
+                style={s.bookArt}
+                resizeMode="cover"
+              />
+              {pitch}
+              <KeepPromise />
+            </BookPage>
+          }
+          right={
+            <View
+              style={{ flex: 1, paddingTop: insets.top + 10, paddingBottom: insets.bottom + 10 }}
+            >
+              <View style={{ alignItems: 'flex-end', paddingHorizontal: 18 }}>
+                <CloseButton onPress={close} />
+              </View>
+              <View style={s.bookPick}>
+                {plans}
+                {cta}
+                {fine}
+              </View>
+            </View>
+          }
+        />
+      </View>
+    );
+
   return (
     <View style={[s.page, { backgroundColor: t.solid, paddingTop: cabin ? 0 : insets.top + 8 }]}>
       {cabin ? (
@@ -259,80 +399,11 @@ export default function Paywall() {
         </View>
       )}
       <ScrollView contentContainerStyle={s.wrap} showsVerticalScrollIndicator={false}>
-        <Text style={[s.h1, { color: t.text, textAlign: 'center' }]}>{copy.title}</Text>
-        <Text style={[s.lead, { color: t.text, textAlign: 'center' }]}>{copy.lead}</Text>
-
-        {layout === 'timeline' && trial ? (
-          <Box style={s.box}>
-            <Text style={[s.label, { color: t.text, marginBottom: 8 }]}>
-              How your free trial works
-            </Text>
-            <Step icon="lock-open-variant" title="Today" body="Everything opens. Pay nothing." />
-            <Step
-              icon="bell-ring"
-              title={`Day ${Math.max(days - 2, 1)}`}
-              body="We remind you in the app."
-            />
-            <Step
-              icon="calendar-check"
-              title={`Day ${days}`}
-              body={`Your year starts at ${yearly}.`}
-              last
-            />
-          </Box>
-        ) : (
-          <Box style={[s.box, { gap: 9 }]}>
-            <Benefit
-              icon="book-open-page-variant"
-              text={`All ${total.toLocaleString()} guides, offline`}
-            />
-            <Benefit
-              icon="medical-bag"
-              text={
-                medical >= 100
-                  ? `${(Math.floor(medical / 100) * 100).toLocaleString()}+ medical guides`
-                  : 'A full shelf of medical guides'
-              }
-            />
-            <Benefit icon="shield-star" text="Army survival and medic manuals" />
-            <Benefit icon="map-marker-multiple" text="Unlimited offline maps" />
-          </Box>
-        )}
-
-        <View style={{ gap: 10 }}>
-          <PlanRow
-            on={picked === 'yearly'}
-            onPress={() => pick('yearly')}
-            name="Yearly"
-            price={yearly}
-            per="a year"
-            note={days > 0 ? 'Cancel anytime.' : 'Renews yearly. Cancel anytime.'}
-            badge={days > 0 ? `${days} days free` : undefined}
-          />
-          <PlanRow
-            on={picked === 'lifetime'}
-            onPress={() => pick('lifetime')}
-            name="Lifetime"
-            price={lifetime}
-            per="once"
-            note={medium ? 'Medium owner price.' : 'Pay once, yours for life.'}
-            badge="Best value"
-            gold
-          />
-        </View>
-
+        {pitch}
+        {plans}
         <KeepPromise />
 
-        <View style={s.links}>
-          <Link label="Restore" onPress={restorePurchase} />
-          <Link label="Terms" onPress={() => Linking.openURL(TERMS_URL)} />
-          <Link label="Privacy" onPress={() => Linking.openURL(PRIVACY_URL)} />
-        </View>
-        {TEST_MODE && (
-          <Text style={{ color: t.warn, fontSize: 15, textAlign: 'center' }}>
-            Test mode (web preview): nobody is charged.
-          </Text>
-        )}
+        {fine}
       </ScrollView>
 
       <View
@@ -341,24 +412,7 @@ export default function Paywall() {
           { paddingBottom: insets.bottom + 10, backgroundColor: t.solid, borderTopColor: t.border },
         ]}
       >
-        <Cta
-          label={
-            picked === 'lifetime'
-              ? `Get Lifetime · ${lifetime}`
-              : trial
-                ? `Try free for ${days} days`
-                : `Start Yearly · ${yearly}`
-          }
-          onPress={() => purchase(key)}
-          disabled={busy}
-        />
-        <Text style={[s.terms, { color: t.text }]}>
-          {picked === 'lifetime'
-            ? 'One payment. No subscription.'
-            : trial
-              ? `Then ${yearly} a year. Cancel anytime.`
-              : `${yearly} a year, renews each year. Cancel anytime.`}
-        </Text>
+        {cta}
       </View>
     </View>
   );
@@ -488,6 +542,8 @@ function Link({ label, onPress }: { label: string; onPress: () => void }) {
 
 const s = StyleSheet.create({
   page: { flex: 1 },
+  bookArt: { width: '100%', height: 150, borderRadius: 24 },
+  bookPick: { flex: 1, justifyContent: 'center', paddingHorizontal: 18, gap: 12 },
   hero: {
     width: '100%',
     borderBottomLeftRadius: 28,

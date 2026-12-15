@@ -1,0 +1,87 @@
+// The open-like-a-book layout for folding phones (iPhone Duo and friends).
+//
+// When the phone is open, the screen is wide and the fold runs down the middle. Instead of
+// stretching one phone page across it, a screen becomes two pages: one each side of the
+// fold, with nothing to read or tap on the fold itself.
+import { ComponentRef, ReactNode, Ref } from 'react';
+import {
+  ScrollView,
+  ScrollViewProps,
+  StyleProp,
+  useWindowDimensions,
+  View,
+  ViewStyle,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useDark } from '../lib/theme';
+
+/** Room kept clear each side of the fold, so no words or buttons sit on the crease. */
+export const SPINE = 14;
+
+/**
+ * True when the screen is wide enough, and wider than it is tall, to show two pages.
+ * It goes by the room the app really has, so half of a split screen is one page again.
+ */
+export function useBook(): boolean {
+  const { width, height } = useWindowDimensions();
+  return width >= 700 && width > height;
+}
+
+/** Two pages side by side with the fold between them. */
+export function Book(props: { left: ReactNode; right: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const dark = useDark();
+  return (
+    <View style={[{ flex: 1, flexDirection: 'row' }, props.style]}>
+      <View style={{ flex: 1, paddingRight: SPINE }}>{props.left}</View>
+      {/* A whisper of a line where the pages meet, like the gutter of a book. */}
+      <View
+        pointerEvents="none"
+        style={{
+          width: 1,
+          marginVertical: 18,
+          backgroundColor: dark ? 'rgba(255,255,255,0.10)' : 'rgba(20,40,30,0.08)',
+        }}
+      />
+      <View style={{ flex: 1, paddingLeft: SPINE }}>{props.right}</View>
+    </View>
+  );
+}
+
+/** One page of the book: it scrolls on its own, so the other page stays put. */
+export function BookPage({
+  children,
+  pad = 20,
+  top = 0,
+  bottom = 28,
+  safe = true,
+  contentContainerStyle,
+  ...rest
+}: ScrollViewProps & {
+  children: ReactNode;
+  ref?: Ref<ComponentRef<typeof ScrollView>>;
+  pad?: number;
+  top?: number;
+  bottom?: number;
+  /** Keep clear of the clock and the home bar. Off when a title bar already does. */
+  safe?: boolean;
+}) {
+  const insets = useSafeAreaInsets();
+  return (
+    <ScrollView
+      style={{ flex: 1 }}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+      {...rest}
+      contentContainerStyle={[
+        {
+          paddingHorizontal: pad,
+          paddingTop: (safe ? insets.top : 0) + top,
+          paddingBottom: insets.bottom + bottom,
+        },
+        contentContainerStyle,
+      ]}
+    >
+      {children}
+    </ScrollView>
+  );
+}
