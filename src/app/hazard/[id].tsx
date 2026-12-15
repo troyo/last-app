@@ -54,6 +54,8 @@ export default function HazardScreen() {
               >
                 <Text
                   numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
                   style={{
                     color: on ? t.accentText : t.text,
                     fontSize: 15,
@@ -133,7 +135,14 @@ const s = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   title: { fontSize: 26, fontWeight: '800', lineHeight: 31, flex: 1 },
   tabs: { flexDirection: 'row', borderRadius: 999, padding: 4, marginTop: 4 },
-  tab: { flex: 1, height: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  tab: {
+    flex: 1,
+    height: 40,
+    paddingHorizontal: 6,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   step: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   num: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   stepText: { flex: 1, fontSize: 16, lineHeight: 24, paddingTop: 3 },

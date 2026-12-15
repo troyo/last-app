@@ -124,7 +124,15 @@ export default function Packs() {
               >
                 <Image source={PACK_ART[p.id]} style={s.sizeArt} />
                 <View style={{ flex: 1, gap: 1 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      columnGap: 8,
+                      rowGap: 2,
+                    }}
+                  >
                     <Text style={{ color: t.text, fontSize: 18, fontWeight: '800' }}>
                       {p.title}
                     </Text>

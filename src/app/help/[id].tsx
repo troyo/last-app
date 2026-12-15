@@ -146,7 +146,7 @@ export default function QuickHelpScreen() {
               <View style={s.thumb}>
                 <Image source={show[0].pics[0]} style={s.thumbPic} resizeMode="cover" />
               </View>
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: 1, minWidth: 120 }}>
                 <Text style={{ color: t.text, fontSize: 18, fontWeight: '700' }}>Show me how</Text>
                 <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>
                   {show.length} pictures, read aloud
@@ -367,6 +367,7 @@ const s = StyleSheet.create({
   },
   thumb: {
     width: 84,
+    flexShrink: 1,
     height: 60,
     borderRadius: 12,
     overflow: 'hidden',
