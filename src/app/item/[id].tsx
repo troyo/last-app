@@ -191,7 +191,13 @@ function Article({ item }: { item: Item }) {
 
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: t.bg }}
+      // Open on a folding phone, the camera and tab rail sit down one side: keep clear of them.
+      style={{
+        flex: 1,
+        backgroundColor: t.bg,
+        paddingLeft: insets.left,
+        paddingRight: insets.right,
+      }}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       // The header is part of this screen, so the keyboard needs no extra offset.
       keyboardVerticalOffset={0}

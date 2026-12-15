@@ -111,12 +111,18 @@ export function Spread({
   children,
   split,
   style,
+  ref,
   ...rest
-}: ScrollViewProps & { children: ReactNode; split?: number }) {
+}: ScrollViewProps & {
+  children: ReactNode;
+  split?: number;
+  /** Open like a book, this is the right page (where a form's last box and button are). */
+  ref?: Ref<ComponentRef<typeof ScrollView>>;
+}) {
   const book = useBook();
   if (!book)
     return (
-      <ScrollView style={style} {...rest}>
+      <ScrollView ref={ref} style={style} {...rest}>
         {children}
       </ScrollView>
     );
@@ -131,7 +137,7 @@ export function Spread({
         </ScrollView>
       }
       right={
-        <ScrollView showsVerticalScrollIndicator={false} {...rest}>
+        <ScrollView ref={ref} showsVerticalScrollIndicator={false} {...rest}>
           {all.slice(cut)}
         </ScrollView>
       }
