@@ -366,6 +366,7 @@ export default function Paywall() {
     return (
       <View style={[s.page, { backgroundColor: t.solid }]}>
         <Book
+          plain
           left={
             <View style={[s.bookCover, { paddingTop: insets.top + 14 }]}>
               <Image

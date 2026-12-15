@@ -29,36 +29,156 @@ export function useBook(): boolean {
   return width >= 700 && width > height && height >= 560;
 }
 
-/** Two pages side by side with the fold between them. */
+/** Open, the camera sits on the side, so the phone gives no room at the top. Keep our own. */
+export const BOOK_TOP = 18;
+
+const RIBBON = '#E4572E';
+
+/** The soft shadow a real book has where its pages dip into the spine. */
+function SpineShade(props: { side: 'left' | 'right'; dark: boolean }) {
+  const strips = [0.11, 0.075, 0.05, 0.032, 0.018, 0.008];
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        top: 0,
+        bottom: 0,
+        [props.side === 'left' ? 'right' : 'left']: 0,
+        flexDirection: props.side === 'left' ? 'row-reverse' : 'row',
+      }}
+    >
+      {strips.map((o, i) => (
+        <View
+          key={i}
+          style={{
+            width: 4,
+            backgroundColor: props.dark ? `rgba(0,0,0,${o * 3})` : `rgba(40,60,50,${o})`,
+          }}
+        />
+      ))}
+    </View>
+  );
+}
+
+/** One paper page, with the edges of the pages under it peeking out at the outer side. */
+function Sheet(props: { side: 'left' | 'right'; dark: boolean; children: ReactNode }) {
+  const { side, dark } = props;
+  const left = side === 'left';
+  const round = left
+    ? { borderTopLeftRadius: 24, borderBottomLeftRadius: 24 }
+    : { borderTopRightRadius: 24, borderBottomRightRadius: 24 };
+  const paper = dark ? 'rgba(255,255,255,0.055)' : 'rgba(255,255,255,0.5)';
+  const edge = dark ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.9)';
+  const under = (n: number) => (
+    <View
+      pointerEvents="none"
+      style={[
+        {
+          position: 'absolute',
+          top: 3 * n,
+          bottom: -3 * n,
+          left: left ? -3 * n : 0,
+          right: left ? 0 : -3 * n,
+          backgroundColor: dark ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.32)',
+          borderWidth: 1,
+          borderColor: dark ? 'rgba(255,255,255,0.06)' : 'rgba(20,40,30,0.06)',
+        },
+        round,
+      ]}
+    />
+  );
+  return (
+    <View style={{ flex: 1, [left ? 'marginLeft' : 'marginRight']: 12 }}>
+      {under(2)}
+      {under(1)}
+      <View
+        style={[
+          {
+            flex: 1,
+            overflow: 'hidden',
+            backgroundColor: paper,
+            borderWidth: 1,
+            borderColor: edge,
+          },
+          left
+            ? { borderRightWidth: 0, paddingRight: SPINE }
+            : { borderLeftWidth: 0, paddingLeft: SPINE },
+          round,
+        ]}
+      >
+        {props.children}
+        <SpineShade side={side} dark={dark} />
+      </View>
+    </View>
+  );
+}
+
+/** A ribbon bookmark hanging over the spine, the way a field guide has one. */
+function Ribbon() {
+  return (
+    <View
+      pointerEvents="none"
+      style={{ position: 'absolute', top: 0, left: '50%', marginLeft: -9 }}
+    >
+      <View style={{ width: 18, height: 40, backgroundColor: RIBBON }} />
+      <View
+        style={{
+          width: 0,
+          height: 0,
+          borderLeftWidth: 9,
+          borderRightWidth: 9,
+          borderBottomWidth: 9,
+          borderLeftColor: RIBBON,
+          borderRightColor: RIBBON,
+          borderBottomColor: 'transparent',
+        }}
+      />
+    </View>
+  );
+}
+
+/** Two pages side by side with the fold between them, drawn as an open book. */
 export function Book(props: {
   left: ReactNode;
   right: ReactNode;
   style?: StyleProp<ViewStyle>;
   /** For pages that are always dark, like the night-sky setup screens. */
   night?: boolean;
+  /** No paper, shadow or ribbon: for full-picture screens like the paywall and setup. */
+  plain?: boolean;
 }) {
   const dark = useDark() || !!props.night;
   // Open, the camera and the phone's own tab rail sit down one side. Both pages stay clear
   // of them, so nothing to read or tap ends up underneath.
   const insets = useSafeAreaInsets();
+  const side = { paddingLeft: insets.left, paddingRight: insets.right };
+  if (props.plain)
+    return (
+      <View style={[{ flex: 1, flexDirection: 'row' }, side, props.style]}>
+        <View style={{ flex: 1, paddingRight: SPINE }}>{props.left}</View>
+        <View
+          pointerEvents="none"
+          style={{
+            width: 1,
+            marginVertical: 18,
+            backgroundColor: dark ? 'rgba(255,255,255,0.10)' : 'rgba(20,40,30,0.08)',
+          }}
+        />
+        <View style={{ flex: 1, paddingLeft: SPINE }}>{props.right}</View>
+      </View>
+    );
   return (
-    <View
-      style={[
-        { flex: 1, flexDirection: 'row', paddingLeft: insets.left, paddingRight: insets.right },
-        props.style,
-      ]}
-    >
-      <View style={{ flex: 1, paddingRight: SPINE }}>{props.left}</View>
-      {/* A whisper of a line where the pages meet, like the gutter of a book. */}
-      <View
-        pointerEvents="none"
-        style={{
-          width: 1,
-          marginVertical: 18,
-          backgroundColor: dark ? 'rgba(255,255,255,0.10)' : 'rgba(20,40,30,0.08)',
-        }}
-      />
-      <View style={{ flex: 1, paddingLeft: SPINE }}>{props.right}</View>
+    <View style={[{ flex: 1 }, side, props.style]}>
+      <View style={{ flex: 1, flexDirection: 'row', marginTop: 6, marginBottom: 14 }}>
+        <Sheet side="left" dark={dark}>
+          {props.left}
+        </Sheet>
+        <Sheet side="right" dark={dark}>
+          {props.right}
+        </Sheet>
+        <Ribbon />
+      </View>
     </View>
   );
 }
@@ -91,7 +211,7 @@ export function BookPage({
       contentContainerStyle={[
         {
           paddingHorizontal: pad,
-          paddingTop: (safe ? insets.top : 0) + top,
+          paddingTop: (safe ? Math.max(insets.top, BOOK_TOP) : 12) + top,
           paddingBottom: insets.bottom + bottom,
         },
         contentContainerStyle,

@@ -176,6 +176,7 @@ export default function ShowMe() {
       <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }}>
         <Stack.Screen options={{ headerShown: false }} />
         <Book
+          plain
           left={<View style={s.bookLeft}>{picture}</View>}
           right={
             <View style={{ flex: 1 }}>

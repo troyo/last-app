@@ -228,6 +228,7 @@ export function SceneSpread(props: { children: ReactNode }) {
   if (!book) return <>{props.children}</>;
   return (
     <Book
+      plain
       night
       left={
         <View style={s.side}>

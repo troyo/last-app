@@ -368,7 +368,9 @@ export function TitleBar(props: { title: string; icon?: ReactNode }) {
   const { top, left, right } = useSafeAreaInsets();
   return (
     // Sideways or opened out, the camera and the tab rail sit down one side: keep clear of them.
-    <View style={[s.bar, { paddingTop: top + 4, marginLeft: left, marginRight: right }]}>
+    <View
+      style={[s.bar, { paddingTop: Math.max(top, 18) + 4, marginLeft: left, marginRight: right }]}
+    >
       <Pressable
         onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
         accessibilityRole="button"
