@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Glass, ON, Scene, SceneButton, sceneType } from '../components/Scene';
+import { Glass, ON, Scene, SceneSpread, SceneButton, sceneType } from '../components/Scene';
 import { AppIcon, FadeIn, IconName, Text } from '../components/ui';
 import { guideCount } from '../lib/card-tiers';
 import { itemsForPack } from '../lib/catalog';
@@ -11,12 +11,14 @@ import { useLibrary } from '../lib/LibraryContext';
 import { GOALS, getProfile } from '../lib/place';
 import { onboardingPaywall, openPaywall } from '../lib/paywall';
 import { useTier } from '../lib/purchases';
+import { useBook } from '../components/Book';
 
 // The last page of setup, on the same film as the rest.
 //   1. "You're all set": the free guides are already on the phone. (No star rating here:
 //      Apple does not allow asking during setup. See lib/rate.ts.)
 //   2. The paywall, opened over Home (see lib/paywall.ts).
 export default function Ready() {
+  const book = useBook();
   const { state, start, version } = useLibrary();
   const tier = useTier();
   const page = 'set' as const;
@@ -54,39 +56,41 @@ export default function Ready() {
 
   return (
     <Scene dim={0.6}>
-      <SafeAreaView style={{ flex: 1 }}>
-        <View style={s.top} />
-        <ScrollView contentContainerStyle={s.wrap}>
-          {page === 'set' ? (
-            <FadeIn key="set" style={s.page}>
-              {/* The app's own campfire, lit: you're ready. */}
-              <Image source={require('../../assets/icon.png')} style={s.art} />
-              <Text style={[sceneType.title, s.center]}>You’re all set</Text>
-              {/* Three short lines, not a paragraph: easy to take in at a glance. */}
-              <Glass style={{ gap: 12, alignSelf: 'stretch', marginTop: 6 }}>
-                <Point
-                  icon="book-open-page-variant"
-                  text={
-                    guides > 0
-                      ? `${guides} guides saved on this phone`
-                      : 'Your guides are being saved'
-                  }
-                />
-                <Point icon="signal-off" text="Works with no signal" />
-                {!!profile && (
+      <SceneSpread>
+        <SafeAreaView style={{ flex: 1 }}>
+          <View style={s.top} />
+          <ScrollView contentContainerStyle={s.wrap}>
+            {page === 'set' ? (
+              <FadeIn key="set" style={s.page}>
+                {/* The app's own campfire, lit: you're ready. */}
+                {!book && <Image source={require('../../assets/icon.png')} style={s.art} />}
+                <Text style={[sceneType.title, s.center]}>You’re all set</Text>
+                {/* Three short lines, not a paragraph: easy to take in at a glance. */}
+                <Glass style={{ gap: 12, alignSelf: 'stretch', marginTop: 6 }}>
                   <Point
-                    icon="account-group"
-                    text={`Fitted to ${profile.people === 1 ? 'you' : `${profile.people} people`} in ${profile.place}${profile.goal ? `, for ${GOALS[profile.goal].title.toLowerCase()}` : ''}`}
+                    icon="book-open-page-variant"
+                    text={
+                      guides > 0
+                        ? `${guides} guides saved on this phone`
+                        : 'Your guides are being saved'
+                    }
                   />
-                )}
-              </Glass>
-            </FadeIn>
-          ) : null}
-        </ScrollView>
-        <View style={s.footer}>
-          <SceneButton label="Continue" onPress={afterRating} />
-        </View>
-      </SafeAreaView>
+                  <Point icon="signal-off" text="Works with no signal" />
+                  {!!profile && (
+                    <Point
+                      icon="account-group"
+                      text={`Fitted to ${profile.people === 1 ? 'you' : `${profile.people} people`} in ${profile.place}${profile.goal ? `, for ${GOALS[profile.goal].title.toLowerCase()}` : ''}`}
+                    />
+                  )}
+                </Glass>
+              </FadeIn>
+            ) : null}
+          </ScrollView>
+          <View style={s.footer}>
+            <SceneButton label="Continue" onPress={afterRating} />
+          </View>
+        </SafeAreaView>
+      </SceneSpread>
     </Scene>
   );
 }

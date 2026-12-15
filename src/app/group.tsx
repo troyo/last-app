@@ -14,6 +14,7 @@ import {
 import { Card, IconName, IconTile, Text, TitleBar } from '../components/ui';
 import { daysSince, getGroup, Group, JOBS, saveGroup, supply } from '../lib/group';
 import { HUES, useHues, useTheme } from '../lib/theme';
+import { Spread } from '../components/Book';
 
 const days = (n: number) => (n === 1 ? '1 day' : `${n} days`);
 
@@ -128,7 +129,7 @@ export default function GroupScreen() {
           ),
         }}
       />
-      <ScrollView
+      <Spread
         style={{ flex: 1, backgroundColor: t.bg }}
         contentContainerStyle={s.wrap}
         keyboardShouldPersistTaps="handled"
@@ -292,7 +293,7 @@ export default function GroupScreen() {
             <Link label="Night watch and group rules" href="/help/watch" />
           </View>
         </Card>
-      </ScrollView>
+      </Spread>
     </>
   );
 }

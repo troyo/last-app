@@ -3,7 +3,7 @@
 // When the phone is open, the screen is wide and the fold runs down the middle. Instead of
 // stretching one phone page across it, a screen becomes two pages: one each side of the
 // fold, with nothing to read or tap on the fold itself.
-import { ComponentRef, ReactNode, Ref } from 'react';
+import { Children, ComponentRef, ReactNode, Ref } from 'react';
 import {
   ScrollView,
   ScrollViewProps,
@@ -28,8 +28,14 @@ export function useBook(): boolean {
 }
 
 /** Two pages side by side with the fold between them. */
-export function Book(props: { left: ReactNode; right: ReactNode; style?: StyleProp<ViewStyle> }) {
-  const dark = useDark();
+export function Book(props: {
+  left: ReactNode;
+  right: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  /** For pages that are always dark, like the night-sky setup screens. */
+  night?: boolean;
+}) {
+  const dark = useDark() || !!props.night;
   return (
     <View style={[{ flex: 1, flexDirection: 'row' }, props.style]}>
       <View style={{ flex: 1, paddingRight: SPINE }}>{props.left}</View>
@@ -83,5 +89,42 @@ export function BookPage({
     >
       {children}
     </ScrollView>
+  );
+}
+
+/**
+ * A scrolling page that becomes two pages when the phone is open like a book. On a phone it
+ * is a plain scrolling list. Open, the things in it are dealt onto the left and right pages:
+ * the first half on the left unless `split` says how many go there.
+ */
+export function Spread({
+  children,
+  split,
+  style,
+  ...rest
+}: ScrollViewProps & { children: ReactNode; split?: number }) {
+  const book = useBook();
+  if (!book)
+    return (
+      <ScrollView style={style} {...rest}>
+        {children}
+      </ScrollView>
+    );
+  const all = Children.toArray(children);
+  const cut = split ?? Math.ceil(all.length / 2);
+  return (
+    <Book
+      style={style}
+      left={
+        <ScrollView showsVerticalScrollIndicator={false} {...rest}>
+          {all.slice(0, cut)}
+        </ScrollView>
+      }
+      right={
+        <ScrollView showsVerticalScrollIndicator={false} {...rest}>
+          {all.slice(cut)}
+        </ScrollView>
+      }
+    />
   );
 }
