@@ -348,22 +348,3 @@ export function Spread({
     />
   );
 }
-
-/**
- * A tab page. A closed folding phone puts its clock and the tabs in a column down the right
- * side: the page stays out from under it, while the colored backdrop behind still runs to
- * the edge. (An open book makes its own room.)
- */
-export function sideSafe<P extends object>(Page: (props: P) => ReactNode) {
-  return function SideSafe(props: P) {
-    const insets = useSafeAreaInsets();
-    const book = useBook();
-    return (
-      <View
-        style={[{ flex: 1 }, !book && { paddingLeft: insets.left, paddingRight: insets.right }]}
-      >
-        <Page {...props} />
-      </View>
-    );
-  };
-}

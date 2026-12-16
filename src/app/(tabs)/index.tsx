@@ -17,7 +17,7 @@ import {
   Tile,
 } from '../../components/ui';
 import { TabPage } from '../../components/ui';
-import { Book, BookPage, useBook, sideSafe } from '../../components/Book';
+import { Book, BookPage, useBook } from '../../components/Book';
 import {
   GiftBanner,
   TrialBanner,
@@ -89,9 +89,7 @@ function Section(p: { title: string; action?: string; onAction?: () => void }) {
 //   Your area  -> what can happen where you live, and how to get through it
 //   Get ready  -> checklists for 3 days, 2 weeks, 1 year
 //   Learn      -> every topic in the library
-export default sideSafe(Home);
-
-function Home() {
+export default function Home() {
   const t = useTheme();
   const hues = useHues();
   const insets = useSafeAreaInsets();

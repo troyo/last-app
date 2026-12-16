@@ -19,13 +19,11 @@ export function useTurnOnlyWhenOpen() {
   const roomy = Math.min(width, height) >= ROOMY;
   useEffect(() => {
     if (Platform.OS === 'web') return;
-    const lock = ScreenOrientation.lockAsync;
-    const { PORTRAIT_UP, LANDSCAPE, ALL } = ScreenOrientation.OrientationLock;
-    // Opened: first ask for the wide way, which is how an open folding phone is held and what
-    // the book needs. Only a lock that changes the way up makes the phone look again; going
-    // straight from "upright" to "any" left it upright until the app was restarted. Then let
-    // it turn freely.
-    (roomy ? lock(LANDSCAPE).then(() => lock(ALL)) : lock(PORTRAIT_UP)).catch(() => {
+    const { PORTRAIT_UP, ALL } = ScreenOrientation.OrientationLock;
+    // Not unlockAsync when open: that goes back to the app's starting way up, which is upright.
+    // Known gap (iOS 27 simulator): started closed and then opened, the app stays upright
+    // until it is restarted, whatever is asked for here. To be checked on a real phone.
+    ScreenOrientation.lockAsync(roomy ? ALL : PORTRAIT_UP).catch(() => {
       // A phone that can't lock just keeps turning: nothing to do about it here.
     });
   }, [roomy]);
