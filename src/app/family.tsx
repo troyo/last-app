@@ -291,7 +291,7 @@ function Setup({ plan, change, setSelf, send }: Shared) {
                 ink={FILM}
                 label="Meeting place close to home"
                 hideLabel
-                hint="Search a landmark or address"
+                hint="Search a park, school or address"
                 value={plan.near}
                 pin={plan.nearPin}
                 near={homePin}
@@ -315,7 +315,7 @@ function Setup({ plan, change, setSelf, send }: Shared) {
                 ink={FILM}
                 label="Meeting place farther away"
                 hideLabel
-                hint="Search a landmark or address"
+                hint="Search a library, school or address"
                 value={plan.far}
                 pin={plan.farPin}
                 near={homePin}
