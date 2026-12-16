@@ -242,6 +242,12 @@ export default function Paywall() {
             </Text>
           )}
           <Cta label="No thanks" quiet onPress={close} />
+          {/* Apple wants these on every screen that can start a subscription. */}
+          <View style={s.links}>
+            <Link label="Restore" onPress={restorePurchase} />
+            <Link label="Terms" onPress={() => Linking.openURL(TERMS_URL)} />
+            <Link label="Privacy" onPress={() => Linking.openURL(PRIVACY_URL)} />
+          </View>
         </View>
       </View>
     );

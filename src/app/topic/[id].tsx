@@ -114,7 +114,7 @@ export default function TopicScreen() {
       {items.length > 0 && locked > 0 && <UpgradeNudge where="guides" />}
       {items.length > 0 && (
         <Text style={[s.label, { color: t.text, marginTop: cards.length && !book ? 10 : 0 }]}>
-          {sorted.length.toLocaleString()} {sorted.length === 1 ? 'guide' : 'guides'} to read
+          {items.length.toLocaleString()} {items.length === 1 ? 'guide' : 'guides'} to read
         </Text>
       )}
       {sorted.length > 12 && (
