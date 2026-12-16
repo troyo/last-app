@@ -430,9 +430,11 @@ function PeoplePicker({
   const shown = (book ?? []).filter((p) => !want || p.name.toLowerCase().includes(want));
   return (
     <View style={{ gap: 12 }}>
-      {members.length > 0 && (
+      {(members.length > 0 || !!book) && (
         <Text style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 22, fontWeight: '700' }}>
-          {cheer(members.length)}
+          {members.length
+            ? cheer(members.length)
+            : 'Tap everyone you’d go find. You can pick more than one.'}
         </Text>
       )}
       {members.length > 0 && (
