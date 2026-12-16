@@ -1,6 +1,14 @@
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Beacon } from '../components/Beacon';
 import { Glass, ON, Scene, SceneButton, SceneDots, sceneType } from '../components/Scene';
@@ -9,6 +17,7 @@ import { hasAgreed } from '../lib/agreement';
 import { PLAN_PAGE } from '../lib/config';
 import {
   clearJoin,
+  contactMemberId,
   decodePlan,
   everyone,
   FamilyPlan,
@@ -21,6 +30,7 @@ import {
   nameGroup,
   setAdmin,
   joinedCount,
+  deleteGroup,
   leaveGroup,
   nudgeText,
   removeMember,
@@ -40,6 +50,8 @@ import { locate } from '../lib/locate';
 import { getMyCard } from '../lib/my-card';
 import { Found, foundLabel, searchPlaces } from '../lib/place-search';
 import { APP_LINK, shareSheet } from '../lib/share';
+import { planPicture, PlanPictureHost } from '../components/PlanPicture';
+import { nearName } from '../lib/area-names';
 import { useDark, useTheme } from '../lib/theme';
 
 // "How we find each other": the family plan for when phones don't work.
@@ -80,21 +92,23 @@ const planMessage = (forId = '', update = false) => {
 async function inviteOne(m: Member): Promise<boolean> {
   const words = nudgeText(m, planLink(getFamily(), PLAN_PAGE, getInvite().code, m.id));
   const phone = m.phone.trim();
-  if (phone && (await textPeople([phone], words))) return true;
-  return shareSheet(words, undefined, 'family_plan');
+  // The meeting place on a map goes along as a picture: it shows what the plan is for.
+  const pic = await planPicture();
+  if (phone && (await textPeople([phone], words, pic))) return true;
+  return shareSheet(words, pic, 'family_plan');
 }
 
 async function sendToEach(members: Member[]): Promise<boolean> {
   let texted = false;
   let missed = false;
+  const pic = await planPicture();
   for (const m of members) {
     if (!m.name.trim()) continue;
     const phone = m.phone.trim();
-    if (phone && (await textPeople([phone], planMessage(m.id, !!m.joined)))) texted = true;
+    if (phone && (await textPeople([phone], planMessage(m.id, !!m.joined), pic))) texted = true;
     else missed = true;
   }
-  if (missed || !texted)
-    return (await shareSheet(planMessage(), undefined, 'family_plan')) || texted;
+  if (missed || !texted) return (await shareSheet(planMessage(), pic, 'family_plan')) || texted;
   return texted;
 }
 
@@ -108,16 +122,23 @@ export default function Family() {
   const [plan, setPlan] = useState(getFamily);
   const change = (c: Partial<FamilyPlan>) => setPlan(saveFamily(c));
   const setSelf = (c: Partial<Member>) => setPlan(saveSelf(c));
-  const send = () => shareSheet(planMessage(), undefined, 'family_plan');
+  const send = async () => shareSheet(planMessage(), await planPicture(), 'family_plan');
   // This phone's invite code rides along in the link, so a friend who joins counts for them.
   useEffect(() => {
     fetchInvite().catch(() => {});
   }, []);
-  if (join) return <Join data={join} code={code ?? ''} me={me ?? ''} setPlan={setPlan} />;
-  return setup ? (
-    <Setup plan={plan} change={change} setSelf={setSelf} send={send} />
-  ) : (
-    <Page plan={plan} change={change} setSelf={setSelf} send={send} />
+  // The host draws the meeting-place picture off screen for any text this page sends.
+  return (
+    <>
+      <PlanPictureHost />
+      {join ? (
+        <Join data={join} code={code ?? ''} me={me ?? ''} setPlan={setPlan} />
+      ) : setup ? (
+        <Setup plan={plan} change={change} setSelf={setSelf} send={send} />
+      ) : (
+        <Page plan={plan} change={change} setSelf={setSelf} send={send} />
+      )}
+    </>
   );
 }
 
@@ -169,6 +190,9 @@ function Setup({ plan, change, setSelf, send }: Shared) {
       members: getFamily().members.map((x) => (x.id === m.id ? { ...x, invited: Date.now() } : x)),
     });
   };
+  const invitedCount = named.filter((m) => m.invited).length;
+  const nextUp = named.find((m) => !m.invited);
+  const allInvited = named.length > 0 && !nextUp;
   return (
     <Scene dim={step === 0 || step === 4 ? DIM.story : DIM.form}>
       {/* Setup draws its own top: no back arrow and title from the app. */}
@@ -235,10 +259,12 @@ function Setup({ plan, change, setSelf, send }: Shared) {
           {step === 2 && (
             <FadeIn key="who" style={{ gap: 14 }}>
               <Text style={sceneType.title}>Who would you go find?</Text>
-              <Text style={sceneType.lead}>
-                Pick the people you’d want to meet up with if phones went down. Each one gets an
-                invite to your group.
-              </Text>
+              {!picking && (
+                <Text style={sceneType.lead}>
+                  Pick the people you’d want to meet up with if phones went down. Each one gets an
+                  invite to your group.
+                </Text>
+              )}
               <PeoplePicker
                 plan={plan}
                 change={change}
@@ -253,19 +279,33 @@ function Setup({ plan, change, setSelf, send }: Shared) {
               <Text style={sceneType.lead}>
                 One place close to home, and one farther away in case you can’t get home.
               </Text>
-              <Places plan={plan} change={change} ink={FILM} />
+              <Places plan={plan} change={change} ink={FILM} cards />
             </FadeIn>
           )}
           {step === 4 && (
             <FadeIn key="send" style={{ gap: 14 }}>
-              <Text style={sceneType.title}>Invite your people</Text>
-              <Text style={sceneType.lead}>
-                Tap Invite and a text opens with their own link. Press Send, and they add their home
-                to your map.
+              <Text style={sceneType.title}>
+                {allInvited ? 'Everyone’s invited' : 'Invite your people'}
               </Text>
-              <View style={{ gap: 8 }}>
-                {named.map((m) => (
-                  <View key={m.id} style={s.inviteRow}>
+              <Text style={sceneType.lead}>
+                {allInvited
+                  ? 'When they join, their homes show up on your map.'
+                  : 'Each person gets their own text. It opens ready to go: just press Send.'}
+              </Text>
+              <Glass style={{ paddingVertical: 6 }}>
+                {named.map((m, i) => (
+                  <Pressable
+                    key={m.id}
+                    onPress={() => invite(m)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${m.invited ? 'Send again to' : 'Invite'} ${m.name}`}
+                    style={({ pressed }) => [
+                      s.inviteRow,
+                      i > 0 && { borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.14)' },
+                      pressed && { opacity: 0.8 },
+                    ]}
+                  >
+                    <Face name={m.name} n={i} size={44} />
                     <View style={{ flex: 1 }}>
                       <Text
                         numberOfLines={1}
@@ -273,36 +313,24 @@ function Setup({ plan, change, setSelf, send }: Shared) {
                       >
                         {m.name}
                       </Text>
-                      <Text numberOfLines={1} style={{ color: ON.soft, fontSize: 16 }}>
-                        {m.invited ? 'Invite sent' : m.phone.trim() || 'No number: share the link'}
+                      <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 16 }}>
+                        {m.invited
+                          ? 'Invited. Tap to send again'
+                          : m.phone.trim() || 'No number: we’ll share the link'}
                       </Text>
                     </View>
-                    <Pressable
-                      onPress={() => invite(m)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${m.invited ? 'Send again to' : 'Invite'} ${m.name}`}
-                      style={({ pressed }) => [
-                        s.inviteBtn,
-                        !!m.invited && s.inviteDone,
-                        pressed && { opacity: 0.8 },
-                      ]}
-                    >
-                      {!!m.invited && <AppIcon name="check" size={18} color="#FFFFFF" />}
-                      <Text
-                        style={{
-                          color: m.invited ? '#FFFFFF' : ON.ink,
-                          fontSize: 17,
-                          fontWeight: '800',
-                        }}
-                      >
-                        {m.invited ? 'Send again' : 'Invite'}
-                      </Text>
-                    </Pressable>
-                  </View>
+                    {m.invited ? (
+                      <View style={s.inviteTick}>
+                        <AppIcon name="check" size={20} color="#FFFFFF" />
+                      </View>
+                    ) : (
+                      <AppIcon name="send" size={22} color="#FFFFFF" />
+                    )}
+                  </Pressable>
                 ))}
-              </View>
-              <Text style={sceneType.lead}>
-                You can invite or remind anyone later from My group.
+              </Glass>
+              <Text style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 22, textAlign: 'center' }}>
+                {invitedCount} of {named.length} invited
               </Text>
             </FadeIn>
           )}
@@ -333,9 +361,17 @@ function Setup({ plan, change, setSelf, send }: Shared) {
               onPress={() => setStep(4)}
             />
           )}
-          {step === 4 && (
+          {step === 4 && nextUp && (
             <SceneButton
-              label={named.some((m) => m.invited) ? 'Done' : 'I’ll invite them later'}
+              label={`Invite ${nextUp.name.trim().length <= 18 ? nextUp.name.trim() : nextUp.name.trim().split(/\s+/)[0]}`}
+              onPress={() => invite(nextUp)}
+            />
+          )}
+          {step === 4 && !nextUp && <SceneButton label="Done" onPress={leave} />}
+          {step === 4 && nextUp && (
+            <SceneButton
+              kind="quiet"
+              label={invitedCount ? 'Finish later' : 'I’ll invite them later'}
               onPress={leave}
             />
           )}
@@ -381,13 +417,20 @@ function PeoplePicker({
   const [byHand, setByHand] = useState(false);
   const [going, setGoing] = useState<Member | null>(null);
   const members = plan.members;
-  const has = (p: Person) => members.some((m) => m.id === `c-${p.id}`);
-  const toggle = (p: Person) =>
+  const has = (p: Person) => members.some((m) => m.id === contactMemberId(p.id));
+  const toggle = (p: Person) => {
     change({
       members: has(p)
-        ? members.filter((m) => m.id !== `c-${p.id}`)
-        : [...members, { id: `c-${p.id}`, name: p.name, phone: p.phone, place: '' }],
+        ? members.filter((m) => m.id !== contactMemberId(p.id))
+        : [...members, { id: contactMemberId(p.id), name: p.name, phone: p.phone, place: '' }],
     });
+    // Picked from a search: clear it, so the whole list is back and the next name can be
+    // typed straight away. The keyboard stays up.
+    if (!has(p)) setFind('');
+  };
+  // The list scrolls in a window of its own, so the picked names and the search box stay put
+  // above it however far down the contacts go.
+  const listTall = Math.max(220, Math.round(useWindowDimensions().height * 0.4));
   const open = async () => {
     setBusy(true);
     const r = await loadContacts();
@@ -435,11 +478,21 @@ function PeoplePicker({
               hitSlop={4}
               style={s.chip}
             >
+              <Face name={m.name} n={members.indexOf(m)} size={30} />
               <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '700' }}>{m.name}</Text>
               <AppIcon name="close" size={18} color="#FFFFFF" />
             </Pressable>
           ))}
         </ScrollView>
+      )}
+      {!!book && (
+        <Text style={{ color: '#FFFFFF', fontSize: 17, lineHeight: 23, fontWeight: '700' }}>
+          {members.length === 0
+            ? 'Tap everyone you’d want to find. You can pick as many as you like.'
+            : members.length < 3
+              ? `${members.length} picked. Keep going: most people pick three to six.`
+              : `${members.length} picked. Anyone else? A neighbor, a close friend?`}
+        </Text>
       )}
       {going && (
         <Confirm
@@ -509,42 +562,60 @@ function PeoplePicker({
           {!!note && <Text style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 23 }}>{note}</Text>}
         </>
       ) : (
-        <View style={s.book}>
-          <TextInput
-            returnKeyType="done"
-            value={find}
-            onChangeText={setFind}
-            placeholder="Search your contacts"
-            placeholderTextColor={FIELD_HINT}
-            accessibilityLabel="Search your contacts"
-            style={[s.input, s.whiteField, { fontSize: 18 }]}
-          />
+        <Glass style={s.book}>
+          <View style={s.findBox}>
+            <AppIcon name="magnify" size={22} color={FIELD_HINT} />
+            <TextInput
+              returnKeyType="done"
+              value={find}
+              onChangeText={setFind}
+              placeholder="Search your contacts"
+              placeholderTextColor={FIELD_HINT}
+              accessibilityLabel="Search your contacts"
+              style={{ flex: 1, fontSize: 18, color: ON.ink, paddingVertical: 12 }}
+            />
+          </View>
           {!!note && <Text style={{ color: '#FFFFFF', fontSize: 16 }}>{note}</Text>}
-          {shown.slice(0, 60).map((p) => {
-            const on = has(p);
-            return (
-              <Pressable
-                key={p.id}
-                onPress={() => toggle(p)}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: on }}
-                style={s.contact}
-              >
-                <View
-                  style={[s.tick, on && { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' }]}
+          {!!want && !shown.length && (
+            <Text style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 22 }}>
+              Nobody by that name. Try another spelling, or add them manually below.
+            </Text>
+          )}
+          <ScrollView
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="handled"
+            style={{ maxHeight: listTall }}
+          >
+            {shown.slice(0, 200).map((p) => {
+              const on = has(p);
+              return (
+                <Pressable
+                  key={p.id}
+                  onPress={() => toggle(p)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: on }}
+                  style={s.contact}
                 >
-                  {on && <AppIcon name="check" size={18} color={ON.ink} />}
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '700' }}>
-                    {p.name}
-                  </Text>
-                  <Text style={{ color: ON.soft, fontSize: 16 }}>{p.phone}</Text>
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
+                  <Face name={p.name} n={p.name.length + p.name.charCodeAt(0)} size={42} />
+                  <View style={{ flex: 1 }}>
+                    <Text
+                      numberOfLines={1}
+                      style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '700' }}
+                    >
+                      {p.name}
+                    </Text>
+                    <Text style={{ color: '#FFFFFF', fontSize: 16 }}>{p.phone}</Text>
+                  </View>
+                  <View
+                    style={[s.tick, on && { backgroundColor: '#1C8361', borderColor: '#1C8361' }]}
+                  >
+                    {on && <AppIcon name="check" size={18} color="#FFFFFF" />}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </Glass>
       )}
 
       {!byHand ? (
@@ -967,11 +1038,33 @@ function Page({ plan, change, setSelf, send }: Shared) {
           <Tip text="A text often gets through when a call won’t. Keep it short." />
         </Card>
 
-        {!admin && (
+        {admin ? (
+          <Button kind="danger" label="Delete this group" onPress={() => setSure('delete')} />
+        ) : (
           <Button kind="quiet" label="Leave this group" onPress={() => setSure('leave')} />
         )}
       </ScrollView>
-      {sure === 'leave' ? (
+      {/* Deleting asks twice, and the second time says plainly that it is for good. */}
+      {sure === 'delete' ? (
+        <Confirm
+          title="Delete this group?"
+          text={`${plan.name?.trim() || 'Your group'}, its ${people.length} ${people.length === 1 ? 'person' : 'people'}, every home and both meeting places come off this phone.`}
+          yes="Delete the group"
+          onYes={() => setSure('delete2')}
+          onNo={() => setSure(null)}
+        />
+      ) : sure === 'delete2' ? (
+        <Confirm
+          title="This is permanent"
+          text="There is no undo and no backup. To get it back you would have to set the whole group up again. Other people keep the copy on their own phones until they delete it too."
+          yes="Yes, delete it for good"
+          onYes={() => {
+            deleteGroup();
+            router.replace('/');
+          }}
+          onNo={() => setSure(null)}
+        />
+      ) : sure === 'leave' ? (
         <Confirm
           title="Leave this group?"
           text="The plan, the meeting places and everyone’s homes come off this phone. You can join again from the invite link."
@@ -1060,7 +1153,7 @@ function AddPerson(p: {
   };
   const want = find.trim().toLowerCase();
   const shown = (book ?? [])
-    .filter((c) => !p.taken.includes(`c-${c.id}`))
+    .filter((c) => !p.taken.includes(contactMemberId(c.id)))
     .filter((c) => !want || c.name.toLowerCase().includes(want));
   return (
     <Card style={{ gap: 12 }}>
@@ -1081,7 +1174,9 @@ function AddPerson(p: {
           {shown.slice(0, 40).map((c) => (
             <Pressable
               key={c.id}
-              onPress={() => p.onAdd({ id: `c-${c.id}`, name: c.name, phone: c.phone, place: '' })}
+              onPress={() =>
+                p.onAdd({ id: contactMemberId(c.id), name: c.name, phone: c.phone, place: '' })
+              }
               accessibilityRole="button"
               style={{ paddingVertical: 8 }}
             >
@@ -1160,32 +1255,43 @@ function Places(props: {
   pins?: boolean;
   /** The out-of-town person has a page of their own in setup. */
   away?: boolean;
+  /** On the film: each question sits on its own glass card. */
+  cards?: boolean;
 }) {
   const { plan, change, ink } = props;
   const home = hasPin(plan.self) ? { lat: plan.self.lat, lon: plan.self.lon } : undefined;
+  const Box = props.cards ? Glass : Fragment;
   return (
     <View style={{ gap: 12 }}>
-      <PlaceInput
-        ink={ink}
-        label="1. Close to home"
-        hint="Search a landmark or address"
-        value={plan.near}
-        pin={plan.nearPin}
-        near={home}
-        onChange={(near, nearPin) => change({ near, nearPin })}
-        here={props.pins}
-      />
-      <PlaceInput
-        ink={ink}
-        label="2. Farther away"
-        hint="Like: Central Library, a school, a park"
-        value={plan.far}
-        pin={plan.farPin}
-        near={home}
-        onChange={(far, farPin) => change({ far, farPin })}
-        here={props.pins}
-      />
-      {props.away !== false && <Away plan={plan} change={change} ink={ink} labelled />}
+      <Box>
+        <PlaceInput
+          ink={ink}
+          label="1. Close to home"
+          hint="Search a landmark or address"
+          value={plan.near}
+          pin={plan.nearPin}
+          near={home}
+          onChange={(near, nearPin) => change({ near, nearPin })}
+          here={props.pins}
+        />
+      </Box>
+      <Box>
+        <PlaceInput
+          ink={ink}
+          label="2. Farther away"
+          hint="Like: Central Library, a school, a park"
+          value={plan.far}
+          pin={plan.farPin}
+          near={home}
+          onChange={(far, farPin) => change({ far, farPin })}
+          here={props.pins}
+        />
+      </Box>
+      {props.away !== false && (
+        <Box>
+          <Away plan={plan} change={change} ink={ink} labelled />
+        </Box>
+      )}
     </View>
   );
 }
@@ -1278,9 +1384,6 @@ function HomeFields(p: {
  * pinned on the map. With no signal it still finds the places saved in the app, and the
  * "I'm there now" row pins from GPS.
  */
-/** What a place pinned from GPS is called, since it has no address. */
-const HERE = 'Pinned spot';
-
 function PlaceInput(p: {
   ink: Ink;
   label: string;
@@ -1332,7 +1435,8 @@ function PlaceInput(p: {
     setLocating(false);
     if (fix) {
       setOpen(false);
-      p.onChange(HERE, { lat: fix.lat, lon: fix.lon });
+      // A GPS pin has no address, so it is named for the nearest town: "Near Miami, FL".
+      p.onChange(nearName(fix.lat, fix.lon), { lat: fix.lat, lon: fix.lon });
     } else setNote('Couldn’t find you. Step outside for a clear view of the sky and try again.');
   };
   const clear = () => {
@@ -1345,7 +1449,6 @@ function PlaceInput(p: {
   // Chosen: one tidy row that says what was picked, with a way to change it. Nothing else to
   // tap, so it is clear the place is set.
   if (p.pin) {
-    const gps = p.value === HERE;
     return (
       <View style={{ gap: 6 }}>
         <Text style={{ color: ink.text, fontSize: 16, fontWeight: '700' }}>{p.label}</Text>
@@ -1355,7 +1458,7 @@ function PlaceInput(p: {
             numberOfLines={2}
             style={{ flex: 1, color: ink.fieldText, fontSize: 17, fontWeight: '700' }}
           >
-            {gps ? 'Where you’re standing right now' : p.value}
+            {p.value}
           </Text>
           <Pressable onPress={clear} accessibilityRole="button" hitSlop={10}>
             <Text style={{ color: ink.fieldText, fontSize: 16, fontWeight: '700' }}>Change</Text>
@@ -1513,9 +1616,9 @@ function Join(props: {
     const phones = getFamily()
       .members.map((m) => m.phone.trim())
       .filter(Boolean);
-    const texted = phones.length > 0 && (await textPeople(phones, planMessage('', true)));
-    if (texted || (await shareSheet(planMessage('', true), undefined, 'family_plan')))
-      setSent(true);
+    const pic = await planPicture();
+    const texted = phones.length > 0 && (await textPeople(phones, planMessage('', true), pic));
+    if (texted || (await shareSheet(planMessage('', true), pic, 'family_plan'))) setSent(true);
   };
 
   let body: React.ReactNode;
@@ -1761,8 +1864,9 @@ const s = StyleSheet.create({
     gap: 8,
     backgroundColor: ON.chip,
     borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingLeft: 7,
+    paddingRight: 14,
+    paddingVertical: 7,
   },
   pick: {
     flexDirection: 'row',
@@ -1790,7 +1894,15 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: 'rgba(123, 227, 180, 0.16)',
   },
-  book: { gap: 4 },
+  book: { gap: 6, paddingBottom: 6 },
+  findBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    paddingHorizontal: 12,
+  },
   contact: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 },
   tick: {
     width: 30,
@@ -1869,30 +1981,14 @@ const s = StyleSheet.create({
     borderWidth: 3,
     borderColor: '#0B1B26',
   },
-  inviteRow: {
-    flexDirection: 'row',
+  inviteRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  inviteTick: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#1C8361',
     alignItems: 'center',
-    gap: 12,
-    backgroundColor: ON.chip,
-    borderRadius: 18,
-    paddingLeft: 16,
-    paddingRight: 10,
-    paddingVertical: 10,
-  },
-  inviteBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 999,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-  },
-  inviteDone: {
-    backgroundColor: 'transparent',
-    borderWidth: 1.5,
-    borderColor: '#FFFFFF',
-    paddingVertical: 8.5,
+    justifyContent: 'center',
   },
   byHand: { color: '#FFFFFF', fontSize: 17, fontWeight: '700', textDecorationLine: 'underline' },
   found: { borderWidth: 1, borderRadius: 16, overflow: 'hidden' },

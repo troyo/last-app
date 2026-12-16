@@ -1,5 +1,7 @@
 // "How we find each other": the family plan for when phones don't work.
 // Who is in it, where each person usually is, and two places to meet. On this phone only.
+import { deflateSync, inflateSync } from 'fflate';
+import { nearName } from './area-names';
 import { File, Paths } from './fs';
 
 export type Member = {
@@ -79,12 +81,34 @@ export function getFamily(): FamilyPlan {
   if (cache) return cache;
   try {
     cache = FILE.exists
-      ? { ...BLANK, ...(JSON.parse(FILE.textSync()) as Partial<FamilyPlan>) }
+      ? named({ ...BLANK, ...(JSON.parse(FILE.textSync()) as Partial<FamilyPlan>) })
       : BLANK;
   } catch {
     cache = BLANK;
   }
   return cache;
+}
+
+/**
+ * Earlier builds called any place pinned from GPS "Pinned spot", which told nobody anything.
+ * Those get the name of the nearest town instead. Only the words change, never the pin.
+ */
+const OLD_NAME = 'Pinned spot';
+function named(f: FamilyPlan): FamilyPlan {
+  const fix = (text: string | undefined, pin?: { lat?: number; lon?: number }) =>
+    text?.trim() === OLD_NAME && hasPin(pin) ? nearName(pin.lat, pin.lon) : text;
+  const person = (m: Member): Member => ({ ...m, id: safeId(m.id), home: fix(m.home, m) });
+  const ids = (list?: string[]) => list?.map(safeId);
+  return {
+    ...f,
+    ...(f.owner ? { owner: safeId(f.owner) } : {}),
+    ...(f.gone ? { gone: ids(f.gone) } : {}),
+    ...(f.admins ? { admins: ids(f.admins) } : {}),
+    near: fix(f.near, f.nearPin) ?? '',
+    far: fix(f.far, f.farPin) ?? '',
+    self: f.self ? person(f.self) : f.self,
+    members: f.members.map(person),
+  };
 }
 
 const PLACE_KEYS = ['near', 'far', 'awayName', 'awayPhone', 'nearPin', 'farPin'] as const;
@@ -94,12 +118,13 @@ export function saveFamily(change: Partial<FamilyPlan>): FamilyPlan {
   // A change to the meeting places is stamped, so the newer places win when plans are joined.
   const moved =
     change.placesAt === undefined && PLACE_KEYS.some((k) => k in change && change[k] !== was[k]);
-  cache = {
+  // A plan joined from an older build can still carry the old name: fix it on the way in.
+  cache = named({
     ...was,
     ...change,
     ...(moved ? { placesAt: Date.now() } : {}),
     id: change.id ?? was.id ?? newMember().id,
-  };
+  });
   try {
     FILE.writeSync(JSON.stringify(cache));
   } catch {
@@ -159,6 +184,27 @@ export const newMember = (): Member => ({
   place: '',
   phone: '',
 });
+
+/**
+ * A short id for someone picked from the phone's contacts. The contact's own id is long and
+ * has characters a link can't carry, and it should never leave this phone: this is a
+ * scrambled, link-safe stand-in that is the same every time for the same contact.
+ */
+export function contactMemberId(contactId: string): string {
+  let a = 0x811c9dc5;
+  let b = 0x1b873593;
+  for (let i = 0; i < contactId.length; i++) {
+    const c = contactId.charCodeAt(i);
+    a = Math.imul(a ^ c, 0x01000193) >>> 0;
+    b = Math.imul(b ^ c, 0x85ebca6b) >>> 0;
+  }
+  return `c${a.toString(36)}${(b % 1296).toString(36)}`;
+}
+
+const SAFE_ID = /^[A-Za-z0-9_-]{1,24}$/;
+/** Any id made before ids were kept link-safe is swapped for a safe one. */
+const safeId = (id: string) =>
+  SAFE_ID.test(id) ? id : contactMemberId(id.startsWith('c-') ? id.slice(2) : id);
 
 /** Everyone in the plan, the person holding this phone first. */
 export function everyone(f: FamilyPlan): Member[] {
@@ -226,6 +272,16 @@ export function removeMember(id: string): FamilyPlan {
 }
 
 /** Leave a group someone else started: this phone forgets it. Your own name and home stay. */
+/**
+ * Deletes the whole group from this phone: people, homes, meeting places, the lot. There is
+ * no server, so it can't reach into other phones; theirs keep their own copy until they
+ * delete it too. Nothing here can be brought back.
+ */
+export function deleteGroup(): FamilyPlan {
+  cache = { ...BLANK, asked: true, id: newMember().id };
+  return saveFamily({});
+}
+
 export function leaveGroup(): FamilyPlan {
   const f = getFamily();
   const self = f.self ? { ...f.self, id: newMember().id, joined: false } : undefined;
@@ -247,8 +303,10 @@ export function nudgeText(m: Member, link: string): string {
     : `${first}, ${INVITE_WORDS}${link}`;
 }
 
-// Texts never carry the plan itself (Troy, 2026-12-14): no meeting places, homes or names.
-// They say what Last App is, why it helps, and how to join; the plan opens in the app.
+// The words of a text never carry the plan itself (Troy, 2026-12-14): no homes, no list of
+// people. They say what Last App is, why it helps, and how to join; the plan opens in the app.
+// What does go along is a picture of the meeting place pinned on a map (Troy, 2026-12-16),
+// added where the text is sent (components/PlanPicture.tsx).
 const INVITE_WORDS =
   'I added you to our emergency plan on Last App, an emergency app that works with no signal. If phones go down, it shows us where to find each other. Tap to join:\n';
 
@@ -271,18 +329,6 @@ function toBytes(text: string): number[] {
   return out;
 }
 
-function pack(text: string): string {
-  const b = toBytes(text);
-  let out = '';
-  for (let i = 0; i < b.length; i += 3) {
-    const n = (b[i] << 16) | ((b[i + 1] ?? 0) << 8) | (b[i + 2] ?? 0);
-    out += B64[(n >> 18) & 63] + B64[(n >> 12) & 63];
-    if (i + 1 < b.length) out += B64[(n >> 6) & 63];
-    if (i + 2 < b.length) out += B64[n & 63];
-  }
-  return out;
-}
-
 function unpack(data: string): string {
   let esc = '';
   const v = [...data].map((c) => B64.indexOf(c));
@@ -298,10 +344,15 @@ function unpack(data: string): string {
   return decodeURIComponent(esc);
 }
 
-const round = (n: number) => Math.round(n * 1e5) / 1e5; // about a yard
 const clip = (s: unknown, max = 80) => String(s ?? '').slice(0, max);
 
-/** What travels in a link: short keys, no phone numbers of the people in it. */
+// The link has to stay short: a long one gets cut by Messages and then nobody can join.
+// So the plan is written as a bare list (no key names), times are whole minutes, pins are
+// whole numbers, long addresses are trimmed when a pin already says where, and the result is
+// squeezed (deflate) before it becomes link letters. A squeezed link starts with "2".
+// Links made before that ("v1", readable JSON) still open.
+
+/** What a v1 link carried. Read only. */
 type Wire = {
   v: 1;
   i: string;
@@ -321,36 +372,72 @@ type Wire = {
   p: { i: string; n: string; h?: string; l?: [number, number]; a?: number; j?: 1 }[];
 };
 
-/** The plan as link data. The sender goes in as one of the people. */
+const MIN = 60000;
+const mins = (ms?: number) => (ms ? Math.floor(ms / MIN) : 0);
+const E5 = (n: number) => Math.round(n * 1e5); // about a yard
+const E4 = (n: number) => Math.round(n * 1e4); // about a house
+/** With a pin saying where, the words only need the first part: "88 Pine St", not the zip. */
+const brief = (text: string | undefined, pinned: boolean, parts = 1) => {
+  const t = (text ?? '').trim();
+  if (!pinned || t.startsWith('Near ')) return t.slice(0, 80);
+  return t.split(',').slice(0, parts).join(',').trim().slice(0, 48);
+};
+
+function bytesToLink(b: Uint8Array): string {
+  let out = '';
+  for (let i = 0; i < b.length; i += 3) {
+    const n = (b[i] << 16) | ((b[i + 1] ?? 0) << 8) | (b[i + 2] ?? 0);
+    out += B64[(n >> 18) & 63] + B64[(n >> 12) & 63];
+    if (i + 1 < b.length) out += B64[(n >> 6) & 63];
+    if (i + 2 < b.length) out += B64[n & 63];
+  }
+  return out;
+}
+
+function linkToBytes(data: string): Uint8Array {
+  const v = [...data].map((c) => B64.indexOf(c));
+  if (v.some((x) => x < 0)) throw new Error('bad link');
+  const out: number[] = [];
+  for (let i = 0; i < v.length; i += 4) {
+    const n = (v[i] << 18) | ((v[i + 1] ?? 0) << 12) | ((v[i + 2] ?? 0) << 6) | (v[i + 3] ?? 0);
+    out.push(...[(n >> 16) & 255, (n >> 8) & 255, n & 255].slice(0, Math.max(0, v.length - i - 1)));
+  }
+  return Uint8Array.from(out);
+}
+
+/** The plan as link data. The sender goes in as one of the people. No phone numbers of theirs. */
 export function encodePlan(f: FamilyPlan): string {
-  const w: Wire = {
-    v: 1,
-    i: f.id ?? '',
-    f: f.self?.name.trim() ?? '',
-    n: f.near.trim(),
-    r: f.far.trim(),
-    an: f.awayName.trim(),
-    ap: f.awayPhone.trim(),
-    pa: f.placesAt ?? 0,
-    ...(f.owner || f.self ? { o: f.owner ?? f.self?.id } : {}),
-    ...(f.gone?.length ? { x: f.gone.slice(-20) } : {}),
-    ...(f.name?.trim() ? { g: f.name.trim() } : {}),
-    ...(f.admins?.length ? { ad: f.admins.slice(-12) } : {}),
-    ...(f.metaAt ? { ma: f.metaAt } : {}),
-    p: everyone(f)
+  const np = hasPin(f.nearPin) ? [E5(f.nearPin.lat), E5(f.nearPin.lon)] : 0;
+  const rp = hasPin(f.farPin) ? [E5(f.farPin.lat), E5(f.farPin.lon)] : 0;
+  const list = [
+    f.id ?? '',
+    f.self?.name.trim() ?? '',
+    f.name?.trim() ?? '',
+    brief(f.near, !!np, 2),
+    brief(f.far, !!rp, 2),
+    f.awayName.trim(),
+    f.awayPhone.trim(),
+    np,
+    rp,
+    mins(f.placesAt),
+    f.owner ?? f.self?.id ?? '',
+    (f.gone ?? []).slice(-8),
+    (f.admins ?? []).slice(-12),
+    mins(f.metaAt),
+    everyone(f)
       .slice(0, 12)
-      .map((m) => ({
-        i: m.id,
-        n: m.name.trim(),
-        ...(m.home?.trim() ? { h: m.home.trim() } : {}),
-        ...(hasPin(m) ? { l: [round(m.lat), round(m.lon)] as [number, number] } : {}),
-        ...(m.at ? { a: m.at } : {}),
-        ...(m.joined || m.id === f.self?.id ? { j: 1 as const } : {}),
-      })),
-  };
-  if (hasPin(f.nearPin)) w.np = [round(f.nearPin.lat), round(f.nearPin.lon)];
-  if (hasPin(f.farPin)) w.rp = [round(f.farPin.lat), round(f.farPin.lon)];
-  return pack(JSON.stringify(w));
+      .map((m) => [
+        m.id,
+        m.name.trim(),
+        brief(m.home, hasPin(m)),
+        hasPin(m) ? [E4(m.lat), E4(m.lon)] : 0,
+        mins(m.at),
+        m.joined || m.id === f.self?.id ? 1 : 0,
+      ]),
+  ];
+  return (
+    '2' + bytesToLink(deflateSync(Uint8Array.from(toBytes(JSON.stringify(list))), { level: 9 }))
+  );
 }
 
 export type Incoming = {
@@ -371,19 +458,60 @@ export type Incoming = {
   people: Member[];
 };
 
-const asPin = (l: unknown): Pin | undefined => {
+const asPin = (l: unknown, scale = 1): Pin | undefined => {
   if (!Array.isArray(l)) return undefined;
-  const lat = Number(l[0]);
-  const lon = Number(l[1]);
+  const lat = Number(l[0]) / scale;
+  const lon = Number(l[1]) / scale;
   return Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180
     ? { lat, lon }
     : undefined;
 };
 
+/** A squeezed (v2) link, opened back into the shape a v1 link had. */
+function openV2(data: string): Partial<Wire> & { scaled: true } {
+  const raw = inflateSync(linkToBytes(data.slice(1)));
+  if (raw.length > 20000) throw new Error('too big');
+  let esc = '';
+  for (const x of raw) esc += '%' + x.toString(16).padStart(2, '0');
+  const l = JSON.parse(decodeURIComponent(esc)) as unknown[];
+  if (!Array.isArray(l) || !Array.isArray(l[14])) throw new Error('bad link');
+  const pin = (v: unknown, s: number) => {
+    const p = asPin(v, s);
+    return p ? ([p.lat, p.lon] as [number, number]) : undefined;
+  };
+  return {
+    scaled: true,
+    v: 1,
+    i: String(l[0] ?? ''),
+    f: String(l[1] ?? ''),
+    g: String(l[2] ?? ''),
+    n: String(l[3] ?? ''),
+    r: String(l[4] ?? ''),
+    an: String(l[5] ?? ''),
+    ap: String(l[6] ?? ''),
+    np: pin(l[7], 1e5),
+    rp: pin(l[8], 1e5),
+    pa: (Number(l[9]) || 0) * MIN,
+    o: String(l[10] ?? ''),
+    x: Array.isArray(l[11]) ? l[11].map(String) : [],
+    ad: Array.isArray(l[12]) ? l[12].map(String) : [],
+    ma: (Number(l[13]) || 0) * MIN,
+    p: (l[14] as unknown[]).filter(Array.isArray).map((p) => ({
+      i: p[0] as string,
+      n: p[1] as string,
+      h: String(p[2] ?? ''),
+      l: pin(p[3], 1e4),
+      a: (Number(p[4]) || 0) * MIN,
+      ...(p[5] === 1 ? { j: 1 as const } : {}),
+    })),
+  };
+}
+
 /** Read link data. Null for anything that isn't a plan; never throws. Trusts nothing in it. */
 export function decodePlan(data: string): Incoming | null {
   try {
-    const w = JSON.parse(unpack(data.trim())) as Partial<Wire>;
+    const d = data.trim();
+    const w = d.startsWith('2') ? openV2(d) : (JSON.parse(unpack(d)) as Partial<Wire>);
     if (w.v !== 1 || !w.i || !Array.isArray(w.p)) return null;
     const people: Member[] = w.p
       .slice(0, 12)
@@ -539,6 +667,8 @@ export function tellText(p: {
   toPin?: Pin;
   here?: Pin;
   at?: Date;
+  /** The link that opens the group's plan in the app. */
+  planLink?: string;
 }): string {
   const f = p.f ?? getFamily();
   const first = f.self?.name.trim().split(/\s+/)[0] ?? '';
@@ -561,6 +691,7 @@ export function tellText(p: {
     : '';
   return (
     `${first ? `This is ${first}. ` : ''}I’m OK. It’s ${time}. ${move}${goal}${spot}\n` +
-    'I’ll turn my phone on at the top of every hour to look for you.'
+    'I’ll turn my phone on at the top of every hour to look for you.' +
+    (p.planLink ? `\nOur plan, in Last App: ${p.planLink}` : '')
   );
 }

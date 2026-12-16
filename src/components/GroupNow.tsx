@@ -5,14 +5,30 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { textPeople } from '../lib/contacts';
-import { CHECK_IN, getFamily, groupPhones, hasPin, hasPlan, tellText } from '../lib/family';
+import { PLAN_PAGE } from '../lib/config';
+import {
+  CHECK_IN,
+  getFamily,
+  groupPhones,
+  hasPin,
+  hasPlan,
+  planLink,
+  tellText,
+} from '../lib/family';
+import { getInvite } from '../lib/invite';
 import { locate } from '../lib/locate';
 import { shareSheet } from '../lib/share';
 import { useTheme } from '../lib/theme';
+import { planPicture, PlanPictureHost } from './PlanPicture';
 import { AppIcon, Button, Card, IconTile, Text } from './ui';
 
 /** The name of a meeting place without its address: "Jackson Memorial Hospital". */
-const short = (place: string) => place.split(/\s[—-]\s|,/)[0].trim();
+// A place pinned from GPS is named "Near Miami, FL": that one is kept whole.
+const short = (place: string) =>
+  /^Near /.test(place) ? place : place.split(/\s[—-]\s|,/)[0].trim();
+/** How a place reads in a sentence: "heading to our meeting place near Miami, FL". */
+const spoken = (place: string) =>
+  /^Near /.test(place) ? `our meeting place n${place.slice(1)}` : short(place);
 
 export function TellGroup(props: { why: 'leave' | 'no-signal' }) {
   const t = useTheme();
@@ -55,19 +71,23 @@ export function TellGroup(props: { why: 'leave' | 'no-signal' }) {
     const words = tellText({
       f,
       why: props.why,
-      to: to === 'stay' ? '' : to === 'other' ? other : short(to),
+      to: to === 'stay' ? '' : to === 'other' ? other : spoken(to),
       toPin: to === f.near.trim() ? f.nearPin : to === f.far.trim() ? f.farPin : undefined,
       here: fix && hasPin(fix) ? { lat: fix.lat, lon: fix.lon } : undefined,
+      planLink: planLink(f, PLAN_PAGE, getInvite().code),
     });
+    // The meeting place on a map goes along as a picture.
+    const pic = await planPicture();
     const ok =
-      (phones.length > 0 && (await textPeople(phones, words))) ||
-      (await shareSheet(words, undefined, 'tell_group'));
+      (phones.length > 0 && (await textPeople(phones, words, pic))) ||
+      (await shareSheet(words, pic, 'tell_group'));
     setBusy(false);
     if (ok) setSent(true);
   };
 
   return (
     <Card style={{ gap: 12 }}>
+      <PlanPictureHost />
       <View style={s.head}>
         <IconTile name="message-text" hue="violet" size={44} />
         <View style={{ flex: 1 }}>

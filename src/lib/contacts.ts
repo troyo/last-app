@@ -50,11 +50,22 @@ type Sms = typeof import('expo-sms');
  * The person still taps Send: phones do not let an app send texts on its own.
  * Returns false when this phone can't text (an iPad, or an older app build).
  */
-export async function textPeople(phones: string[], message: string): Promise<boolean> {
+export async function textPeople(
+  phones: string[],
+  message: string,
+  /** An image file to send with the words (the meeting place on a map). */
+  picture?: string,
+): Promise<boolean> {
   try {
     const sms = require('expo-sms') as Sms;
     if (!(await sms.isAvailableAsync())) return false;
-    await sms.sendSMSAsync(phones, message);
+    await sms.sendSMSAsync(
+      phones,
+      message,
+      picture
+        ? { attachments: { uri: picture, mimeType: 'image/png', filename: 'meeting-place.png' } }
+        : undefined,
+    );
     return true;
   } catch {
     return false;

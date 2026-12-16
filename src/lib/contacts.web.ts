@@ -18,8 +18,10 @@ const SAMPLE: Person[] = [
 
 export const loadContacts = async (): Promise<ContactsResult> => ({ ok: true, people: SAMPLE });
 // Pretends the text was sent, and keeps what would have gone out so the preview can be checked.
-export const textPeople = async (phones: string[], message: string) => {
-  const w = globalThis as { __texts?: { phones: string[]; message: string }[] };
-  (w.__texts ??= []).push({ phones, message });
+export const textPeople = async (phones: string[], message: string, picture?: string) => {
+  const w = globalThis as {
+    __texts?: { phones: string[]; message: string; picture?: string }[];
+  };
+  (w.__texts ??= []).push({ phones, message, picture });
   return true;
 };

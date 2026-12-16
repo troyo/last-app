@@ -9,7 +9,13 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
     const m = /^https?:\/\/(?:www\.)?trylastapp\.com\/plan\/?(\?[^#]*)?#([A-Za-z0-9_-]+)$/.exec(
       path,
     );
-    if (!m) return path;
+    if (!m) {
+      // A plan link whose plan got cut off on the way (long links can be): open the plan
+      // screen anyway, which says so kindly and asks for a resend, instead of a dead end.
+      return /^https?:\/\/(?:www\.)?trylastapp\.com\/plan\/?\?[^#]*[cm]=/.test(path)
+        ? '/family?join=lost'
+        : path;
+    }
     const code = /[?&]c=([A-Za-z0-9]{1,6})(?:&|$)/.exec(m[1] ?? '')?.[1] ?? '';
     const me = /[?&]m=([A-Za-z0-9_-]{1,24})(?:&|$)/.exec(m[1] ?? '')?.[1] ?? '';
     return `/family?join=${m[2]}${code ? `&code=${code}` : ''}${me ? `&me=${me}` : ''}`;

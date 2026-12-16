@@ -180,26 +180,44 @@
   if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { stick.classList.toggle('on', !e[0].isIntersecting); }).observe(el('get'));
   else stick.classList.add('on');
 
-  var plan = null;
-  try {
-    if (!/^[A-Za-z0-9_-]+$/.test(data)) throw 0;
-    var b = atob(data.replace(/-/g, '+').replace(/_/g, '/'));
-    var esc = '';
-    for (var i = 0; i < b.length; i++) esc += '%' + ('0' + b.charCodeAt(i).toString(16)).slice(-2);
-    plan = JSON.parse(decodeURIComponent(esc));
-    if (!plan || plan.v !== 1 || !Array.isArray(plan.p)) plan = null;
-  } catch (e) { plan = null; }
-  if (!plan) {
+  // Newer links are squeezed to stay short (they start with "2"); older ones are plain.
+  var bytes = function (d) {
+    var b = atob(d.replace(/-/g, '+').replace(/_/g, '/'));
+    var out = new Uint8Array(b.length);
+    for (var i = 0; i < b.length; i++) out[i] = b.charCodeAt(i);
+    return out;
+  };
+  var text = function (u8) { return new TextDecoder().decode(u8); };
+  var missing = function () {
     // No plan in the link (or part of it was lost): still a fine page for the app itself.
-    if (data) {
+    if (data || code || me) {
       el('title').textContent = "This invite link is missing a piece";
       el('lead').textContent = 'Ask them to send the plan again. You can still get Last App now.';
       el('getText').textContent = el('getText2').textContent = 'Download Last App';
       el('fine').hidden = true;
     }
+  };
+  var ok = /^[A-Za-z0-9_-]+$/.test(data);
+  if (!ok) return missing();
+  if (data.charAt(0) === '2') {
+    if (!('DecompressionStream' in window)) return; // old browser: the plain page still works
+    new Response(new Blob([bytes(data.slice(1))]).stream().pipeThrough(new DecompressionStream('deflate-raw')))
+      .arrayBuffer()
+      .then(function (buf) {
+        var l = JSON.parse(text(new Uint8Array(buf)));
+        if (!Array.isArray(l) || !Array.isArray(l[14])) throw 0;
+        show({ f: l[1], g: l[2], p: l[14].map(function (p) { return { i: p[0], n: p[1] }; }) });
+      })
+      .catch(missing);
     return;
   }
+  try {
+    var plan = JSON.parse(text(bytes(data)));
+    if (!plan || plan.v !== 1 || !Array.isArray(plan.p)) throw 0;
+    show(plan);
+  } catch (e) { missing(); }
 
+  function show(plan) {
   var clip = function (s, n) { return String(s == null ? '' : s).slice(0, n).trim(); };
   var from = clip(plan.f, 40);
   var first = from.split(/\s+/)[0];
@@ -246,6 +264,7 @@
       ? 'Last App is on iPhone for now. Ask them to tell you the meeting place.'
       : 'Open this link on your iPhone to join.';
     open.hidden = true;
+  }
   }
 })();
 </script>
