@@ -556,6 +556,13 @@ function PeoplePicker({
   const shown = (book ?? []).filter((p) => !want || p.name.toLowerCase().includes(want));
   return (
     <View style={{ gap: 12 }}>
+      {(members.length > 0 || !!book) && (
+        <Text style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 22, fontWeight: '700' }}>
+          {members.length
+            ? cheer(members.length)
+            : 'Tap everyone you’d go find. You can pick more than one.'}
+        </Text>
+      )}
       {members.length > 0 && (
         <ScrollView
           horizontal
@@ -782,6 +789,14 @@ function PeoplePicker({
       )}
     </View>
   );
+}
+
+/** What the line above the picked names says: always a nudge to add a few more. */
+function cheer(n: number) {
+  if (n === 1) return '1 picked. Tap more names to add them too.';
+  if (n < 3) return `${n} picked. Most people pick three to six. Who else?`;
+  if (n < 6) return `${n} picked. Anyone else you’d go find?`;
+  return `${n} picked. Nice, everyone you add gets an invite.`;
 }
 
 const FACES = ['#1C8361', '#E8601E', '#3B6FD4', '#B0489A', '#C9952B', '#2A8F9C'];
@@ -1066,8 +1081,11 @@ function Page({ plan, change, setSelf, send }: Shared) {
                 setAdding(false);
                 setOpen(m.id);
               }}
+              onPick={(m) => change({ members: [...getFamily().members, m] })}
+              onUnpick={(id) => change({ members: getFamily().members.filter((x) => x.id !== id) })}
               onClose={() => setAdding(false)}
               taken={plan.members.map((m) => m.id)}
+              room={12 - people.length}
             />
           ) : (
             people.length < 12 && (
@@ -1227,11 +1245,20 @@ function Confirm(p: {
   );
 }
 
-/** Add one person: from the phone's contacts, or typed. */
+/**
+ * Add people: tick as many as you like from the phone's contacts (the list stays open and the
+ * picked names sit on top), or type one in.
+ */
 function AddPerson(p: {
   ink: Ink;
   taken: string[];
+  /** How many more the group has room for. */
+  room: number;
+  /** A typed person: added, and the card closes on them. */
   onAdd: (m: Member) => void;
+  /** A contact ticked or unticked; the list stays open for more. */
+  onPick: (m: Member) => void;
+  onUnpick: (id: string) => void;
   onClose: () => void;
 }) {
   const t = useTheme();
@@ -1240,24 +1267,51 @@ function AddPerson(p: {
   const [book, setBook] = useState<Person[] | null>(null);
   const [find, setFind] = useState('');
   const [note, setNote] = useState('');
+  // Who was already in the group when this opened stays out of the list; who is ticked here
+  // stays in it, so a wrong tap can be undone.
+  const [before] = useState(() => p.taken);
+  const [picked, setPicked] = useState<Member[]>([]);
+  const { height } = useWindowDimensions();
   const openBook = async () => {
     const r = await loadContacts();
-    if (r.ok) setBook(r.people);
-    else
+    if (r.ok) {
+      setBook(r.people);
+      if (!r.people.length) setNote('No contacts with a phone number were found.');
+    } else
       setNote(
         r.why === 'denied'
           ? 'Contacts are turned off for Last App. Type their name instead, or turn contacts on in your phone’s Settings.'
           : 'Contacts aren’t available here. Type their name instead.',
       );
   };
+  const isOn = (c: Person) => picked.some((m) => m.id === contactMemberId(c.id));
+  const full = p.room <= 0;
+  const unpick = (id: string) => {
+    setPicked((was) => was.filter((m) => m.id !== id));
+    p.onUnpick(id);
+  };
+  const toggle = (c: Person) => {
+    const id = contactMemberId(c.id);
+    if (isOn(c)) unpick(id);
+    else {
+      if (full) return;
+      const m = { id, name: c.name, phone: c.phone, place: '' };
+      setPicked((was) => [...was, m]);
+      p.onPick(m);
+    }
+    // Clear the search so the next name is easy to find.
+    setFind('');
+  };
   const want = find.trim().toLowerCase();
   const shown = (book ?? [])
-    .filter((c) => !p.taken.includes(contactMemberId(c.id)))
+    .filter((c) => !before.includes(contactMemberId(c.id)))
     .filter((c) => !want || c.name.toLowerCase().includes(want));
   return (
     <Card style={{ gap: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Text style={{ color: t.text, fontSize: 19, fontWeight: '800', flex: 1 }}>Add someone</Text>
+        <Text style={{ color: t.text, fontSize: 19, fontWeight: '800', flex: 1 }}>
+          {book ? 'Add people' : 'Add someone'}
+        </Text>
         <Pressable
           onPress={p.onClose}
           accessibilityRole="button"
@@ -1269,20 +1323,75 @@ function AddPerson(p: {
       </View>
       {book ? (
         <>
-          <Input ink={p.ink} hint="Search your contacts" value={find} onChange={setFind} />
-          {shown.slice(0, 40).map((c) => (
-            <Pressable
-              key={c.id}
-              onPress={() =>
-                p.onAdd({ id: contactMemberId(c.id), name: c.name, phone: c.phone, place: '' })
-              }
-              accessibilityRole="button"
-              style={{ paddingVertical: 8 }}
+          <Text style={{ color: t.text, fontSize: 16, lineHeight: 22, fontWeight: '700' }}>
+            {full
+              ? 'Your group is full. Untick someone to pick another.'
+              : picked.length
+                ? cheer(picked.length)
+                : 'Tap everyone you’d go find. You can pick more than one.'}
+          </Text>
+          {picked.length > 0 && (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              style={{ flexGrow: 0 }}
+              contentContainerStyle={{ gap: 8 }}
             >
-              <Text style={{ color: t.text, fontSize: 18, fontWeight: '700' }}>{c.name}</Text>
-              <Text style={{ color: t.text, fontSize: 16 }}>{c.phone}</Text>
-            </Pressable>
-          ))}
+              {picked.map((m) => (
+                <Pressable
+                  key={m.id}
+                  onPress={() => unpick(m.id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove ${m.name}`}
+                  hitSlop={4}
+                  style={[s.addedChip, { backgroundColor: t.text }]}
+                >
+                  <Text style={{ color: t.solid, fontSize: 16, fontWeight: '700' }}>{m.name}</Text>
+                  <AppIcon name="close" size={16} color={t.solid} />
+                </Pressable>
+              ))}
+            </ScrollView>
+          )}
+          <Input ink={p.ink} hint="Search your contacts" value={find} onChange={setFind} />
+          {!!note && <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>{note}</Text>}
+          <ScrollView
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            style={{ maxHeight: Math.max(260, height * 0.45) }}
+          >
+            {shown.slice(0, 60).map((c) => {
+              const on = isOn(c);
+              return (
+                <Pressable
+                  key={c.id}
+                  onPress={() => toggle(c)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: on, disabled: !on && full }}
+                  style={[s.contact, !on && full && { opacity: 0.4 }]}
+                >
+                  <View
+                    style={[
+                      s.tick,
+                      { borderColor: t.text },
+                      on && { backgroundColor: t.text, borderColor: t.text },
+                    ]}
+                  >
+                    {on && <AppIcon name="check" size={18} color={t.solid} />}
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: t.text, fontSize: 18, fontWeight: '700' }}>{c.name}</Text>
+                    <Text style={{ color: t.text, fontSize: 16 }}>{c.phone}</Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+          <Button
+            label={picked.length ? `Done, added ${picked.length}` : 'Close'}
+            onPress={p.onClose}
+          />
         </>
       ) : (
         <>
@@ -2102,6 +2211,14 @@ const s = StyleSheet.create({
   search: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   // The row runs edge to edge so names slide under the sides of the screen.
   chips: { marginHorizontal: -24, flexGrow: 0 },
+  addedChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
   crowd: { alignItems: 'center', gap: 16, paddingTop: 28, paddingBottom: 8 },
   crowdFace: {
     alignItems: 'center',
