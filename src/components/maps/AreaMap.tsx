@@ -234,17 +234,22 @@ export function AreaMap() {
   // A different place picked: the old route no longer applies.
   useEffect(() => setRoute(null), [picked?.id]);
 
+  const onSide = book && !!route && !plan;
   const fitTo = (line: LonLat[]) => {
     const xs = line.map((c) => c[0]);
     const ys = line.map((c) => c[1]);
     camera.current?.fitBounds(
       [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
-      { padding: { top: 140, right: 40, bottom: 60, left: 40 }, duration: 900 },
+      // Beside the steps page the map is narrow: more room at the sides keeps the place's
+      // name on screen.
+      {
+        padding: { top: 140, right: onSide ? 70 : 40, bottom: 60, left: onSide ? 70 : 40 },
+        duration: 900,
+      },
     );
   };
   // Show the whole route once it is found. Open like a book the map first shrinks to the left
   // page, so the fit waits for that: fitted to the full screen, both ends fell off the page.
-  const onSide = book && !!route && !plan;
   useEffect(() => {
     if (!route) return;
     const id = setTimeout(() => fitTo(route.route.line), onSide ? 350 : 0);
