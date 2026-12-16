@@ -494,31 +494,35 @@ function StepIcon(p: { name: IconName }) {
 }
 
 /**
- * The far-away person, picked from the phone's contacts: a heads-up first so the iPhone's
- * question makes sense, then a list to search. Typing a name and number works too.
+ * The far-away people to check in with. From the phone's contacts (a heads-up first, so the
+ * iPhone's question makes sense, then a list to search and tick), or typed in one at a time.
+ * Either way they land in the same row of chips on top. Up to five, kept as plain words
+ * ("Uncle Ben, Grandma Rosa") so every other screen and the plan link carry them unchanged.
  */
 function AwayPick({
   plan,
   change,
   openRef,
   onOpened,
-  onList: p_onList,
+  onList,
 }: Pick<Shared, 'plan' | 'change'> & {
   openRef: React.MutableRefObject<() => void>;
   onOpened: (open: boolean) => void;
-  /** True while the contact list is showing: the page drops its paragraph to make room. */
+  /** True once people are being picked: the page drops its paragraph to make room. */
   onList?: (open: boolean) => void;
 }) {
   const [book, setBook] = useState<Person[] | null>(null);
-  const [byHand, setByHand] = useState(false);
+  const [typing, setTyping] = useState(false);
   const [find, setFind] = useState('');
   const [note, setNote] = useState('');
+  const [typed, setTyped] = useState('');
+  const [typedPhone, setTypedPhone] = useState('');
   const listTall = Math.max(220, Math.round(useWindowDimensions().height * 0.36));
   openRef.current = async () => {
     const r = await loadContacts();
     if (r.ok) setBook(r.people);
     else {
-      setByHand(true);
+      setTyping(true);
       setNote(
         r.why === 'denied'
           ? 'Contacts are turned off for Last App. Type their name and number here instead.'
@@ -526,49 +530,34 @@ function AwayPick({
       );
     }
   };
-  const open = !!book || byHand;
+  const clean = (t: string) => t.replace(/,/g, ' ').replace(/\s+/g, ' ').trim();
+  const names = plan.awayName.split(', ').filter(Boolean);
+  const phones = plan.awayPhone.split(', ');
+  const picked = names.map((name, i) => ({ name, phone: phones[i] ?? '' }));
+  const full = picked.length >= 5;
+  const set = (list: { name: string; phone: string }[]) =>
+    change({
+      awayName: list.map((x) => x.name).join(', '),
+      awayPhone: list.map((x) => x.phone).join(', '),
+    });
+  const has = (c: Person) => names.includes(clean(c.name));
+  const toggle = (c: Person) => {
+    if (has(c)) set(picked.filter((x) => x.name !== clean(c.name)));
+    else if (!full) set([...picked, { name: clean(c.name), phone: clean(c.phone) }]);
+    setFind('');
+  };
+  const addTyped = () => {
+    const name = clean(typed);
+    if (!name || full || names.includes(name)) return;
+    set([...picked, { name, phone: clean(typedPhone) }]);
+    setTyped('');
+    setTypedPhone('');
+  };
+  const open = !!book || typing || picked.length > 0;
   useEffect(() => onOpened(open), [open, onOpened]);
-  useEffect(() => p_onList?.(!!book), [book, p_onList]);
-  const name = plan.awayName.trim();
-  if (name && !byHand && !book) {
-    return (
-      <Glass style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Face name={name} n={2} size={44} />
-        <View style={{ flex: 1 }}>
-          <Text numberOfLines={1} style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '800' }}>
-            {name}
-          </Text>
-          {!!plan.awayPhone.trim() && (
-            <Text style={{ color: '#FFFFFF', fontSize: 16 }}>{plan.awayPhone.trim()}</Text>
-          )}
-        </View>
-        <Pressable onPress={() => openRef.current()} accessibilityRole="button" hitSlop={10}>
-          <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>Change</Text>
-        </Pressable>
-      </Glass>
-    );
-  }
-  if (byHand) {
-    return (
-      <View style={{ gap: 12 }}>
-        {!!note && <Text style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 22 }}>{note}</Text>}
-        <Away plan={plan} change={change} ink={FILM} labelled card />
-        {!note && (
-          <Pressable
-            onPress={() => {
-              setByHand(false);
-              if (!book) openRef.current();
-            }}
-            accessibilityRole="button"
-            hitSlop={8}
-          >
-            <Text style={s.byHand}>Choose from my contacts instead</Text>
-          </Pressable>
-        )}
-      </View>
-    );
-  }
-  if (!book) {
+  useEffect(() => onList?.(open), [open, onList]);
+
+  if (!open) {
     return (
       <View style={{ gap: 14 }}>
         <Glass style={{ gap: 12 }}>
@@ -578,32 +567,14 @@ function AwayPick({
           />
           <Point icon="lock" text="Your contacts stay on this phone." />
         </Glass>
-        <Pressable onPress={() => setByHand(true)} accessibilityRole="button" hitSlop={8}>
+        <Pressable onPress={() => setTyping(true)} accessibilityRole="button" hitSlop={8}>
           <Text style={[s.byHand, { textAlign: 'center' }]}>Or type it in</Text>
         </Pressable>
       </View>
     );
   }
-  // Up to five people. They are kept as plain words ("Uncle Ben, Grandma Rosa") so every
-  // other screen and the plan link carry them with no changes.
-  const names = plan.awayName.split(', ').filter(Boolean);
-  const phones = plan.awayPhone.split(', ');
-  const clean = (t: string) => t.replace(/,/g, ' ').trim();
-  const has = (c: Person) => names.includes(clean(c.name));
-  const set = (list: { name: string; phone: string }[]) =>
-    change({
-      awayName: list.map((x) => x.name).join(', '),
-      awayPhone: list.map((x) => x.phone).join(', '),
-    });
-  const picked = names.map((name, i) => ({ name, phone: phones[i] ?? '' }));
-  const full = picked.length >= 5;
-  const toggle = (c: Person) => {
-    if (has(c)) set(picked.filter((x) => x.name !== clean(c.name)));
-    else if (!full) set([...picked, { name: clean(c.name), phone: clean(c.phone) }]);
-    setFind('');
-  };
   const want = find.trim().toLowerCase();
-  const shown = book.filter((c) => !want || c.name.toLowerCase().includes(want));
+  const shown = (book ?? []).filter((c) => !want || c.name.toLowerCase().includes(want));
   return (
     <View style={{ gap: 12 }}>
       {picked.length > 0 ? (
@@ -631,83 +602,140 @@ function AwayPick({
         </ScrollView>
       ) : (
         <Text style={{ color: '#FFFFFF', fontSize: 17, lineHeight: 23, fontWeight: '700' }}>
-          Tap someone who lives in another city. You can pick more than one.
+          {book
+            ? 'Tap someone who lives in another city. You can pick more than one.'
+            : 'Add someone who lives in another city. You can add more than one.'}
         </Text>
       )}
-      <Glass style={s.book}>
-        <View style={s.findBox}>
-          <AppIcon name="magnify" size={22} color={FILM_HINT} />
+      {!!note && <Text style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 22 }}>{note}</Text>}
+      {!!book && (
+        <Glass style={s.book}>
+          <View style={s.findBox}>
+            <AppIcon name="magnify" size={22} color={FILM_HINT} />
+            <TextInput
+              returnKeyType="done"
+              value={find}
+              onChangeText={setFind}
+              placeholder="Search your contacts"
+              placeholderTextColor={FILM_HINT}
+              accessibilityLabel="Search your contacts"
+              style={[
+                { flex: 1, minWidth: 0, fontSize: 18, color: '#FFFFFF', paddingVertical: 12 },
+                Platform.OS === 'web' && ({ outlineStyle: 'none' } as object),
+              ]}
+            />
+            {!!find && (
+              <Pressable
+                onPress={() => {
+                  setFind('');
+                  Keyboard.dismiss();
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Clear search"
+                hitSlop={12}
+              >
+                <AppIcon name="close-circle" size={22} color="#FFFFFF" />
+              </Pressable>
+            )}
+          </View>
+          {!shown.length && (
+            <Text style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 22 }}>
+              Nobody by that name. Try another spelling, or type them in below.
+            </Text>
+          )}
+          <ScrollView
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            style={{ maxHeight: typing ? Math.min(listTall, 190) : listTall }}
+          >
+            {shown.slice(0, 200).map((c) => {
+              const on = has(c);
+              return (
+                <Pressable
+                  key={c.id}
+                  onPress={() => toggle(c)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: on }}
+                  accessibilityLabel={`Pick ${c.name}`}
+                  style={[s.contact, full && !on && { opacity: 0.5 }]}
+                >
+                  <Face name={c.name} n={c.name.length + c.name.charCodeAt(0)} size={42} />
+                  <View style={{ flex: 1 }}>
+                    <Text
+                      numberOfLines={1}
+                      style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '700' }}
+                    >
+                      {c.name}
+                    </Text>
+                    <Text style={{ color: '#FFFFFF', fontSize: 16 }}>{c.phone}</Text>
+                  </View>
+                  <View
+                    style={[s.tick, on && { backgroundColor: '#1C8361', borderColor: '#1C8361' }]}
+                  >
+                    {on && <AppIcon name="check" size={18} color="#FFFFFF" />}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </Glass>
+      )}
+      {typing ? (
+        <Glass style={{ gap: 10 }}>
           <TextInput
             returnKeyType="done"
-            value={find}
-            onChangeText={setFind}
-            placeholder="Search your contacts"
+            value={typed}
+            onChangeText={setTyped}
+            placeholder="Name"
             placeholderTextColor={FILM_HINT}
-            accessibilityLabel="Search your contacts"
-            style={[
-              { flex: 1, minWidth: 0, fontSize: 18, color: '#FFFFFF', paddingVertical: 12 },
-              Platform.OS === 'web' && ({ outlineStyle: 'none' } as object),
-            ]}
+            accessibilityLabel="Their name"
+            maxLength={30}
+            style={[s.input, s.whiteField, { fontSize: 18 }]}
           />
-          {!!find && (
-            <Pressable
-              onPress={() => {
-                setFind('');
-                Keyboard.dismiss();
-              }}
-              accessibilityRole="button"
-              accessibilityLabel="Clear search"
-              hitSlop={12}
-            >
-              <AppIcon name="close-circle" size={22} color="#FFFFFF" />
-            </Pressable>
-          )}
-        </View>
-        {!shown.length && (
-          <Text style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 22 }}>
-            Nobody by that name. Try another spelling, or type it in below.
-          </Text>
-        )}
-        <ScrollView
-          nestedScrollEnabled
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          style={{ maxHeight: listTall }}
-        >
-          {shown.slice(0, 200).map((c) => {
-            const on = has(c);
-            return (
-              <Pressable
-                key={c.id}
-                onPress={() => toggle(c)}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: on }}
-                accessibilityLabel={`Pick ${c.name}`}
-                style={[s.contact, full && !on && { opacity: 0.5 }]}
-              >
-                <Face name={c.name} n={c.name.length + c.name.charCodeAt(0)} size={42} />
-                <View style={{ flex: 1 }}>
-                  <Text
-                    numberOfLines={1}
-                    style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '700' }}
-                  >
-                    {c.name}
-                  </Text>
-                  <Text style={{ color: '#FFFFFF', fontSize: 16 }}>{c.phone}</Text>
-                </View>
-                <View
-                  style={[s.tick, on && { backgroundColor: '#1C8361', borderColor: '#1C8361' }]}
-                >
-                  {on && <AppIcon name="check" size={18} color="#FFFFFF" />}
-                </View>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      </Glass>
-      <Pressable onPress={() => setByHand(true)} accessibilityRole="button" hitSlop={8}>
-        <Text style={s.byHand}>Or type it in</Text>
-      </Pressable>
+          <TextInput
+            returnKeyType="done"
+            value={typedPhone}
+            onChangeText={setTypedPhone}
+            onSubmitEditing={addTyped}
+            keyboardType="phone-pad"
+            placeholder="Phone number"
+            placeholderTextColor={FILM_HINT}
+            accessibilityLabel="Their phone number"
+            maxLength={24}
+            style={[s.input, s.whiteField, { fontSize: 18 }]}
+          />
+          <Pressable
+            onPress={addTyped}
+            disabled={!typed.trim() || full}
+            accessibilityRole="button"
+            accessibilityLabel="Add this person"
+            style={({ pressed }) => [
+              s.handAdd,
+              (!typed.trim() || full) && { opacity: 0.45 },
+              pressed && { opacity: 0.8 },
+            ]}
+          >
+            <AppIcon name="plus" size={20} color="#FFFFFF" />
+            <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '800' }}>
+              {full
+                ? 'Five is the most'
+                : typed.trim()
+                  ? `Add ${typed.trim().split(/\s+/)[0]}`
+                  : 'Add to the list'}
+            </Text>
+          </Pressable>
+        </Glass>
+      ) : (
+        <Pressable onPress={() => setTyping(true)} accessibilityRole="button" hitSlop={8}>
+          <Text style={s.byHand}>Or type it in</Text>
+        </Pressable>
+      )}
+      {!book && !note && (
+        <Pressable onPress={() => openRef.current()} accessibilityRole="button" hitSlop={8}>
+          <Text style={s.byHand}>Choose from my contacts</Text>
+        </Pressable>
+      )}
     </View>
   );
 }
