@@ -19,6 +19,14 @@ import { askTrackingPermission, startMetaAds } from '../lib/meta-ads';
 import { trackScreen } from '../lib/analytics';
 import { BookHead, useBook } from '../components/Book';
 import { useTurnOnlyWhenOpen } from '../lib/turn';
+// These files set things up the moment they load: the saved guide list and the store
+// (LibraryContext), sale listeners for paywall results and friend invites, and the map
+// downloader's settings. With inline requires (metro.config.js) a file only loads when
+// something first uses it, so load these at launch, as before, so nothing is missed.
+import '../lib/LibraryContext';
+import '../lib/paywall';
+import '../lib/invite';
+import '../lib/offline-maps';
 
 // Hold the splash screen until the first screen is ready to draw.
 SplashScreen.preventAutoHideAsync().catch(() => {});
