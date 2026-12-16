@@ -500,6 +500,12 @@ const stepText = (name, text) => {
 };
 // Guides where a cheery "in 8 simple steps" title would read wrong.
 const QUIET_TITLE = new Set(['death', 'elders', 'birth']);
+// Guides that pair with a calculator get a link to it right after the steps.
+const GUIDE_TOOLS = { ration: ['/tools/food-storage-calculator/'], 'store-water': ['/tools/water-storage-calculator/'], 'food-cold': ['/tools/power-outage-food-safety/'], power: ['/tools/power-outage-food-safety/'] };
+const toolBlock = (c) => {
+  const tools = (GUIDE_TOOLS[c.id] || []).map((u) => TOOLS.find((t) => t.url === u)).filter(Boolean);
+  return tools.length ? `<div class="block"><h2>Work it out</h2><div class="rows">${tools.map((t) => row(t.icon, t.hue, t.title, t.blurb, t.url)).join('')}</div></div>` : '';
+};
 const hasShow = (c) => !!d.SHOW_ME[c.id];
 function guidePage(c) {
   const topic = TOPICS.find((t) => t.id === topicOf(c));
@@ -554,6 +560,7 @@ function guidePage(c) {
         <ol class="steps tl">${c.steps.slice(0, shown).map((s, i) => `<li id="step-${i + 1}"><div class="st">${stepText(titles[i], s)}</div>${pics[i] && i < picsShown ? `<img src="${pics[i].src}" alt="${esc(pics[i].alt || `Step ${i + 1}: ${s}`)}" width="1080" height="780" loading="${i < 1 ? 'eager' : 'lazy'}">` : ''}</li>`).join('')}</ol>
         ${moreLine(hidden, 'steps')}
       </div>
+      ${toolBlock(c)}
       ${c.danger?.length ? `<div class="block"><h2>Danger signs</h2><p class="lead">This is beyond home care. Do whatever it takes to reach help.</p><ul class="danger">${c.danger.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></div>` : ''}
       ${firstAid && c.dont?.length ? `<div class="block"><h2>What not to do</h2><ul class="dont">${c.dont.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></div>` : ''}
       ${lockBox([
