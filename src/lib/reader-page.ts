@@ -106,10 +106,13 @@ const css = (px: number, c: ReaderColors) => `
 
   /* Open like a book (folding phones): two pages, each scrolling on its own */
   body.book{padding:0;height:100vh;overflow:hidden}
-  body.book #doc,body.book #pageR{position:fixed;top:0;bottom:0;width:50%;box-sizing:border-box;
+  body.book #doc,body.book #pageR{position:fixed;top:0;bottom:0;box-sizing:border-box;
        overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 20px 96px}
-  body.book #doc{left:0;padding-right:34px;border-right:1px solid ${c.border}}
-  body.book #pageR{right:0;padding-left:34px;padding-top:16px}
+  body.book #doc{left:0;width:var(--left,50%);padding-right:34px}
+  body.book #pageR{right:0;width:calc(100% - var(--left,50%));padding-left:34px;padding-top:16px}
+  /* The soft shadow where the pages dip into the spine */
+  body.book::after{content:'';position:fixed;top:0;bottom:0;left:calc(var(--left,50%) - 24px);width:48px;
+       pointer-events:none;background:linear-gradient(90deg,transparent,rgba(40,60,50,.11) 50%,transparent)}
   body.book .credit{margin-top:1.4em}
 `;
 
@@ -451,6 +454,11 @@ export function buildReaderPage(opts: {
   links?: { href: string; label: string; sub?: string; now?: boolean }[];
   /** Adds "Send this to someone" after the guide (the app handles lastapp://share). */
   share?: boolean;
+  /**
+   * Open like a book: how much of the width the left page takes, in percent. The phone's
+   * fold is not always in the middle of the page (the camera takes room on one side).
+   */
+  leftShare?: number;
 }): string {
   // Only our own script may run: anything else in a guide is refused.
   const body = opts.isSaved
@@ -476,7 +484,7 @@ export function buildReaderPage(opts: {
   return `<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'nonce-${nonce}'">
-<style>${css(opts.px, opts.colors)}</style></head><body><div id="doc"><h1>${escapeHtml(opts.title)}</h1>${act}${body}</div>${share}
+<style>${css(opts.px, opts.colors)}</style></head><body${opts.leftShare ? ` style="--left:${opts.leftShare.toFixed(2)}%"` : ''}><div id="doc"><h1>${escapeHtml(opts.title)}</h1>${act}${body}</div>${share}
 <p class="credit">Source: ${escapeHtml(opts.source)} · ${escapeHtml(opts.license)}.
 General information, not medical advice. If you can reach a doctor or emergency services, do that first.</p>
 <script nonce="${nonce}">${SCRIPT}</script></body></html>`;

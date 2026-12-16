@@ -34,7 +34,7 @@ export default function SkillPathScreen() {
           ),
         }}
       />
-      <Spread style={{ backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
+      <Spread split={1} style={{ backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
         <View
           style={[s.hero, { backgroundColor: t.card, borderColor: t.cardEdge, borderWidth: 1 }]}
         >

@@ -18,6 +18,7 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { SYMBOL_NAME, SYMBOL_PATH } from '../lib/symbol-paths';
+import { BOOK_EDGE, SPINE, useBook, useBookPages } from './Book';
 import { GRADIENTS, Hue, hueOf, useDark, useTheme } from '../lib/theme';
 
 // Type. The phone's own typeface (San Francisco on iPhone, Roboto on Android) is the one
@@ -366,31 +367,51 @@ export function Backdrop() {
 export function TitleBar(props: { title: string; icon?: ReactNode }) {
   const t = useTheme();
   const { top, left, right } = useSafeAreaInsets();
+  // Open like a book, the title bar is printed on the pages: back button and title at the
+  // top of the left page (never across the fold), the icon at the top of the right page.
+  const book = useBook();
+  const pages = useBookPages();
+  const edge = book ? BOOK_EDGE : 0;
   return (
     // Sideways or opened out, the camera and the tab rail sit down one side: keep clear of them.
     <View
-      style={[s.bar, { paddingTop: Math.max(top, 18) + 4, marginLeft: left, marginRight: right }]}
+      style={[
+        s.bar,
+        {
+          paddingTop: Math.max(top, 18) + (book ? 8 : 4),
+          marginLeft: left + edge,
+          marginRight: right + edge,
+        },
+      ]}
     >
-      <Pressable
-        onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-        accessibilityRole="button"
-        accessibilityLabel="Back"
-        hitSlop={8}
-        style={({ pressed }) => [
-          s.back,
-          { backgroundColor: t.card, borderColor: t.cardEdge },
-          pressed && { opacity: 0.7 },
+      <View
+        style={[
+          { flexDirection: 'row', alignItems: 'center', gap: 12 },
+          book ? { width: pages.left - 18 - SPINE } : { flex: 1 },
         ]}
       >
-        <Ionicons name="chevron-back" size={24} color={t.text} />
-      </Pressable>
-      <Text
-        style={{ color: t.text, fontSize: 24, fontWeight: '800', lineHeight: 29, flex: 1 }}
-        numberOfLines={2}
-        accessibilityRole="header"
-      >
-        {props.title}
-      </Text>
+        <Pressable
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          hitSlop={8}
+          style={({ pressed }) => [
+            s.back,
+            { backgroundColor: t.card, borderColor: t.cardEdge },
+            pressed && { opacity: 0.7 },
+          ]}
+        >
+          <Ionicons name="chevron-back" size={24} color={t.text} />
+        </Pressable>
+        <Text
+          style={{ color: t.text, fontSize: 24, fontWeight: '800', lineHeight: 29, flex: 1 }}
+          numberOfLines={2}
+          accessibilityRole="header"
+        >
+          {props.title}
+        </Text>
+      </View>
+      {book && <View style={{ flex: 1 }} />}
       {props.icon}
     </View>
   );

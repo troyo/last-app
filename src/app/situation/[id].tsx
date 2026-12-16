@@ -11,7 +11,7 @@ import { HAZARDS } from '../../lib/hazards';
 import { findQuickHelp } from '../../lib/quick-help';
 import { findSituation, Link } from '../../lib/situations';
 import { HUES, Hue, useDark, useTheme } from '../../lib/theme';
-import { Spread } from '../../components/Book';
+import { Spread, useBook } from '../../components/Book';
 
 type Row = { key: string; icon: string; hue: Hue; title: string; sub: string; href: string };
 
@@ -74,6 +74,7 @@ const QUESTIONS = [
 // One situation ("Power's out", "Someone's hurt"): what to do first, then the cards to open.
 export default function SituationScreen() {
   const t = useTheme();
+  const book = useBook();
   const dark = useDark();
   // The urgent answer is filled red. In dark mode that red is light, so its words go dark.
   const onBad = dark ? '#2B0B07' : '#FFFFFF';
@@ -254,9 +255,11 @@ export default function SituationScreen() {
 
         {/* More guides come with the bigger packs. Hidden once you have Large. */}
 
-        <UpgradeNudge where="guides" />
+        {/* Open like a book, it goes last: a page should not open on an ad. */}
+        {!book && <UpgradeNudge where="guides" />}
 
         <SourcesCard id={`situation:${sit.id}`} />
+        {book && <UpgradeNudge where="guides" />}
       </Spread>
     </>
   );

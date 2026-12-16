@@ -3,7 +3,7 @@
 // When the phone is open, the screen is wide and the fold runs down the middle. Instead of
 // stretching one phone page across it, a screen becomes two pages: one each side of the
 // fold, with nothing to read or tap on the fold itself.
-import { Children, ComponentRef, ReactNode, Ref } from 'react';
+import { Children, ComponentRef, createContext, ReactNode, Ref, useContext } from 'react';
 import {
   ScrollView,
   ScrollViewProps,
@@ -111,39 +111,68 @@ function PageBlock(props: { side: 'left' | 'right'; width: number; dark: boolean
   );
 }
 
-function LeatherBook(props: { look: Leather; dark: boolean; left: ReactNode; right: ReactNode }) {
-  const { look: k, dark } = props;
-  const paper = dark ? '#161D1A' : k.paper;
-  const page = (side: 'left' | 'right', kids: ReactNode) => (
-    <View
-      style={[
-        { flex: 1, overflow: 'hidden', backgroundColor: paper },
-        side === 'left'
-          ? { paddingRight: SPINE, borderTopLeftRadius: 10, borderBottomLeftRadius: 10 }
-          : { paddingLeft: SPINE, borderTopRightRadius: 10, borderBottomRightRadius: 10 },
-      ]}
-    >
-      {kids}
-      <SpineShade side={side} dark={dark} />
-    </View>
-  );
+/** Room the cover and the stack of pages take at each outer edge of the open book. */
+export const BOOK_EDGE = 6 + LEATHER.frame + LEATHER.block;
+
+/**
+ * How tall the title bar above this screen is. An open book slides up underneath it, so the
+ * title sits on the left page like a chapter heading instead of floating above the book.
+ */
+export const BookHead = createContext(0);
+
+/** The paper color of the open book's pages. */
+export function usePaper(night?: boolean): string {
+  // At night the paper turns a warm dark, so it still reads as a page and not a grey panel.
+  return useDark() || night ? '#221F19' : LEATHER.paper;
+}
+
+/** How wide the two pages are when open: the spine has to land on the phone's real fold. */
+export function useBookPages() {
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  // The fold is in the middle of the screen, not the middle of the room left over once the
+  // camera and tab rail are taken off one side. So the page next to them is the narrower one.
+  return {
+    left: Math.max(1, width / 2 - insets.left - BOOK_EDGE),
+    right: Math.max(1, width / 2 - insets.right - BOOK_EDGE),
+  };
+}
+
+/**
+ * The bound book itself: green leather cover, stitching, and the stack of pages down each
+ * outer edge. Whatever goes inside is the paper. It fills the screen, title bar included.
+ */
+export function BookCover(props: {
+  children: ReactNode;
+  night?: boolean;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const k = LEATHER;
+  const dark = useDark() || !!props.night;
+  const insets = useSafeAreaInsets();
+  const head = useContext(BookHead);
   return (
     <View
-      style={{
-        flex: 1,
-        marginTop: 4,
-        marginBottom: 12,
-        marginHorizontal: k.frame ? 6 : 8,
-        backgroundColor: k.frame ? k.cover : 'transparent',
-        borderRadius: 22,
-        borderWidth: k.frame ? 1 : 0,
-        borderColor: k.coverEdge,
-        paddingHorizontal: k.frame,
-        paddingTop: k.frame * 0.75,
-        paddingBottom: k.frame,
-      }}
+      style={[
+        { flex: 1, marginTop: -head, paddingLeft: insets.left, paddingRight: insets.right },
+        props.style,
+      ]}
     >
-      {k.frame > 0 && (
+      <View
+        style={{
+          flex: 1,
+          marginTop: 4,
+          marginBottom: Math.max(4, insets.bottom > 0 ? 2 : 6),
+          marginHorizontal: 6,
+          backgroundColor: k.cover,
+          borderRadius: 22,
+          borderWidth: 1,
+          borderColor: k.coverEdge,
+          paddingHorizontal: k.frame,
+          paddingTop: k.frame * 0.75,
+          paddingBottom: k.frame,
+        }}
+      >
         <View
           pointerEvents="none"
           style={{
@@ -158,16 +187,18 @@ function LeatherBook(props: { look: Leather; dark: boolean; left: ReactNode; rig
             borderColor: k.stitch,
           }}
         />
-      )}
-      <View style={{ flex: 1, flexDirection: 'row' }}>
-        <PageBlock side="left" width={k.block} dark={dark} />
-        {page('left', props.left)}
-        {page('right', props.right)}
-        <PageBlock side="right" width={k.block} dark={dark} />
+        <View style={{ flex: 1, flexDirection: 'row' }}>
+          <PageBlock side="left" width={k.block} dark={dark} />
+          {props.children}
+          <PageBlock side="right" width={k.block} dark={dark} />
+        </View>
       </View>
     </View>
   );
 }
+
+/** Where the paper starts below the top of the screen, so pages can leave room for a title. */
+const PAPER_TOP = 4 + 1 + LEATHER.frame * 0.75;
 
 /** Two pages side by side with the fold between them, drawn as an open book. */
 export function Book(props: {
@@ -183,11 +214,20 @@ export function Book(props: {
   // Open, the camera and the phone's own tab rail sit down one side. Both pages stay clear
   // of them, so nothing to read or tap ends up underneath.
   const insets = useSafeAreaInsets();
-  const side = { paddingLeft: insets.left, paddingRight: insets.right };
-  if (props.plain)
+  const pages = useBookPages();
+  const head = useContext(BookHead);
+  const paper = usePaper(props.night);
+  if (props.plain) {
+    // No cover: the two pages only keep clear of the camera side and of the fold.
+    const { width } = useWindowDimensions();
     return (
-      <View style={[{ flex: 1, flexDirection: 'row' }, side, props.style]}>
-        <View style={{ flex: 1, paddingRight: SPINE }}>{props.left}</View>
+      <View
+        style={[
+          { flex: 1, flexDirection: 'row', paddingLeft: insets.left, paddingRight: insets.right },
+          props.style,
+        ]}
+      >
+        <View style={{ flex: width / 2 - insets.left, paddingRight: SPINE }}>{props.left}</View>
         <View
           pointerEvents="none"
           style={{
@@ -196,13 +236,34 @@ export function Book(props: {
             backgroundColor: dark ? 'rgba(255,255,255,0.10)' : 'rgba(20,40,30,0.08)',
           }}
         />
-        <View style={{ flex: 1, paddingLeft: SPINE }}>{props.right}</View>
+        <View style={{ flex: width / 2 - insets.right, paddingLeft: SPINE }}>{props.right}</View>
       </View>
     );
-  return (
-    <View style={[{ flex: 1 }, side, props.style]}>
-      <LeatherBook look={LEATHER} dark={dark} left={props.left} right={props.right} />
+  }
+  const page = (side: 'left' | 'right', kids: ReactNode) => (
+    <View
+      style={[
+        {
+          flex: pages[side],
+          overflow: 'hidden',
+          backgroundColor: paper,
+          // Under a title bar, the page starts below it: the title is this page's heading.
+          paddingTop: Math.max(0, head - PAPER_TOP),
+        },
+        side === 'left'
+          ? { paddingRight: SPINE, borderTopLeftRadius: 10, borderBottomLeftRadius: 10 }
+          : { paddingLeft: SPINE, borderTopRightRadius: 10, borderBottomRightRadius: 10 },
+      ]}
+    >
+      {kids}
+      <SpineShade side={side} dark={dark} />
     </View>
+  );
+  return (
+    <BookCover night={props.night} style={props.style}>
+      {page('left', props.left)}
+      {page('right', props.right)}
+    </BookCover>
   );
 }
 
