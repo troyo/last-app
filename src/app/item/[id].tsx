@@ -204,9 +204,6 @@ function Article({ item }: { item: Item }) {
       style={{
         flex: 1,
         backgroundColor: t.bg,
-        // Sideways, the camera sits down one side: keep clear of it. (The book does its own.)
-        paddingLeft: book ? 0 : insets.left,
-        paddingRight: book ? 0 : insets.right,
       }}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       // The header is part of this screen, so the keyboard needs no extra offset.

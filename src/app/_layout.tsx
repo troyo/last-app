@@ -11,6 +11,7 @@ import { PackPopupHost } from '../components/PackPopup';
 import { SharePopupHost } from '../components/SharePrompt';
 import { LibraryProvider } from '../lib/LibraryContext';
 import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Backdrop, TitleBar } from '../components/ui';
 import { useTheme } from '../lib/theme';
 import { hasSeenWelcome } from '../lib/welcome';
@@ -46,6 +47,10 @@ const NO_TITLE_BAR = new Set([
   'map-view',
 ]);
 
+// Pages that fill the screen edge to edge and keep clear of the camera and clock themselves:
+// the tabs (the phone draws its tab rail over them) and the full-screen maps.
+const WIDE = new Set(['(tabs)', 'map-view', 'map-download']);
+
 export default function RootLayout() {
   const book = useBook();
   useTurnOnlyWhenOpen();
@@ -80,6 +85,7 @@ export default function RootLayout() {
           // it (not on a separate strip), so the glass look runs edge to edge.
           screenLayout={({ children, options, route }) => (
             <ScreenFrame
+              wide={WIDE.has(route.name)}
               head={
                 NO_TITLE_BAR.has(route.name) ? null : options.header ? (
                   // A page that draws its own title bar (with its icon) through `header`.
@@ -173,8 +179,13 @@ function ScreenTracker() {
  * A screen with its title bar on top. It measures the bar, so a page laid out as an open
  * book (folding phones) can slide up underneath and carry the title on its own paper.
  */
-function ScreenFrame(props: { head: ReactNode; children: ReactNode }) {
+function ScreenFrame(props: { head: ReactNode; wide?: boolean; children: ReactNode }) {
   const [height, setHeight] = useState(0);
+  // A closed folding phone keeps its camera, clock and battery in a column down the right
+  // side. An ordinary page stays out from under it. (An open book makes its own room.)
+  const insets = useSafeAreaInsets();
+  const book = useBook();
+  const side = props.wide || book ? null : { paddingLeft: insets.left, paddingRight: insets.right };
   return (
     <View style={{ flex: 1 }}>
       <Backdrop />
@@ -188,7 +199,7 @@ function ScreenFrame(props: { head: ReactNode; children: ReactNode }) {
         </View>
       )}
       <BookHead.Provider value={props.head != null ? height : 0}>
-        <View style={{ flex: 1 }}>{props.children}</View>
+        <View style={[{ flex: 1 }, side]}>{props.children}</View>
       </BookHead.Provider>
     </View>
   );

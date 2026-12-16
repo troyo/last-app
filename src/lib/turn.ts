@@ -19,10 +19,11 @@ export function useTurnOnlyWhenOpen() {
   const roomy = Math.min(width, height) >= ROOMY;
   useEffect(() => {
     if (Platform.OS === 'web') return;
-    (roomy
-      ? ScreenOrientation.unlockAsync()
-      : ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP)
-    ).catch(() => {
+    const { PORTRAIT_UP, ALL } = ScreenOrientation.OrientationLock;
+    // Not unlockAsync when open: that goes back to the app's starting way up, which is upright.
+    // Known gap (iOS 27 simulator): started closed and then opened, the app stays upright
+    // until it is restarted, whatever is asked for here. To be checked on a real phone.
+    ScreenOrientation.lockAsync(roomy ? ALL : PORTRAIT_UP).catch(() => {
       // A phone that can't lock just keeps turning: nothing to do about it here.
     });
   }, [roomy]);

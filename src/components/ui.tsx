@@ -348,11 +348,19 @@ export function PageTitle(props: { children: ReactNode; style?: StyleProp<TextSt
  */
 // Wraps a tab page so it has its own backdrop. On iPhone the system's tab container is
 // opaque, so the backdrop the root layout draws can't show through to tab pages.
+//
+// A closed folding phone puts its clock and the tabs in a column down the right side: the
+// page stays out from under it, and the backdrop still runs to the edge behind them. (An
+// open book makes its own room.)
 export function TabPage({ children }: { children: ReactNode }) {
+  const { left, right } = useSafeAreaInsets();
+  const book = useBook();
   return (
     <View style={{ flex: 1 }}>
       <Backdrop />
-      {children}
+      <View style={[{ flex: 1 }, !book && { paddingLeft: left, paddingRight: right }]}>
+        {children}
+      </View>
     </View>
   );
 }
