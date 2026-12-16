@@ -438,6 +438,13 @@ const SCRIPT = String.raw`
       if (cmd && cmd.reader) window.__reader(cmd);
     } catch (err) {}
   });
+
+  // ---- 6. Say when the page can be seen ----
+  // The page is laid out and (open like a book) split into two pages by now. Two frames later
+  // it has been drawn, so the app can take its "Opening the guide" cover away without a
+  // blank moment in between.
+  var raf = window.requestAnimationFrame || function (f) { setTimeout(f, 16); };
+  raf(function () { raf(function () { send({ type: 'ready' }); }); });
 })();
 `;
 

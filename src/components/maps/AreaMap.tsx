@@ -12,7 +12,7 @@ import {
 } from '@maplibre/maplibre-react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { RefObject, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { canLocateQuietly, locate } from '../../lib/locate';
 import { BLANK_STYLE, Bounds, MAP_STYLE, outlineOf, outsideOf } from '../../lib/map-areas';
@@ -32,6 +32,7 @@ import {
   placesInBox,
 } from '../../lib/places-db';
 import { useTheme } from '../../lib/theme';
+import { useBook } from '../Book';
 import { AppIcon, Button, Text } from '../ui';
 import { closestFirst, labelArea, middleOf } from '../../lib/area-names';
 import { MapSwitcher } from './MapSwitcher';
@@ -171,6 +172,9 @@ export function AreaMap() {
       view[1] < area.bounds[1] - (view[3] - view[1]) * 0.08 ||
       view[3] > area.bounds[3] + (view[3] - view[1]) * 0.08);
   const [panelHeight, setPanelHeight] = useState(0);
+  // Open like a book, a walking route gets the right page to itself and the map keeps the left.
+  const book = useBook();
+  const { width: screenW } = useWindowDimensions();
   // The closest saved map, offered when you're looking at somewhere that isn't saved.
   const closestSaved = plain ? closestFirst(saved, center)[0] : undefined;
   const here = plain ? labelArea(boxAround(center, 4) as Bounds) : undefined;
@@ -316,8 +320,10 @@ export function AreaMap() {
   const fromWords = me ? 'from you' : (params.fromWords ?? 'from the middle of the map');
   const shownLabels = KINDS.filter((x) => shown.includes(x.id)).map((x) => x.label);
 
+  const side = book && !!route && !plan;
+  const sideW = side ? Math.round(screenW / 2) : 0;
   return (
-    <View style={{ flex: 1, backgroundColor: t.solid }}>
+    <View style={{ flex: 1, backgroundColor: t.solid, flexDirection: side ? 'row' : 'column' }}>
       <View style={{ flex: 1 }}>
         <Map
           style={{ flex: 1 }}
@@ -436,7 +442,14 @@ export function AreaMap() {
 
       {/* Top: back, what this map is, filters and find me */}
       <View
-        style={[s.top, { top: insets.top + 8, left: 12 + insets.left, right: 12 + insets.right }]}
+        style={[
+          s.top,
+          {
+            top: insets.top + 8,
+            left: 12 + insets.left,
+            right: side ? sideW + 12 : 12 + insets.right,
+          },
+        ]}
       >
         <Pressable
           onPress={() => router.back()}
@@ -560,7 +573,19 @@ export function AreaMap() {
       {/* Bottom: the picked place, or what's shown and how to change it */}
       <View
         onLayout={(e) => setPanelHeight(e.nativeEvent.layout.height)}
-        style={[s.panel, { backgroundColor: t.sheet, paddingBottom: insets.bottom + 12 }]}
+        style={[
+          s.panel,
+          { backgroundColor: t.sheet, paddingBottom: insets.bottom + 12 },
+          side && {
+            width: sideW,
+            marginTop: 0,
+            borderTopLeftRadius: 0,
+            borderTopRightRadius: 0,
+            paddingTop: Math.max(insets.top, 18) + 8,
+            paddingLeft: 24,
+            paddingRight: 16 + insets.right,
+          },
+        ]}
       >
         {plan ? (
           <>
@@ -633,6 +658,7 @@ export function AreaMap() {
             to={route.to}
             fromWords={route.words}
             onClose={() => setRoute(null)}
+            page={side}
           />
         ) : picked && k ? (
           <>
