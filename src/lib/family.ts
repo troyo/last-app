@@ -243,9 +243,14 @@ export function joinedCount(f = getFamily()): { joined: number; all: number } {
 export function nudgeText(m: Member, link: string): string {
   const first = m.name.trim().split(/\s+/)[0];
   return m.joined
-    ? `${first}, can you check your home is still right in our emergency plan? Tap to update it:\n${link}`
-    : `${first}, I added you to our emergency plan: where we meet if phones go down. Tap to join and add your home:\n${link}`;
+    ? `${first}, I updated our emergency plan on Last App. Tap to see the latest and check your home is right:\n${link}`
+    : `${first}, ${INVITE_WORDS}${link}`;
 }
+
+// Texts never carry the plan itself (Troy, 2026-12-14): no meeting places, homes or names.
+// They say what Last App is, why it helps, and how to join; the plan opens in the app.
+const INVITE_WORDS =
+  'I added you to our emergency plan on Last App, an emergency app that works with no signal. If phones go down, it shows us where to find each other. Tap to join:\n';
 
 // ---- The plan inside a link -------------------------------------------------------------
 // There is no server and no account. The whole plan rides in the link itself, after the "#",
@@ -489,26 +494,16 @@ export function planLink(f: FamilyPlan, page: string, inviteCode = '', forId = '
   return `${page}${q ? `?${q}` : ''}#${encodePlan(f)}`;
 }
 
-/** The plan as a message to send to everyone in it, with the app link so they can keep it too. */
-export function planAsText(f: FamilyPlan, appLink: string, link = ''): string {
-  const people = everyone(f)
-    .map(
-      (m) =>
-        `- ${m.name.trim()}${m.home?.trim() ? `: home is ${m.home.trim()}` : m.place.trim() ? `: usually at ${m.place.trim()}` : ''}`,
-    )
-    .join('\n');
-  return (
-    `OUR PLAN if phones stop working\n\n` +
-    (f.near.trim() ? `1. Meet here first: ${f.near.trim()}\n` : '') +
-    (f.far.trim() ? `2. If we can't get there: ${f.far.trim()}\n` : '') +
-    (f.awayName.trim()
-      ? `3. Everyone calls or texts ${f.awayName.trim()}${f.awayPhone.trim() ? ` (${f.awayPhone.trim()})` : ''} to say they're OK\n`
-      : '') +
-    (people ? `\n${people}\n` : '') +
-    (link
-      ? `\nTap to add your home and keep our plan on your phone, even with no signal:\n${link}`
-      : `\nKeep this where you'll find it with no signal. I use Last App, it works offline: ${appLink}`)
-  );
+/**
+ * The text that carries a plan link. It never lists the plan (meeting places, homes, people):
+ * only what the app is, why it helps and how to join. `update` is for people already in it.
+ */
+export function planAsText(appLink: string, link = '', update = false): string {
+  if (!link)
+    return `Our emergency plan is on Last App, an emergency app that works with no signal. Get it here: ${appLink}`;
+  return update
+    ? `I updated our emergency plan on Last App. Tap to get the latest on your phone:\n${link}`
+    : `${INVITE_WORDS}${link}`;
 }
 
 // ---- When it is happening ------------------------------------------------------------------
