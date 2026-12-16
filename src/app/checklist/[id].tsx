@@ -197,7 +197,7 @@ const s = StyleSheet.create({
   groupHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, flexWrap: 'wrap' },
   group: { fontSize: 18, fontWeight: '800' },
   badge: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999 },
-  badgeText: { fontSize: 12, fontWeight: '800', color: '#3D2A00' },
+  badgeText: { fontSize: 15, fontWeight: '800', color: '#3D2A00' },
   line: { flexDirection: 'row', alignItems: 'center' },
   item: { flex: 1, flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 13 },
   box: {
