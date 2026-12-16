@@ -32,7 +32,8 @@ type Row =
   | { kind: 'help'; help: QuickHelp }
   | { kind: 'hazard'; hazard: Hazard }
   | { kind: 'guide'; hit: GuideHit }
-  | { kind: 'locked'; count: number };
+  | { kind: 'locked'; count: number }
+  | { kind: 'more' };
 const PACK_NAME = { small: 'Small', medium: 'Medium', large: 'Large' } as const;
 
 // Search everything: emergency cards first, then every guide in every pack.
@@ -82,6 +83,11 @@ export default function Search() {
     ...results.help.map((help) => ({ kind: 'help', help }) as Row),
     ...results.hazards.map((hazard) => ({ kind: 'hazard', hazard }) as Row),
   ];
+  // The follow-up question sits under the best two emergency cards, never above them:
+  // the steps that can save a life stay at the very top.
+  const sentence = asked.trim().split(/\s+/).length >= 3;
+  if (results.more || (sentence && results.total + rows.length > 0))
+    rows.splice(Math.min(results.help.length, 2), 0, { kind: 'more' });
   // Guides on the phone come first; the ones in packs not saved yet sit under their own heading.
   const mine = results.guides.filter((hit) => isDownloaded(hit.item));
   const locked = results.guides.filter((hit) => !isDownloaded(hit.item));
@@ -237,6 +243,90 @@ export default function Search() {
       </View>
     </>
   );
+  // Someone hurt or sick typed something vague ("my leg is hurting"): ask one short
+  // question so the right guide is one tap away. Otherwise offer a few nearby searches.
+  const more = results.more;
+  const followUp = (
+    <View style={{ gap: 10, marginVertical: 2 }}>
+      {more?.question && (
+        <View style={[s.more, { backgroundColor: t.card, borderColor: t.cardEdge }]}>
+          <Text
+            style={{
+              color: t.text,
+              fontSize: 19,
+              fontWeight: '800',
+              marginBottom: 2,
+            }}
+          >
+            {more.title}
+          </Text>
+          {more.options.map((o) => (
+            <Pressable
+              key={o.label}
+              onPress={() => fill(o.query)}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                s.moreRow,
+                { borderTopColor: t.cardEdge },
+                pressed && { opacity: 0.6 },
+              ]}
+            >
+              <Text style={{ color: t.text, fontSize: 17, lineHeight: 23, flex: 1 }}>
+                {o.label}
+              </Text>
+              <Ionicons name="chevron-forward" size={18} color={t.accent} />
+            </Pressable>
+          ))}
+        </View>
+      )}
+      {more && !more.question && (
+        <View style={{ gap: 6 }}>
+          <Text style={[s.label, { color: t.text }]}>{more.title}</Text>
+          <View style={[s.chips, { marginBottom: 0 }]}>
+            {more.options.map((o) => (
+              <Pressable
+                key={o.label}
+                onPress={() => fill(o.query)}
+                style={({ pressed }) => [
+                  s.chip,
+                  {
+                    backgroundColor: t.card,
+                    borderColor: t.cardEdge,
+                    borderWidth: 1,
+                  },
+                  pressed && { opacity: 0.7 },
+                ]}
+              >
+                <Text style={{ color: t.text, fontSize: 15, fontWeight: '600' }}>{o.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      )}
+      {/* A whole sentence is a question: Ask can answer it, not just list guides. */}
+      {sentence && (
+        <Pressable
+          onPress={() => open(() => router.push({ pathname: '/ask', params: { q: asked.trim() } }))}
+          accessibilityRole="button"
+          accessibilityLabel={`Get an answer to: ${asked.trim()}`}
+          style={({ pressed }) => [
+            s.askRow,
+            { backgroundColor: t.card, borderColor: t.cardEdge },
+            pressed && { opacity: 0.7 },
+          ]}
+        >
+          <IconTile name="forum" hue="green" size={42} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: t.text, fontSize: 18, fontWeight: '800' }}>Get an answer</Text>
+            <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }} numberOfLines={1}>
+              Ask “{asked.trim()}”
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={t.accent} />
+        </Pressable>
+      )}
+    </View>
+  );
   const hits = (
     <FlatList
       contentInsetAdjustmentBehavior="always"
@@ -248,16 +338,16 @@ export default function Search() {
             ? `z-${r.hazard.id}`
             : r.kind === 'locked'
               ? 'locked'
-              : r.hit.item.id
+              : r.kind === 'more'
+                ? 'more'
+                : r.hit.item.id
       }
       contentContainerStyle={s.list}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       ListHeaderComponent={
         <Text style={{ color: t.muted, fontSize: 15, marginBottom: 2 }}>
-          {rows.length === 0
-            ? ''
-            : `${found.toLocaleString()} ${found === 1 ? 'result' : 'results'}`}
+          {found === 0 ? '' : `${found.toLocaleString()} ${found === 1 ? 'result' : 'results'}`}
         </Text>
       }
       ListEmptyComponent={
@@ -302,6 +392,7 @@ export default function Search() {
             </Card>
           );
         }
+        if (row.kind === 'more') return followUp;
         if (row.kind === 'locked')
           return (
             <View style={{ paddingTop: 10, gap: 2 }}>
@@ -445,6 +536,29 @@ const s = StyleSheet.create({
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  more: {
+    borderRadius: 22,
+    borderWidth: 1,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 4,
+  },
+  moreRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 48,
+    paddingVertical: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  askRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderRadius: 22,
+    borderWidth: 1,
+    padding: 12,
   },
   top: { paddingHorizontal: 18, paddingTop: 18, gap: 12 },
   h1: { fontSize: 36, fontWeight: '800', lineHeight: 42, letterSpacing: -1 },
