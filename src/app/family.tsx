@@ -268,8 +268,8 @@ function Setup({ plan, change, setSelf, send }: Shared) {
               <Text style={sceneType.title}>Who would you go find?</Text>
               {!picking && (
                 <Text style={sceneType.lead}>
-                  Pick the people you’d want to meet up with if phones went down. Each one gets an
-                  invite to your group.
+                  Family, close friends, a neighbor you trust. Most people pick three to six, and
+                  each one gets an invite.
                 </Text>
               )}
               <PeoplePicker
@@ -283,10 +283,9 @@ function Setup({ plan, change, setSelf, send }: Shared) {
           {step === 3 && (
             <FadeIn key="near" style={{ gap: 14 }}>
               <StepIcon name="home-map-marker" />
-              <Text style={sceneType.title}>Where do you meet if you have to get out fast?</Text>
+              <Text style={sceneType.title}>Pick a meeting spot near home</Text>
               <Text style={sceneType.lead}>
-                A fire, a gas leak, a flood. With phones down, nobody can call to ask. Everyone just
-                walks here. Pick a spot close to home that all of you know.
+                If you have to leave fast, everyone in your group walks here. No call needed.
               </Text>
               <PlaceInput
                 ink={FILM}
@@ -299,18 +298,18 @@ function Setup({ plan, change, setSelf, send }: Shared) {
                 onChange={(near, nearPin) => change({ near, nearPin })}
               />
               <Glass style={{ gap: 12 }}>
-                <Point icon="map-marker" text="It gets pinned on everyone’s offline map" />
-                <Point icon="walk" text="They can walk to it with no signal" />
+                <Point icon="map-marker" text="Pinned on your group’s offline maps" />
+                <Point icon="walk" text="Everyone in your group can walk to it with no signal" />
               </Glass>
             </FadeIn>
           )}
           {step === 4 && (
             <FadeIn key="far" style={{ gap: 14 }}>
               <StepIcon name="map-marker-distance" />
-              <Text style={sceneType.title}>And if you can’t get back to your street?</Text>
+              <Text style={sceneType.title}>Pick a backup spot</Text>
               <Text style={sceneType.lead}>
-                Roads close and whole neighborhoods get blocked off. Pick a backup farther away that
-                everyone can find, like a library, a school or a church.
+                If you can’t reach {plan.near.trim().split(',')[0] || 'the first spot'}, your group
+                meets here instead. Pick somewhere farther away that you all know.
               </Text>
               <PlaceInput
                 ink={FILM}
@@ -327,10 +326,10 @@ function Setup({ plan, change, setSelf, send }: Shared) {
           {step === 5 && (
             <FadeIn key="away" style={{ gap: 14 }}>
               <StepIcon name="phone" />
-              <Text style={sceneType.title}>Who lives far away that you all trust?</Text>
+              <Text style={sceneType.title}>Who should your group check in with?</Text>
               <Text style={sceneType.lead}>
-                When local lines jam, a call to another city often still gets through. Everyone
-                calls this one person to say they’re OK, and they pass it on.
+                Pick someone in another city. Calls far away often get through when local ones
+                don’t, so everyone in your group tells this person they’re OK.
               </Text>
               <Away plan={plan} change={change} ink={FILM} labelled card />
             </FadeIn>
@@ -353,6 +352,9 @@ function Setup({ plan, change, setSelf, send }: Shared) {
                       icon="map-marker-distance"
                       text={`Backup: ${plan.far.trim().split(',')[0]}`}
                     />
+                  )}
+                  {!!plan.awayName.trim() && (
+                    <Point icon="phone" text={`Check in with ${plan.awayName.trim()}`} />
                   )}
                 </Glass>
               )}
@@ -416,7 +418,7 @@ function Setup({ plan, change, setSelf, send }: Shared) {
                 onPress={() => setStep(3)}
               />
             ) : (
-              <SceneButton label="Choose from my contacts" onPress={() => openContacts.current()} />
+              <SceneButton label="Continue" onPress={() => openContacts.current()} />
             ))}
           {step === 3 && (
             <SceneButton
@@ -426,16 +428,24 @@ function Setup({ plan, change, setSelf, send }: Shared) {
             />
           )}
           {step === 4 && (
-            <SceneButton
-              label={plan.far.trim() ? 'Continue' : 'Skip this one'}
-              onPress={() => setStep(5)}
-            />
+            <>
+              <SceneButton
+                label="Continue"
+                disabled={!plan.far.trim()}
+                onPress={() => setStep(5)}
+              />
+              <SceneButton kind="quiet" label="Skip this one" onPress={() => setStep(5)} />
+            </>
           )}
           {step === 5 && (
-            <SceneButton
-              label={plan.awayName.trim() ? 'Continue' : 'Skip this one'}
-              onPress={() => setStep(6)}
-            />
+            <>
+              <SceneButton
+                label="Continue"
+                disabled={!plan.awayName.trim()}
+                onPress={() => setStep(6)}
+              />
+              <SceneButton kind="quiet" label="Skip this one" onPress={() => setStep(6)} />
+            </>
           )}
           {step === 6 && nextUp && (
             <SceneButton
@@ -620,15 +630,16 @@ function PeoplePicker({
                   </View>
                 ))}
               </View>
-              <Text style={{ color: '#FFFFFF', fontSize: 17, lineHeight: 24, textAlign: 'center' }}>
-                Family, close friends, a neighbor you trust. Most people pick three to six.
-              </Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <AppIcon name="lock" size={18} color="#FFFFFF" />
-                <Text style={{ color: '#FFFFFF', fontSize: 15 }}>
-                  Your contacts stay on your phone
-                </Text>
-              </View>
+              <Glass style={{ gap: 12, alignSelf: 'stretch' }}>
+                <Point
+                  icon="account-search"
+                  text="Next, your iPhone asks to share your contacts. Tap Allow so you can pick who to invite."
+                />
+                <Point
+                  icon="lock"
+                  text="Your contacts stay on this phone. We only use them to text your invites."
+                />
+              </Glass>
             </View>
           ) : (
             <Pressable
@@ -657,7 +668,10 @@ function PeoplePicker({
               placeholder="Search your contacts"
               placeholderTextColor={FILM_HINT}
               accessibilityLabel="Search your contacts"
-              style={{ flex: 1, fontSize: 18, color: '#FFFFFF', paddingVertical: 12 }}
+              style={[
+                { flex: 1, minWidth: 0, fontSize: 18, color: '#FFFFFF', paddingVertical: 12 },
+                Platform.OS === 'web' && ({ outlineStyle: 'none' } as object),
+              ]}
             />
           </View>
           {!!note && <Text style={{ color: '#FFFFFF', fontSize: 16 }}>{note}</Text>}
@@ -1565,9 +1579,11 @@ function PlaceInput(p: {
             <Text style={{ color: ink.fieldText, fontSize: 16, fontWeight: '700' }}>Change</Text>
           </Pressable>
         </View>
-        <Text style={{ color: ink.text, fontSize: 15, lineHeight: 21 }}>
-          Pinned on the map. Everyone can walk to it with no signal.
-        </Text>
+        {!p.hideLabel && (
+          <Text style={{ color: ink.text, fontSize: 15, lineHeight: 21 }}>
+            Pinned on the map. Everyone can walk to it with no signal.
+          </Text>
+        )}
       </View>
     );
   }
