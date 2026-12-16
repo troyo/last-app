@@ -42,9 +42,6 @@ export default function RootLayout() {
   const book = useBook();
   useTurnOnlyWhenOpen();
   const t = useTheme();
-  // Google Analytics: which screens people use (the address, like /maps or /help/cpr).
-  const path = usePathname();
-  useEffect(() => trackScreen(path), [path]);
   // On the very first launch the welcome film is the opening; two in a row is too much.
   const [opening, setOpening] = useState(hasSeenWelcome);
   // With the opening animation, the launch screen is only let go once the animation has drawn
@@ -66,6 +63,7 @@ export default function RootLayout() {
 
   return (
     <LibraryProvider>
+      <ScreenTracker />
       <StatusBar style="auto" />
       {/* The pages take all the room; night mode's "turn off" strip sits under them. */}
       <View style={{ flex: 1 }}>
@@ -150,6 +148,17 @@ export default function RootLayout() {
       )}
     </LibraryProvider>
   );
+}
+
+/**
+ * Google Analytics: which screens people use (the address, like /maps or /help/cpr).
+ * A part of its own that draws nothing, so moving between screens only wakes this up and
+ * doesn't make the whole app frame above every screen draw itself again.
+ */
+function ScreenTracker() {
+  const path = usePathname();
+  useEffect(() => trackScreen(path), [path]);
+  return null;
 }
 
 /**
