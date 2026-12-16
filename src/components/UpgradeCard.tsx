@@ -1,3 +1,7 @@
+// The React Compiler skips this file: it reads prices, the trial and the catalog straight from storage while
+// drawing, and the compiler would keep showing the first answer. See docs/react-compiler.md.
+'use no memo';
+
 // The friendly "there's more" card and its smaller cousins. They show what Unlimited adds
 // (real numbers and real books from the catalog) and open the paywall, each telling it where
 // it was tapped so the paywall's headline fits. Never shown to people who have everything.

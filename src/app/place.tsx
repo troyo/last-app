@@ -1,3 +1,7 @@
+// The React Compiler skips this file: it reads the saved place straight from storage while
+// drawing, and the compiler would keep showing the first answer. See docs/react-compiler.md.
+'use no memo';
+
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';

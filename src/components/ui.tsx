@@ -1,5 +1,5 @@
 // Small shared building blocks so every screen looks and feels the same.
-import { ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { memo, ReactNode, useEffect, useId, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -144,7 +144,13 @@ export function Card(props: {
 export type IconName = keyof typeof MaterialCommunityIcons.glyphMap | (string & {});
 
 /** One icon, drawn the same way everywhere. */
-export function AppIcon(props: { name: IconName; size?: number; color: string }) {
+// Icons and color fills are drawn hundreds of times and only depend on what they are handed,
+// so each is remembered: when a screen redraws, the ones that didn't change are left alone.
+export const AppIcon = memo(function AppIcon(props: {
+  name: IconName;
+  size?: number;
+  color: string;
+}) {
   const size = props.size ?? 24;
   const ms = SYMBOL_NAME[props.name];
   const d = ms ? SYMBOL_PATH[ms] : undefined;
@@ -162,13 +168,13 @@ export function AppIcon(props: { name: IconName; size?: number; color: string })
       color={props.color}
     />
   );
-}
+});
 
 /**
  * An icon on a bright rounded square, like an app icon. `color`/`tint` (or `hue`) pick the
  * gradient, so every call site from before keeps its color.
  */
-export function IconTile(props: {
+export const IconTile = memo(function IconTile(props: {
   name: IconName;
   color?: string;
   tint?: string;
@@ -203,7 +209,7 @@ export function IconTile(props: {
       </View>
     </View>
   );
-}
+});
 
 /**
  * A glass tile with its icon centered on top and the label centered underneath.
@@ -288,7 +294,11 @@ function Fill(props: { children: (w: number, h: number) => ReactNode }) {
 // What colored fills become in night mode: nearly black, so the words on them stay clear.
 const NIGHT_FILL: [string, string] = ['#2A2A2A', '#1C1C1C'];
 
-export function Gradient(props: { hue?: Hue; colors?: [string, string]; radius?: number }) {
+export const Gradient = memo(function Gradient(props: {
+  hue?: Hue;
+  colors?: [string, string];
+  radius?: number;
+}) {
   // Night mode: a bright fill would wash out the white words on it, and cost battery.
   const night = useNight();
   const [top, bottom] = night ? NIGHT_FILL : (props.colors ?? GRADIENTS[props.hue ?? 'green']);
@@ -308,7 +318,7 @@ export function Gradient(props: { hue?: Hue; colors?: [string, string]; radius?:
       )}
     </Fill>
   );
-}
+});
 
 /**
  * Extra room a tab page needs at its top and bottom. On iPhone the system already moves
@@ -347,7 +357,7 @@ export function TabPage({ children }: { children: ReactNode }) {
   );
 }
 
-export function Backdrop() {
+export const Backdrop = memo(function Backdrop() {
   const isDark = useDark();
   const night = useNight();
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
@@ -404,7 +414,7 @@ export function Backdrop() {
       </Fill>
     </View>
   );
-}
+});
 
 /**
  * The top of a page: back arrow, title and (optionally) the page's icon, all on one line,

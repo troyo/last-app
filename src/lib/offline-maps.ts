@@ -139,6 +139,8 @@ export async function removeArea(id: string) {
 
 /** Every downloaded (or downloading) area, newest last. */
 export function useAreas(): { areas: Area[]; loaded: boolean } {
+  // `loaded` is module state; the React Compiler would cache its first value.
+  'use no memo';
   useEffect(() => {
     if (!loaded) refreshAreas();
   }, []);

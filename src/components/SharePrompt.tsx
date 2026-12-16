@@ -1,3 +1,7 @@
+// The React Compiler skips this file: it reads the invite switch straight from storage while
+// drawing, and the compiler would keep showing the first answer. See docs/react-compiler.md.
+'use no memo';
+
 // Asking people to pass Last App on: the card at the top of More, and the occasional pop-up
 // for free users (rules in lib/share-popup.ts).
 import { usePathname } from 'expo-router';

@@ -1573,4 +1573,13 @@ const WORDS: Record<string, string> = {
 /** Everything a card can be found by: its title, when to use it, and everyday words. */
 export const helpText = (h: QuickHelp) => `${h.title} ${h.when} ${WORDS[h.id] ?? ''}`;
 
-export const findQuickHelp = (id: string) => QUICK_HELP.find((h) => h.id === id);
+// Looked up by id all over the app (lists, counts, links), so keep an index instead of
+// walking the whole list each time. The first card with an id wins, as before.
+let byId: Map<string, QuickHelp> | null = null;
+export const findQuickHelp = (id: string): QuickHelp | undefined => {
+  if (!byId) {
+    byId = new Map();
+    for (const h of QUICK_HELP) if (!byId.has(h.id)) byId.set(h.id, h);
+  }
+  return byId.get(id);
+};

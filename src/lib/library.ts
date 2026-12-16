@@ -13,6 +13,7 @@ import {
   PackId,
   setCatalog,
 } from './catalog';
+import { frameBundle, pageFrom } from './bundle-split';
 import { CATALOG_URL } from './config';
 import type { DownloadTask } from './fs';
 import { Platform } from 'react-native';
@@ -44,24 +45,51 @@ export function fileFor(item: Item): File {
 // Asking the phone "is this file there?" thousands of times makes every screen slow, so the
 // folder is listed once and remembered. Anything that adds or removes files calls forgetFiles().
 let names: Set<string> | null = null;
-function onPhone(file: File): boolean {
+
+// Every guide's file name is made of plain letters, numbers and dashes, so its name is known
+// without building a File (which is a round trip into the phone's storage code each time).
+// Screens ask this for thousands of guides at once: lists, search, counts.
+const PLAIN_NAME = /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/;
+
+// Listing the folder as plain addresses is one trip to the phone's storage. (The ordinary
+// list() makes a full File object for every one of thousands of guides, just to read its name.)
+type Listed = { uri: string };
+function listNames(): Set<string> {
+  const out = new Set<string>();
+  const quick = (ROOT as unknown as { listAsRecords?: () => Listed[] }).listAsRecords;
+  if (typeof quick !== 'function') {
+    for (const entry of ROOT.list()) out.add(entry.name);
+    return out;
+  }
+  for (const { uri } of quick.call(ROOT)) {
+    const tail = uri.slice(uri.lastIndexOf('/') + 1);
+    // A plain name is the end of its address. Anything unusual (a folder, odd letters)
+    // is read the careful way.
+    out.add(tail && PLAIN_NAME.test(tail) ? tail : Paths.basename(uri));
+  }
+  return out;
+}
+
+function hasName(name: string): boolean {
   if (!names) {
-    names = new Set();
     try {
-      if (ROOT.exists) for (const entry of ROOT.list()) names.add(entry.name);
+      names = ROOT.exists ? listNames() : new Set();
     } catch {
       // an unreadable folder counts as empty
+      names = new Set();
     }
   }
-  return names.has(file.name);
+  return names.has(name);
 }
+const onPhone = (file: File): boolean => hasName(file.name);
 /** Call after files are added or removed, so the next check looks at the phone again. */
 export function forgetFiles() {
   names = null;
 }
 
 export function isDownloaded(item: Item): boolean {
-  return onPhone(fileFor(item));
+  const name = `${item.id}.${EXT[item.type]}`;
+  return PLAIN_NAME.test(name) ? hasName(name) : onPhone(fileFor(item));
 }
 
 // A small marker file says "this download finished and was unpacked".
@@ -69,10 +97,15 @@ export function isDownloaded(item: Item): boolean {
 // The marker is named after the file's fingerprint, not just its name. When the library is
 // rebuilt, a bundle can keep its name but hold new guides; a marker by name alone would call
 // that "already saved" and the new guides would never arrive.
-const markerFor = (d: Download) =>
-  new File(ROOT, d.sha256 ? `${d.id}.${d.sha256.slice(0, 12)}.done` : `${d.id}.done`);
+const markerName = (d: Download) =>
+  d.sha256 ? `${d.id}.${d.sha256.slice(0, 12)}.done` : `${d.id}.done`;
+const markerFor = (d: Download) => new File(ROOT, markerName(d));
 // Markers written before fingerprints were used.
-const oldMarkerFor = (d: Download) => new File(ROOT, `${d.id}.done`);
+const oldMarkerName = (d: Download) => `${d.id}.done`;
+const oldMarkerFor = (d: Download) => new File(ROOT, oldMarkerName(d));
+/** Is this marker on the phone? Looked up by name when the name is plain (see isDownloaded). */
+const hasMarker = (name: string, file: (d: Download) => File, d: Download) =>
+  PLAIN_NAME.test(name) ? hasName(name) : onPhone(file(d));
 
 let byDownload: { of: Catalog; map: Map<string, Item[]> } | null = null;
 function itemsIn(d: Download): Item[] {
@@ -90,9 +123,9 @@ function itemsIn(d: Download): Item[] {
 }
 
 function isDownloadDone(d: Download): boolean {
-  if (onPhone(markerFor(d))) return true;
+  if (hasMarker(markerName(d), markerFor, d)) return true;
   // An older marker only counts if every guide it should hold is really on the phone.
-  return onPhone(oldMarkerFor(d)) && itemsIn(d).every(isDownloaded);
+  return hasMarker(oldMarkerName(d), oldMarkerFor, d) && itemsIn(d).every(isDownloaded);
 }
 
 // ---------- Saved state ----------
@@ -229,18 +262,42 @@ function cleanArticleHtml(html: string): string {
 /** Hand the thread back for a moment so the screen can redraw and taps are heard. */
 export const breathe = () => new Promise<void>((done) => setTimeout(done, 0));
 
+/**
+ * Breathes only when some real work has been done since the last breath (about half a
+ * frame), so thousands of small steps don't each wait for the next frame.
+ */
+function takeBreaths(everyMs = 8) {
+  let last = Date.now();
+  return async () => {
+    if (Date.now() - last < everyMs) return;
+    await breathe();
+    last = Date.now();
+  };
+}
+
 async function unpack(d: Download, src: File, mine: Item[], fromApp: boolean) {
   if (d.kind === 'bundle') {
     // One JSON file holding many cleaned articles: split it into one
     // file per article so reading never has to load the whole bundle.
-    const bundle: Record<string, string> = JSON.parse(await src.text());
-    let n = 0;
+    const text = await src.text();
+    await breathe();
+    // Take the guides out one at a time, so the app never freezes on one giant read. If the
+    // file isn't shaped the way we expect, read it whole, the way it always was.
+    let page: (id: string) => string | undefined;
+    const rest = takeBreaths();
+    try {
+      const frames = await frameBundle(text, rest);
+      page = (id) => pageFrom(text, frames, id);
+    } catch {
+      const bundle: Record<string, string> = JSON.parse(text);
+      page = (id) => bundle[id];
+    }
     for (const item of mine) {
-      const html = bundle[item.id];
+      const html = page(item.id);
       if (html !== undefined) await fileFor(item).write(html);
-      // Writing files holds the app's one thread. Let the screen draw and taps land
-      // every few files, so the app never looks frozen while guides are put away.
-      if (++n % 6 === 0) await breathe();
+      // Reading and writing guides holds the app's one thread. Let the screen draw and taps
+      // land whenever a little work has been done, so the app never looks frozen.
+      await rest();
     }
     if (!fromApp) src.delete();
   } else if (d.kind === 'html') {

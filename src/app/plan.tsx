@@ -1,3 +1,7 @@
+// The React Compiler skips this file: it reads the ticks straight from storage while
+// drawing, and the compiler would keep showing the first answer. See docs/react-compiler.md.
+'use no memo';
+
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack } from 'expo-router';
 import * as Haptics from 'expo-haptics';

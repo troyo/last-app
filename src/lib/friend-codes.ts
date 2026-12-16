@@ -117,6 +117,8 @@ export function fetchMyCodes(force = false): Promise<void> {
 
 /** React hook: this phone's codes, re-drawn when they arrive or one is sent. */
 export function useMyCodes(): FriendCode[] {
+  // myCodes() reads module state; the React Compiler would cache its first answer.
+  'use no memo';
   useSyncExternalStore(
     (fn) => {
       listeners.add(fn);
