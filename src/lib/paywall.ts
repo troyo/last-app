@@ -23,6 +23,9 @@
 //   layout      explain the free trial as a timeline, or show a plain list of what you get
 //   second      offer the other plan once when someone closes the paywall (on / off)
 //   look        the small library badge on top (plain), or the cabin picture from the welcome film
+//   offer       what the paywall at the end of setup shows: built from their setup answers
+//               (setup), free next to Unlimited with a meter (gap), or the older trial
+//               timeline (classic). Only the setup paywall uses it.
 
 import { router } from 'expo-router';
 import { trackPopup } from './analytics';
@@ -50,6 +53,7 @@ export const TESTS = {
   layout: ['timeline', 'benefits'],
   second: ['on', 'off'],
   look: ['plain', 'cabin'],
+  offer: ['setup', 'gap', 'classic'],
 } as const;
 export type TestName = keyof typeof TESTS;
 type Odds = Partial<Record<TestName, Record<string, number>>>;
@@ -61,6 +65,7 @@ const DEFAULT_ODDS: Odds = {
   layout: { timeline: 1, benefits: 0 },
   second: { on: 1, off: 0 },
   look: { plain: 0, cabin: 1 },
+  offer: { setup: 1, gap: 1, classic: 0 },
 };
 
 type State = {
@@ -150,6 +155,7 @@ function tags(source: PaywallSource): Record<string, string | number> {
     onboarding: variant('onboarding'),
     second: variant('second'),
     look: variant('look'),
+    offer: source === 'onboarding' ? variant('offer') : 'none',
     views: st.views[source] ?? 0,
   };
 }

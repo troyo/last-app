@@ -19,6 +19,11 @@
     "look": {
       "plain": 0,
       "cabin": 1
+    },
+    "offer": {
+      "setup": 1,
+      "gap": 1,
+      "classic": 0
     }
   }
 }
