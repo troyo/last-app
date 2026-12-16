@@ -242,6 +242,15 @@ export function AreaMap() {
       { padding: { top: 140, right: 40, bottom: 60, left: 40 }, duration: 900 },
     );
   };
+  // Show the whole route once it is found. Open like a book the map first shrinks to the left
+  // page, so the fit waits for that: fitted to the full screen, both ends fell off the page.
+  const onSide = book && !!route && !plan;
+  useEffect(() => {
+    if (!route) return;
+    const id = setTimeout(() => fitTo(route.route.line), onSide ? 350 : 0);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route, onSide]);
 
   const findWay = async (from: Spot, to: Spot) => {
     if (!area) return;
@@ -262,7 +271,6 @@ export function AreaMap() {
     }
     setPlan(null);
     setRoute({ route: res.route, to: to.name, words: from.name });
-    fitTo(res.route.line);
   };
 
   /** Start planning, maybe with the destination already known. */
@@ -320,7 +328,7 @@ export function AreaMap() {
   const fromWords = me ? 'from you' : (params.fromWords ?? 'from the middle of the map');
   const shownLabels = KINDS.filter((x) => shown.includes(x.id)).map((x) => x.label);
 
-  const side = book && !!route && !plan;
+  const side = onSide;
   const sideW = side ? Math.round(screenW / 2) : 0;
   return (
     <View style={{ flex: 1, backgroundColor: t.solid, flexDirection: side ? 'row' : 'column' }}>
