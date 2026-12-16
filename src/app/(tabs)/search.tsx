@@ -249,17 +249,21 @@ export default function Search() {
   const followUp = (
     <View style={{ gap: 10, marginVertical: 2 }}>
       {more?.question && (
-        <View style={[s.more, { backgroundColor: t.card, borderColor: t.cardEdge }]}>
-          <Text
-            style={{
-              color: t.text,
-              fontSize: 19,
-              fontWeight: '800',
-              marginBottom: 2,
-            }}
-          >
-            {more.title}
-          </Text>
+        <View style={[s.more, { backgroundColor: t.card, borderColor: t.accent }]}>
+          <View style={s.moreHead}>
+            <View style={[s.moreBadge, { backgroundColor: t.accent }]}>
+              <Ionicons name="help" size={18} color={t.accentText} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: t.text, fontSize: 20, fontWeight: '800', lineHeight: 25 }}>
+                {more.title}
+              </Text>
+              <Text style={{ color: t.accent, fontSize: 15, fontWeight: '700' }}>
+                Tap the one that fits
+              </Text>
+            </View>
+          </View>
+          {/* Each answer is its own green button, so it reads as something to press. */}
           {more.options.map((o) => (
             <Pressable
               key={o.label}
@@ -267,37 +271,46 @@ export default function Search() {
               accessibilityRole="button"
               style={({ pressed }) => [
                 s.moreRow,
-                { borderTopColor: t.cardEdge },
-                pressed && { opacity: 0.6 },
+                { backgroundColor: t.soft },
+                pressed && { opacity: 0.6, transform: [{ scale: 0.98 }] },
               ]}
             >
-              <Text style={{ color: t.text, fontSize: 17, lineHeight: 23, flex: 1 }}>
+              <Text
+                style={{
+                  color: t.accent,
+                  fontSize: 17,
+                  fontWeight: '700',
+                  lineHeight: 22,
+                  flex: 1,
+                }}
+              >
                 {o.label}
               </Text>
-              <Ionicons name="chevron-forward" size={18} color={t.accent} />
+              <View style={[s.moreGo, { backgroundColor: t.accent }]}>
+                <Ionicons name="arrow-forward" size={16} color={t.accentText} />
+              </View>
             </Pressable>
           ))}
         </View>
       )}
       {more && !more.question && (
-        <View style={{ gap: 6 }}>
-          <Text style={[s.label, { color: t.text }]}>{more.title}</Text>
+        <View style={{ gap: 8 }}>
+          <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>Or search for</Text>
           <View style={[s.chips, { marginBottom: 0 }]}>
             {more.options.map((o) => (
               <Pressable
                 key={o.label}
                 onPress={() => fill(o.query)}
+                accessibilityRole="button"
+                accessibilityLabel={`Search for ${o.label}`}
                 style={({ pressed }) => [
-                  s.chip,
-                  {
-                    backgroundColor: t.card,
-                    borderColor: t.cardEdge,
-                    borderWidth: 1,
-                  },
-                  pressed && { opacity: 0.7 },
+                  s.alsoChip,
+                  { backgroundColor: t.soft },
+                  pressed && { opacity: 0.6 },
                 ]}
               >
-                <Text style={{ color: t.text, fontSize: 15, fontWeight: '600' }}>{o.label}</Text>
+                <Ionicons name="search" size={15} color={t.accent} />
+                <Text style={{ color: t.accent, fontSize: 16, fontWeight: '700' }}>{o.label}</Text>
               </Pressable>
             ))}
           </View>
@@ -537,20 +550,39 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  more: {
-    borderRadius: 22,
-    borderWidth: 1,
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 4,
+  more: { borderRadius: 24, borderWidth: 1.5, padding: 14, gap: 8 },
+  moreHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 4 },
+  moreBadge: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   moreRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    minHeight: 48,
+    minHeight: 50,
     paddingVertical: 10,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingLeft: 16,
+    paddingRight: 10,
+    borderRadius: 16,
+  },
+  moreGo: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  alsoChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 999,
   },
   askRow: {
     flexDirection: 'row',
