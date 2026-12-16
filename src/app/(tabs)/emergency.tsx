@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { IconName, IconTile, PageTitle, TAB_PAGE, Text } from '../../components/ui';
 import { TabPage } from '../../components/ui';
-import { Book, BookPage, useBook } from '../../components/Book';
+import { Book, BookPage, useBook, sideSafe } from '../../components/Book';
 import { UpgradeNudge } from '../../components/UpgradeCard';
 import { cardLocked } from '../../lib/card-tiers';
 import { HAZARDS } from '../../lib/hazards';
@@ -17,7 +17,9 @@ import { HelpCard } from '../help/[id]';
 
 // Every "what do I do right now" card as big tiles you can hit with a shaking
 // thumb. Built into the app, so it works with no download, power or signal.
-export default function Emergency() {
+export default sideSafe(Emergency);
+
+function Emergency() {
   const t = useTheme();
   const book = useBook();
   // Open like a book, a card you tap opens on the right page and the list stays on the left.

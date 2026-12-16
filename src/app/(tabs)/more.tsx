@@ -12,10 +12,12 @@ import { useLibrary } from '../../lib/LibraryContext';
 import { useTier } from '../../lib/purchases';
 import { pitchFor } from '../../lib/upgrade';
 import { HUES, Hue, useTheme } from '../../lib/theme';
-import { Book, BookPage, useBook } from '../../components/Book';
+import { Book, BookPage, useBook, sideSafe } from '../../components/Book';
 
 // Everything you set up once and rarely touch: your packs, and the fine print.
-export default function More() {
+export default sideSafe(More);
+
+function More() {
   const t = useTheme();
   const book = useBook();
   // Your place may have changed while this tab was out of view.

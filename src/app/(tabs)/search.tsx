@@ -23,7 +23,7 @@ import {
   warmSearch,
 } from '../../lib/search';
 import { HUES, TOPIC_LOOK, useTheme } from '../../lib/theme';
-import { Book, BookPage, useBook } from '../../components/Book';
+import { Book, BookPage, useBook, sideSafe } from '../../components/Book';
 
 // The rest of the common searches, shown after tapping "More".
 const MORE_SEARCHES = ['CPR', 'burns', 'snake bite', 'broken bone', 'fever', 'canning', 'garden'];
@@ -37,7 +37,9 @@ const PACK_NAME = { small: 'Small', medium: 'Medium', large: 'Large' } as const;
 
 // Search everything: emergency cards first, then every guide in every pack.
 // Guides that aren't on the phone yet still show up, marked with their pack.
-export default function Search() {
+export default sideSafe(Search);
+
+function Search() {
   const t = useTheme();
   const book = useBook();
   const { version } = useLibrary();
