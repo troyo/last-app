@@ -1,6 +1,7 @@
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Keyboard,
   Modal,
   Platform,
   Pressable,
@@ -179,6 +180,7 @@ function Setup({ plan, change, setSelf, send }: Shared) {
   const [picking, setPicking] = useState(false);
   const openAway = useRef<() => void>(() => {});
   const [awayOpen, setAwayOpen] = useState(false);
+  const [awayList, setAwayList] = useState(false);
   // Start with the name from their emergency card, if they made one.
   useEffect(() => {
     if (!plan.self?.name && getMyCard().name.trim()) setSelf({ name: getMyCard().name.trim() });
@@ -329,11 +331,19 @@ function Setup({ plan, change, setSelf, send }: Shared) {
             <FadeIn key="away" style={{ gap: 14 }}>
               <StepIcon name="phone" />
               <Text style={sceneType.title}>Who should your group check in with?</Text>
-              <Text style={sceneType.lead}>
-                Pick someone in another city. Calls far away often get through when local ones
-                don’t, so everyone in your group tells this person they’re OK.
-              </Text>
-              <AwayPick plan={plan} change={change} openRef={openAway} onOpened={setAwayOpen} />
+              {!awayList && (
+                <Text style={sceneType.lead}>
+                  Pick someone in another city. Calls far away often get through when local ones
+                  don’t, so everyone in your group tells this person they’re OK.
+                </Text>
+              )}
+              <AwayPick
+                plan={plan}
+                change={change}
+                openRef={openAway}
+                onOpened={setAwayOpen}
+                onList={setAwayList}
+              />
             </FadeIn>
           )}
           {step === 6 && (
@@ -492,9 +502,12 @@ function AwayPick({
   change,
   openRef,
   onOpened,
+  onList: p_onList,
 }: Pick<Shared, 'plan' | 'change'> & {
   openRef: React.MutableRefObject<() => void>;
   onOpened: (open: boolean) => void;
+  /** True while the contact list is showing: the page drops its paragraph to make room. */
+  onList?: (open: boolean) => void;
 }) {
   const [book, setBook] = useState<Person[] | null>(null);
   const [byHand, setByHand] = useState(false);
@@ -515,8 +528,9 @@ function AwayPick({
   };
   const open = !!book || byHand;
   useEffect(() => onOpened(open), [open, onOpened]);
+  useEffect(() => p_onList?.(!!book), [book, p_onList]);
   const name = plan.awayName.trim();
-  if (name && !byHand) {
+  if (name && !byHand && !book) {
     return (
       <Glass style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Face name={name} n={2} size={44} />
@@ -528,11 +542,7 @@ function AwayPick({
             <Text style={{ color: '#FFFFFF', fontSize: 16 }}>{plan.awayPhone.trim()}</Text>
           )}
         </View>
-        <Pressable
-          onPress={() => change({ awayName: '', awayPhone: '' })}
-          accessibilityRole="button"
-          hitSlop={10}
-        >
+        <Pressable onPress={() => openRef.current()} accessibilityRole="button" hitSlop={10}>
           <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>Change</Text>
         </Pressable>
       </Glass>
@@ -562,10 +572,56 @@ function AwayPick({
       </View>
     );
   }
+  // Up to five people. They are kept as plain words ("Uncle Ben, Grandma Rosa") so every
+  // other screen and the plan link carry them with no changes.
+  const names = plan.awayName.split(', ').filter(Boolean);
+  const phones = plan.awayPhone.split(', ');
+  const clean = (t: string) => t.replace(/,/g, ' ').trim();
+  const has = (c: Person) => names.includes(clean(c.name));
+  const set = (list: { name: string; phone: string }[]) =>
+    change({
+      awayName: list.map((x) => x.name).join(', '),
+      awayPhone: list.map((x) => x.phone).join(', '),
+    });
+  const picked = names.map((name, i) => ({ name, phone: phones[i] ?? '' }));
+  const full = picked.length >= 5;
+  const toggle = (c: Person) => {
+    if (has(c)) set(picked.filter((x) => x.name !== clean(c.name)));
+    else if (!full) set([...picked, { name: clean(c.name), phone: clean(c.phone) }]);
+    setFind('');
+  };
   const want = find.trim().toLowerCase();
   const shown = book.filter((c) => !want || c.name.toLowerCase().includes(want));
   return (
     <View style={{ gap: 12 }}>
+      {picked.length > 0 ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          style={s.chips}
+          contentContainerStyle={{ gap: 8, paddingHorizontal: 24 }}
+        >
+          {picked.map((m, i) => (
+            <Pressable
+              key={m.name}
+              onPress={() => set(picked.filter((x) => x.name !== m.name))}
+              accessibilityRole="button"
+              accessibilityLabel={`Remove ${m.name}`}
+              hitSlop={4}
+              style={s.chip}
+            >
+              <Face name={m.name} n={i + 2} size={30} />
+              <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '700' }}>{m.name}</Text>
+              <AppIcon name="close" size={18} color="#FFFFFF" />
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : (
+        <Text style={{ color: '#FFFFFF', fontSize: 17, lineHeight: 23, fontWeight: '700' }}>
+          Tap someone who lives in another city. You can pick more than one.
+        </Text>
+      )}
       <Glass style={s.book}>
         <View style={s.findBox}>
           <AppIcon name="magnify" size={22} color={FILM_HINT} />
@@ -581,6 +637,19 @@ function AwayPick({
               Platform.OS === 'web' && ({ outlineStyle: 'none' } as object),
             ]}
           />
+          {!!find && (
+            <Pressable
+              onPress={() => {
+                setFind('');
+                Keyboard.dismiss();
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Clear search"
+              hitSlop={12}
+            >
+              <AppIcon name="close-circle" size={22} color="#FFFFFF" />
+            </Pressable>
+          )}
         </View>
         {!shown.length && (
           <Text style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 22 }}>
@@ -590,29 +659,38 @@ function AwayPick({
         <ScrollView
           nestedScrollEnabled
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           style={{ maxHeight: listTall }}
         >
-          {shown.slice(0, 200).map((c) => (
-            <Pressable
-              key={c.id}
-              onPress={() => change({ awayName: c.name, awayPhone: c.phone })}
-              accessibilityRole="button"
-              accessibilityLabel={`Pick ${c.name}`}
-              style={s.contact}
-            >
-              <Face name={c.name} n={c.name.length + c.name.charCodeAt(0)} size={42} />
-              <View style={{ flex: 1 }}>
-                <Text
-                  numberOfLines={1}
-                  style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '700' }}
+          {shown.slice(0, 200).map((c) => {
+            const on = has(c);
+            return (
+              <Pressable
+                key={c.id}
+                onPress={() => toggle(c)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: on }}
+                accessibilityLabel={`Pick ${c.name}`}
+                style={[s.contact, full && !on && { opacity: 0.5 }]}
+              >
+                <Face name={c.name} n={c.name.length + c.name.charCodeAt(0)} size={42} />
+                <View style={{ flex: 1 }}>
+                  <Text
+                    numberOfLines={1}
+                    style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '700' }}
+                  >
+                    {c.name}
+                  </Text>
+                  <Text style={{ color: '#FFFFFF', fontSize: 16 }}>{c.phone}</Text>
+                </View>
+                <View
+                  style={[s.tick, on && { backgroundColor: '#1C8361', borderColor: '#1C8361' }]}
                 >
-                  {c.name}
-                </Text>
-                <Text style={{ color: '#FFFFFF', fontSize: 16 }}>{c.phone}</Text>
-              </View>
-              <AppIcon name="chevron-right" size={24} color="#FFFFFF" />
-            </Pressable>
-          ))}
+                  {on && <AppIcon name="check" size={18} color="#FFFFFF" />}
+                </View>
+              </Pressable>
+            );
+          })}
         </ScrollView>
       </Glass>
       <Pressable onPress={() => setByHand(true)} accessibilityRole="button" hitSlop={8}>
