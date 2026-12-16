@@ -390,7 +390,9 @@ export function AreaMap() {
       </View>
 
       {/* Top: back, what this map is, filters and find me */}
-      <View style={[s.top, { top: insets.top + 8 }]}>
+      <View
+        style={[s.top, { top: insets.top + 8, left: 12 + insets.left, right: 12 + insets.right }]}
+      >
         <Pressable
           onPress={() => router.back()}
           accessibilityRole="button"

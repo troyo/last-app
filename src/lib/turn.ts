@@ -20,7 +20,8 @@ export function useTurnOnlyWhenOpen() {
   useEffect(() => {
     if (Platform.OS === 'web') return;
     (roomy
-      ? ScreenOrientation.unlockAsync()
+      ? // Not unlockAsync: that goes back to the app's starting way up, which is upright.
+        ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.ALL)
       : ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP)
     ).catch(() => {
       // A phone that can't lock just keeps turning: nothing to do about it here.
