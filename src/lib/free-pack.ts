@@ -64,7 +64,7 @@ export async function unpackFreePack(): Promise<boolean> {
     if (!state.pack) {
       if (downloadsForPack('small').every(isSaved)) writeState({ pack: 'small', complete: true });
     } else {
-      writeState({ pack: state.pack, complete: remainingBytes(state.pack) === 0 });
+      writeState({ ...state, complete: remainingBytes(state.pack) === 0 });
     }
     if (ok) DONE.writeSync(JSON.stringify({ stamp: FREE_PACK_STAMP }));
     return true;

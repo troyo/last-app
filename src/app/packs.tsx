@@ -5,6 +5,7 @@ import {
   Alert,
   Image,
   Linking,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -87,6 +88,11 @@ export default function Packs() {
           Math.max(progress.totalBytes, 1)) *
           100,
       )
+    : 0;
+
+  // How much of the chosen pack is already on the phone, for a download that stopped part way.
+  const savedPct = state.pack
+    ? Math.floor((1 - remainingBytes(state.pack) / Math.max(packBytes(state.pack), 1)) * 100)
     : 0;
 
   // The size being looked at: what's on the phone, or the biggest one they can have.
@@ -184,7 +190,12 @@ export default function Packs() {
               {pct}% saved · {formatBytes(progress.doneBytes + progress.currentBytes)} of{' '}
               {formatBytes(progress.totalBytes)}
             </Text>
-            <Button label="Pause" onPress={pause} kind="secondary" />
+            {Platform.OS === 'ios' && (
+              <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
+                You can switch to other apps or lock your phone. Saving keeps going.
+              </Text>
+            )}
+            <Button label="Pause" onPress={pause} kind="secondary" icon="pause" />
           </View>
         ) : selDone ? (
           <View style={[s.doneRow, { backgroundColor: t.soft }]}>
@@ -203,14 +214,31 @@ export default function Packs() {
             onPress={() => openPaywall('packs')}
           />
         ) : selCurrent ? (
-          <Button
-            label={
-              state.complete
-                ? `Get the latest guides (${formatBytes(remainingBytes(sel))})`
-                : 'Finish saving'
-            }
-            onPress={() => choose(sel)}
-          />
+          <View style={{ gap: 10 }}>
+            {!state.complete && (
+              // Show how far it got, so it's clear this is half done and the button finishes it.
+              <>
+                <View style={[s.barBg, { backgroundColor: t.soft }]}>
+                  <View style={[s.bar, { width: `${savedPct}%`, backgroundColor: t.warn }]} />
+                </View>
+                <View style={s.stoppedRow}>
+                  <AppIcon name="alert-circle" size={20} color={t.warn} />
+                  <Text style={{ color: t.text, fontSize: 16, fontWeight: '700', flex: 1 }}>
+                    {savedPct > 0 ? `Stopped at ${savedPct}%. ` : ''}Not all saved yet.
+                  </Text>
+                </View>
+              </>
+            )}
+            <Button
+              icon="download"
+              label={
+                state.complete
+                  ? `Get the latest guides (${formatBytes(remainingBytes(sel))})`
+                  : `Finish saving (${formatBytes(remainingBytes(sel))} left)`
+              }
+              onPress={() => choose(sel)}
+            />
+          </View>
         ) : (
           <Button
             label={`Save ${selPack?.title} to my phone (${formatBytes(remainingBytes(sel))})`}
@@ -619,6 +647,7 @@ const s = StyleSheet.create({
     borderRadius: 999,
   },
   barBg: { height: 12, borderRadius: 6, overflow: 'hidden' },
+  stoppedRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   bar: { height: 12, borderRadius: 6 },
   doneRow: {
     flexDirection: 'row',

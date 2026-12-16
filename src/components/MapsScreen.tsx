@@ -488,6 +488,7 @@ function AreaRow(props: {
               pressed && { opacity: 0.8 },
             ]}
           >
+            <AppIcon name="download" size={18} color={t.accentText} />
             <Text style={{ color: t.accentText, fontSize: 15, fontWeight: '800' }}>
               Finish download
             </Text>
@@ -536,6 +537,7 @@ const s = StyleSheet.create({
   small: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 6,
     paddingHorizontal: 14,
     height: 38,
     borderRadius: 19,

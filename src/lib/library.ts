@@ -15,6 +15,7 @@ import {
 } from './catalog';
 import { CATALOG_URL } from './config';
 import type { DownloadTask } from './fs';
+import { Platform } from 'react-native';
 import { Directory, File, Paths } from './fs';
 
 const ROOT = new Directory(Paths.document, 'library');
@@ -25,9 +26,16 @@ const CATALOG_TAG = new File(Paths.document, 'catalog.tag');
 export type LibraryState = {
   pack: PackId | null; // the pack the user chose
   complete: boolean; // true once every file in that pack is on the phone
+  // True while a download is under way. Still true at launch means the app was closed part
+  // way (by the person or by the phone), so it carries on by itself.
+  running?: boolean;
 };
 
-const EXT: Record<Item['type'], string> = { article: 'html', pdf: 'pdf', video: 'mp4' };
+const EXT: Record<Item['type'], string> = {
+  article: 'html',
+  pdf: 'pdf',
+  video: 'mp4',
+};
 
 export function fileFor(item: Item): File {
   return new File(ROOT, `${item.id}.${EXT[item.type]}`);
@@ -281,6 +289,14 @@ function labelFor(d: Download, items: Item[]): string {
 }
 
 /**
+ * How many files download at once. On iPhone every file is handed to the system's background
+ * downloader up front: iOS keeps fetching them while the app is in the background (switching
+ * apps, locking the phone), and the app just puts them away when it's back. Android runs the
+ * downloads itself, so a few at a time is plenty.
+ */
+const AT_ONCE = Platform.OS === 'ios' ? Infinity : 3;
+
+/**
  * Download everything in a pack that isn't on the phone yet.
  * Safe to stop and start again: finished downloads are skipped.
  */
@@ -288,92 +304,128 @@ export async function downloadPack(
   pack: PackId,
   onProgress: (p: Progress) => void,
   shouldStop: () => boolean,
-  onTask?: (task: DownloadTask | null) => void,
+  onTasks?: (tasks: DownloadTask[]) => void,
 ): Promise<{ finished: boolean; failed: string[] }> {
   if (!ROOT.exists) ROOT.create({ intermediates: true });
-  writeState({ pack, complete: false });
+  writeState({ pack, complete: false, running: true });
   forgetFiles();
 
   const downloads = downloadsForPack(pack);
   const items = itemsForPack(pack);
   const failed: string[] = [];
-  let done = downloads.filter(isDownloadDone).length;
+  const todo = downloads.filter((d) => !isDownloadDone(d));
+  let done = downloads.length - todo.length;
   let doneBytes = downloads.filter(isDownloadDone).reduce((n, d) => n + d.bytes, 0);
   const totalBytes = downloads.reduce((n, d) => n + d.bytes, 0);
-  const report = (title: string | null, cur = 0, tot = 0) =>
+  // Bytes so far of each file still coming down, and the newest file to show by name.
+  const inFlight = new Map<string, number>();
+  const active = new Set<DownloadTask>();
+  let title: string | null = null;
+  const report = () => {
+    let cur = 0;
+    inFlight.forEach((n) => (cur += n));
     onProgress({
       doneItems: done,
       totalItems: downloads.length,
       currentTitle: title,
       currentBytes: cur,
-      currentTotal: tot,
+      currentTotal: 0,
       doneBytes,
       totalBytes,
       failed: [...failed],
     });
-  report(null);
+  };
+  report();
 
-  for (const d of downloads) {
-    if (shouldStop()) return { finished: false, failed };
-    if (isDownloadDone(d)) continue;
+  // Files arrive in any order, but are unpacked one at a time so the phone never has to
+  // hold two big ones in memory at once.
+  let unpacking: Promise<void> = Promise.resolve();
+  const putAway = (d: Download, partial: File) =>
+    (unpacking = unpacking
+      .catch(() => {}) // one bad file must not block the rest
+      .then(async () => {
+        if (d.sha256) {
+          const hash = await partial.digest('SHA-256');
+          if (hash.toLowerCase() !== d.sha256.toLowerCase()) {
+            throw new Error('File check failed (download was damaged)');
+          }
+        }
+        await unpack(
+          d,
+          partial,
+          items.filter((i) => i.download === d.id),
+          false,
+        );
+      }));
 
+  async function one(d: Download) {
     const label = labelFor(d, items);
     // Download to a temporary name first so a half-finished file is never
     // mistaken for a finished one.
     const partial = new File(ROOT, `${d.id}.part`);
-    if (partial.exists) partial.delete();
-    report(label, 0, d.bytes);
-
+    let task: DownloadTask | null = null;
     try {
-      const task = File.createDownloadTask(d.url, partial, {
-        onProgress: ({ bytesWritten, totalBytes }) => {
+      if (partial.exists) partial.delete();
+      inFlight.set(d.id, 0);
+      task = File.createDownloadTask(d.url, partial, {
+        sessionType: 'background',
+        onProgress: ({ bytesWritten }) => {
           try {
             // On iOS these arrive as BigInt, which crashes ordinary maths
             // (Math.round etc.), so turn them into plain numbers first.
-            const written = Number(bytesWritten);
-            const total = Number(totalBytes);
-            report(label, written, total > 0 ? total : d.bytes);
+            inFlight.set(d.id, Math.min(Number(bytesWritten), d.bytes));
+            title = label;
+            report();
           } catch {
             // a progress hiccup must never stop the download
           }
         },
       });
-      onTask?.(task);
+      active.add(task);
+      onTasks?.([...active]);
       const result = await task.downloadAsync();
-      onTask?.(null);
-      if (!result) {
+      active.delete(task);
+      onTasks?.([...active]);
+      if (!result || shouldStop()) {
         // cancelled because the user tapped Pause
+        inFlight.delete(d.id);
         if (partial.exists) partial.delete();
-        return { finished: false, failed };
+        return;
       }
-
-      if (d.sha256) {
-        const hash = await partial.digest('SHA-256');
-        if (hash.toLowerCase() !== d.sha256.toLowerCase()) {
-          throw new Error('File check failed (download was damaged)');
-        }
-      }
-
-      await unpack(
-        d,
-        partial,
-        items.filter((i) => i.download === d.id),
-        false,
-      );
+      await putAway(d, partial);
+      inFlight.delete(d.id);
       done++;
       doneBytes += d.bytes;
-      report(label, d.bytes, d.bytes);
+      title = label;
+      report();
     } catch {
-      onTask?.(null);
+      if (task) active.delete(task);
+      onTasks?.([...active]);
+      inFlight.delete(d.id);
       if (partial.exists) partial.delete();
-      if (shouldStop()) return { finished: false, failed };
-      failed.push(label);
-      report(null);
+      if (!shouldStop()) failed.push(label);
+      report();
     }
   }
 
+  // Start up to AT_ONCE downloads; each worker takes the next file when it finishes one.
+  const queue = [...todo];
+  const worker = async () => {
+    for (let d = queue.shift(); d; d = queue.shift()) {
+      if (shouldStop()) return;
+      await one(d);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(AT_ONCE, queue.length) }, worker));
+  await unpacking.catch(() => {});
+  onTasks?.([]);
+
   forgetFiles();
-  const finished = failed.length === 0;
+  if (shouldStop()) {
+    writeState({ pack, complete: false });
+    return { finished: false, failed };
+  }
+  const finished = failed.length === 0 && downloads.every(isDownloadDone);
   writeState({ pack, complete: finished });
   return { finished, failed };
 }
