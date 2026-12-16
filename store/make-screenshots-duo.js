@@ -20,18 +20,29 @@ if (!fs.existsSync(`${FR}/s9.png`)) {
   }
 }
 
-// [raw, headline when open (one line), headline when closed (two lines)]. No guide counts
-// here on purpose: counts change, and these raws come from the small preview library.
+// The guide count is never typed by hand: the website build computes it (library + built-in
+// cards) and saves it here. Run `node site/build.mjs` first if guides were added.
+const GUIDES = JSON.parse(
+  fs.readFileSync(`${__dirname}/../site/src/library-count.json`),
+).large.toLocaleString('en-US');
+
+// [raw, headline when open (one line), headline when closed (two lines), other raw when closed].
+// The raws are the real app on the iPhone Duo simulator (Miami setup, whole library saved, an
+// offline Miami map), status bar at 9:41. Maps and the guide library come right after Home.
 const S = [
   ['home', 'Opens like a survival guide', 'Survive anything.<br>No signal needed.'],
+  ['map-view', 'Offline maps of your town', 'Offline maps<br>of your town'],
+  ['walk', 'Walking directions with no signal', 'Walking directions,<br>no signal needed'],
+  ['search', `${GUIDES} field guides, all offline`, `${GUIDES} field guides,<br>all offline`, 'topic'],
   ['help', 'First aid, step by step', 'First aid,<br>step by step'],
-  ['emergency', 'The list on one page, the steps on the other', 'Help for every<br>emergency'],
+  ['emergency', 'Help for every emergency', 'Help for every<br>emergency'],
   ['show', 'Pictures that show you how', 'Pictures that<br>show you how'],
+  ['guide', 'Every guide reads like a book', 'Read any guide,<br>big and clear'],
   ['hazard', 'Ready for your local disasters', 'Ready for your<br>local disasters'],
   ['checklist', 'Prep lists made for your home', 'Prep lists made<br>for your home'],
 ];
 // Film frames to use, night first, full morning last.
-const FRAME = [0, 2, 4, 6, 8, 9];
+const FRAME = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 const base = (W, H) => `@font-face{font-family:I;font-weight:800;src:url(${font('InterDisplay-ExtraBold.otf')})}
 *{margin:0;box-sizing:border-box}
@@ -40,7 +51,7 @@ body{width:${W}px;height:${H}px;overflow:hidden;background:#1A5A3C;font-family:I
 // Held open: a wide page. The film fills the back, softened, and the open phone sits on it.
 const open = ([shot, h], i) => {
   const W = 2853, H = 2007;
-  const dark = i < 4;
+  const dark = i < 6;
   const sw = 2120, sh = Math.round((sw * 2007) / 2853), bez = 24, top = 404;
   return `<html><head><style>${base(W, H)}
 .bg{position:absolute;inset:-60px;width:${W + 120}px;height:${H + 120}px;object-fit:cover;object-position:50% 58%;filter:blur(14px)}
@@ -56,12 +67,13 @@ h1{position:relative;font-weight:800;font-size:138px;line-height:1.05;letter-spa
 };
 
 // Closed: an upright phone, laid out like the iPhone set.
-const closed = ([shot, , h], i) => {
+const closed = ([first, , h, other], i) => {
+  const shot = other || first;
   const W = 1398, H = 2034, k = W / 1320;
   const pw = Math.round(W * 0.8), bez = Math.round(16 * k), sw = pw - bez * 2;
   const top = Math.round(H * 0.3);
   const sc = 1.42 * k, fw = 1080 * sc, fh = 1920 * sc, fx = (W - fw) / 2, fy = top + 26 * k - 1285 * sc;
-  const dark = i < 4;
+  const dark = i < 5;
   return `<html><head><style>${base(W, H)}
 .bg{position:absolute;left:${fx}px;top:${fy}px;width:${fw}px;height:${fh}px}
 .fade{position:absolute;left:0;right:0;top:${fy + fh - 300 * k}px;bottom:0;background:linear-gradient(180deg,rgba(26,90,60,0),#1A5A3C ${300 * k}px)}
