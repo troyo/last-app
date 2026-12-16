@@ -48,7 +48,7 @@ function startCenter(lon?: string, lat?: string): { center: LonLat; zoom: number
 export function DownloadMap() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ lon?: string; lat?: string }>();
+  const params = useLocalSearchParams<{ lon?: string; lat?: string; then?: string }>();
   const camera = useRef<CameraRef>(null);
   const start = useMemo(() => startCenter(params.lon, params.lat), [params.lon, params.lat]);
   const [center, setCenter] = useState<LonLat>(start.center);
@@ -125,7 +125,10 @@ export function DownloadMap() {
     const same = getAreas().filter((a) => a.name === base || a.name.startsWith(`${base} `)).length;
     try {
       await downloadArea(bounds, same ? `${base} ${same + 1}` : base, { walk });
-      router.back();
+      // Came from a map that was missing its streets: go back to that map, not past it.
+      if (params.then === 'view' && params.lon && params.lat)
+        router.replace({ pathname: '/map-view', params: { lon: params.lon, lat: params.lat } });
+      else router.back();
     } catch {
       setStarting(false);
       Alert.alert(

@@ -176,7 +176,10 @@ export function AreaMap() {
   const here = plain ? labelArea(boxAround(center, 4) as Bounds) : undefined;
   const saveHere = () =>
     checkMapLimit() &&
-    router.replace({ pathname: '/map-download', params: { lon: center[0], lat: center[1] } });
+    router.replace({
+      pathname: '/map-download',
+      params: { lon: center[0], lat: center[1], then: 'view' },
+    });
 
   const onPlacePress = async (
     e: { nativeEvent: { features: GeoJSON.Feature[] } },

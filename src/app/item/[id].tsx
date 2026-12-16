@@ -10,7 +10,6 @@ import {
   Pressable,
   StyleSheet,
   TextInput,
-  useColorScheme,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,7 +26,7 @@ import { cardForGuide, isEasy, otherVersion, plainTitle } from '../../lib/guide-
 import { fileFor, isDownloaded } from '../../lib/library';
 import { buildReaderPage } from '../../lib/reader-page';
 import { getTextSize, stepTextSize, TEXT_SIZE_NAMES, TEXT_SIZES } from '../../lib/text-size';
-import { useTheme } from '../../lib/theme';
+import { useTheme, useDark } from '../../lib/theme';
 import { blurbOf, useSharePicture } from '../../components/ShareCard';
 import { APP_LINK } from '../../lib/share';
 
@@ -104,7 +103,7 @@ function Credit({ item }: { item: Item }) {
 
 function Article({ item }: { item: Item }) {
   const t = useTheme();
-  const dark = useColorScheme() === 'dark';
+  const dark = useDark();
   const insets = useSafeAreaInsets();
   // Open on a folding phone the guide is two pages of the bound book. The left page ends at
   // the fold, which is the middle of the screen: not the middle of the room that is left

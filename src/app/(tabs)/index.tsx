@@ -37,6 +37,7 @@ import { CLIMATES, getProfile, GOALS, placeAsked, Profile, waterPerDay } from '.
 import { setupDone } from '../../lib/first-pack';
 import { findQuickHelp, QUICK_HELP, QuickHelp } from '../../lib/quick-help';
 import { recentHelp } from '../../lib/recent';
+import { logPressure } from '../../lib/pressure';
 import { SITUATIONS } from '../../lib/situations';
 import { cardFor, learnedIn, SKILL_PATHS, todaysSkill } from '../../lib/skills';
 import { useHues, useTheme } from '../../lib/theme';
@@ -113,6 +114,8 @@ export default function Home() {
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
+      // Storm watch needs a reading now and then; opening the app is when it can take one.
+      logPressure();
       return () => setFocused(false);
     }, []),
   );
@@ -418,6 +421,18 @@ export default function Home() {
           />
         </View>
       </View>
+
+      {/* Things the phone itself can do with no signal: compass, SOS light, storm watch. */}
+      <Card onPress={() => router.push('/tools')} style={[s.row, { marginTop: 12 }]}>
+        <IconTile name="compass" hue="blue" size={44} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>Tools</Text>
+          <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
+            Compass, SOS light, storm watch and more
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color={t.text} />
+      </Card>
 
       {/* Unlimited, always in sight but small: emergencies stay on the first screen. In the
               last days of a free trial, the reminder we promised takes its place. */}

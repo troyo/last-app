@@ -19,7 +19,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { SYMBOL_NAME, SYMBOL_PATH } from '../lib/symbol-paths';
 import { BOOK_EDGE, SPINE, useBook, useBookPages } from './Book';
-import { GRADIENTS, Hue, hueOf, useDark, useTheme } from '../lib/theme';
+import { useTextScale } from '../lib/text-scale';
+import { GRADIENTS, Hue, hueOf, useDark, useNight, useTheme } from '../lib/theme';
 
 // Type. The phone's own typeface (San Francisco on iPhone, Roboto on Android) is the one
 // people read all day, so it is the easiest to read here too.
@@ -34,9 +35,13 @@ const CALMER: Record<string, string> = { '900': '700', '800': '700', '700': '600
 export function Text({ style, ...rest }: TextProps) {
   const flat = StyleSheet.flatten(style) ?? {};
   const asked = flat.fontSize ?? 16;
-  const size = MIN_SIZE[asked] ?? asked;
+  // "Bigger text" in Settings grows everything. Headlines grow a little less than body
+  // text: they are already big, and they are the first thing to spill out of a card.
+  const scale = useTextScale();
+  const base = MIN_SIZE[asked] ?? asked;
+  const size = Math.round(base * (base >= 24 ? 1 + (scale - 1) * 0.5 : scale) * 10) / 10;
   const weight = String(flat.fontWeight ?? '400');
-  const headline = size >= 20;
+  const headline = base >= 20;
   return (
     <RNText
       // If the phone is set to extra-large text, grow a little but never so
@@ -50,7 +55,7 @@ export function Text({ style, ...rest }: TextProps) {
           fontWeight: (headline ? weight : (CALMER[weight] ?? weight)) as TextStyle['fontWeight'],
           // Keep the line height roomy when the size was bumped up.
           lineHeight: flat.lineHeight
-            ? Math.max(flat.lineHeight, Math.round(size * 1.3))
+            ? Math.max(Math.round(flat.lineHeight * (size / base)), Math.round(size * 1.3))
             : undefined,
           letterSpacing: flat.letterSpacing ?? (headline ? -0.3 : 0),
         },
@@ -172,12 +177,17 @@ export function IconTile(props: {
 }) {
   const size = props.size ?? 48;
   const hue = props.hue ?? hueOf(props.color ?? '') ?? hueOf(props.tint ?? '') ?? 'green';
-  const [top, bottom] = GRADIENTS[hue];
+  const night = useNight();
+  const [top, bottom] = night ? NIGHT_FILL : GRADIENTS[hue];
   // Unique per drawing: on the web, ids are shared by the whole page.
   const id = `g${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   return (
     <View
-      style={[s.tile, { width: size, height: size, borderRadius: size * 0.3, shadowColor: bottom }]}
+      style={[
+        s.tile,
+        { width: size, height: size, borderRadius: size * 0.3, shadowColor: bottom },
+        night && { shadowOpacity: 0 },
+      ]}
     >
       <Svg style={StyleSheet.absoluteFill} width={size} height={size}>
         <Defs>
@@ -221,6 +231,9 @@ export function Tile(props: {
           textAlign: 'center',
         }}
         numberOfLines={2}
+        // With bigger text on a small iPhone, shrink a touch before cutting a word off.
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
       >
         {props.title}
       </Text>
@@ -254,8 +267,13 @@ function Fill(props: { children: (w: number, h: number) => ReactNode }) {
 }
 
 /** A two-tone fill for a colored widget: put it first inside a View with overflow hidden. */
+// What colored fills become in night mode: nearly black, so the words on them stay clear.
+const NIGHT_FILL: [string, string] = ['#2A2A2A', '#1C1C1C'];
+
 export function Gradient(props: { hue?: Hue; colors?: [string, string]; radius?: number }) {
-  const [top, bottom] = props.colors ?? GRADIENTS[props.hue ?? 'green'];
+  // Night mode: a bright fill would wash out the white words on it, and cost battery.
+  const night = useNight();
+  const [top, bottom] = night ? NIGHT_FILL : (props.colors ?? GRADIENTS[props.hue ?? 'green']);
   const id = `w${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   return (
     <Fill>
@@ -313,6 +331,7 @@ export function TabPage({ children }: { children: ReactNode }) {
 
 export function Backdrop() {
   const isDark = useDark();
+  const night = useNight();
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const glows = isDark
     ? [
@@ -328,6 +347,12 @@ export function Backdrop() {
         { x: '12%', y: '94%', r: '62%', c: '#FFC9BF', o: 0.7 },
         { x: '92%', y: '96%', r: '50%', c: '#BFE6FF', o: 0.7 },
       ];
+  // Night mode: plain black. Every lit pixel costs battery and night vision.
+  if (night) {
+    return (
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#000' }]} />
+    );
+  }
   return (
     <View
       pointerEvents="none"
