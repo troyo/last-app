@@ -12,6 +12,7 @@ import { loadData } from './load-data.mjs';
 import { EXTRAS, HAZARD_SOURCES, HAZARD_EXTRAS, GLOSSARY, PATH_EXTRAS, SIT_EXTRAS, TOPIC_EXTRAS } from './src/extras.mjs';
 import { STEP_TITLES, NUMBERS } from './src/guide-notes.mjs';
 import { GRID_HUB, GRID_PAGES, GRID_SOURCES, GRID_SRC } from './src/grid-down.mjs';
+import { SEO } from './src/seo-meta.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..');
@@ -66,6 +67,14 @@ const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').
 const slugify = (s) => s.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const lc = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 const clip = (s, n) => (s.length <= n ? s : s.slice(0, s.lastIndexOf(' ', n - 1)).replace(/[,;:.]$/, '') + '…');
+// Search results show about 60 characters of a title and about 155 of a description. Pick the first
+// version that fits whole, so nothing is cut off with "…" in Google.
+const TITLE_MAX = 60;
+const DESC_MAX = 155;
+const fits = (list, n = DESC_MAX) => list.filter(Boolean).find((s) => s.length <= n) || clip(list.filter(Boolean).pop(), n);
+const BRAND = ' | Last App';
+const firstSentence = (t) => t.match(/^.*?[.?!](?=\s|$)/)?.[0] || t;
+const plainTitle = (t) => t.replace(/ \| Last App$/, '');
 const pages = []; // every page written, for the sitemap and llms.txt
 function write(rel, html) {
   const file = path.join(dist, rel);
@@ -224,7 +233,30 @@ const crumbsLd = (trail) => ({
   itemListElement: trail.map(([name, url], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE + url })),
 });
 
+// Search titles and descriptions. A hand-written line in src/seo-meta.mjs (for the pages people
+// already find in Google) wins over the generated one. Counts are filled in from the catalog, never typed.
+let stepsByUrl;
+const metaSeen = [];
+function searchMeta(url, title, desc) {
+  stepsByUrl ||= Object.fromEntries(CARDS.map((c) => [cardUrl(c), c.steps.length]));
+  const o = SEO[url];
+  if (o) {
+    const fill = (t) => t.replace(/\{(\w+)\}/g, (_, k) => {
+      const v = { steps: stepsByUrl[url], guides: CARDS.length.toLocaleString('en-US'), lib: LIB, year: new Date().getUTCFullYear() }[k];
+      if (v === undefined) throw new Error(`seo-meta.mjs: no value for {${k}} on ${url}`);
+      return v;
+    });
+    if (o.title) title = fill(o.title);
+    if (o.desc) desc = fill(o.desc);
+  }
+  title = plainTitle(title);
+  if (!/Last App/.test(title) && title.length + BRAND.length <= TITLE_MAX) title += BRAND;
+  return { title, desc };
+}
+
 function head({ title, desc, url, image = '/img/og.jpg', extra = '' }) {
+  ({ title, desc } = searchMeta(url, title, desc));
+  metaSeen.push({ url, title, desc });
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -356,7 +388,7 @@ function blueHour(body, crumbs, nums) {
 }
 
 function page({ url, title, desc, trail, body, lds = [], image, priority = 0.6, summary, nums }) {
-  pages.push({ url, title, desc: summary || desc, priority });
+  pages.push({ url, title: searchMeta(url, title, desc).title, desc: summary || desc, priority });
   const crumbsOf = (cls) => (trail
     ? `<nav class="crumbs${cls}" aria-label="Breadcrumb">${trail.map(([n, u], i) => (i < trail.length - 1 ? `<a href="${u}">${esc(n)}</a><span>›</span>` : `<b>${esc(n)}</b>`)).join('')}</nav>`
     : '');
@@ -466,6 +498,8 @@ const stepText = (name, text) => {
   if (opens === '. ') return `<h3>${esc(name)}</h3><p>${esc(text.slice(name.length + 2))}</p>`;
   return `<h3>${esc(name)}</h3><p>${esc(text)}</p>`;
 };
+// Guides where a cheery "in 8 simple steps" title would read wrong.
+const QUIET_TITLE = new Set(['death', 'elders', 'birth']);
 const hasShow = (c) => !!d.SHOW_ME[c.id];
 function guidePage(c) {
   const topic = TOPICS.find((t) => t.id === topicOf(c));
@@ -479,7 +513,10 @@ function guidePage(c) {
   // Only the pictures shown on the page are copied to the site; the rest stay in the app.
 
   const nPics = c.steps.filter((_, i) => c.pictures?.[i] || d.stepPicture(c.id, i)).length;
-  const desc = clip(`${c.when} ${c.steps.length} plain steps${nPics ? ' with pictures' : ''}, and what to watch for. From Last App, the offline survival guide.`, 158);
+  const withPics = `${c.steps.length} steps${nPics ? ' with pictures' : ''}`;
+  const tail = c.dont?.length ? `${withPics}, plus what not to do.` : `${withPics}.`;
+  // Lead with the answer (the first step), so the result is worth clicking. Hand-written lines in src/seo-meta.mjs win.
+  const desc = fits([`${c.when} ${c.steps[0]} ${tail}`, `${c.when} ${c.steps[0]} ${withPics}.`, `${c.when} ${firstSentence(c.steps[0])} ${tail}`, `${c.when} ${firstSentence(c.steps[0])} ${withPics}.`, `${c.steps[0]} ${tail}`, `${c.when} ${tail}`, `${c.when} ${withPics}.`, `${firstSentence(c.when)} ${tail}`]);
   const answer = c.steps.slice(0, 2).join(' ');
   const firstAid = FIRST_AID.has(c.id);
   // Every guide shows every step with its picture (Troy, 2026-12-14: cutting a guide short annoys readers). What stays in the
@@ -545,7 +582,7 @@ function guidePage(c) {
     author: { '@type': 'Organization', name: 'Last App', url: SITE }, publisher: { '@type': 'Organization', name: 'Last App', url: SITE },
     citation: src.map((s) => ({ '@type': 'CreativeWork', name: `${s.by}: ${s.title}`, url: s.url })),
   };
-  page({ url, priority: rankOf(c.id) < 27 ? 0.9 : rankOf(c.id) < 43 ? 0.7 : 0.5, title: clip(`${h1} | Last App`, 64), desc, summary: `${c.when} ${answer}`, trail: [['Home', '/'], ['Guides', '/guides/'], [topic.title, `/guides/${topic.id}/`], [c.title, url]], body, lds: [howto, article, faqLd(x)], image: pics.find(Boolean)?.src, nums: NUMBERS[c.id] });
+  page({ url, priority: rankOf(c.id) < 27 ? 0.9 : rankOf(c.id) < 43 ? 0.7 : 0.5, title: fits([QUIET_TITLE.has(c.id) ? h1 : /:/.test(h1) ? `${h1} (${c.steps.length} steps)` : `${h1} in ${c.steps.length} simple steps`, h1], TITLE_MAX), desc, summary: `${c.when} ${answer}`, trail: [['Home', '/'], ['Guides', '/guides/'], [topic.title, `/guides/${topic.id}/`], [c.title, url]], body, lds: [howto, article, faqLd(x)], image: pics.find(Boolean)?.src, nums: NUMBERS[c.id] });
 }
 CARDS.forEach(guidePage);
 
@@ -555,10 +592,10 @@ for (const t of TOPICS) {
   const x = TOPIC_EXTRAS[t.id];
   const top = list.slice(0, 4);
   const src = mergeSrc(...list.map((c) => d.sourcesFor(c.id))).slice(0, 10);
-  const desc = clip(`${t.blurb} ${list.length} guides from Last App, the offline survival guide for iPhone.`, 158);
+  const desc = fits([`${t.blurb} ${list.length} free guides with pictures.`, `${t.blurb} ${list.length} free guides.`, t.blurb, `${firstSentence(t.blurb)} ${list.length} free guides with pictures.`]);
   const url = `/guides/${t.id}/`;
   page({
-    url, title: clip(`${t.h1}: ${list.length} step-by-step guides | Last App`, 66), desc, priority: 0.8,
+    url, title: fits(/:/.test(t.h1) ? [`${t.h1} (${list.length} guides)`, t.h1] : [`${t.h1}: ${list.length} step-by-step guides`, `${t.h1}: ${list.length} guides`, t.h1], TITLE_MAX), desc, priority: 0.8,
     trail: [['Home', '/'], ['Guides', '/guides/'], [t.title, url]],
     image: top.map((c) => stepPic(c, 0)).find(Boolean)?.src,
     body: `<div class="wrap"><div class="hub-head">${icon(t.icon, t.hue)}<h1 style="margin-top:16px">${esc(t.h1)}</h1><p>${esc(t.blurb)}</p></div>
@@ -600,9 +637,9 @@ for (const h of d.HAZARDS) {
   const KEEP = shots.length;
   const picBlock = shots.length ? `<div class="block"><h2>In pictures</h2><p class="lead">The moves that matter most, one picture each.</p><div class="picgrid">${shots.slice(0, KEEP).map((f, i) => `<figure><img src="${pic(f.pics[0])}" alt="${esc(f.say)}" width="1080" height="780" loading="${i < 2 ? 'eager' : 'lazy'}"><figcaption>${esc(f.say)}</figcaption></figure>`).join('')}</div>${moreLine(shots.length - KEEP, 'pictures')}</div>` : '';
   const sec = (title, lead, items, cls = 'plain', keep = 99, what = 'steps') => `<div class="block"><h2>${title}</h2><p class="lead">${lead}</p><ul class="${cls}">${items.slice(0, keep).map((s) => `<li>${esc(s)}</li>`).join('')}</ul>${moreLine(items.length - keep, what)}</div>`;
-  const desc = clip(`${h.blurb} What to do before, during and after, in plain steps, even with no power or phone service. From Last App.`, 158);
+  const desc = fits([`${h.blurb} What to do before, during and after, even with no power or phone service.`, `${h.blurb} What to do before, during and after.`]);
   page({
-    url, title: clip(`${m.h1} | Last App`, 66), desc, priority: 0.9, summary: `${h.blurb} Before: ${h.before[0]} During: ${h.during[0]} After: ${h.after[0]}`,
+    url, title: m.h1, desc, priority: 0.9, summary: `${h.blurb} Before: ${h.before[0]} During: ${h.during[0]} After: ${h.after[0]}`,
     trail: [['Home', '/'], ['Disasters', '/disasters/'], [h.title, url]],
     body: `<div class="wrap"><div class="head">${icon(h.icon, h.hue)}<h1>${esc(m.h1)}</h1><p class="when">${esc(h.blurb)}</p>${byline(src)}</div>
     <div class="cols"><article>
@@ -640,9 +677,9 @@ for (const l of LISTS) {
   const n = l.groups.reduce((a, g) => a + g.items.length, 0);
   const x = EXTRAS[`list:${l.id}`];
   const src = x?.src || [];
-  const desc = clip(`${l.blurb} What to have and why, starting with water and food. A checklist from Last App, the offline survival guide.`, 158);
+  const desc = fits([`${l.blurb} What to have and why, starting with water and food. A free checklist.`, `${l.blurb} What to have and why, starting with water and food.`, l.blurb]);
   page({
-    url, title: clip(`${m.h1}: what to have | Last App`, 66), desc, priority: 0.9,
+    url, title: fits([`${m.h1}: what to have`, m.h1], TITLE_MAX), desc, priority: 0.9,
     trail: [['Home', '/'], ['Get ready', '/prep/'], [l.title, url]],
     body: `<div class="wrap"><div class="head">${icon(l.icon, l.hue)}<h1>${esc(m.h1)}</h1><p class="when">${esc(l.blurb)}</p><div class="chips"><span class="chip">${n} items</span><span class="chip">Amounts are for one person</span></div>${byline(src)}</div>
     <div class="cols"><article>
@@ -701,9 +738,10 @@ for (const s of d.SITUATIONS) {
   const links = hurt ? [...['bleeding', 'cpr'].map((id) => ({ kind: 'help', id })), ...s.links] : s.links;
   const cards = links.filter((k) => k.kind === 'help' && byId[k.id]).map((k) => byId[k.id]);
   const src = mergeSrc(x?.src || [], ...cards.map((c) => d.sourcesFor(c.id))).slice(0, 10);
-  const desc = clip(`${hurt ? 'Find the right first aid steps fast.' : s.blurb} ${s.first?.length ? s.first[0] + ' ' : ''}Plain steps that work with no power and no phone service.`, 158);
+  const lead = hurt ? 'Find the right first aid steps fast.' : s.blurb;
+  const desc = fits([`${lead} ${s.first?.length ? s.first[0] + ' ' : ''}Plain steps that work with no power and no phone service.`, `${lead} ${s.first?.length ? s.first[0] + ' ' : ''}Steps that work with no signal.`, `${lead} Plain steps that work with no power and no phone service.`]);
   page({
-    url, title: clip(`${m.h1} | Last App`, 66), priority: 0.8, desc,
+    url, title: m.h1, priority: 0.8, desc,
     trail: [['Home', '/'], ['What’s happening?', '/help/'], [s.title, url]],
     image: cards.map((c) => stepPic(c, 0)).find(Boolean)?.src,
     body: `<div class="wrap"><div class="head">${icon(s.icon, s.hue)}<h1>${esc(m.h1)}</h1><p class="when">${esc(hurt ? 'Pick what you see. Each guide gives big, plain steps with pictures.' : s.blurb)}</p>${byline(src)}</div>
@@ -1175,9 +1213,9 @@ for (const p of d.SKILL_PATHS) {
   const x = PATH_EXTRAS[p.id];
   const med = p.id === 'medicine';
   const src = mergeSrc(x?.src || [], ...steps.map((s) => d.sourcesFor(s.card))).slice(0, 10);
-  const desc = clip(`${p.goal} ${steps.length} step-by-step guides in the order to learn them, from Last App, the offline survival guide.`, 158);
+  const desc = fits([`${p.goal} ${steps.length} free step-by-step guides, in the order to learn them.`, `${p.goal} ${steps.length} guides, in the order to learn them.`, p.goal]);
   page({
-    url, title: clip(`${p.title} skill path: ${steps.length} guides in order | Last App`, 66), priority: 0.7, desc,
+    url, title: fits([`${p.title} skill path: ${steps.length} guides in order`, `${p.title} skill path`], TITLE_MAX), priority: 0.7, desc,
     trail: [['Home', '/'], ['Skill paths', '/skills/'], [p.title, url]],
     image: steps.map((s) => stepPic(byId[s.card], 0)).find(Boolean)?.src,
     body: `<div class="wrap"><div class="head">${icon(p.icon, p.hue)}<h1>${esc(p.title)}: learn it in order</h1><p class="when">${esc(p.goal)}</p><div class="chips"><span class="chip">${steps.length} guides</span><span class="chip">${steps.reduce((n, s) => n + byId[s.card].steps.length, 0)} steps in all</span></div>${byline(src)}</div>
@@ -1349,4 +1387,21 @@ ${sect('Grid down, cyberattack and no internet', (u) => u.startsWith(GRID_HUB))}
 ${sect('Choosing an app, calculators and reference', (u) => ['/best-offline-survival-app/', '/offline-ai-survival-app/', '/best-offline-map-app-for-emergencies/', '/apps-to-download-before-a-hurricane/', '/glossary/', '/sources/', '/how-we-write/'].includes(u) || u.startsWith('/tools/'))}
 ${sect('About', (u) => u === '/' || u.startsWith('/about') || u.startsWith('/privacy') || u.startsWith('/support') || u.startsWith('/terms'))}`);
 
+// Search snippet check: every title and description must fit whole in Google and be unique.
+{
+  const live = metaSeen.filter((m) => pages.some((p) => p.url === m.url));
+  const bad = [];
+  for (const m of live) {
+    if (m.title.length > TITLE_MAX) bad.push(`${m.url} title is ${m.title.length} characters (max ${TITLE_MAX}): ${m.title}`);
+    if (m.desc.length > DESC_MAX) bad.push(`${m.url} description is ${m.desc.length} characters (max ${DESC_MAX})`);
+    if (m.desc.endsWith('…')) bad.push(`${m.url} description is cut off`);
+  }
+  for (const k of ['title', 'desc']) {
+    const seen = {};
+    for (const m of live) (seen[m[k]] ||= []).push(m.url);
+    for (const [v, urls] of Object.entries(seen)) if (urls.length > 1) bad.push(`Same ${k} on ${urls.join(', ')}: ${v}`);
+  }
+  for (const url of Object.keys(SEO)) if (!live.some((m) => m.url === url)) bad.push(`seo-meta.mjs lists ${url}, but no such page was built`);
+  if (bad.length) { console.error('Search title/description problems:\n  ' + bad.join('\n  ')); process.exit(1); }
+}
 console.log(`Built ${pages.length} pages and ${copied.size} pictures for ${SITE}`);
