@@ -2,6 +2,7 @@ import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -324,7 +325,7 @@ function Setup({ plan, change, setSelf, send }: Shared) {
                         <AppIcon name="check" size={20} color="#FFFFFF" />
                       </View>
                     ) : (
-                      <AppIcon name="send" size={22} color="#FFFFFF" />
+                      <View style={[s.inviteTick, s.inviteWait]} />
                     )}
                   </Pressable>
                 ))}
@@ -1221,14 +1222,29 @@ function Away(props: {
   change: (c: Partial<FamilyPlan>) => void;
   ink: Ink;
   labelled?: boolean;
+  /** On a setup card: a heading says what this is, so the fields need no label or footnote. */
+  card?: boolean;
 }) {
   const { plan, change, ink } = props;
   return (
     <View style={{ gap: 12 }}>
+      {props.card && (
+        <CardHead
+          icon="phone"
+          title="Out-of-town contact"
+          sub="Optional. Far calls often work when local ones don’t"
+        />
+      )}
       <Input
         ink={ink}
-        label={props.labelled ? 'Someone out of town to check in with' : 'Their name'}
-        hint="Like: Aunt Carmen in Atlanta"
+        label={
+          props.card
+            ? undefined
+            : props.labelled
+              ? 'Someone out of town to check in with'
+              : 'Their name'
+        }
+        hint={props.card ? 'Name, like Aunt Carmen' : 'Like: Aunt Carmen in Atlanta'}
         value={plan.awayName}
         onChange={(awayName) => change({ awayName })}
       />
@@ -1240,9 +1256,11 @@ function Away(props: {
         onChange={(awayPhone) => change({ awayPhone })}
         phone
       />
-      <Text style={{ color: ink.soft, fontSize: 15, lineHeight: 21 }}>
-        Far-away calls often work when local ones don’t. Everyone tells this person they’re OK.
-      </Text>
+      {!props.card && (
+        <Text style={{ color: ink.soft, fontSize: 15, lineHeight: 21 }}>
+          Far-away calls often work when local ones don’t. Everyone tells this person they’re OK.
+        </Text>
+      )}
     </View>
   );
 }
@@ -1267,7 +1285,12 @@ function Places(props: {
         <PlaceInput
           ink={ink}
           label="1. Close to home"
-          hint="Search a landmark or address"
+          head={
+            props.cards
+              ? { badge: '1', title: 'Close to home', sub: 'A short walk, for a quick exit' }
+              : undefined
+          }
+          hint="Search a place or address"
           value={plan.near}
           pin={plan.nearPin}
           near={home}
@@ -1279,7 +1302,14 @@ function Places(props: {
         <PlaceInput
           ink={ink}
           label="2. Farther away"
-          hint="Like: Central Library, a school, a park"
+          head={
+            props.cards
+              ? { badge: '2', title: 'Farther away', sub: 'In case you can’t get home' }
+              : undefined
+          }
+          hint={
+            props.cards ? 'A library, school or park' : 'Like: Central Library, a school, a park'
+          }
           value={plan.far}
           pin={plan.farPin}
           near={home}
@@ -1289,7 +1319,7 @@ function Places(props: {
       </Box>
       {props.away !== false && (
         <Box>
-          <Away plan={plan} change={change} ink={ink} labelled />
+          <Away plan={plan} change={change} ink={ink} labelled card={props.cards} />
         </Box>
       )}
     </View>
@@ -1384,9 +1414,30 @@ function HomeFields(p: {
  * pinned on the map. With no signal it still finds the places saved in the app, and the
  * "I'm there now" row pins from GPS.
  */
+/** The top of a setup card: a round badge, what it is, and one line on why. */
+function CardHead(p: { badge?: string; icon?: IconName; title: string; sub: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <View style={s.badge}>
+        {p.icon ? (
+          <AppIcon name={p.icon} size={22} color={ON.ink} />
+        ) : (
+          <Text style={{ color: ON.ink, fontSize: 19, fontWeight: '800' }}>{p.badge}</Text>
+        )}
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '800' }}>{p.title}</Text>
+        <Text style={{ color: '#FFFFFF', fontSize: 15, lineHeight: 20 }}>{p.sub}</Text>
+      </View>
+    </View>
+  );
+}
+
 function PlaceInput(p: {
   ink: Ink;
   label: string;
+  /** On a setup card: the card's heading, shown in place of the plain label. */
+  head?: { badge: string; title: string; sub: string };
   hint: string;
   value: string;
   pin?: Pin;
@@ -1446,12 +1497,17 @@ function PlaceInput(p: {
     setNote('');
     p.onChange('', undefined);
   };
+  const head = p.head ? (
+    <CardHead {...p.head} />
+  ) : (
+    <Text style={{ color: ink.text, fontSize: 16, fontWeight: '700' }}>{p.label}</Text>
+  );
   // Chosen: one tidy row that says what was picked, with a way to change it. Nothing else to
   // tap, so it is clear the place is set.
   if (p.pin) {
     return (
-      <View style={{ gap: 6 }}>
-        <Text style={{ color: ink.text, fontSize: 16, fontWeight: '700' }}>{p.label}</Text>
+      <View style={{ gap: p.head ? 12 : 6 }}>
+        {head}
         <View style={[s.input, s.search, { backgroundColor: ink.field, borderColor: ink.edge }]}>
           <AppIcon name="map-marker" size={22} color="#D32F2F" />
           <Text
@@ -1472,57 +1528,62 @@ function PlaceInput(p: {
   }
   const typing = !!p.value.trim();
   return (
-    <View style={{ gap: 6 }}>
-      <Text style={{ color: ink.text, fontSize: 16, fontWeight: '700' }}>{p.label}</Text>
-      <View style={[s.input, s.search, { backgroundColor: ink.field, borderColor: ink.edge }]}>
-        <AppIcon name="magnify" size={22} color={ink.hint} />
-        <TextInput
-          returnKeyType="done"
-          value={p.value}
-          onChangeText={type}
-          placeholder={p.hint}
-          placeholderTextColor={ink.hint}
-          maxLength={80}
-          accessibilityLabel={p.label}
-          style={{ flex: 1, color: ink.fieldText, fontSize: 18, paddingVertical: 0 }}
-        />
-      </View>
-      {open && (
-        <View style={[s.found, { backgroundColor: ink.field, borderColor: ink.edge }]}>
-          {found.map((f, i) => (
-            <Pressable
-              key={`${f.title}${f.lat}${f.lon}`}
-              onPress={() => pick(f)}
-              accessibilityRole="button"
-              style={({ pressed }) => [
-                s.foundRow,
-                i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#C9CEC8' },
-                pressed && { opacity: 0.7 },
-              ]}
-            >
-              <AppIcon name="map-marker" size={20} color="#D32F2F" />
-              <View style={{ flex: 1 }}>
-                <Text
-                  numberOfLines={1}
-                  style={{ color: ink.fieldText, fontSize: 17, fontWeight: '700' }}
-                >
-                  {f.title}
-                </Text>
-                {!!f.sub && (
-                  <Text numberOfLines={1} style={{ color: ink.fieldText, fontSize: 15 }}>
-                    {f.sub}
-                  </Text>
-                )}
-              </View>
-            </Pressable>
-          ))}
-          {!found.length && (
-            <Text style={{ color: ink.fieldText, fontSize: 16, lineHeight: 22, padding: 12 }}>
-              {busy ? 'Searching…' : 'No match. Try the street address.'}
-            </Text>
-          )}
+    <View style={{ gap: p.head ? 12 : 6 }}>
+      {head}
+      <View style={[s.found, { backgroundColor: ink.field, borderColor: ink.edge }]}>
+        <View style={[s.search, { paddingHorizontal: 14, paddingVertical: 12 }]}>
+          <AppIcon name="magnify" size={22} color={ink.hint} />
+          <TextInput
+            returnKeyType="done"
+            value={p.value}
+            onChangeText={type}
+            placeholder={p.hint}
+            placeholderTextColor={ink.hint}
+            maxLength={80}
+            accessibilityLabel={p.label}
+            style={[
+              { flex: 1, minWidth: 0, color: ink.fieldText, fontSize: 18, paddingVertical: 0 },
+              Platform.OS === 'web' && ({ outlineStyle: 'none' } as object),
+            ]}
+          />
         </View>
-      )}
+        {open && (
+          <View style={{ borderTopWidth: 1, borderTopColor: '#C9CEC8' }}>
+            {found.map((f, i) => (
+              <Pressable
+                key={`${f.title}${f.lat}${f.lon}`}
+                onPress={() => pick(f)}
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  s.foundRow,
+                  i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#C9CEC8' },
+                  pressed && { opacity: 0.7 },
+                ]}
+              >
+                <AppIcon name="map-marker" size={20} color="#D32F2F" />
+                <View style={{ flex: 1 }}>
+                  <Text
+                    numberOfLines={1}
+                    style={{ color: ink.fieldText, fontSize: 17, fontWeight: '700' }}
+                  >
+                    {f.title}
+                  </Text>
+                  {!!f.sub && (
+                    <Text numberOfLines={1} style={{ color: ink.fieldText, fontSize: 15 }}>
+                      {f.sub}
+                    </Text>
+                  )}
+                </View>
+              </Pressable>
+            ))}
+            {!found.length && (
+              <Text style={{ color: ink.fieldText, fontSize: 16, lineHeight: 22, padding: 14 }}>
+                {busy ? 'Searching…' : 'No match. Try the street address.'}
+              </Text>
+            )}
+          </View>
+        )}
+      </View>
       {!open && typing && (
         <Text style={{ color: ink.text, fontSize: 15, lineHeight: 21 }}>
           Not on the map yet. Pick a match from the list to pin it.
@@ -1982,6 +2043,11 @@ const s = StyleSheet.create({
     borderColor: '#0B1B26',
   },
   inviteRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  inviteWait: {
+    backgroundColor: 'transparent',
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.6)',
+  },
   inviteTick: {
     width: 32,
     height: 32,
@@ -1992,6 +2058,14 @@ const s = StyleSheet.create({
   },
   byHand: { color: '#FFFFFF', fontSize: 17, fontWeight: '700', textDecorationLine: 'underline' },
   found: { borderWidth: 1, borderRadius: 16, overflow: 'hidden' },
+  badge: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   foundRow: {
     flexDirection: 'row',
     alignItems: 'center',
