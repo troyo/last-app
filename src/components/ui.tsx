@@ -65,9 +65,19 @@ export function Button(props: {
   kind?: 'primary' | 'secondary' | 'quiet' | 'danger';
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
+  /** An icon before the words, e.g. 'download', so the button says what it does at a glance. */
+  icon?: IconName;
 }) {
   const t = useTheme();
   const kind = props.kind ?? 'primary';
+  const color =
+    kind === 'primary'
+      ? t.accentText
+      : kind === 'secondary'
+        ? t.text
+        : kind === 'danger'
+          ? t.bad
+          : t.muted;
   return (
     <Pressable
       onPress={props.onPress}
@@ -75,25 +85,18 @@ export function Button(props: {
       accessibilityRole="button"
       style={({ pressed }) => [
         s.btn,
+        props.icon && s.btnRow,
         kind === 'primary' && { backgroundColor: t.accent },
         kind === 'secondary' && { backgroundColor: t.soft },
         (pressed || props.disabled) && { opacity: props.disabled ? 0.4 : 0.8 },
         props.style,
       ]}
     >
+      {props.icon && <AppIcon name={props.icon} size={22} color={color} />}
       <Text
         style={[
           s.btnText,
-          {
-            color:
-              kind === 'primary'
-                ? t.accentText
-                : kind === 'secondary'
-                  ? t.text
-                  : kind === 'danger'
-                    ? t.bad
-                    : t.muted,
-          },
+          { color },
           (kind === 'quiet' || kind === 'danger') && { fontWeight: '700', fontSize: 16 },
         ]}
       >
@@ -581,6 +584,7 @@ const s = StyleSheet.create({
     borderRadius: 999,
     alignItems: 'center',
   },
+  btnRow: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
   btnText: { fontSize: 17, fontWeight: '800', textAlign: 'center' },
   card: {
     padding: 16,

@@ -27,6 +27,7 @@ import {
 } from '../../components/UpgradeCard';
 import { hasAgreed } from '../../lib/agreement';
 import { formatBytes, itemsForPack } from '../../lib/catalog';
+import { needsUnlock } from '../../lib/purchases';
 import { cardTotal } from '../../lib/card-tiers';
 import { getChecklists, goalChecklist, isGoal, progressOf } from '../../lib/checklists';
 import { CLIMATE_TIPS, HAZARDS } from '../../lib/hazards';
@@ -98,7 +99,7 @@ export default function Home() {
   // Tapping the Home tab again jumps back to the top.
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   useScrollToTop(scroller);
-  const { state, downloading, version } = useLibrary();
+  const { state, downloading, version, start } = useLibrary();
   // White clock and battery on the green header; back to normal on other screens.
   // Rendered (not set imperatively) so the root layout's <StatusBar> can't
   // override it; it unmounts when another tab is focused.
@@ -220,28 +221,45 @@ export default function Home() {
           </Card>
         ) : !ready ? (
           // An alert, not a quiet row: guides that aren't on the phone can't help offline.
+          // It carries a real white button, so it's obvious what to tap (a green banner alone
+          // didn't read as tappable in dark mode).
           <Pressable
             onPress={() => router.push('/packs')}
             accessibilityRole="button"
-            style={({ pressed }) => [s.widget, s.row, pressed && s.pressed]}
+            style={({ pressed }) => [s.widget, { gap: 14 }, pressed && s.pressed]}
           >
             <Gradient hue="green" />
-            <View style={s.alertIcon}>
-              <Ionicons name="arrow-down" size={22} color="#109060" />
+            <View style={s.row}>
+              <View style={s.alertIcon}>
+                <Ionicons name="arrow-down" size={22} color="#109060" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 18 }}>
+                  {!state.complete
+                    ? 'Your guides aren’t all saved'
+                    : missing > 0
+                      ? `${missing.toLocaleString()} new ${missing === 1 ? 'guide is' : 'guides are'} ready`
+                      : 'New guides are ready'}
+                </Text>
+                <Text style={{ color: '#FFFFFF', marginTop: 2, fontSize: 15, lineHeight: 20 }}>
+                  {state.complete
+                    ? 'Get them while you have internet.'
+                    : 'Saving stopped part way. Finish while you have internet.'}
+                </Text>
+              </View>
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 18 }}>
-                {missing > 0
-                  ? `${missing.toLocaleString()} new ${missing === 1 ? 'guide is' : 'guides are'} ready`
-                  : state.complete
-                    ? 'New guides are ready'
-                    : 'Your guides aren’t all saved yet'}
+            <Pressable
+              onPress={() =>
+                state.pack && !needsUnlock(state.pack) ? start(state.pack) : router.push('/packs')
+              }
+              accessibilityRole="button"
+              style={({ pressed }) => [s.whiteBtn, pressed && s.pressed]}
+            >
+              <AppIcon name="download" size={22} color="#0B6B4F" />
+              <Text style={{ color: '#0B6B4F', fontWeight: '800', fontSize: 17 }}>
+                {state.complete ? 'Get them' : 'Finish saving'} ({formatBytes(left)})
               </Text>
-              <Text style={{ color: '#FFFFFF', marginTop: 2, fontSize: 15, lineHeight: 20 }}>
-                Tap to get them ({formatBytes(left)}). Do it while you have internet.
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={22} color="#FFFFFF" />
+            </Pressable>
           </Pressable>
         ) : profile ? null : (
           <Card onPress={() => router.push('/packs')} style={{ gap: 14 }}>
@@ -874,6 +892,15 @@ const s = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', margin: -5 },
   third: { width: '33.333%', padding: 5 },
   alert: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 22 },
+  whiteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 14,
+    borderRadius: 999,
+    backgroundColor: '#FFFFFF',
+  },
   alertIcon: {
     width: 44,
     height: 44,
