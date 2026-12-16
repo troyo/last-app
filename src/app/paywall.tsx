@@ -37,6 +37,7 @@ import {
   trialDays,
   usePlan,
 } from '../lib/purchases';
+import { GOALS, getProfile } from '../lib/place';
 import { useTheme } from '../lib/theme';
 import { whatPackAdds } from '../lib/upgrade';
 import { Book, BookPage, useBook } from '../components/Book';
@@ -129,6 +130,12 @@ export default function Paywall() {
   const copy = copyFor(source, { extra, medium });
   const layout = variant('layout');
   const cabin = variant('look') === 'cabin';
+  // The paywall at the end of setup has its own, stronger offer (an A/B test, lib/paywall.ts):
+  // "setup" speaks to how long they said they are preparing for, "gap" puts free next to Unlimited.
+  const offer = source === 'onboarding' && !medium ? variant('offer') : 'classic';
+  const fresh = offer !== 'classic';
+  const have = total - extra;
+  const profile = getProfile();
 
   const done = (key: PlanKey) => {
     bought.current = true;
@@ -252,9 +259,34 @@ export default function Paywall() {
     );
   }
 
+  // What Unlimited adds. Its own piece so the wide (open Duo) layout can place it by itself.
+  const gets =
+    offer === 'simple' ? null : offer === 'gap' ? (
+      <Box style={s.box}>
+        <CompareRow head free="Free" full="Unlimited" />
+        <CompareRow name="Guides" free={have.toLocaleString()} full={total.toLocaleString()} />
+        <CompareRow name="Medical" free="Basics" full="Full library" />
+        <CompareRow name="Offline maps" free="1" full="Unlimited" />
+        <CompareRow name="Covers" free="A few days" full="A year or more" last />
+      </Box>
+    ) : (
+      <Box style={s.getBox}>
+        <Get
+          title={`All ${total.toLocaleString()} guides`}
+          body="Saved on your phone, offline."
+          first
+        />
+        <Get title="The medical library" body="For when no doctor is coming." />
+        <Get title="Food, water and power" body="Plans for weeks, not days." />
+        <Get title="Unlimited offline maps" body="With walking directions." />
+      </Box>
+    );
+
   const proof = (
     <>
-      {layout === 'timeline' && trial ? (
+      {fresh ? (
+        gets
+      ) : layout === 'timeline' && trial ? (
         <Box style={s.box}>
           <Text style={[s.label, { color: t.text, marginBottom: 8 }]}>
             How your free trial works
@@ -292,12 +324,48 @@ export default function Paywall() {
       )}
     </>
   );
+  // The headline and the line under it change with the setup paywall version being tested.
+  const title =
+    offer === 'gap'
+      ? `You have ${have.toLocaleString()} of ${total.toLocaleString()} guides`
+      : copy.title;
+  const lead =
+    offer === 'setup'
+      ? setupLead(profile?.goal)
+      : offer === 'gap'
+        ? 'Save the rest while you still have internet. Once the power is out, you can’t download.'
+        : offer === 'simple'
+          ? `All ${total.toLocaleString()} guides and unlimited offline maps, saved on your phone.`
+          : copy.lead;
+  const meter =
+    offer === 'gap' ? (
+      <View style={[s.meter, { backgroundColor: t.soft }]}>
+        <View
+          style={[
+            s.meterFill,
+            { backgroundColor: t.accent, width: `${Math.max(4, (have / total) * 100)}%` },
+          ]}
+        />
+      </View>
+    ) : null;
   const pitch = (
     <>
-      <Text style={[s.h1, { color: t.text, textAlign: 'center' }]}>{copy.title}</Text>
-      <Text style={[s.lead, { color: t.text, textAlign: 'center' }]}>{copy.lead}</Text>
+      <Text style={[s.h1, { color: t.text, textAlign: 'center' }]}>{title}</Text>
+      {meter}
+      <Text style={[s.lead, { color: t.text, textAlign: 'center' }]}>{lead}</Text>
       {proof}
     </>
+  );
+  // Under the plans: the trial dates in one line on the setup versions, the promise elsewhere.
+  const afterPlans = fresh ? (
+    trial ? (
+      <Text style={[s.terms, { color: t.text }]}>
+        <Text style={s.bold}>Day {Math.max(days - 2, 1)}</Text> reminder.{' '}
+        <Text style={s.bold}>Day {days}</Text> year starts at {yearly}.
+      </Text>
+    ) : null
+  ) : (
+    <KeepPromise />
   );
   const plans = (
     <View style={{ gap: 10 }}>
@@ -343,7 +411,11 @@ export default function Paywall() {
           picked === 'lifetime'
             ? `Get Lifetime · ${lifetime}`
             : trial
-              ? `Try free for ${days} days`
+              ? offer === 'gap'
+                ? `Get all ${total.toLocaleString()} free for ${days} days`
+                : fresh
+                  ? `Try it free for ${days} days`
+                  : `Try free for ${days} days`
               : `Start Yearly · ${yearly}`
         }
         onPress={() => purchase(key)}
@@ -353,7 +425,10 @@ export default function Paywall() {
         {picked === 'lifetime'
           ? 'One payment. No subscription.'
           : trial
-            ? `Then ${yearly} a year. Cancel anytime.`
+            ? fresh
+              ? // The price after the trial is on the Yearly row and in the Day 7 line above.
+                'Nothing to pay today. Cancel anytime.'
+              : `Then ${yearly} a year. Cancel anytime.`
             : `${yearly} a year, renews each year. Cancel anytime.`}
       </Text>
     </>
@@ -374,9 +449,10 @@ export default function Paywall() {
                 style={s.bookArt}
                 resizeMode="cover"
               />
-              <Text style={[s.bookTitle, { color: t.text }]}>{copy.title}</Text>
-              <Text style={[s.bookLead, { color: t.text }]}>{copy.lead}</Text>
-              <KeepPromise />
+              <Text style={[s.bookTitle, { color: t.text }]}>{title}</Text>
+              <Text style={[s.bookLead, { color: t.text }]}>{lead}</Text>
+              {meter}
+              {!fresh && <KeepPromise />}
             </View>
           }
           right={
@@ -389,6 +465,7 @@ export default function Paywall() {
               <View style={s.bookPick}>
                 {proof}
                 {plans}
+                {fresh && afterPlans}
                 {cta}
                 {fine}
               </View>
@@ -404,7 +481,10 @@ export default function Paywall() {
         <View>
           <Image
             source={require('../../assets/illustrations/paywall-cabin.png')}
-            style={[s.hero, { height: insets.top + (short ? 104 : 176) }]}
+            style={[
+              s.hero,
+              { height: insets.top + (fresh && offer !== 'simple' ? 70 : short ? 104 : 176) },
+            ]}
             resizeMode="cover"
           />
           <View style={[s.heroClose, { top: insets.top + 8 }]}>
@@ -421,7 +501,7 @@ export default function Paywall() {
       <ScrollView contentContainerStyle={s.wrap} showsVerticalScrollIndicator={false}>
         {pitch}
         {plans}
-        <KeepPromise />
+        {afterPlans}
 
         {fine}
       </ScrollView>
@@ -430,9 +510,79 @@ export default function Paywall() {
         style={[
           s.footer,
           { paddingBottom: insets.bottom + 10, backgroundColor: t.solid, borderTopColor: t.border },
+          fresh && { borderTopWidth: 0 },
         ]}
       >
         {cta}
+      </View>
+    </View>
+  );
+}
+
+/** "Your free guides cover the first few days. For a few weeks without power..." */
+function setupLead(goal?: keyof typeof GOALS): string {
+  if (!goal || goal === '3-days')
+    return 'Your free guides cover the basics. When an emergency runs long, you’ll want the rest.';
+  return `Your free guides cover the first few days. For ${GOALS[goal].title.toLowerCase()} without power, you’ll want the rest.`;
+}
+
+/** One thing Unlimited adds: a check, a bold title, one short line. */
+function Get(p: { title: string; body: string; first?: boolean }) {
+  const t = useLook();
+  return (
+    <View
+      style={[
+        s.get,
+        !p.first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.border },
+      ]}
+    >
+      <AppIcon name="check-circle" size={22} color={t.accent} />
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: t.text, fontSize: 16.5, fontWeight: '800', lineHeight: 21 }}>
+          {p.title}
+        </Text>
+        <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>{p.body}</Text>
+      </View>
+    </View>
+  );
+}
+
+/** One line of the Free next to Unlimited table. */
+function CompareRow(p: {
+  name?: string;
+  free: string;
+  full: string;
+  head?: boolean;
+  last?: boolean;
+}) {
+  const t = useLook();
+  const weight = p.head ? '800' : '400';
+  return (
+    <View
+      style={[
+        s.compare,
+        !p.head && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.border },
+      ]}
+    >
+      <Text style={{ color: t.text, fontSize: 15.5, fontWeight: '600', flex: 1.1 }}>
+        {p.name ?? ''}
+      </Text>
+      <Text
+        style={{ color: t.text, fontSize: 15.5, fontWeight: weight, flex: 1, textAlign: 'center' }}
+      >
+        {p.free}
+      </Text>
+      <View
+        style={[
+          s.compareFull,
+          { backgroundColor: t.soft },
+          p.head && { borderTopLeftRadius: 10, borderTopRightRadius: 10 },
+          p.last && { borderBottomLeftRadius: 10, borderBottomRightRadius: 10 },
+        ]}
+      >
+        <Text style={{ color: t.accent, fontSize: 15.5, fontWeight: '800', textAlign: 'center' }}>
+          {p.full}
+        </Text>
       </View>
     </View>
   );
@@ -638,6 +788,13 @@ const s = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   terms: { fontSize: 15, textAlign: 'center', lineHeight: 20 },
+  bold: { fontWeight: '800' },
+  meter: { height: 12, borderRadius: 6, overflow: 'hidden' },
+  meterFill: { height: 12, borderRadius: 6 },
+  get: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 5 },
+  getBox: { paddingVertical: 5, paddingHorizontal: 14 },
+  compare: { flexDirection: 'row', alignItems: 'center' },
+  compareFull: { flex: 1.25, paddingVertical: 8 },
   secondWrap: { flex: 1, justifyContent: 'center', paddingHorizontal: 24, gap: 14 },
   bigIcon: {
     width: 72,
