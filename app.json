@@ -52,6 +52,12 @@
       ],
       "@maplibre/maplibre-react-native",
       [
+        "expo-screen-orientation",
+        {
+          "initialOrientation": "PORTRAIT_UP"
+        }
+      ],
+      [
         "expo-tracking-transparency",
         {
           "userTrackingPermission": "Last App uses this only to measure whether our ads bring people to the app. What you read, save or set up stays on your phone."

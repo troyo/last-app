@@ -17,6 +17,7 @@ import { hasAgreed } from '../lib/agreement';
 import { askTrackingPermission, startMetaAds } from '../lib/meta-ads';
 import { trackScreen } from '../lib/analytics';
 import { BookHead, useBook } from '../components/Book';
+import { useTurnOnlyWhenOpen } from '../lib/turn';
 
 // Hold the splash screen until the first screen is ready to draw.
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -38,6 +39,7 @@ const NO_TITLE_BAR = new Set([
 
 export default function RootLayout() {
   const book = useBook();
+  useTurnOnlyWhenOpen();
   const t = useTheme();
   // Google Analytics: which screens people use (the address, like /maps or /help/cpr).
   const path = usePathname();
