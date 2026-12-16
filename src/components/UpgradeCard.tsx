@@ -210,7 +210,7 @@ export function Highlights({ p }: { p: Pick<Pitch, 'highlights'> }) {
       {p.highlights.map((h) => (
         <View key={h} style={s.hl}>
           <AppIcon name="book-open-variant" size={18} color={t.accent} />
-          <Text style={{ color: t.text, fontSize: 16, flex: 1 }} numberOfLines={1}>
+          <Text style={{ color: t.text, fontSize: 16, flex: 1 }} numberOfLines={2}>
             {h}
           </Text>
         </View>

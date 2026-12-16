@@ -219,8 +219,26 @@ export function Tile(props: {
   style?: StyleProp<ViewStyle>;
 }) {
   const t = useTheme();
+  // The tile has a fixed height so a grid lines up. With bigger text (Settings) that height
+  // becomes a floor instead: the tile grows to hold its words, and the others in its row
+  // stretch to match, so nothing spills out or gets cut.
+  const scale = useTextScale();
+  const line = props.small ? 19 : 21;
+  const taller = Math.ceil((scale - 1) * (line * 2 + (props.sub ? 20 : 0)));
   return (
-    <Card onPress={props.onPress} style={[props.small ? s.tileSmall : s.tileBig, props.style]}>
+    <Card
+      onPress={props.onPress}
+      style={[
+        props.small ? s.tileSmall : s.tileBig,
+        taller > 0 && {
+          height: undefined,
+          minHeight: (props.small ? 118 : 132) + taller,
+          flexGrow: 1,
+          paddingBottom: 12,
+        },
+        props.style,
+      ]}
+    >
       <IconTile name={props.icon} hue={props.hue} size={props.small ? 40 : 46} />
       <Text
         style={{

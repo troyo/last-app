@@ -671,6 +671,9 @@ export default function Home() {
               <Text
                 style={{ color: t.text, fontSize: 16, fontWeight: '800', textAlign: 'center' }}
                 numberOfLines={1}
+                // With bigger text, shrink a touch before cutting the name off.
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
               >
                 {p.title}
               </Text>
