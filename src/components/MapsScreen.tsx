@@ -98,6 +98,9 @@ export function MapsScreen() {
     [from && Math.round(from[0] * 100), from && Math.round(from[1] * 100)],
   );
 
+  // Outside the US the built-in list has nothing, so say so instead of a row of "None near".
+  const anyNear = quick.some((q) => q.place);
+
   const openArea = (a: Area) => router.push({ pathname: '/map-view', params: { area: a.id } });
   const finish = (a: Area) =>
     resumeArea(a.id).catch(() =>
@@ -255,10 +258,12 @@ export function MapsScreen() {
                 marginTop: -6,
               }}
             >
-              Measured {fromWords}. Built into the app for the whole US, so this works with no map
-              and no signal.
+              {anyNear
+                ? `Measured ${fromWords}. Built into the app for the whole US, so this works with no map and no signal.`
+                : 'None within 60 miles. This built-in list covers the US for now. Outside the US, download a map of your area while you have internet.'}
             </Text>
-            <View style={s.quickRow}>
+            {anyNear && (
+              <View style={s.quickRow}>
               {quick.map(({ kind, place }) => {
                 const k = kindOf(kind)!;
                 return (
@@ -297,7 +302,8 @@ export function MapsScreen() {
                   </Card>
                 );
               })}
-            </View>
+              </View>
+            )}
           </>
         )}
 
