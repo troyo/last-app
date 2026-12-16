@@ -28,7 +28,7 @@ import {
   trialDays,
   usePlan,
 } from '../lib/purchases';
-import { GOALS, getProfile, HazardId } from '../lib/place';
+import { GOALS, getProfile } from '../lib/place';
 import { useTheme } from '../lib/theme';
 import { whatPackAdds } from '../lib/upgrade';
 
@@ -117,7 +117,7 @@ export default function Paywall() {
   const layout = variant('layout');
   const cabin = variant('look') === 'cabin';
   // The paywall at the end of setup has its own, stronger offer (an A/B test, lib/paywall.ts):
-  // "setup" is built from what they just told us, "gap" puts free next to Unlimited.
+  // "setup" speaks to how long they said they are preparing for, "gap" puts free next to Unlimited.
   const offer = source === 'onboarding' && !medium ? variant('offer') : 'classic';
   const fresh = offer !== 'classic';
   const have = total - extra;
@@ -247,7 +247,7 @@ export default function Paywall() {
 
   // What Unlimited adds. Its own piece so the wide (open Duo) layout can place it by itself.
   const gets =
-    offer === 'gap' ? (
+    offer === 'simple' ? null : offer === 'gap' ? (
       <Box style={s.box}>
         <CompareRow head free="Free" full="Unlimited" />
         <CompareRow name="Guides" free={have.toLocaleString()} full={total.toLocaleString()} />
@@ -274,7 +274,7 @@ export default function Paywall() {
         <View>
           <Image
             source={require('../../assets/illustrations/paywall-cabin.png')}
-            style={[s.hero, { height: insets.top + (fresh ? 88 : 176) }]}
+            style={[s.hero, { height: insets.top + (fresh && offer !== 'simple' ? 70 : 176) }]}
             resizeMode="cover"
           />
           <View style={[s.heroClose, { top: insets.top + 8 }]}>
@@ -294,7 +294,6 @@ export default function Paywall() {
             ? `You have ${have.toLocaleString()} of ${total.toLocaleString()} guides`
             : copy.title}
         </Text>
-        {offer === 'setup' && <SetupChips />}
         {offer === 'gap' && (
           <View style={[s.meter, { backgroundColor: t.soft }]}>
             <View
@@ -310,7 +309,9 @@ export default function Paywall() {
             ? setupLead(profile?.goal)
             : offer === 'gap'
               ? 'Save the rest while you still have internet. Once the power is out, you can’t download.'
-              : copy.lead}
+              : offer === 'simple'
+                ? `All ${total.toLocaleString()} guides and unlimited offline maps, saved on your phone.`
+                : copy.lead}
         </Text>
 
         {fresh ? (
@@ -411,7 +412,7 @@ export default function Paywall() {
               : trial
                 ? offer === 'gap'
                   ? `Get all ${total.toLocaleString()} free for ${days} days`
-                  : offer === 'setup'
+                  : fresh
                     ? `Try it free for ${days} days`
                     : `Try free for ${days} days`
                 : `Start Yearly · ${yearly}`
@@ -434,42 +435,11 @@ export default function Paywall() {
   );
 }
 
-const MANY: Record<HazardId, string> = {
-  hurricane: 'Hurricanes',
-  tornado: 'Tornadoes',
-  earthquake: 'Earthquakes',
-  wildfire: 'Wildfires',
-  flood: 'Floods',
-  winter: 'Winter storms',
-  heat: 'Heat waves',
-};
-
 /** "Your free guides cover the first few days. For a few weeks without power..." */
 function setupLead(goal?: keyof typeof GOALS): string {
   if (!goal || goal === '3-days')
     return 'Your free guides cover the basics. When an emergency runs long, you’ll want the rest.';
   return `Your free guides cover the first few days. For ${GOALS[goal].title.toLowerCase()} without power, you’ll want the rest.`;
-}
-
-/** What they told us in setup, as small tags on one line: place, how long, biggest risk. */
-function SetupChips() {
-  const t = useLook();
-  const p = getProfile();
-  if (!p) return null;
-  const chips = [
-    p.place,
-    p.goal ? GOALS[p.goal].title : undefined,
-    p.hazards?.length ? MANY[p.hazards[0]] : undefined,
-  ].filter(Boolean) as string[];
-  return (
-    <View style={s.chips}>
-      {chips.map((c) => (
-        <View key={c} style={[s.chip, { backgroundColor: t.soft }]}>
-          <Text style={{ color: t.accent, fontSize: 15, fontWeight: '700' }}>{c}</Text>
-        </View>
-      ))}
-    </View>
-  );
 }
 
 /** One thing Unlimited adds: a check, a bold title, one short line. */
@@ -731,12 +701,10 @@ const s = StyleSheet.create({
   bold: { fontWeight: '800' },
   meter: { height: 12, borderRadius: 6, overflow: 'hidden' },
   meterFill: { height: 12, borderRadius: 6 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
-  chip: { paddingHorizontal: 11, paddingVertical: 4, borderRadius: 999 },
-  get: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 6 },
-  getBox: { paddingVertical: 7, paddingHorizontal: 14 },
+  get: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 5 },
+  getBox: { paddingVertical: 5, paddingHorizontal: 14 },
   compare: { flexDirection: 'row', alignItems: 'center' },
-  compareFull: { flex: 1.25, paddingVertical: 9 },
+  compareFull: { flex: 1.25, paddingVertical: 8 },
   secondWrap: { flex: 1, justifyContent: 'center', paddingHorizontal: 24, gap: 14 },
   bigIcon: {
     width: 72,
