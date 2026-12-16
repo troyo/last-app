@@ -4,6 +4,7 @@ import {
   CameraRef,
   GeoJSONSource,
   GeoJSONSourceRef,
+  Images,
   Layer,
   Map,
   NetworkManager,
@@ -14,7 +15,7 @@ import { RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { canLocateQuietly, locate } from '../../lib/locate';
-import { BLANK_STYLE, Bounds, MAP_STYLE, outlineOf } from '../../lib/map-areas';
+import { BLANK_STYLE, Bounds, MAP_STYLE, outlineOf, outsideOf } from '../../lib/map-areas';
 import { useShownKinds } from '../../lib/map-prefs';
 import { Area, getAreas, useAreas } from '../../lib/offline-maps';
 import {
@@ -28,12 +29,12 @@ import {
   Place,
   PlaceKind,
   placeById,
-  placesNear,
+  placesInBox,
 } from '../../lib/places-db';
 import { useTheme } from '../../lib/theme';
 import { AppIcon, Button, Text } from '../ui';
-import { labelArea } from '../../lib/area-names';
-import { areaLine, MapSwitcher } from './MapSwitcher';
+import { closestFirst, labelArea, middleOf } from '../../lib/area-names';
+import { MapSwitcher } from './MapSwitcher';
 import { PlaceFilterSheet } from './PlaceFilters';
 import { PlaceLayers } from './PlaceLayers';
 import { WalkPanel } from './WalkPanel';
@@ -44,6 +45,15 @@ import { addWalking } from './WalkLine';
 type LonLat = [number, number];
 const inside = (b: Bounds, [lon, lat]: LonLat) =>
   lon >= b[0] && lon <= b[2] && lat >= b[1] && lat <= b[3];
+const STRIPES = require('../../../assets/map/stripes.png'); // eslint-disable-line @typescript-eslint/no-require-imports
+
+/** Round a box out to whole steps, so small moves of the map give the same box. */
+const snapBox = (b: number[], step: number) => [
+  Math.floor(b[0] / step) * step - step,
+  Math.floor(b[1] / step) * step - step,
+  Math.ceil(b[2] / step) * step + step,
+  Math.ceil(b[3] / step) * step + step,
+];
 
 // Opening a map with no internet. Either a downloaded area (its streets, and nothing
 // outside it), or, for a place outside every downloaded area, the emergency pins on a
@@ -136,14 +146,37 @@ export function AreaMap() {
     camera.current?.flyTo({ center: here, zoom: 13, duration: 900 });
   };
 
-  // Places for what's on screen, but never the whole country at once.
+  // Which pins to hand the map. A saved map can't be moved outside its area, so that's
+  // all it ever needs: worked out once. Elsewhere, what's on screen plus a margin, rounded
+  // so that panning a little doesn't rebuild anything. (It used to send every place in the
+  // state, 10,000+ around a big city, each time the map stopped moving.)
   const wide = view[2] - view[0] > 12 || view[3] - view[1] > 8;
-  const box = wide ? boxAround(center, 250) : view;
-  const places = useMemo(() => {
-    const all = placesNear(box).filter((p) => shown.includes(p.kind));
-    return picked && !all.some((p) => p.id === picked.id) ? [...all, picked] : all;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [box.join(','), shown, picked]);
+  const boxKey = area
+    ? area.bounds.join(',')
+    : snapBox(wide ? boxAround(center, 200) : view, wide ? 2 : 0.5).join(',');
+  const inView = useMemo(
+    () => placesInBox(boxKey.split(',').map(Number)).filter((p) => shown.includes(p.kind)),
+    [boxKey, shown],
+  );
+  const places = useMemo(
+    () => (picked && !inView.some((p) => p.id === picked.id) ? [...inView, picked] : inView),
+    [inView, picked],
+  );
+
+  // Near the edge of a saved map, part of the screen shows ground that isn't saved.
+  const pastEdge =
+    !!area &&
+    (view[0] < area.bounds[0] - (view[2] - view[0]) * 0.08 ||
+      view[2] > area.bounds[2] + (view[2] - view[0]) * 0.08 ||
+      view[1] < area.bounds[1] - (view[3] - view[1]) * 0.08 ||
+      view[3] > area.bounds[3] + (view[3] - view[1]) * 0.08);
+  const [panelHeight, setPanelHeight] = useState(0);
+  // The closest saved map, offered when you're looking at somewhere that isn't saved.
+  const closestSaved = plain ? closestFirst(saved, center)[0] : undefined;
+  const here = plain ? labelArea(boxAround(center, 4) as Bounds) : undefined;
+  const saveHere = () =>
+    checkMapLimit() &&
+    router.replace({ pathname: '/map-download', params: { lon: center[0], lat: center[1] } });
 
   const onPlacePress = async (
     e: { nativeEvent: { features: GeoJSON.Feature[] } },
@@ -311,12 +344,21 @@ export function AreaMap() {
             maxBounds={area?.bounds}
             maxZoom={area ? Math.min(area.maxZoom + 2.5, 17) : 16}
           />
+          <Images images={{ stripes: STRIPES }} />
+          {/* Striped wherever nothing is saved: all of the plain map, or past a map's edge. */}
+          <GeoJSONSource id="not-saved" data={outsideOf(area?.bounds)}>
+            <Layer
+              id="not-saved-fill"
+              type="fill"
+              paint={{ 'fill-pattern': 'stripes', 'fill-opacity': plain ? 1 : 0.94 }}
+            />
+          </GeoJSONSource>
           {area && (
             <GeoJSONSource id="area-edge" data={outlineOf(area.bounds)}>
               <Layer
                 id="area-edge-line"
                 type="line"
-                paint={{ 'line-color': '#1F7A55', 'line-width': 3 }}
+                paint={{ 'line-color': '#1F7A55', 'line-width': 4 }}
               />
             </GeoJSONSource>
           )}
@@ -419,7 +461,7 @@ export function AreaMap() {
               }}
               numberOfLines={1}
             >
-              {label ? label.title : 'Emergency places'}
+              {label ? label.title : (here?.title ?? 'Emergency places')}
             </Text>
             {saved.length > (area ? 1 : 0) && (
               <AppIcon name="chevron-down" size={22} color={t.accent} />
@@ -440,7 +482,7 @@ export function AreaMap() {
               }}
               numberOfLines={1}
             >
-              {area ? areaLine(area) : 'Streets not downloaded here'}
+              {area ? 'Saved · works with no signal' : 'Not saved · places only'}
             </Text>
           </View>
         </Pressable>
@@ -474,8 +516,47 @@ export function AreaMap() {
         </View>
       </View>
 
+      {/* Somewhere with nothing saved: say so in the middle of the screen, not in small print. */}
+      {plain && !picked && (
+        <View
+          pointerEvents="none"
+          style={[s.noMap, { top: insets.top + 150, backgroundColor: t.sheet }]}
+        >
+          <AppIcon name="cloud-off" size={36} color={t.warn} />
+          <Text style={{ color: t.text, fontSize: 17, fontWeight: '800', textAlign: 'center' }}>
+            No street map saved here
+          </Text>
+          <Text style={{ color: t.text, fontSize: 15, textAlign: 'center' }}>
+            Only the emergency places show
+          </Text>
+        </View>
+      )}
+
+      {/* At the edge of a saved map: the striped part isn't saved, and won't show offline. */}
+      {pastEdge && !plan && !route && !picked && panelHeight > 0 && (
+        <View
+          pointerEvents="none"
+          style={[s.edge, { bottom: panelHeight + 10, backgroundColor: t.sheet }]}
+        >
+          <View style={[s.edgeIcon, { backgroundColor: '#FCEFC9' }]}>
+            <AppIcon name="alert-circle" size={24} color="#8A5300" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: t.text, fontSize: 16, fontWeight: '800' }} numberOfLines={1}>
+              Edge of your {label?.title} map
+            </Text>
+            <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>
+              The striped part isn’t saved, so it won’t show offline.
+            </Text>
+          </View>
+        </View>
+      )}
+
       {/* Bottom: the picked place, or what's shown and how to change it */}
-      <View style={[s.panel, { backgroundColor: t.sheet, paddingBottom: insets.bottom + 12 }]}>
+      <View
+        onLayout={(e) => setPanelHeight(e.nativeEvent.layout.height)}
+        style={[s.panel, { backgroundColor: t.sheet, paddingBottom: insets.bottom + 12 }]}
+      >
         {plan ? (
           <>
             <View style={s.cardHead}>
@@ -624,38 +705,87 @@ export function AreaMap() {
         ) : (
           <>
             {plain && (
-              <View style={{ gap: 8 }}>
-                <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
-                  The pins are real places, but you haven’t downloaded the streets around here.
-                </Text>
-                <Button
-                  label="Download this area"
-                  onPress={() =>
-                    checkMapLimit() &&
-                    router.replace({
-                      pathname: '/map-download',
-                      params: { lon: center[0], lat: center[1] },
-                    })
-                  }
-                />
-              </View>
+              <>
+                <View style={s.cardHead}>
+                  <View style={[s.notSavedIcon, { backgroundColor: '#FBE3DC' }]}>
+                    <AppIcon name="cloud-off" size={28} color="#B3311F" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: t.text, fontSize: 21, fontWeight: '800' }}>
+                      This area isn’t saved
+                    </Text>
+                    <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
+                      You’ll see hospitals and shelters, but no streets. Save it while you have
+                      internet, so it works with no signal.
+                    </Text>
+                  </View>
+                </View>
+                <Button label="Pick this area to save" icon="map-search" onPress={saveHere} />
+                {closestSaved && (
+                  <Pressable
+                    onPress={() =>
+                      router.replace({ pathname: '/map-view', params: { area: closestSaved.id } })
+                    }
+                    accessibilityRole="button"
+                    style={({ pressed }) => [
+                      s.showing,
+                      { backgroundColor: t.soft },
+                      pressed && { opacity: 0.8 },
+                    ]}
+                  >
+                    <AppIcon name="offline-pin" size={22} color={t.accent} />
+                    <View style={{ flex: 1 }}>
+                      <Text
+                        style={{ color: t.text, fontSize: 16, fontWeight: '800' }}
+                        numberOfLines={1}
+                      >
+                        Open your {labelArea(closestSaved.bounds, closestSaved.name).title} map
+                      </Text>
+                      <Text style={{ color: t.text, fontSize: 15 }} numberOfLines={1}>
+                        {formatMiles(milesBetween(center, middleOf(closestSaved.bounds)))}{' '}
+                        {directionTo(center, middleOf(closestSaved.bounds))} · saved
+                      </Text>
+                    </View>
+                    <AppIcon name="chevron-right" size={24} color={t.accent} />
+                  </Pressable>
+                )}
+              </>
             )}
-            <Pressable
-              onPress={() => setFiltersOpen(true)}
-              accessibilityRole="button"
-              style={({ pressed }) => [
-                s.showing,
-                { backgroundColor: t.soft },
-                pressed && { opacity: 0.8 },
-              ]}
-            >
-              <AppIcon name="tune" size={22} color={t.accent} />
-              <Text style={{ color: t.text, fontSize: 15, flex: 1 }} numberOfLines={2}>
-                <Text style={{ color: t.text, fontSize: 15, fontWeight: '800' }}>Showing: </Text>
-                {shownLabels.length ? shownLabels.join(', ') : 'nothing'}
-              </Text>
-              <Text style={{ color: t.accent, fontSize: 15, fontWeight: '800' }}>Change</Text>
-            </Pressable>
+            {!plain && (
+              <Pressable
+                onPress={() => setFiltersOpen(true)}
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  s.showing,
+                  { backgroundColor: t.soft },
+                  pressed && { opacity: 0.8 },
+                ]}
+              >
+                <AppIcon name="tune" size={22} color={t.accent} />
+                <Text style={{ color: t.text, fontSize: 15, flex: 1 }} numberOfLines={2}>
+                  <Text style={{ color: t.text, fontSize: 15, fontWeight: '800' }}>Showing: </Text>
+                  {shownLabels.length ? shownLabels.join(', ') : 'nothing'}
+                </Text>
+                <Text style={{ color: t.accent, fontSize: 15, fontWeight: '800' }}>Change</Text>
+              </Pressable>
+            )}
+            {pastEdge && (
+              <Pressable
+                onPress={saveHere}
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  s.showing,
+                  { backgroundColor: t.soft },
+                  pressed && { opacity: 0.8 },
+                ]}
+              >
+                <AppIcon name="map-search" size={22} color={t.accent} />
+                <Text style={{ color: t.text, fontSize: 16, fontWeight: '800', flex: 1 }}>
+                  Add the area past the edge
+                </Text>
+                <AppIcon name="chevron-right" size={24} color={t.accent} />
+              </Pressable>
+            )}
           </>
         )}
       </View>
@@ -742,6 +872,43 @@ const s = StyleSheet.create({
     left: '50%',
     marginTop: -46,
     marginLeft: -24,
+  },
+  noMap: {
+    position: 'absolute',
+    alignSelf: 'center',
+    alignItems: 'center',
+    gap: 2,
+    paddingHorizontal: 22,
+    paddingVertical: 14,
+    borderRadius: 20,
+    ...shadow,
+  },
+  edge: {
+    position: 'absolute',
+    left: 12,
+    right: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 18,
+    zIndex: 0,
+    ...shadow,
+  },
+  edgeIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  notSavedIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   close: {
     width: 34,

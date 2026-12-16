@@ -75,6 +75,10 @@ export function labelArea(bounds: Bounds, saved = ''): AreaLabel {
   let closest: Town | undefined;
   let closestMiles = Infinity;
   for (const t of list) {
+    // Most towns are far away in latitude alone: skip the exact sum for them. This runs
+    // each time the map stops moving on the save screen, over 16,000 towns.
+    const north = Math.abs(t.lat - mid[1]) * 69;
+    if (north >= closestMiles && (main || north > near)) continue;
     const d = milesBetween(mid, [t.lon, t.lat]);
     if (!main && d <= near) main = t;
     if (d < closestMiles) {

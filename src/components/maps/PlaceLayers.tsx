@@ -1,5 +1,5 @@
 import { GeoJSONSource, GeoJSONSourceRef, Layer } from '@maplibre/maplibre-react-native';
-import { RefObject } from 'react';
+import { RefObject, useMemo } from 'react';
 import { byKind, kindOf, Place, toFeatures } from '../../lib/places-db';
 
 type Press = { nativeEvent: { features: GeoJSON.Feature[] } };
@@ -18,9 +18,16 @@ export function PlaceLayers(props: {
   onPress: (e: Press, source: RefObject<GeoJSONSourceRef | null>) => void;
 }) {
   const { labels } = props;
-  const hospitals = toFeatures(props.places.filter((p) => p.kind === 'hospital'));
-  const rest = toFeatures(props.places.filter((p) => p.kind !== 'hospital'));
-  const picked = toFeatures(props.picked ? [props.picked] : []);
+  // Built only when the places change, so moving the map or opening a card doesn't send
+  // every pin to the map again (that was a big part of the lag).
+  const { hospitals, rest } = useMemo(
+    () => ({
+      hospitals: toFeatures(props.places.filter((p) => p.kind === 'hospital')),
+      rest: toFeatures(props.places.filter((p) => p.kind !== 'hospital')),
+    }),
+    [props.places],
+  );
+  const picked = useMemo(() => toFeatures(props.picked ? [props.picked] : []), [props.picked]);
   const red = kindOf('hospital')!.color;
   return (
     <>

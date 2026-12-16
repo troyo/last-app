@@ -72,12 +72,9 @@ export function MapsScreen() {
   );
   const busy = areas.filter((a) => a.state === 'downloading');
   const shown = done.find((a) => a.id === pickedId) ?? done[0];
-  // Downloading first, then stopped ones (they need a tap), then the finished maps.
-  const list = [
-    ...areas.filter((a) => a.state === 'downloading'),
-    ...areas.filter((a) => a.state === 'paused'),
-    ...done,
-  ];
+  // Maps that are saving show at the very top of the page, so the list has stopped ones
+  // first (they need a tap), then the finished maps.
+  const list = [...areas.filter((a) => a.state === 'paused'), ...done];
 
   // Distances are from you when we know where you are, otherwise from the map on show or state.
   const from: LonLat | null = me ?? (shown ? middleOf(shown.bounds) : st ? [st.lon, st.lat] : null);
@@ -125,6 +122,11 @@ export function MapsScreen() {
         Download maps of the places that matter while you have internet. After that they work with
         no signal at all.
       </Text>
+
+      {/* ----- Maps saving right now, first thing on the page ----- */}
+      {busy.map((a) => (
+        <Saving key={a.id} area={a} />
+      ))}
 
       {/* ----- The closest saved map, on show; tap to open, chips to switch ----- */}
       {shown ? (
@@ -180,13 +182,9 @@ export function MapsScreen() {
           )}
           <ShownMap area={shown} me={me} onOpen={() => openArea(shown)} />
         </>
-      ) : (
+      ) : busy.length ? null : (
         <Card style={s.status}>
-          <IconTile
-            name={busy.length ? 'downloading' : 'cloud-off'}
-            hue={busy.length ? 'blue' : 'coral'}
-            size={52}
-          />
+          <IconTile name="cloud-off" hue="coral" size={52} />
           <View style={{ flex: 1, gap: 2 }}>
             <Text
               style={{
@@ -196,16 +194,10 @@ export function MapsScreen() {
                 lineHeight: 24,
               }}
             >
-              {busy.length
-                ? 'Your first map is downloading'
-                : loaded
-                  ? 'No maps downloaded yet'
-                  : 'Checking your maps…'}
+              {loaded ? 'No maps saved yet' : 'Checking your maps…'}
             </Text>
             <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>
-              {busy.length
-                ? 'Keep the app open until it finishes.'
-                : 'Download one now, while you still have internet.'}
+              Save one now, while you still have internet.
             </Text>
           </View>
         </Card>
@@ -220,9 +212,10 @@ export function MapsScreen() {
           pressed && { opacity: 0.85 },
         ]}
       >
-        <AppIcon name="download" size={24} color={t.accentText} />
+        {/* Opens the area picker, so a map-search icon: nothing downloads from this tap. */}
+        <AppIcon name="map-search" size={24} color={t.accentText} />
         <Text style={{ color: t.accentText, fontSize: 18, fontWeight: '800' }}>
-          {areas.length ? 'Download another area' : 'Download an area'}
+          {areas.length ? 'Add another area' : 'Add an area'}
         </Text>
       </Pressable>
       {/* Free includes one map. Say so plainly, before anyone hits the limit. */}
@@ -360,6 +353,41 @@ export function MapsScreen() {
   );
 }
 
+/** A map that is saving right now: big, with how far it's got. */
+function Saving(props: { area: Area }) {
+  const t = useTheme();
+  const hues = useHues();
+  const a = props.area;
+  const blue = hues.blue.color;
+  return (
+    <Card style={{ padding: 16, gap: 10, borderColor: blue, borderWidth: 1 }}>
+      <View style={s.rowTop}>
+        <IconTile name="downloading" hue="blue" size={48} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }} numberOfLines={1}>
+            Saving {titleOf(a)}
+          </Text>
+          <Text style={{ color: t.text, fontSize: 15 }} numberOfLines={1}>
+            {a.megabytes ? `About ${a.megabytes} MB` : areaLine(a)}
+          </Text>
+        </View>
+        <Text style={{ color: blue, fontSize: 22, fontWeight: '800' }}>{a.percent}%</Text>
+      </View>
+      <View style={[s.barBg, { backgroundColor: t.soft, height: 10, borderRadius: 5 }]}>
+        <View
+          style={[
+            s.bar,
+            { width: `${Math.max(a.percent, 3)}%`, backgroundColor: blue, height: 10 },
+          ]}
+        />
+      </View>
+      <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
+        Keep the app open. You can look around while it saves.
+      </Text>
+    </Card>
+  );
+}
+
 /** The map on show at the top of the page: a picture of it and what it covers. */
 function ShownMap(props: { area: Area; me: LonLat | null; onOpen: () => void }) {
   const t = useTheme();
@@ -449,7 +477,7 @@ function AreaRow(props: {
             </Text>
           </View>
         </View>
-        {a.state === 'done' ? <AppIcon name="chevron-right" size={26} color={t.muted} /> : null}
+        {a.state === 'done' ? <AppIcon name="chevron-right" size={26} color={t.accent} /> : null}
       </View>
 
       {a.state === 'done' && <WalkLine area={a} />}
