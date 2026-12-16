@@ -1,7 +1,7 @@
 // Plain names for saved maps, worked out with no internet from a list of US towns that
 // ships inside the app. "Town · 11/17/2026" tells you nothing; "Miami, FL" does.
 import TOWNS from '../data/towns';
-import { AREA_NAMES, AREA_SIZES, Bounds } from './map-areas';
+import { AREA_NAMES, AREA_SIZES, Bounds, boundsAround } from './map-areas';
 import { milesBetween } from './places-db';
 
 type LonLat = [number, number];
@@ -120,4 +120,13 @@ export function closestFirst<T extends { bounds: Bounds }>(list: T[], from: LonL
   const score = (a: T) =>
     milesToArea(a.bounds, from) * 1000 + milesBetween(from, middleOf(a.bounds));
   return [...list].sort((a, b) => score(a) - score(b));
+}
+
+/**
+ * A name for a spot that has no address (pinned from GPS): "Near Miami, FL", from the towns
+ * built into the app, so it works with no signal.
+ */
+export function nearName(lat: number, lon: number): string {
+  const title = labelArea(boundsAround(lon, lat, 2)).title;
+  return title ? `Near ${title}` : 'Pinned on the map';
 }

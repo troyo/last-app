@@ -20,6 +20,8 @@ export const CODES_URL = 'https://last-app-codes.vercel.app/api/codes';
 export const INVITE_URL = 'https://last-app-codes.vercel.app/api/invite';
 /** The page a friend opens from an invite link: add the invite code to the end. */
 export const INVITE_PAGE = 'https://last-app-codes.vercel.app/i/';
+/** The page a family plan link opens. The plan itself rides after the "#", which is never sent to the site. */
+export const PLAN_PAGE = 'https://trylastapp.com/plan/';
 
 // The support form in Settings (src/app/support.tsx) posts here. Web3Forms turns the post into
 // an email to the support inbox. The inbox address is set on their side and is never in the

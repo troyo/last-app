@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#16213f">
+<title>You're invited to an emergency plan | Last App</title>
+<meta property="og:title" content="You're invited to our emergency plan">
+<meta property="og:description" content="If phones ever go down, this is where we meet. Tap to join the group. It works with no signal.">
+<meta property="og:image" content="https://trylastapp.com/img/og.jpg">
+<link rel="icon" href="/favicon.png">
+<link rel="preload" href="/fonts/InterDisplay-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face { font-family: 'Inter Display'; src: url('/fonts/InterDisplay-ExtraBold.woff2') format('woff2'); font-weight: 800; font-display: swap; }
+  @font-face { font-family: 'Inter Display'; src: url('/fonts/InterDisplay-SemiBold.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+  :root { --display: 'Inter Display', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif; --night: #0b1626; --red: #ff3b30; --halo: #ff6b5e; --glow: #7be3b4; --ink: #0e2a21; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font: 18px/1.5 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif; background: var(--night); color: #fff; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { font-family: var(--display); font-weight: 800; letter-spacing: -0.025em; line-height: 1.08; margin: 0; text-wrap: balance; }
+  p { margin: 0; text-wrap: pretty; }
+  .wrap { width: min(520px, 100% - 44px); margin-inline: auto; }
+
+  /* First screen: the cabin at dusk, the invitation over the sky. */
+  .hero { position: relative; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; isolation: isolate; overflow: hidden; }
+  .hero > .wrap { flex: 1; display: flex; flex-direction: column; }
+  .hero picture, .hero .shade { position: absolute; inset: 0; z-index: -1; }
+  .hero img.bg { width: 100%; height: 100%; object-fit: cover; object-position: 60% 100%; display: block; }
+  .hero .shade { background: linear-gradient(180deg, rgba(9, 16, 38, .84) 0%, rgba(9, 16, 38, .66) 40%, rgba(9, 16, 38, .2) 62%, rgba(9, 16, 38, .34) 80%, rgba(11, 22, 38, .92) 100%); }
+  .brand { display: flex; align-items: center; gap: 10px; padding: max(18px, env(safe-area-inset-top)) 0 0; font-family: var(--display); font-weight: 800; font-size: 19px; color: #fff; text-decoration: none; }
+  .brand img { width: 34px; height: 34px; border-radius: 9px; }
+  /* The invitation fills the first screen: words spread down it, buttons at the bottom. */
+  .invite { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 18px 0 max(18px, env(safe-area-inset-bottom)); text-align: center; }
+  .invite .words { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 14px; width: 100%; padding: 6px 0 14px; }
+  /* Words sit high on the photo; the group's circles sit low, just above the button. */
+  .invite .words > div:last-child { margin-top: auto; }
+  /* The same calm beacon as in the app: a steady light, a slow glow, soft rings. */
+  .beacon { position: relative; width: 84px; height: 84px; flex: none; }
+  .beacon i { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid var(--halo); background: rgba(255, 107, 94, .08); opacity: 0; animation: ring 3.6s cubic-bezier(.22, .61, .36, 1) infinite; }
+  .beacon i:nth-child(2) { animation-delay: 1.2s; }
+  .beacon i:nth-child(3) { animation-delay: 2.4s; }
+  .beacon u { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 107, 94, .55), rgba(255, 107, 94, 0) 70%); animation: breathe 3.6s ease-in-out infinite; }
+  .beacon b { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px; border-radius: 50%; background: radial-gradient(circle, #ffe3dc 0 22%, var(--red) 30%); box-shadow: 0 0 16px 4px rgba(255, 59, 48, .55); }
+  @keyframes breathe { 0%, 100% { transform: scale(.86); opacity: .7; } 50% { transform: scale(1.12); opacity: 1; } }
+  @keyframes ring { 0% { transform: scale(.22); opacity: 0; } 12% { opacity: .5; } 100% { transform: scale(1); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .beacon i, .beacon u { animation: none; } .beacon i { opacity: .2; } .beacon i:nth-child(2) { transform: scale(.66); } .beacon i:nth-child(3) { transform: scale(.4); } }
+  h1 { font-size: clamp(34px, 9.2vw, 46px); margin: 0; text-shadow: 0 2px 24px rgba(5, 10, 30, .5); }
+  .lead { font-size: 19px; line-height: 1.5; color: rgba(255, 255, 255, .94); text-shadow: 0 1px 14px rgba(5, 10, 30, .6); }
+  .faces { display: flex; justify-content: center; align-items: center; }
+  .face { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-weight: 800; font-size: 16px; color: #fff; border: 2px solid #fff; margin-left: -9px; box-shadow: 0 4px 14px rgba(0, 0, 0, .3); }
+  .face:first-child { margin-left: 0; }
+  .who { margin: 6px 0 0; font-weight: 700; font-size: 15px; text-shadow: 0 1px 12px rgba(5, 10, 30, .7); }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 18px 20px; border-radius: 999px; font-family: var(--display); font-weight: 800; font-size: 19px; text-decoration: none; }
+  .btn.main { background: #fff; color: var(--ink); box-shadow: 0 10px 34px rgba(0, 0, 0, .35); }
+  .btn.second { background: rgba(8, 20, 40, .55); color: #fff; border: 1.5px solid rgba(255, 255, 255, .4); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .btn svg { width: 22px; height: 22px; flex: none; }
+  .cta { width: 100%; display: grid; gap: 10px; }
+  .have { font-weight: 700; font-size: 17px; color: #fff; text-align: center; text-underline-offset: 3px; text-shadow: 0 1px 10px rgba(5, 10, 30, .7); padding: 4px 0; }
+  .fine { font-size: 15px; font-weight: 600; text-align: center; color: rgba(255, 255, 255, .92); text-shadow: 0 1px 10px rgba(5, 10, 30, .7); }
+
+  section { padding: 44px 0 0; }
+  h2 { font-size: 29px; margin: 0 0 16px; }
+  .card { background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .16); border-radius: 24px; padding: 20px; }
+  .row { display: flex; gap: 14px; padding: 0 0 16px; }
+  .row:last-child { padding: 0; }
+  .num { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-weight: 800; font-size: 17px; background: rgba(123, 227, 180, .16); color: var(--glow); }
+  .num.red { background: rgba(255, 107, 94, .18); color: #ff9c92; }
+  .t { font-size: 15px; font-weight: 700; color: rgba(255, 255, 255, .82); }
+  .v { font-size: 19px; font-weight: 700; line-height: 1.35; white-space: pre-line; overflow-wrap: anywhere; }
+  .steps .v { font-weight: 700; }
+  .steps .s { font-size: 17px; color: rgba(255, 255, 255, .86); }
+
+  .sell { display: grid; gap: 14px; }
+  .feat { display: flex; gap: 14px; align-items: flex-start; }
+  .feat svg { width: 26px; height: 26px; flex: none; margin-top: 2px; color: var(--glow); }
+  .feat b { display: block; font-size: 19px; }
+  .feat span { font-size: 17px; color: rgba(255, 255, 255, .86); }
+  .phones { display: flex; justify-content: center; gap: 14px; margin: 26px 0 0; }
+  .phones img { width: 46%; max-width: 220px; height: auto; border-radius: 26px; border: 5px solid #1b2738; box-shadow: 0 18px 50px rgba(0, 0, 0, .5); display: block; }
+  .phones img:last-child { margin-top: 34px; }
+  .end { padding: 44px 0 calc(120px + env(safe-area-inset-bottom)); text-align: center; }
+  .end p { color: rgba(255, 255, 255, .86); font-size: 16px; margin: 16px 0 0; }
+  .end a.link { color: #fff; }
+
+  /* A download bar that stays in reach once the first button has scrolled away. */
+  .stick { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: rgba(11, 22, 38, .9); border-top: 1px solid rgba(255, 255, 255, .14); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); display: flex; align-items: center; gap: 12px; transform: translateY(110%); transition: transform .3s ease; }
+  .stick.on { transform: none; }
+  .stick img { width: 44px; height: 44px; border-radius: 11px; flex: none; }
+  .stick div { flex: 1; min-width: 0; line-height: 1.25; }
+  .stick b { display: block; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stick span { font-size: 14px; color: rgba(255, 255, 255, .86); }
+  .stick a { flex: none; padding: 11px 20px; border-radius: 999px; background: #fff; color: var(--ink); font-weight: 800; text-decoration: none; font-size: 16px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="hero">
+  <picture>
+    <source media="(min-width: 761px)" srcset="/img/hero/dusk.webp">
+    <img class="bg" src="/img/hero/dusk-m.webp" alt="" fetchpriority="high">
+  </picture>
+  <div class="shade"></div>
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/img/icon-96.png" alt="" width="34" height="34">Last App</a>
+    <div class="invite">
+      <div class="words">
+        <div class="beacon" aria-hidden="true"><i></i><i></i><i></i><u></u><b></b></div>
+        <h1 id="title">You're invited to an emergency plan</h1>
+        <p class="lead" id="lead">If phones and the internet ever go down, they want a meeting point with you that works offline.</p>
+        <div>
+          <div class="faces" id="faces" hidden></div>
+          <p class="who" id="who" hidden></p>
+        </div>
+      </div>
+      <div class="cta">
+        <a class="btn main" id="get" data-get href="https://apps.apple.com/app/apple-store/id6836123951?pt=128427043&amp;ct=family-plan&amp;mt=8">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.05 12.54c-.03-2.7 2.2-4 2.3-4.06-1.25-1.83-3.2-2.08-3.9-2.11-1.66-.17-3.24.98-4.08.98-.84 0-2.14-.96-3.52-.93-1.81.03-3.48 1.05-4.41 2.67-1.88 3.26-.48 8.09 1.35 10.74.9 1.3 1.97 2.75 3.37 2.7 1.35-.05 1.86-.87 3.5-.87 1.63 0 2.09.87 3.52.84 1.45-.02 2.37-1.32 3.26-2.62 1.03-1.5 1.45-2.96 1.48-3.03-.03-.02-2.84-1.09-2.87-4.31zM14.37 4.6c.74-.9 1.24-2.15 1.1-3.4-1.07.04-2.36.71-3.13 1.61-.69.8-1.29 2.07-1.13 3.3 1.19.09 2.41-.61 3.16-1.51z"/></svg>
+          <span id="getText">Download Last App to join</span>
+        </a>
+        <p class="fine" id="fine">The app is free to use.</p>
+        <a class="have" id="open" href="#" hidden>Already have the app? Open the plan</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section>
+  <div class="wrap">
+    <h2>How to join</h2>
+    <div class="card steps">
+      <div class="row"><div class="num">1</div><div><div class="v">Download Last App</div><div class="s">It's free and takes a minute.</div></div></div>
+      <div class="row"><div class="num">2</div><div><div class="v">Tap this link again</div><div class="s">Your group opens in the app, ready to join.</div></div></div>
+      <div class="row"><div class="num">3</div><div><div class="v">Add your home</div><div class="s">Everyone in the group gets pinned on a map that works with no signal.</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Why Last App</h2>
+    <div class="sell">
+      <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><div><b>Works with no internet</b><span>Everything is saved on your phone before you need it.</span></div></div>
+      <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><div><b>Offline maps and walking directions</b><span>Find your people, hospitals and shelters when the network is down.</span></div></div>
+      <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><div><b>Step-by-step help for emergencies</b><span>First aid, storms, power cuts and clean water, in plain words with pictures.</span></div></div>
+    </div>
+    <div class="phones">
+      <img src="/img/shot-walk.webp" alt="Last App showing walking directions on an offline map" width="640" height="1018" loading="lazy">
+      <img src="/img/shot-help.webp" alt="Last App showing a step-by-step first aid guide" width="640" height="1018" loading="lazy">
+    </div>
+  </div>
+</section>
+
+<div class="end">
+  <div class="wrap">
+    <a class="btn main" data-get href="https://apps.apple.com/app/apple-store/id6836123951?pt=128427043&amp;ct=family-plan&amp;mt=8"><span id="getText2">Download Last App to join</span></a>
+    <p>Private by design: this plan lives inside your link and on your phones. It is never stored on this website.</p>
+    <p><a class="link" href="/">More about Last App</a></p>
+  </div>
+</div>
+
+<div class="stick" id="stick">
+  <img src="/img/icon-96.png" alt="" width="44" height="44">
+  <div><b id="stickTitle">Join the plan</b><span>Free on iPhone</span></div>
+  <a data-get href="https://apps.apple.com/app/apple-store/id6836123951?pt=128427043&amp;ct=family-plan&amp;mt=8">Get</a>
+</div>
+
+<script>
+// The plan rides after the "#" in the link. Browsers never send that part to a website:
+// it is read here, on this phone, and handed to the app.
+(function () {
+  var data = location.hash.replace(/^#/, '');
+  var code = (new URLSearchParams(location.search).get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  var me = (new URLSearchParams(location.search).get('m') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24);
+  var el = function (id) { return document.getElementById(id); };
+  var make = function (tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+
+  // The download bar appears once the first button is off the screen.
+  var stick = el('stick');
+  if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { stick.classList.toggle('on', !e[0].isIntersecting); }).observe(el('get'));
+  else stick.classList.add('on');
+
+  // Newer links are squeezed to stay short (they start with "2"); older ones are plain.
+  var bytes = function (d) {
+    var b = atob(d.replace(/-/g, '+').replace(/_/g, '/'));
+    var out = new Uint8Array(b.length);
+    for (var i = 0; i < b.length; i++) out[i] = b.charCodeAt(i);
+    return out;
+  };
+  var text = function (u8) { return new TextDecoder().decode(u8); };
+  var missing = function () {
+    // No plan in the link (or part of it was lost): still a fine page for the app itself.
+    if (data || code || me) {
+      el('title').textContent = "This invite link is missing a piece";
+      el('lead').textContent = 'Ask them to send the plan again. You can still get Last App now.';
+      el('getText').textContent = el('getText2').textContent = 'Download Last App';
+      el('fine').hidden = true;
+    }
+  };
+  var ok = /^[A-Za-z0-9_-]+$/.test(data);
+  if (!ok) return missing();
+  if (data.charAt(0) === '2') {
+    if (!('DecompressionStream' in window)) return; // old browser: the plain page still works
+    new Response(new Blob([bytes(data.slice(1))]).stream().pipeThrough(new DecompressionStream('deflate-raw')))
+      .arrayBuffer()
+      .then(function (buf) {
+        var l = JSON.parse(text(new Uint8Array(buf)));
+        if (!Array.isArray(l) || !Array.isArray(l[14])) throw 0;
+        show({ f: l[1], g: l[2], p: l[14].map(function (p) { return { i: p[0], n: p[1] }; }) });
+      })
+      .catch(missing);
+    return;
+  }
+  try {
+    var plan = JSON.parse(text(bytes(data)));
+    if (!plan || plan.v !== 1 || !Array.isArray(plan.p)) throw 0;
+    show(plan);
+  } catch (e) { missing(); }
+
+  function show(plan) {
+  var clip = function (s, n) { return String(s == null ? '' : s).slice(0, n).trim(); };
+  var from = clip(plan.f, 40);
+  var first = from.split(/\s+/)[0];
+  if (from) {
+        el('title').textContent = from + ' invited you to be part of their emergency plan';
+    el('lead').textContent = 'If phones and the internet ever go down, ' + first + ' wants a meeting point with you that works offline.';
+    el('getText').textContent = el('getText2').textContent = 'Download to join ' + first;
+    el('stickTitle').textContent = 'Join ' + first + "'s plan";
+    var group = clip(plan.g, 40);
+    if (group) el('lead').textContent = first + ' wants you in ' + group + ': a meeting point that works offline if phones and the internet ever go down.';
+    // A personal link greets the person it was made for.
+    var you = '';
+    plan.p.forEach(function (p) { if (me && p && p.i === me) you = clip(p.n, 40).split(/\s+/)[0]; });
+    if (you) el('title').textContent = you + ', ' + from + ' invited you to be part of their emergency plan';
+    document.title = from + ' invited you to an emergency plan | Last App';
+  }
+
+  // Who is in it: a row of initials, with an empty seat for you.
+  var names = plan.p.map(function (p) { return clip(p && p.n, 40); }).filter(Boolean);
+  var colors = ['#1c8361', '#e8601e', '#3b6fd4', '#b0489a', '#c9952b', '#2a8f9c'];
+  var faces = el('faces');
+  names.slice(0, 6).forEach(function (n, i) {
+    var f = make('div', 'face', n.charAt(0).toUpperCase());
+    f.style.background = colors[i % colors.length];
+    faces.appendChild(f);
+  });
+  if (faces.childNodes.length) {
+    faces.hidden = false;
+    var who = el('who');
+    var shown = names.slice(0, 4);
+    who.textContent = names.length > 4 ? shown.join(', ') + ' and ' + (names.length - 4) + ' more' : shown.length > 1 ? shown.slice(0, -1).join(', ') + ' and ' + shown[shown.length - 1] : shown[0];
+    who.hidden = false;
+  }
+
+  var open = el('open');
+  open.href = 'lastapp:///family?join=' + data + (code ? '&code=' + code : '') + (me ? '&me=' + me : '');
+  open.hidden = false;
+
+  // Not an iPhone: the app can't be installed here, so say so plainly and keep the plan readable.
+  var ua = navigator.userAgent || '';
+  var apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && 'ontouchend' in document);
+  if (!apple) {
+    el('fine').textContent = /Android/.test(ua)
+      ? 'Last App is on iPhone for now. Ask them to tell you the meeting place.'
+      : 'Open this link on your iPhone to join.';
+    open.hidden = true;
+  }
+  }
+})();
+</script>
+</body>
+</html>

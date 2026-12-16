@@ -1,15 +1,21 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Card, IconName, IconTile, Text } from '../components/ui';
 import { SUPPORT_FORM_KEY } from '../lib/config';
 import { getProfile, GOALS } from '../lib/place';
-import { HUES, Hue, useTheme } from '../lib/theme';
+import { getFamily, hasPlan } from '../lib/family';
+import { getMyCard, hasMyCard } from '../lib/my-card';
+import { getTextScale, setTextScale, TEXT_SCALES, useTextScale } from '../lib/text-scale';
+import { HUES, Hue, setNight, useNight, useTheme } from '../lib/theme';
 
 // The answers from setup, in one place, so they are easy to change later.
 export default function Settings() {
   const t = useTheme();
+  const night = useNight();
+  useTextScale(); // redraw when the size changes
+  const sizeAt = getTextScale();
   // An answer may have changed on the page we just came back from.
   const [, refresh] = useState(0);
   useFocusEffect(useCallback(() => refresh((n) => n + 1), []));
@@ -41,6 +47,24 @@ export default function Settings() {
       to: '/place',
     },
     {
+      icon: 'medical-bag',
+      hue: 'red',
+      title: 'My emergency card',
+      sub: hasMyCard()
+        ? getMyCard().name.trim() || 'Show, send or change it'
+        : 'What a helper needs to know',
+      to: '/me',
+    },
+    {
+      icon: 'human-male-female-child',
+      hue: 'teal',
+      title: 'My group',
+      sub: hasPlan()
+        ? `Meet at: ${getFamily().near.trim() || getFamily().far.trim()}`
+        : 'How you’ll find each other',
+      to: '/family',
+    },
+    {
       icon: 'bag-personal',
       hue: 'brown',
       title: 'My library',
@@ -70,6 +94,61 @@ export default function Settings() {
 
   return (
     <ScrollView contentContainerStyle={s.wrap}>
+      <Card style={s.row}>
+        <IconTile name="weather-night" {...HUES.violet} size={44} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: t.text, fontSize: 16, fontWeight: '800' }}>Night mode</Text>
+          <Text style={{ color: t.muted, fontSize: 15, lineHeight: 21 }}>
+            Black screen, dim red words. Saves battery.
+          </Text>
+        </View>
+        <Switch
+          value={night}
+          onValueChange={setNight}
+          accessibilityLabel="Night mode"
+          trackColor={{ true: t.accent }}
+        />
+      </Card>
+      <Card style={{ gap: 10 }}>
+        <View style={s.row}>
+          <IconTile name="format-size" {...HUES.blue} size={44} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: t.text, fontSize: 16, fontWeight: '800' }}>Text size</Text>
+            <Text style={{ color: t.muted, fontSize: 15, lineHeight: 21 }}>
+              Make every page easier to read.
+            </Text>
+          </View>
+        </View>
+        <View style={s.sizes}>
+          {TEXT_SCALES.map((size, i) => {
+            const on = i === sizeAt;
+            return (
+              <Pressable
+                key={size.name}
+                onPress={() => setTextScale(i)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={`${size.name} text`}
+                style={[
+                  s.size,
+                  {
+                    backgroundColor: on ? t.accent : t.soft,
+                    borderColor: on ? t.accent : t.border,
+                  },
+                ]}
+              >
+                <Text
+                  // The letter shows the size itself, so it does not grow a second time.
+                  maxFontSizeMultiplier={1}
+                  style={{ color: on ? t.accentText : t.text, fontSize: 18, fontWeight: '700' }}
+                >
+                  {size.name}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </Card>
       {rows.map((r) => (
         <Card key={r.title} onPress={() => router.push(r.to as never)} style={s.row}>
           <IconTile name={r.icon} {...HUES[r.hue]} size={44} />
@@ -89,4 +168,14 @@ export default function Settings() {
 const s = StyleSheet.create({
   wrap: { padding: 18, gap: 10, paddingBottom: 40 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  sizes: { flexDirection: 'row', gap: 8 },
+  size: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: 14,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
 });

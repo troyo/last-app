@@ -25,6 +25,15 @@ import {
   UpgradeNudge,
 } from '../../components/UpgradeCard';
 import { hasAgreed } from '../../lib/agreement';
+import {
+  familyAsked,
+  getFamily,
+  joinedCount,
+  heldJoin,
+  hasPlan,
+  saveFamily,
+  showFamilyReminder,
+} from '../../lib/family';
 import { formatBytes, itemsForPack } from '../../lib/catalog';
 import { getChecklists, goalChecklist, isGoal, progressOf } from '../../lib/checklists';
 import { CLIMATE_TIPS, HAZARDS } from '../../lib/hazards';
@@ -34,7 +43,9 @@ import { CLIMATES, getProfile, GOALS, placeAsked, Profile, waterPerDay } from '.
 import { setupDone } from '../../lib/first-pack';
 import { findQuickHelp, QUICK_HELP, QuickHelp } from '../../lib/quick-help';
 import { recentHelp } from '../../lib/recent';
+import { logPressure } from '../../lib/pressure';
 import { SITUATIONS } from '../../lib/situations';
+import { cardTotal } from '../../lib/card-tiers';
 import { cardFor, learnedIn, SKILL_PATHS, todaysSkill } from '../../lib/skills';
 import { useHues, useTheme } from '../../lib/theme';
 import { currentPhase, planProgress } from '../../lib/year-plan';
@@ -106,9 +117,13 @@ export default function Home() {
   const [question, setQuestion] = useState('');
   // How tall the typed question is, so the Ask box can grow to show all of it.
   const [askTall, setAskTall] = useState(40);
+  // Closing the family plan reminder redraws Home without it.
+  const [, redraw] = useState(0);
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
+      // Storm watch needs a reading now and then; opening the app is when it can take one.
+      logPressure();
       return () => setFocused(false);
     }, []),
   );
@@ -119,10 +134,24 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [state.pack, version],
   );
+  // The number shown: saved library guides plus the built-in cards that size opens, the same
+  // way guideCount() counts everywhere else, so Home never disagrees with the other screens.
+  const savedCount = onPhone.length + (state.pack ? cardTotal(state.pack) : 0);
 
   if (!hasSeenWelcome()) return <Redirect href="/welcome" />;
   if (!hasAgreed()) return <Redirect href="/agree" />;
   if (!placeAsked()) return <Redirect href="/place" />;
+  // New in setup: the family plan ("how will you find each other?"). It can be skipped, and
+  // people who set the app up before it existed are not sent back; Home reminds them instead.
+  // A plan link opened before setup was finished: show that plan now.
+  const held = heldJoin();
+  if (held)
+    return (
+      <Redirect
+        href={{ pathname: '/family', params: { join: held.data, code: held.code, me: held.me } }}
+      />
+    );
+  if (!setupDone() && !familyAsked()) return <Redirect href="/family?setup=1" />;
   // The last pages of setup: "you're all set", a rating, and a look at the bigger packs.
   if (!setupDone()) return <Redirect href="/ready" />;
 
@@ -259,7 +288,7 @@ export default function Home() {
                   </Text>
                 </View>
                 <View style={s.stats}>
-                  <Stat big={onPhone.length.toLocaleString()} small="guides" />
+                  <Stat big={savedCount.toLocaleString()} small="guides" />
                   <Stat big={pct(goalPct.done, goalPct.total)} small="3-day kit" line />
                   <Stat big={pct(plan.done, plan.total)} small="year plan" line />
                 </View>
@@ -382,7 +411,8 @@ export default function Home() {
           </View>
 
           <Section title="What’s happening?" />
-          {/* Start from the situation, not the topic. Each one opens a short plan. */}
+          {/* Start from the situation, not the topic. Each one opens a short plan. Six of them
+              fill two rows; the Emergency tab holds everything else. */}
           <View style={s.grid}>
             {others.map((sit) => (
               <View key={sit.id} style={s.third}>
@@ -395,17 +425,71 @@ export default function Home() {
                 />
               </View>
             ))}
-            {/* Rounds the grid out to two full rows. */}
-            <View style={s.third}>
-              <Tile
-                small
-                icon="emergency"
-                hue="red"
-                title="More help"
-                onPress={() => router.push('/emergency')}
-              />
-            </View>
           </View>
+
+          {/* Things the phone itself can do, and the facts about you a helper would need. */}
+          <View style={[s.grid, { marginTop: 0 }]}>
+            {(
+              [
+                { icon: 'compass', hue: 'blue', title: 'Tools', href: '/tools' },
+                { icon: 'medical-bag', hue: 'red', title: 'My card', href: '/me' },
+                { icon: 'meditation', hue: 'violet', title: 'Feeling stressed?', href: '/calm' },
+              ] as const
+            ).map((x) => (
+              <View key={x.href} style={s.third}>
+                <Tile
+                  small
+                  icon={x.icon}
+                  hue={x.hue}
+                  title={x.title}
+                  onPress={() => router.push(x.href)}
+                />
+              </View>
+            ))}
+          </View>
+
+          {/* The family plan: a reminder until it is made or closed, then a quiet way back in. */}
+          {showFamilyReminder() ? (
+            <Card style={{ marginTop: 12, gap: 10 }}>
+              <View style={s.row}>
+                <IconTile name="account-group" hue="violet" size={44} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>
+                    Start your emergency group
+                  </Text>
+                  <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
+                    Pick where you’ll all meet if phones go down.
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={() => {
+                    saveFamily({ hidden: true });
+                    redraw((n) => n + 1);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close this reminder"
+                  hitSlop={12}
+                >
+                  <Ionicons name="close" size={22} color={t.text} />
+                </Pressable>
+              </View>
+              <Button label="Set it up" onPress={() => router.push('/family')} />
+            </Card>
+          ) : hasPlan() ? (
+            <Card onPress={() => router.push('/family')} style={[s.row, { marginTop: 12 }]}>
+              <IconTile name="account-group" hue="violet" size={44} />
+              <Text
+                style={{ color: t.text, fontSize: 17, fontWeight: '800', flex: 1 }}
+                numberOfLines={1}
+              >
+                {getFamily().name?.trim() || 'My group'}
+              </Text>
+              <Text style={{ color: t.text, fontSize: 17 }}>
+                {joinedCount().all} {joinedCount().all === 1 ? 'person' : 'people'}
+              </Text>
+              <Ionicons name="chevron-forward" size={20} color={t.text} />
+            </Card>
+          ) : null}
 
           {/* Unlimited, always in sight but small: emergencies stay on the first screen. In the
               last days of a free trial, the reminder we promised takes its place. */}
@@ -696,7 +780,7 @@ export default function Home() {
             <View style={[s.row, { gap: 8, marginTop: 26, justifyContent: 'center' }]}>
               <Ionicons name="checkmark-circle" size={20} color={t.good} />
               <Text style={{ color: t.text, fontSize: 15 }}>
-                {onPhone.length.toLocaleString()} guides saved. All of it works offline.
+                {savedCount.toLocaleString()} guides saved. All of it works offline.
               </Text>
             </View>
           )}
@@ -847,6 +931,8 @@ const s = StyleSheet.create({
   section: { fontSize: 22, fontWeight: '800', lineHeight: 28, flex: 1, letterSpacing: -0.4 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', margin: -5 },
   third: { width: '33.333%', padding: 5 },
+  half: { width: '50%', padding: 5 },
+  duo: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12 },
   alert: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 22 },
   alertIcon: {
     width: 44,
@@ -884,7 +970,6 @@ const s = StyleSheet.create({
     borderRadius: 20,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  half: { width: '50%', padding: 5 },
   plan: {
     flexDirection: 'row',
     alignItems: 'center',

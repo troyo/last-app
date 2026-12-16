@@ -9,8 +9,10 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.troyo.lastapp",
+      "associatedDomains": ["applinks:trylastapp.com", "applinks:www.trylastapp.com"],
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "Last App uses your location to show where you are on the map and to fit its guides to your area. It stays on your phone.",
+        "NSMotionUsageDescription": "Last App reads your phone's air pressure sensor to warn you when a storm may be coming. It stays on your phone.",
         "UIViewControllerBasedStatusBarAppearance": false,
         "ITSAppUsesNonExemptEncryption": false
       },
@@ -51,6 +53,12 @@
         }
       ],
       "@maplibre/maplibre-react-native",
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "Last App uses your contacts only so you can pick people for your family plan and emergency card. Names and numbers stay on your phone."
+        }
+      ],
       [
         "expo-tracking-transparency",
         {
