@@ -1,5 +1,5 @@
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
   Platform,
@@ -156,14 +156,19 @@ type Shared = {
 // Boxes you type in are solid white with dark words, like the white button: on a moving
 // picture a see-through box is easy to miss.
 const FIELD_HINT = '#66756F';
+// Boxes to type in on the dark film: a little lighter than the page with a clear outline,
+// so they read as boxes without glaring. White is kept for the one main button.
+const FILM_FIELD = 'rgba(255,255,255,0.10)';
+const FILM_EDGE = 'rgba(255,255,255,0.38)';
+const FILM_HINT = 'rgba(255,255,255,0.68)';
 const FILM: Ink = {
   text: ON.text,
   soft: ON.soft,
-  field: '#FFFFFF',
-  fieldText: ON.ink,
-  hint: FIELD_HINT,
+  field: FILM_FIELD,
+  fieldText: '#FFFFFF',
+  hint: FILM_HINT,
   panel: 'rgba(8, 28, 24, 0.78)',
-  edge: ON.edge,
+  edge: FILM_EDGE,
 };
 /** How much the film is darkened: a little behind a headline, a lot behind a form. */
 const DIM = { story: 0.62, form: 0.84 };
@@ -191,11 +196,12 @@ function Setup({ plan, change, setSelf, send }: Shared) {
       members: getFamily().members.map((x) => (x.id === m.id ? { ...x, invited: Date.now() } : x)),
     });
   };
+  const homePin = hasPin(plan.self) ? { lat: plan.self.lat, lon: plan.self.lon } : undefined;
   const invitedCount = named.filter((m) => m.invited).length;
   const nextUp = named.find((m) => !m.invited);
   const allInvited = named.length > 0 && !nextUp;
   return (
-    <Scene dim={step === 0 || step === 4 ? DIM.story : DIM.form}>
+    <Scene dim={step === 0 || step === 6 ? DIM.story : DIM.form}>
       {/* Setup draws its own top: no back arrow and title from the app. */}
       <Stack.Screen options={{ header: () => null, gestureEnabled: false }} />
       <SafeAreaView style={{ flex: 1 }}>
@@ -211,7 +217,7 @@ function Setup({ plan, change, setSelf, send }: Shared) {
               >
                 <AppIcon name="chevron-left" size={30} color="#FFFFFF" />
               </Pressable>
-              <SceneDots count={4} at={step - 1} />
+              <SceneDots count={6} at={step - 1} />
             </>
           )}
         </View>
@@ -275,15 +281,61 @@ function Setup({ plan, change, setSelf, send }: Shared) {
             </FadeIn>
           )}
           {step === 3 && (
-            <FadeIn key="where" style={{ gap: 14 }}>
-              <Text style={sceneType.title}>Where will you meet?</Text>
+            <FadeIn key="near" style={{ gap: 14 }}>
+              <StepIcon name="home-map-marker" />
+              <Text style={sceneType.title}>Where do you meet if you have to get out fast?</Text>
               <Text style={sceneType.lead}>
-                One place close to home, and one farther away in case you can’t get home.
+                A fire, a gas leak, a flood. With phones down, nobody can call to ask. Everyone just
+                walks here. Pick a spot close to home that all of you know.
               </Text>
-              <Places plan={plan} change={change} ink={FILM} cards />
+              <PlaceInput
+                ink={FILM}
+                label="Meeting place close to home"
+                hideLabel
+                hint="A park, a corner, a porch"
+                value={plan.near}
+                pin={plan.nearPin}
+                near={homePin}
+                onChange={(near, nearPin) => change({ near, nearPin })}
+              />
+              <Glass style={{ gap: 12 }}>
+                <Point icon="map-marker" text="It gets pinned on everyone’s offline map" />
+                <Point icon="walk" text="They can walk to it with no signal" />
+              </Glass>
             </FadeIn>
           )}
           {step === 4 && (
+            <FadeIn key="far" style={{ gap: 14 }}>
+              <StepIcon name="map-marker-distance" />
+              <Text style={sceneType.title}>And if you can’t get back to your street?</Text>
+              <Text style={sceneType.lead}>
+                Roads close and whole neighborhoods get blocked off. Pick a backup farther away that
+                everyone can find, like a library, a school or a church.
+              </Text>
+              <PlaceInput
+                ink={FILM}
+                label="Meeting place farther away"
+                hideLabel
+                hint="A library, school or church"
+                value={plan.far}
+                pin={plan.farPin}
+                near={homePin}
+                onChange={(far, farPin) => change({ far, farPin })}
+              />
+            </FadeIn>
+          )}
+          {step === 5 && (
+            <FadeIn key="away" style={{ gap: 14 }}>
+              <StepIcon name="phone" />
+              <Text style={sceneType.title}>Who lives far away that you all trust?</Text>
+              <Text style={sceneType.lead}>
+                When local lines jam, a call to another city often still gets through. Everyone
+                calls this one person to say they’re OK, and they pass it on.
+              </Text>
+              <Away plan={plan} change={change} ink={FILM} labelled card />
+            </FadeIn>
+          )}
+          {step === 6 && (
             <FadeIn key="send" style={{ gap: 14 }}>
               <Text style={sceneType.title}>
                 {allInvited ? 'Everyone’s invited' : 'Invite your people'}
@@ -293,6 +345,17 @@ function Setup({ plan, change, setSelf, send }: Shared) {
                   ? 'When they join, their homes show up on your map.'
                   : 'Each person gets their own text. It opens ready to go: just press Send.'}
               </Text>
+              {!!plan.near.trim() && (
+                <Glass style={{ gap: 12 }}>
+                  <Point icon="map-marker" text={`Meet at ${plan.near.trim().split(',')[0]}`} />
+                  {!!plan.far.trim() && (
+                    <Point
+                      icon="map-marker-distance"
+                      text={`Backup: ${plan.far.trim().split(',')[0]}`}
+                    />
+                  )}
+                </Glass>
+              )}
               <Glass style={{ paddingVertical: 6 }}>
                 {named.map((m, i) => (
                   <Pressable
@@ -357,19 +420,31 @@ function Setup({ plan, change, setSelf, send }: Shared) {
             ))}
           {step === 3 && (
             <SceneButton
-              label={hasPlan(plan) ? 'Continue' : 'Add one meeting place'}
-              disabled={!hasPlan(plan)}
+              label={plan.near.trim() ? 'Continue' : 'Add your meeting place'}
+              disabled={!plan.near.trim()}
               onPress={() => setStep(4)}
             />
           )}
-          {step === 4 && nextUp && (
+          {step === 4 && (
+            <SceneButton
+              label={plan.far.trim() ? 'Continue' : 'Skip this one'}
+              onPress={() => setStep(5)}
+            />
+          )}
+          {step === 5 && (
+            <SceneButton
+              label={plan.awayName.trim() ? 'Continue' : 'Skip this one'}
+              onPress={() => setStep(6)}
+            />
+          )}
+          {step === 6 && nextUp && (
             <SceneButton
               label={`Invite ${nextUp.name.trim().length <= 18 ? nextUp.name.trim() : nextUp.name.trim().split(/\s+/)[0]}`}
               onPress={() => invite(nextUp)}
             />
           )}
-          {step === 4 && !nextUp && <SceneButton label="Done" onPress={leave} />}
-          {step === 4 && nextUp && (
+          {step === 6 && !nextUp && <SceneButton label="Done" onPress={leave} />}
+          {step === 6 && nextUp && (
             <SceneButton
               kind="quiet"
               label={invitedCount ? 'Finish later' : 'I’ll invite them later'}
@@ -380,6 +455,15 @@ function Setup({ plan, change, setSelf, send }: Shared) {
         </View>
       </SafeAreaView>
     </Scene>
+  );
+}
+
+/** The picture at the top of a one-question page. */
+function StepIcon(p: { name: IconName }) {
+  return (
+    <View style={[s.pointIcon, { width: 64, height: 64, borderRadius: 20 }]}>
+      <AppIcon name={p.name} size={34} color={ON.glow} />
+    </View>
   );
 }
 
@@ -565,15 +649,15 @@ function PeoplePicker({
       ) : (
         <Glass style={s.book}>
           <View style={s.findBox}>
-            <AppIcon name="magnify" size={22} color={FIELD_HINT} />
+            <AppIcon name="magnify" size={22} color={FILM_HINT} />
             <TextInput
               returnKeyType="done"
               value={find}
               onChangeText={setFind}
               placeholder="Search your contacts"
-              placeholderTextColor={FIELD_HINT}
+              placeholderTextColor={FILM_HINT}
               accessibilityLabel="Search your contacts"
-              style={{ flex: 1, fontSize: 18, color: ON.ink, paddingVertical: 12 }}
+              style={{ flex: 1, fontSize: 18, color: '#FFFFFF', paddingVertical: 12 }}
             />
           </View>
           {!!note && <Text style={{ color: '#FFFFFF', fontSize: 16 }}>{note}</Text>}
@@ -647,7 +731,7 @@ function PeoplePicker({
             value={typed}
             onChangeText={setTyped}
             placeholder="Name"
-            placeholderTextColor={FIELD_HINT}
+            placeholderTextColor={FILM_HINT}
             accessibilityLabel="Their name"
             maxLength={40}
             style={[s.input, s.whiteField, { fontSize: 18 }]}
@@ -659,7 +743,7 @@ function PeoplePicker({
             onSubmitEditing={addTyped}
             keyboardType="phone-pad"
             placeholder="Phone number"
-            placeholderTextColor={FIELD_HINT}
+            placeholderTextColor={FILM_HINT}
             accessibilityLabel="Their phone number"
             maxLength={24}
             style={[s.input, s.whiteField, { fontSize: 18 }]}
@@ -1228,13 +1312,6 @@ function Away(props: {
   const { plan, change, ink } = props;
   return (
     <View style={{ gap: 12 }}>
-      {props.card && (
-        <CardHead
-          icon="phone"
-          title="Out-of-town contact"
-          sub="Optional. Far calls often work when local ones don’t"
-        />
-      )}
       <Input
         ink={ink}
         label={
@@ -1273,23 +1350,15 @@ function Places(props: {
   pins?: boolean;
   /** The out-of-town person has a page of their own in setup. */
   away?: boolean;
-  /** On the film: each question sits on its own glass card. */
-  cards?: boolean;
 }) {
   const { plan, change, ink } = props;
   const home = hasPin(plan.self) ? { lat: plan.self.lat, lon: plan.self.lon } : undefined;
-  const Box = props.cards ? Glass : Fragment;
   return (
     <View style={{ gap: 12 }}>
-      <Box>
+      <>
         <PlaceInput
           ink={ink}
           label="1. Close to home"
-          head={
-            props.cards
-              ? { badge: '1', title: 'Close to home', sub: 'A short walk, for a quick exit' }
-              : undefined
-          }
           hint="Search a place or address"
           value={plan.near}
           pin={plan.nearPin}
@@ -1297,30 +1366,23 @@ function Places(props: {
           onChange={(near, nearPin) => change({ near, nearPin })}
           here={props.pins}
         />
-      </Box>
-      <Box>
+      </>
+      <>
         <PlaceInput
           ink={ink}
           label="2. Farther away"
-          head={
-            props.cards
-              ? { badge: '2', title: 'Farther away', sub: 'In case you can’t get home' }
-              : undefined
-          }
-          hint={
-            props.cards ? 'A library, school or park' : 'Like: Central Library, a school, a park'
-          }
+          hint="Like: Central Library, a school, a park"
           value={plan.far}
           pin={plan.farPin}
           near={home}
           onChange={(far, farPin) => change({ far, farPin })}
           here={props.pins}
         />
-      </Box>
+      </>
       {props.away !== false && (
-        <Box>
-          <Away plan={plan} change={change} ink={ink} labelled card={props.cards} />
-        </Box>
+        <>
+          <Away plan={plan} change={change} ink={ink} labelled />
+        </>
       )}
     </View>
   );
@@ -1414,30 +1476,11 @@ function HomeFields(p: {
  * pinned on the map. With no signal it still finds the places saved in the app, and the
  * "I'm there now" row pins from GPS.
  */
-/** The top of a setup card: a round badge, what it is, and one line on why. */
-function CardHead(p: { badge?: string; icon?: IconName; title: string; sub: string }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      <View style={s.badge}>
-        {p.icon ? (
-          <AppIcon name={p.icon} size={22} color={ON.ink} />
-        ) : (
-          <Text style={{ color: ON.ink, fontSize: 19, fontWeight: '800' }}>{p.badge}</Text>
-        )}
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '800' }}>{p.title}</Text>
-        <Text style={{ color: '#FFFFFF', fontSize: 15, lineHeight: 20 }}>{p.sub}</Text>
-      </View>
-    </View>
-  );
-}
-
 function PlaceInput(p: {
   ink: Ink;
   label: string;
-  /** On a setup card: the card's heading, shown in place of the plain label. */
-  head?: { badge: string; title: string; sub: string };
+  /** The page's headline already asks the question: no label over the box. */
+  hideLabel?: boolean;
   hint: string;
   value: string;
   pin?: Pin;
@@ -1497,19 +1540,21 @@ function PlaceInput(p: {
     setNote('');
     p.onChange('', undefined);
   };
-  const head = p.head ? (
-    <CardHead {...p.head} />
-  ) : (
+  const head = p.hideLabel ? null : (
     <Text style={{ color: ink.text, fontSize: 16, fontWeight: '700' }}>{p.label}</Text>
   );
   // Chosen: one tidy row that says what was picked, with a way to change it. Nothing else to
   // tap, so it is clear the place is set.
   if (p.pin) {
     return (
-      <View style={{ gap: p.head ? 12 : 6 }}>
+      <View style={{ gap: 6 }}>
         {head}
         <View style={[s.input, s.search, { backgroundColor: ink.field, borderColor: ink.edge }]}>
-          <AppIcon name="map-marker" size={22} color="#D32F2F" />
+          <AppIcon
+            name="map-marker"
+            size={22}
+            color={ink.field === FILM_FIELD ? '#FF7A70' : '#D32F2F'}
+          />
           <Text
             numberOfLines={2}
             style={{ flex: 1, color: ink.fieldText, fontSize: 17, fontWeight: '700' }}
@@ -1528,7 +1573,7 @@ function PlaceInput(p: {
   }
   const typing = !!p.value.trim();
   return (
-    <View style={{ gap: p.head ? 12 : 6 }}>
+    <View style={{ gap: 6 }}>
       {head}
       <View style={[s.found, { backgroundColor: ink.field, borderColor: ink.edge }]}>
         <View style={[s.search, { paddingHorizontal: 14, paddingVertical: 12 }]}>
@@ -1548,7 +1593,7 @@ function PlaceInput(p: {
           />
         </View>
         {open && (
-          <View style={{ borderTopWidth: 1, borderTopColor: '#C9CEC8' }}>
+          <View style={{ borderTopWidth: 1, borderTopColor: ink.edge }}>
             {found.map((f, i) => (
               <Pressable
                 key={`${f.title}${f.lat}${f.lon}`}
@@ -1556,11 +1601,15 @@ function PlaceInput(p: {
                 accessibilityRole="button"
                 style={({ pressed }) => [
                   s.foundRow,
-                  i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#C9CEC8' },
+                  i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: ink.edge },
                   pressed && { opacity: 0.7 },
                 ]}
               >
-                <AppIcon name="map-marker" size={20} color="#D32F2F" />
+                <AppIcon
+                  name="map-marker"
+                  size={20}
+                  color={ink.field === FILM_FIELD ? '#FF7A70' : '#D32F2F'}
+                />
                 <View style={{ flex: 1 }}>
                   <Text
                     numberOfLines={1}
@@ -1777,7 +1826,7 @@ function Join(props: {
             if (v) setMeId('');
           }}
           placeholder={others.length ? 'Not on the list? Type your name' : 'Your name'}
-          placeholderTextColor={FIELD_HINT}
+          placeholderTextColor={FILM_HINT}
           accessibilityLabel="Type your name"
           maxLength={40}
           style={[s.input, s.whiteField, { fontSize: 18 }]}
@@ -1960,7 +2009,9 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: FILM_FIELD,
+    borderWidth: 1,
+    borderColor: FILM_EDGE,
     borderRadius: 16,
     paddingHorizontal: 12,
   },
@@ -2009,7 +2060,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
-  whiteField: { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF', color: ON.ink },
+  whiteField: { backgroundColor: FILM_FIELD, borderColor: FILM_EDGE, color: '#FFFFFF' },
   page: { padding: 18, gap: 12, paddingBottom: 48 },
   h: { fontSize: 20, fontWeight: '800', marginTop: 8 },
   veil: {
@@ -2058,14 +2109,6 @@ const s = StyleSheet.create({
   },
   byHand: { color: '#FFFFFF', fontSize: 17, fontWeight: '700', textDecorationLine: 'underline' },
   found: { borderWidth: 1, borderRadius: 16, overflow: 'hidden' },
-  badge: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   foundRow: {
     flexDirection: 'row',
     alignItems: 'center',
