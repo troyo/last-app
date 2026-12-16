@@ -553,6 +553,18 @@ function AwayPick({
       <View style={{ gap: 12 }}>
         {!!note && <Text style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 22 }}>{note}</Text>}
         <Away plan={plan} change={change} ink={FILM} labelled card />
+        {!note && (
+          <Pressable
+            onPress={() => {
+              setByHand(false);
+              if (!book) openRef.current();
+            }}
+            accessibilityRole="button"
+            hitSlop={8}
+          >
+            <Text style={s.byHand}>Choose from my contacts instead</Text>
+          </Pressable>
+        )}
       </View>
     );
   }
