@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import { ComponentRef, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Spread } from '../components/Book';
 import { Button, Card, IconTile, Text } from '../components/ui';
 import { SUPPORT_FORM_KEY, SUPPORT_FORM_URL } from '../lib/config';
 import { useTier } from '../lib/purchases';
@@ -63,7 +64,8 @@ export default function Support() {
 
   return (
     <>
-      <ScrollView
+      <Spread
+        split={3}
         ref={scroll}
         contentContainerStyle={s.wrap}
         keyboardShouldPersistTaps="handled"
@@ -118,7 +120,7 @@ export default function Support() {
           Sending needs internet. Your message and email go to our support inbox and are only used
           to answer you.
         </Text>
-      </ScrollView>
+      </Spread>
     </>
   );
 }

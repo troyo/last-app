@@ -7,11 +7,13 @@ import { Card, Text } from '../../components/ui';
 import { findChecklist, isDone, itemKey, progressOf, toggle } from '../../lib/checklists';
 import { getProfile } from '../../lib/place';
 import { useTheme } from '../../lib/theme';
+import { Book, BookPage, useBook } from '../../components/Book';
 
 // One checklist. Tap a line to tick it; it's remembered on this phone.
 // The (i) on a line opens a short, plain explanation of why it matters.
 export default function ChecklistScreen() {
   const t = useTheme();
+  const book = useBook();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [, refresh] = useState(0);
   const [open, setOpen] = useState<string | null>(null);
@@ -20,140 +22,166 @@ export default function ChecklistScreen() {
   const p = progressOf(list);
   const profile = getProfile();
 
-  return (
-    <>
-      <Stack.Screen options={{ title: `Ready for ${list.title}` }} />
-      <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
-        <Text style={{ color: t.muted, fontSize: 15, lineHeight: 21 }}>{list.blurb}</Text>
-        <View style={[s.barBg, { backgroundColor: t.border }]}>
-          <View
-            style={[s.bar, { width: `${(p.done / p.total) * 100}%`, backgroundColor: t.accent }]}
-          />
-        </View>
-        <Text style={{ color: t.muted, fontSize: 15, fontWeight: '700' }}>
-          {p.done} of {p.total} done
-        </Text>
-
-        {/* Says who the list was written for, or offers to tailor it. */}
-        <Pressable
-          onPress={() => router.push('/place')}
-          style={[s.fit, { backgroundColor: t.soft }]}
-        >
-          <Ionicons name="location" size={18} color={t.accent} />
-          <Text style={{ color: t.text, fontSize: 15, lineHeight: 21, flex: 1 }}>
-            {profile
-              ? `Written for ${profile.people} ${profile.people === 1 ? 'person' : 'people'} in ${profile.place}.`
-              : 'Tell us where you live and this list will fit your home.'}
-          </Text>
-          <Text style={{ color: t.accent, fontSize: 15, fontWeight: '800' }}>
-            {profile ? 'Change' : 'Set up'}
-          </Text>
-        </Pressable>
-
-        {list.groups.map((g) => (
-          <View key={g.title} style={{ gap: 8 }}>
-            <View style={s.groupHead}>
-              <Text style={[s.group, { color: t.text }]}>{g.title}</Text>
-              {g.forYou && (
-                <View style={[s.badge, { backgroundColor: t.sun }]}>
-                  <Text style={s.badgeText}>For your area</Text>
+  const group = (g: (typeof list.groups)[number]) => (
+    <View key={g.title} style={{ gap: 8 }}>
+      <View style={s.groupHead}>
+        <Text style={[s.group, { color: t.text }]}>{g.title}</Text>
+        {g.forYou && (
+          <View style={[s.badge, { backgroundColor: t.sun }]}>
+            <Text style={s.badgeText}>For your area</Text>
+          </View>
+        )}
+      </View>
+      {g.note && <Text style={{ color: t.muted, fontSize: 15, lineHeight: 21 }}>{g.note}</Text>}
+      <Card style={{ paddingVertical: 4 }}>
+        {g.items.map((item, i) => {
+          const key = itemKey(list.id, item.id);
+          const on = isDone(key);
+          const showWhy = open === key;
+          return (
+            <View
+              key={item.id}
+              style={[
+                i > 0 && {
+                  borderTopWidth: StyleSheet.hairlineWidth,
+                  borderTopColor: t.border,
+                },
+              ]}
+            >
+              <View style={s.line}>
+                <Pressable
+                  onPress={() => {
+                    toggle(key);
+                    refresh((n) => n + 1);
+                  }}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: on }}
+                  style={s.item}
+                >
+                  <View
+                    style={[
+                      s.box,
+                      { borderColor: on ? t.accent : t.muted },
+                      on && { backgroundColor: t.accent },
+                    ]}
+                  >
+                    {on && <Ionicons name="checkmark" size={18} color={t.accentText} />}
+                  </View>
+                  <Text
+                    style={[
+                      s.itemText,
+                      { color: on ? t.muted : t.text },
+                      on && { textDecorationLine: 'line-through' },
+                    ]}
+                  >
+                    {item.text}
+                  </Text>
+                </Pressable>
+                {item.why && (
+                  <Pressable
+                    onPress={() => setOpen(showWhy ? null : key)}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Why: ${item.text}`}
+                    style={s.whyBtn}
+                  >
+                    <Ionicons
+                      name={showWhy ? 'information-circle' : 'information-circle-outline'}
+                      size={26}
+                      color={t.accent}
+                    />
+                  </Pressable>
+                )}
+              </View>
+              {showWhy && (
+                <View style={[s.why, { backgroundColor: t.soft }]}>
+                  <Text style={{ color: t.text, fontSize: 15, lineHeight: 22 }}>{item.why}</Text>
                 </View>
               )}
             </View>
-            {g.note && (
-              <Text style={{ color: t.muted, fontSize: 15, lineHeight: 21 }}>{g.note}</Text>
-            )}
-            <Card style={{ paddingVertical: 4 }}>
-              {g.items.map((item, i) => {
-                const key = itemKey(list.id, item.id);
-                const on = isDone(key);
-                const showWhy = open === key;
-                return (
-                  <View
-                    key={item.id}
-                    style={[
-                      i > 0 && {
-                        borderTopWidth: StyleSheet.hairlineWidth,
-                        borderTopColor: t.border,
-                      },
-                    ]}
-                  >
-                    <View style={s.line}>
-                      <Pressable
-                        onPress={() => {
-                          toggle(key);
-                          refresh((n) => n + 1);
-                        }}
-                        accessibilityRole="checkbox"
-                        accessibilityState={{ checked: on }}
-                        style={s.item}
-                      >
-                        <View
-                          style={[
-                            s.box,
-                            { borderColor: on ? t.accent : t.muted },
-                            on && { backgroundColor: t.accent },
-                          ]}
-                        >
-                          {on && <Ionicons name="checkmark" size={18} color={t.accentText} />}
-                        </View>
-                        <Text
-                          style={[
-                            s.itemText,
-                            { color: on ? t.muted : t.text },
-                            on && { textDecorationLine: 'line-through' },
-                          ]}
-                        >
-                          {item.text}
-                        </Text>
-                      </Pressable>
-                      {item.why && (
-                        <Pressable
-                          onPress={() => setOpen(showWhy ? null : key)}
-                          hitSlop={8}
-                          accessibilityRole="button"
-                          accessibilityLabel={`Why: ${item.text}`}
-                          style={s.whyBtn}
-                        >
-                          <Ionicons
-                            name={showWhy ? 'information-circle' : 'information-circle-outline'}
-                            size={26}
-                            color={t.accent}
-                          />
-                        </Pressable>
-                      )}
-                    </View>
-                    {showWhy && (
-                      <View style={[s.why, { backgroundColor: t.soft }]}>
-                        <Text style={{ color: t.text, fontSize: 15, lineHeight: 22 }}>
-                          {item.why}
-                        </Text>
-                      </View>
-                    )}
-                  </View>
-                );
-              })}
-            </Card>
-          </View>
-        ))}
-        <Text style={{ color: t.muted, fontSize: 15, lineHeight: 21 }}>
-          Tap ⓘ on a line to see why it matters. General guidelines. Adjust for children, health
-          needs and what you already have.
-        </Text>
-        <ShareRow
-          label="Send this list to someone"
-          content={{
-            title: `Ready for ${list.title}`,
-            kind: 'Checklist',
-            lines: list.groups.flatMap((g) => g.items.map((i) => i.text)),
-          }}
+          );
+        })}
+      </Card>
+    </View>
+  );
+  const head = (
+    <>
+      <Text style={{ color: t.muted, fontSize: 15, lineHeight: 21 }}>{list.blurb}</Text>
+      <View style={[s.barBg, { backgroundColor: t.border }]}>
+        <View
+          style={[s.bar, { width: `${(p.done / p.total) * 100}%`, backgroundColor: t.accent }]}
         />
-      </ScrollView>
+      </View>
+      <Text style={{ color: t.muted, fontSize: 15, fontWeight: '700' }}>
+        {p.done} of {p.total} done
+      </Text>
+
+      {/* Says who the list was written for, or offers to tailor it. */}
+      <Pressable onPress={() => router.push('/place')} style={[s.fit, { backgroundColor: t.soft }]}>
+        <Ionicons name="location" size={18} color={t.accent} />
+        <Text style={{ color: t.text, fontSize: 15, lineHeight: 21, flex: 1 }}>
+          {profile
+            ? `Written for ${profile.people} ${profile.people === 1 ? 'person' : 'people'} in ${profile.place}.`
+            : 'Tell us where you live and this list will fit your home.'}
+        </Text>
+        <Text style={{ color: t.accent, fontSize: 15, fontWeight: '800' }}>
+          {profile ? 'Change' : 'Set up'}
+        </Text>
+      </Pressable>
+    </>
+  );
+  const foot = (
+    <>
+      <Text style={{ color: t.muted, fontSize: 15, lineHeight: 21 }}>
+        Tap ⓘ on a line to see why it matters. General guidelines. Adjust for children, health needs
+        and what you already have.
+      </Text>
+      <ShareRow
+        label="Send this list to someone"
+        content={{
+          title: `Ready for ${list.title}`,
+          kind: 'Checklist',
+          lines: list.groups.flatMap((g) => g.items.map((i) => i.text)),
+        }}
+      />
+    </>
+  );
+  // Open like a book, the list runs down the left page and carries on down the right one,
+  // so about twice as much of the kit is in view.
+  const half = Math.ceil(list.groups.length / 2);
+
+  return (
+    <>
+      <Stack.Screen options={{ title: `Ready for ${list.title}` }} />
+      {book ? (
+        <Book
+          style={{ backgroundColor: t.bg }}
+          left={
+            <BookPage safe={false} pad={18} top={6} contentContainerStyle={s.page}>
+              {head}
+              {list.groups.slice(0, half).map(group)}
+            </BookPage>
+          }
+          right={
+            <BookPage safe={false} pad={18} top={6} contentContainerStyle={s.page}>
+              {list.groups.slice(half).map(group)}
+              {foot}
+            </BookPage>
+          }
+        />
+      ) : (
+        <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
+          {head}
+          {list.groups.map(group)}
+          {foot}
+        </ScrollView>
+      )}
     </>
   );
 }
 
 const s = StyleSheet.create({
+  page: { gap: 12 },
   wrap: { paddingHorizontal: 18, paddingTop: 6, gap: 12, paddingBottom: 40 },
   barBg: { height: 10, borderRadius: 5, overflow: 'hidden' },
   bar: { height: 10, borderRadius: 5 },

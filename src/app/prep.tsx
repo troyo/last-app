@@ -6,6 +6,7 @@ import { Card, IconName, IconTile, Text } from '../components/ui';
 import { getChecklists, isGoal, progressOf } from '../lib/checklists';
 import { getProfile } from '../lib/place';
 import { HUES, useTheme } from '../lib/theme';
+import { Spread } from '../components/Book';
 
 // "Get ready": three checklists that build on each other. Progress is saved.
 export default function Prep() {
@@ -15,7 +16,7 @@ export default function Prep() {
   useFocusEffect(useCallback(() => refresh((n) => n + 1), []));
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
+    <Spread style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
       <Text style={{ color: t.muted, fontSize: 15, lineHeight: 21, marginBottom: 4 }}>
         How long could your home run with no power, taps or shops? Tick things off as you get them.
       </Text>
@@ -68,7 +69,7 @@ export default function Prep() {
           ? ''
           : ' Set your place and household under More to get amounts that fit your home.'}
       </Text>
-    </ScrollView>
+    </Spread>
   );
 }
 

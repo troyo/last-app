@@ -2,16 +2,26 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { Card, IconName, IconTile, Text, TitleBar } from '../components/ui';
 import { daysSince, getGroup, Group, JOBS, saveGroup, supply } from '../lib/group';
 import { HUES, useHues, useTheme } from '../lib/theme';
+import { Spread } from '../components/Book';
 
 const days = (n: number) => (n === 1 ? '1 day' : `${n} days`);
 
 // The leader's page: a quick, honest count of people, water, food, the sick and the jobs.
 export default function GroupScreen() {
   const t = useTheme();
+  const { width } = useWindowDimensions();
   const hues = useHues();
   const [g, setG] = useState<Group>(() => getGroup());
   const [name, setName] = useState('');
@@ -36,18 +46,29 @@ export default function GroupScreen() {
     setNote('');
   };
 
-  const Stepper = (p: { k: 'people' | 'water' | 'food'; big?: number; unit: string }) => (
-    <View style={s.stepper}>
-      {p.big ? <Step label={`−${p.big}`} onPress={() => bump(p.k, -p.big!)} /> : null}
-      <Step label="−1" onPress={() => bump(p.k, -1)} />
-      <View style={{ flex: 1, alignItems: 'center' }}>
+  // Narrow screens (a small phone, or half of a split screen) can't fit four buttons and
+  // the number on one line, so the number gets its own line above them.
+  const narrow = width < 360;
+  const Stepper = (p: { k: 'people' | 'water' | 'food'; big?: number; unit: string }) => {
+    const count = (
+      <View style={{ flex: narrow ? undefined : 1, alignItems: 'center' }}>
         <Text style={{ color: t.text, fontSize: 30, fontWeight: '800' }}>{g[p.k]}</Text>
-        <Text style={{ color: t.text, fontSize: 15 }}>{p.unit}</Text>
+        <Text style={{ color: t.text, fontSize: 15, textAlign: 'center' }}>{p.unit}</Text>
       </View>
-      <Step label="+1" onPress={() => bump(p.k, 1)} />
-      {p.big ? <Step label={`+${p.big}`} onPress={() => bump(p.k, p.big!)} /> : null}
-    </View>
-  );
+    );
+    return (
+      <View style={{ gap: 8 }}>
+        {narrow ? count : null}
+        <View style={[s.stepper, narrow && { justifyContent: 'center' }]}>
+          {p.big ? <Step label={`−${p.big}`} onPress={() => bump(p.k, -p.big!)} /> : null}
+          <Step label="−1" onPress={() => bump(p.k, -1)} />
+          {narrow ? null : count}
+          <Step label="+1" onPress={() => bump(p.k, 1)} />
+          {p.big ? <Step label={`+${p.big}`} onPress={() => bump(p.k, p.big!)} /> : null}
+        </View>
+      </View>
+    );
+  };
   const Step = (p: { label: string; onPress: () => void }) => (
     <Pressable
       onPress={p.onPress}
@@ -108,7 +129,7 @@ export default function GroupScreen() {
           ),
         }}
       />
-      <ScrollView
+      <Spread
         style={{ flex: 1, backgroundColor: t.bg }}
         contentContainerStyle={s.wrap}
         keyboardShouldPersistTaps="handled"
@@ -272,7 +293,7 @@ export default function GroupScreen() {
             <Link label="Night watch and group rules" href="/help/watch" />
           </View>
         </Card>
-      </ScrollView>
+      </Spread>
     </>
   );
 }

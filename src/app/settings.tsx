@@ -6,6 +6,7 @@ import { Card, IconName, IconTile, Text } from '../components/ui';
 import { SUPPORT_FORM_KEY } from '../lib/config';
 import { getProfile, GOALS } from '../lib/place';
 import { HUES, Hue, useTheme } from '../lib/theme';
+import { Spread } from '../components/Book';
 
 // The answers from setup, in one place, so they are easy to change later.
 export default function Settings() {
@@ -69,7 +70,7 @@ export default function Settings() {
   ];
 
   return (
-    <ScrollView contentContainerStyle={s.wrap}>
+    <Spread contentContainerStyle={s.wrap}>
       {rows.map((r) => (
         <Card key={r.title} onPress={() => router.push(r.to as never)} style={s.row}>
           <IconTile name={r.icon} {...HUES[r.hue]} size={44} />
@@ -82,7 +83,7 @@ export default function Settings() {
           <Ionicons name="chevron-forward" size={18} color={t.muted} />
         </Card>
       ))}
-    </ScrollView>
+    </Spread>
   );
 }
 

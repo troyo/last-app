@@ -1,6 +1,6 @@
 import { Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { refreshPaywallConfig } from '../lib/paywall';
 import { checkStore } from '../lib/purchases';
@@ -16,6 +16,7 @@ import { hasSeenWelcome } from '../lib/welcome';
 import { hasAgreed } from '../lib/agreement';
 import { askTrackingPermission, startMetaAds } from '../lib/meta-ads';
 import { trackScreen } from '../lib/analytics';
+import { BookHead, useBook } from '../components/Book';
 
 // Hold the splash screen until the first screen is ready to draw.
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -36,6 +37,7 @@ const NO_TITLE_BAR = new Set([
 ]);
 
 export default function RootLayout() {
+  const book = useBook();
   const t = useTheme();
   // Google Analytics: which screens people use (the address, like /maps or /help/cpr).
   const path = usePathname();
@@ -66,10 +68,9 @@ export default function RootLayout() {
         // Every page sits on the same soft wash of color, with its title bar drawn on top of
         // it (not on a separate strip), so the glass look runs edge to edge.
         screenLayout={({ children, options, route }) => (
-          <View style={{ flex: 1 }}>
-            <Backdrop />
-            {!NO_TITLE_BAR.has(route.name) &&
-              (options.header ? (
+          <ScreenFrame
+            head={
+              NO_TITLE_BAR.has(route.name) ? null : options.header ? (
                 // A page that draws its own title bar (with its icon) through `header`.
                 options.header({} as never)
               ) : (
@@ -77,9 +78,11 @@ export default function RootLayout() {
                   title={typeof options.title === 'string' ? options.title : ''}
                   icon={options.headerRight?.({ canGoBack: true })}
                 />
-              ))}
-            <View style={{ flex: 1 }}>{children}</View>
-          </View>
+              )
+            }
+          >
+            {children}
+          </ScreenFrame>
         )}
         screenOptions={{
           // The phone's own header is off everywhere: screenLayout above draws the title bar.
@@ -100,7 +103,11 @@ export default function RootLayout() {
         <Stack.Screen name="skills/[id]" options={{ title: 'Skill path' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
         <Stack.Screen name="packs" options={{ title: 'My library' }} />
-        <Stack.Screen name="paywall" options={{ headerShown: false, presentation: 'modal' }} />
+        {/* Open like a book, the paywall takes the whole spread instead of floating as a small card. */}
+        <Stack.Screen
+          name="paywall"
+          options={{ headerShown: false, presentation: book ? 'fullScreenModal' : 'modal' }}
+        />
         <Stack.Screen name="about" options={{ title: 'How Last App works' }} />
         <Stack.Screen name="legal" options={{ title: 'Safety and terms' }} />
         <Stack.Screen name="sources" options={{ title: 'Sources' }} />
@@ -130,5 +137,30 @@ export default function RootLayout() {
         />
       )}
     </LibraryProvider>
+  );
+}
+
+/**
+ * A screen with its title bar on top. It measures the bar, so a page laid out as an open
+ * book (folding phones) can slide up underneath and carry the title on its own paper.
+ */
+function ScreenFrame(props: { head: ReactNode; children: ReactNode }) {
+  const [height, setHeight] = useState(0);
+  return (
+    <View style={{ flex: 1 }}>
+      <Backdrop />
+      {props.head != null && (
+        <View
+          style={{ zIndex: 1 }}
+          pointerEvents="box-none"
+          onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
+        >
+          {props.head}
+        </View>
+      )}
+      <BookHead.Provider value={props.head != null ? height : 0}>
+        <View style={{ flex: 1 }}>{props.children}</View>
+      </BookHead.Provider>
+    </View>
   );
 }

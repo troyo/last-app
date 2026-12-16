@@ -3,7 +3,7 @@
     "name": "Last App",
     "slug": "troy",
     "version": "1.0.6",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {

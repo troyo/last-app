@@ -32,6 +32,7 @@ import {
 import { CARD_SECTION_LOOK, cardCounts, CardSection, guideCount } from '../lib/card-tiers';
 import { useTheme } from '../lib/theme';
 import { whatPackAdds } from '../lib/upgrade';
+import { Book, BookPage, useBook } from '../components/Book';
 
 const PACK_ART = {
   small: require('../../assets/illustrations/pack-small.png'),
@@ -44,6 +45,7 @@ const SAFETY_MARGIN = 500 * 1024 * 1024;
 
 export default function Packs() {
   const t = useTheme();
+  const book = useBook();
   const { width } = useWindowDimensions();
   const { state, downloading, lastFailed, start, pause, removeAll, version } = useLibrary();
   const progress = useProgress();
@@ -97,10 +99,13 @@ export default function Packs() {
   const selLocked = needsUnlock(sel);
   const selDone = selCurrent && state.complete && remainingBytes(sel) === 0;
 
-  return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
+  const yours = (
+    <>
       <PlanCard plan={plan} />
-
+    </>
+  );
+  const sizes = (
+    <>
       {/* One picker instead of three big cards: tap a size, see what's in it, one button. */}
       <Card style={{ gap: 12 }}>
         <View style={{ gap: 2 }}>
@@ -124,7 +129,15 @@ export default function Packs() {
               >
                 <Image source={PACK_ART[p.id]} style={s.sizeArt} />
                 <View style={{ flex: 1, gap: 1 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      columnGap: 8,
+                      rowGap: 2,
+                    }}
+                  >
                     <Text style={{ color: t.text, fontSize: 18, fontWeight: '800' }}>
                       {p.title}
                     </Text>
@@ -206,7 +219,10 @@ export default function Packs() {
           />
         )}
       </Card>
-
+    </>
+  );
+  const rest = (
+    <>
       {lastFailed.length > 0 && !downloading && (
         <Card style={{ backgroundColor: t.soft }}>
           <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
@@ -260,6 +276,34 @@ export default function Packs() {
           }
         />
       )}
+    </>
+  );
+
+  // Open like a book: what you have and our promises on the left page, the size picker and
+  // its one button on the right page.
+  if (book)
+    return (
+      <Book
+        style={{ backgroundColor: t.bg }}
+        left={
+          <BookPage safe={false} pad={18} top={8} contentContainerStyle={{ gap: 12 }}>
+            {yours}
+            {rest}
+          </BookPage>
+        }
+        right={
+          <BookPage safe={false} pad={18} top={8} contentContainerStyle={{ gap: 12 }}>
+            {sizes}
+          </BookPage>
+        }
+      />
+    );
+
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
+      {yours}
+      {sizes}
+      {rest}
     </ScrollView>
   );
 }

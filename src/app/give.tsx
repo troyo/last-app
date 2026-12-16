@@ -14,6 +14,7 @@ import {
 import { usePlan } from '../lib/purchases';
 import { appMessage, openRedeem, shareSheet } from '../lib/share';
 import { useTheme } from '../lib/theme';
+import { Spread } from '../components/Book';
 
 const WHY: Record<Exclude<JoinResult, { ok: true }>['why'], string> = {
   bad: 'That code doesn’t look right. Check it and try again.',
@@ -60,7 +61,7 @@ export default function Give() {
   const left = Math.max(0, inv.max - inv.months);
 
   return (
-    <ScrollView
+    <Spread
       style={{ backgroundColor: t.bg }}
       contentContainerStyle={s.wrap}
       keyboardShouldPersistTaps="handled"
@@ -187,7 +188,7 @@ export default function Give() {
         You can also send any first aid card, checklist or guide. Look for “Send this to someone” at
         the bottom of a card, or the share button on a guide.
       </Text>
-    </ScrollView>
+    </Spread>
   );
 }
 
