@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Card, IconName, IconTile, Text } from '../components/ui';
 import { SUPPORT_FORM_KEY } from '../lib/config';
+import { invitesOn } from '../lib/paywall';
 import { getProfile, GOALS } from '../lib/place';
 import { HUES, Hue, useTheme } from '../lib/theme';
 import { Spread } from '../components/Book';
@@ -52,7 +53,7 @@ export default function Settings() {
       icon: 'gift',
       hue: 'coral',
       title: 'Invite friends',
-      sub: 'Get a free month for each friend',
+      sub: invitesOn() ? 'Get a free month for each friend' : 'Send them Last App',
       to: '/give',
     },
     // Hidden until the form has somewhere to send to.

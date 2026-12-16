@@ -20,5 +20,8 @@
       "plain": 0,
       "cabin": 1
     }
+  },
+  "features": {
+    "invites": 0
   }
 }

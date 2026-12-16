@@ -11,6 +11,7 @@ import {
   sendInvite,
   useInvite,
 } from '../lib/invite';
+import { invitesOn } from '../lib/paywall';
 import { usePlan } from '../lib/purchases';
 import { appMessage, openRedeem, shareSheet } from '../lib/share';
 import { useTheme } from '../lib/theme';
@@ -31,6 +32,33 @@ const day = (at: number) =>
 // friend's invite, or use an App Store code. Low-key on purpose (Troy, 2026-12-11): reached
 // from Settings and More only.
 export default function Give() {
+  // Invites ship switched off (see invitesOn in paywall.ts). Until they are turned on this page
+  // only shares the app and takes App Store codes, the same as before invites existed.
+  return invitesOn() ? <Invites /> : <JustShare />;
+}
+
+function JustShare() {
+  const t = useTheme();
+  return (
+    <Spread style={{ backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
+      <Card style={s.hero}>
+        <IconTile name="gift" hue="sun" size={64} />
+        <Text style={[s.h1, { color: t.text }]}>Get your people ready too</Text>
+        <Text style={[s.body, { color: t.text }]}>
+          Send Last App to the people around you, so they have it before they need it.
+        </Text>
+        <Button
+          label="Send Last App"
+          onPress={() => shareSheet(appMessage())}
+          style={{ alignSelf: 'stretch' }}
+        />
+      </Card>
+      <CodeRow />
+    </Spread>
+  );
+}
+
+function Invites() {
   const t = useTheme();
   const inv = useInvite();
   const plan = usePlan();
@@ -174,6 +202,16 @@ export default function Give() {
         </Card>
       )}
 
+      <CodeRow />
+    </Spread>
+  );
+}
+
+// Use an App Store code, and the reminder that any card or guide can be sent too.
+function CodeRow() {
+  const t = useTheme();
+  return (
+    <>
       <Card onPress={() => openRedeem()} style={s.row}>
         <IconTile name="ticket-percent" hue="green" size={44} />
         <View style={{ flex: 1 }}>
@@ -188,7 +226,7 @@ export default function Give() {
         You can also send any first aid card, checklist or guide. Look for “Send this to someone” at
         the bottom of a card, or the share button on a guide.
       </Text>
-    </Spread>
+    </>
   );
 }
 

@@ -7,6 +7,7 @@ import { hasAgreed } from '../lib/agreement';
 import { useTier } from '../lib/purchases';
 import { fetchMyCodes } from '../lib/friend-codes';
 import { confirmJoin, fetchInvite, getInvite } from '../lib/invite';
+import { invitesOn } from '../lib/paywall';
 import { appMessage, FRIEND_OFFER, sendFriendCode, shareSheet } from '../lib/share';
 import { noteAppLeft, noteAppOpened, noteShareClosed, noteShareTapped } from '../lib/share-popup';
 import { useDark, useTheme } from '../lib/theme';
@@ -71,6 +72,8 @@ export function SharePopupHost() {
     if (FRIEND_OFFER.ready) fetchMyCodes();
     // Someone who has sent invites: pick up new friends (and free months) now and then.
     const invites = () => {
+      // Invites ship switched off (see invitesOn in paywall.ts): then nothing is asked of the server.
+      if (!invitesOn()) return;
       if (getInvite().code) fetchInvite();
       // A friend who joined and has since started Unlimited: count them for their inviter.
       confirmJoin();

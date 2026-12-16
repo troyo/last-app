@@ -68,6 +68,8 @@ type State = {
   dealt: Partial<Record<TestName, string>>;
   /** The odds last read from GitHub. */
   odds?: Odds;
+  /** Features switched on from GitHub (config/paywall.json "features"). Off unless listed. */
+  features?: { invites?: boolean };
   /** When the "before you go" second offer last showed. */
   secondAt: number;
   /** Times the paywall has been seen, per source. */
@@ -133,11 +135,21 @@ export async function refreshPaywallConfig() {
     for (const name of Object.keys(TESTS) as TestName[])
       if (json.tests[name] && typeof json.tests[name] === 'object') odds[name] = json.tests[name];
     load().odds = odds;
+    // Switches for features that ship turned off. Anything missing or not plainly on stays off.
+    const f = json.features && typeof json.features === 'object' ? json.features : {};
+    load().features = { invites: f.invites === true || f.invites === 1 };
     save();
   } catch {
     // offline or a bad file: keep the odds we have
   }
 }
+
+/**
+ * Is "invite a friend, get a free month" switched on? It ships OFF (Troy paused it on
+ * 2026-12-16). To turn it on with no app update, set "features": { "invites": 1 } in
+ * config/paywall.json on GitHub: phones pick it up the next time they open with internet.
+ */
+export const invitesOn = (): boolean => load().features?.invites === true;
 
 /** What gets attached to every logged event, so results can be split by place and version. */
 function tags(source: PaywallSource): Record<string, string | number> {
