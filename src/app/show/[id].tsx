@@ -12,6 +12,7 @@ import { findHazard } from '../../lib/hazards';
 import { findQuickHelp } from '../../lib/quick-help';
 import { SHOW_ME } from '../../lib/show-me';
 import { useDark, useTheme } from '../../lib/theme';
+import { Book, useBook } from '../../components/Book';
 
 const tap = () => {
   if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
@@ -20,6 +21,7 @@ const tap = () => {
 // One step per screen: a big moving picture, a few words, and a voice.
 export default function ShowMe() {
   const t = useTheme();
+  const book = useBook();
   const dark = useDark();
   useKeepAwake(); // the screen must not go dark in the middle of CPR
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -69,105 +71,140 @@ export default function ShowMe() {
   const moves = step.beat ? Math.floor((tick + 1) / 2) : Math.floor(tick / step.pics.length);
   const counted = step.count ? (moves % step.count) + 1 : 0;
 
+  const top = (
+    <View style={s.top}>
+      <Pressable
+        onPress={() => router.back()}
+        hitSlop={12}
+        accessibilityLabel="Close"
+        style={[s.round, { backgroundColor: t.card, borderColor: t.cardEdge, borderWidth: 1 }]}
+      >
+        <Ionicons name="close" size={26} color={t.text} />
+      </Pressable>
+      <View style={{ flex: 1, alignItems: 'center' }}>
+        <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }} numberOfLines={1}>
+          {title}
+        </Text>
+        <View style={s.dots}>
+          {steps.map((_, i) => (
+            <View
+              key={i}
+              style={[
+                s.dot,
+                { backgroundColor: i <= at ? t.accent : t.border, width: i === at ? 26 : 10 },
+              ]}
+            />
+          ))}
+        </View>
+      </View>
+      <Pressable
+        onPress={() => setVoice((v) => !v)}
+        hitSlop={12}
+        accessibilityLabel={voice ? 'Turn the voice off' : 'Turn the voice on'}
+        style={[s.round, { backgroundColor: voice ? t.accent : t.card }]}
+      >
+        <Ionicons
+          name={voice ? 'volume-high' : 'volume-mute'}
+          size={24}
+          color={voice ? t.accentText : t.text}
+        />
+      </Pressable>
+    </View>
+  );
+  const picture = (
+    <View style={[s.picture, dark && { backgroundColor: '#C9D1CB' }]}>
+      <Image
+        source={pic}
+        style={{ width: '100%', height: '100%', opacity: dark ? 0.86 : 1 }}
+        resizeMode="contain"
+      />
+      {/* Get the coming pictures ready out of sight, so each swap is instant. */}
+      {[...step.pics, ...(steps[at + 1]?.pics ?? [])].map((next, i) => (
+        <Image key={i} source={next} style={s.warm} fadeDuration={0} />
+      ))}
+      {counted > 0 && (
+        <View style={[s.count, { backgroundColor: t.accent }]}>
+          <Text style={{ color: t.accentText, fontSize: 34, fontWeight: '800' }}>{counted}</Text>
+        </View>
+      )}
+    </View>
+  );
+  const words = (
+    <>
+      <View style={s.words}>
+        <View style={[s.num, { backgroundColor: t.accent }]}>
+          <Text style={{ color: t.accentText, fontSize: 20, fontWeight: '800' }}>{at + 1}</Text>
+        </View>
+        <Text style={[s.say, { color: t.text }, book && { fontSize: 29, lineHeight: 37 }]}>
+          {step.say}
+        </Text>
+      </View>
+      {step.minutes ? <StepTimer key={at} minutes={step.minutes} /> : null}
+    </>
+  );
+  const nav = (
+    <View style={s.nav}>
+      <Pressable
+        onPress={() => setAt((n) => Math.max(0, n - 1))}
+        disabled={at === 0}
+        accessibilityLabel="Step before"
+        style={[s.back, { backgroundColor: t.card, opacity: at === 0 ? 0.35 : 1 }]}
+      >
+        <Ionicons name="arrow-back" size={28} color={t.text} />
+      </Pressable>
+      <Pressable
+        onPress={() => (last ? router.back() : setAt((n) => n + 1))}
+        accessibilityRole="button"
+        style={({ pressed }) => [
+          s.next,
+          { backgroundColor: t.accent },
+          pressed && { opacity: 0.85 },
+        ]}
+      >
+        <Text style={{ color: t.accentText, fontSize: 21, fontWeight: '800' }}>
+          {last ? 'Done' : 'Next'}
+        </Text>
+        <Ionicons name={last ? 'checkmark' : 'arrow-forward'} size={26} color={t.accentText} />
+      </Pressable>
+    </View>
+  );
+
+  // Open like a book: the picture fills the left page, and the words, the timer and the
+  // big Next button sit on the right page, under your thumb.
+  if (book)
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }}>
+        <Stack.Screen options={{ headerShown: false }} />
+        <Book
+          plain
+          left={<View style={s.bookLeft}>{picture}</View>}
+          right={
+            <View style={{ flex: 1 }}>
+              {top}
+              <View style={s.bookWords}>{words}</View>
+              {nav}
+            </View>
+          }
+        />
+      </SafeAreaView>
+    );
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }}>
       <Stack.Screen options={{ headerShown: false }} />
-      <View style={s.top}>
-        <Pressable
-          onPress={() => router.back()}
-          hitSlop={12}
-          accessibilityLabel="Close"
-          style={[s.round, { backgroundColor: t.card, borderColor: t.cardEdge, borderWidth: 1 }]}
-        >
-          <Ionicons name="close" size={26} color={t.text} />
-        </Pressable>
-        <View style={{ flex: 1, alignItems: 'center' }}>
-          <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }} numberOfLines={1}>
-            {title}
-          </Text>
-          <View style={s.dots}>
-            {steps.map((_, i) => (
-              <View
-                key={i}
-                style={[
-                  s.dot,
-                  { backgroundColor: i <= at ? t.accent : t.border, width: i === at ? 26 : 10 },
-                ]}
-              />
-            ))}
-          </View>
-        </View>
-        <Pressable
-          onPress={() => setVoice((v) => !v)}
-          hitSlop={12}
-          accessibilityLabel={voice ? 'Turn the voice off' : 'Turn the voice on'}
-          style={[s.round, { backgroundColor: voice ? t.accent : t.card }]}
-        >
-          <Ionicons
-            name={voice ? 'volume-high' : 'volume-mute'}
-            size={24}
-            color={voice ? t.accentText : t.text}
-          />
-        </Pressable>
-      </View>
-
+      {top}
       <View style={s.body}>
-        <View style={[s.picture, dark && { backgroundColor: '#C9D1CB' }]}>
-          <Image
-            source={pic}
-            style={{ width: '100%', height: '100%', opacity: dark ? 0.86 : 1 }}
-            resizeMode="contain"
-          />
-          {/* Get the coming pictures ready out of sight, so each swap is instant. */}
-          {[...step.pics, ...(steps[at + 1]?.pics ?? [])].map((next, i) => (
-            <Image key={i} source={next} style={s.warm} fadeDuration={0} />
-          ))}
-          {counted > 0 && (
-            <View style={[s.count, { backgroundColor: t.accent }]}>
-              <Text style={{ color: t.accentText, fontSize: 34, fontWeight: '800' }}>
-                {counted}
-              </Text>
-            </View>
-          )}
-        </View>
-        <View style={s.words}>
-          <View style={[s.num, { backgroundColor: t.accent }]}>
-            <Text style={{ color: t.accentText, fontSize: 20, fontWeight: '800' }}>{at + 1}</Text>
-          </View>
-          <Text style={[s.say, { color: t.text }]}>{step.say}</Text>
-        </View>
-        {step.minutes ? <StepTimer key={at} minutes={step.minutes} /> : null}
+        {picture}
+        {words}
       </View>
-
-      <View style={s.nav}>
-        <Pressable
-          onPress={() => setAt((n) => Math.max(0, n - 1))}
-          disabled={at === 0}
-          accessibilityLabel="Step before"
-          style={[s.back, { backgroundColor: t.card, opacity: at === 0 ? 0.35 : 1 }]}
-        >
-          <Ionicons name="arrow-back" size={28} color={t.text} />
-        </Pressable>
-        <Pressable
-          onPress={() => (last ? router.back() : setAt((n) => n + 1))}
-          accessibilityRole="button"
-          style={({ pressed }) => [
-            s.next,
-            { backgroundColor: t.accent },
-            pressed && { opacity: 0.85 },
-          ]}
-        >
-          <Text style={{ color: t.accentText, fontSize: 21, fontWeight: '800' }}>
-            {last ? 'Done' : 'Next'}
-          </Text>
-          <Ionicons name={last ? 'checkmark' : 'arrow-forward'} size={26} color={t.accentText} />
-        </Pressable>
-      </View>
+      {nav}
     </SafeAreaView>
   );
 }
 
 const s = StyleSheet.create({
+  bookLeft: { flex: 1, paddingLeft: 18, paddingVertical: 14, justifyContent: 'center' },
+  bookWords: { flex: 1, paddingHorizontal: 18, justifyContent: 'center', gap: 16 },
   warm: { position: 'absolute', width: 1, height: 1, opacity: 0 },
   top: {
     flexDirection: 'row',

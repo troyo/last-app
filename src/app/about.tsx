@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { Card, Text } from '../components/ui';
 import { useTheme } from '../lib/theme';
+import { Spread } from '../components/Book';
 
 const STEPS = [
   {
@@ -40,7 +41,7 @@ const PROMISES = [
 export default function About() {
   const t = useTheme();
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
+    <Spread style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
       <Image
         source={require('../../assets/illustrations/offline.png')}
         style={{ width: '100%', height: 200 }}
@@ -92,7 +93,7 @@ export default function About() {
           replacement for a doctor or emergency services, and you use them at your own risk.
         </Text>
       </Card>
-    </ScrollView>
+    </Spread>
   );
 }
 

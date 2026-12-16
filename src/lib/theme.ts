@@ -1,4 +1,6 @@
+import { useSyncExternalStore } from 'react';
 import { useColorScheme } from 'react-native';
+import { File, Paths } from './fs';
 
 // Clean and calm: a bright, neutral page, crisp near-black text and one confident green.
 // Every text color here passes the strictest contrast test (AAA) on its background,
@@ -57,12 +59,69 @@ const dark: typeof light = {
 
 export type Theme = typeof light;
 
-export function useTheme(): Theme {
-  return useColorScheme() === 'dark' ? dark : light;
+// Night mode: a black screen with dim red light, for the dark and for a low battery.
+// It is the dark look with pure black behind it; a red wash drawn over the whole app
+// (see NightWash in components/NightMode.tsx) turns everything on it red. Red light does
+// not undo the eyes' night vision, and a black screen uses far less battery.
+const night: typeof light = {
+  ...dark,
+  solid: '#000000',
+  card: 'rgba(255,255,255,0.05)',
+  cardEdge: 'rgba(255,255,255,0.16)',
+  sheet: '#0A0A0A',
+  header: '#000000',
+  ink: '#141414',
+  // Buttons: a plain light fill (it shows red under the wash) with black words.
+  accent: '#E6E6E6',
+  accentText: '#000000',
+  soft: 'rgba(255,255,255,0.12)',
+  good: '#E6E6E6',
+  dangerTint: '#141414',
+};
+
+const NIGHT_FILE = new File(Paths.document, 'night-mode.json');
+let nightOn: boolean | null = null;
+const nightSubs = new Set<() => void>();
+
+export function isNight(): boolean {
+  if (nightOn === null) {
+    try {
+      nightOn = NIGHT_FILE.exists && !!JSON.parse(NIGHT_FILE.textSync()).on;
+    } catch {
+      nightOn = false;
+    }
+  }
+  return nightOn;
 }
 
-/** True when the phone is in dark mode. */
-export const useDark = () => useColorScheme() === 'dark';
+export function setNight(on: boolean) {
+  nightOn = on;
+  try {
+    NIGHT_FILE.writeSync(JSON.stringify({ on }));
+  } catch {
+    // stays on for this session at least
+  }
+  nightSubs.forEach((f) => f());
+}
+
+const watchNight = (f: () => void) => {
+  nightSubs.add(f);
+  return () => nightSubs.delete(f);
+};
+
+/** True while night mode is on. Redraws whoever asks when it changes. */
+export const useNight = () => useSyncExternalStore(watchNight, isNight, isNight);
+
+export function useTheme(): Theme {
+  const scheme = useColorScheme();
+  return useNight() ? night : scheme === 'dark' ? dark : light;
+}
+
+/** True when the app is drawing dark: the phone is in dark mode, or night mode is on. */
+export const useDark = () => {
+  const scheme = useColorScheme();
+  return useNight() || scheme === 'dark';
+};
 
 // The soft circles behind icons, re-tuned for dark mode: a deep tint with a bright drawing.
 export const DARK_HUES: Record<string, { color: string; tint: string }> = {

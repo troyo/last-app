@@ -26,5 +26,8 @@
       "simple": 1,
       "classic": 0
     }
+  },
+  "features": {
+    "invites": 0
   }
 }

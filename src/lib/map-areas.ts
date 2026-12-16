@@ -13,10 +13,29 @@ const MIN_ZOOM = 4;
 const AVG_TILE_BYTES = 16 * 1024; // rough average for a vector tile
 
 export const AREA_SIZES = [
-  { id: 'neighborhood', label: 'Neighborhood', miles: 5, hint: 'Walking distance' },
-  { id: 'town', label: 'Town', miles: 15, hint: 'Your town and around it' },
-  { id: 'region', label: 'Region', miles: 40, hint: 'A day’s drive on back roads' },
-  { id: 'wide', label: 'Wide area', miles: 120, hint: 'State-sized, main roads and towns' },
+  // `short` is for the one-row size picker on the save screen.
+  {
+    id: 'neighborhood',
+    label: 'Neighborhood',
+    short: 'Nearby',
+    miles: 5,
+    hint: 'Walking distance',
+  },
+  { id: 'town', label: 'Town', short: 'Town', miles: 15, hint: 'Your town and around it' },
+  {
+    id: 'region',
+    label: 'Region',
+    short: 'Region',
+    miles: 40,
+    hint: 'A day’s drive on back roads',
+  },
+  {
+    id: 'wide',
+    label: 'Wide area',
+    short: 'Wide',
+    miles: 120,
+    hint: 'State-sized, main roads and towns',
+  },
 ] as const;
 export type AreaSizeId = (typeof AREA_SIZES)[number]['id'];
 
@@ -110,5 +129,36 @@ export function outlineOf(b: Bounds) {
         ],
       ],
     },
+  };
+}
+
+/**
+ * Everything on the map except this box (or everything, with no box): the part that
+ * isn't saved, drawn striped so nobody mistakes it for a map that's broken or loading.
+ */
+export function outsideOf(b?: Bounds) {
+  const world = [
+    [-180, -85],
+    [180, -85],
+    [180, 85],
+    [-180, 85],
+    [-180, -85],
+  ];
+  // The hole runs the other way round from the outer ring.
+  const hole = b
+    ? [
+        [
+          [b[0], b[1]],
+          [b[0], b[3]],
+          [b[2], b[3]],
+          [b[2], b[1]],
+          [b[0], b[1]],
+        ],
+      ]
+    : [];
+  return {
+    type: 'Feature' as const,
+    properties: {},
+    geometry: { type: 'Polygon' as const, coordinates: [world, ...hole] },
   };
 }

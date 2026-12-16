@@ -103,7 +103,10 @@ export class File {
   static createDownloadTask(
     url: string,
     dest: File,
-    opts?: { onProgress?: (p: { bytesWritten: number; totalBytes: number }) => void },
+    opts?: {
+      sessionType?: 'background' | 'foreground';
+      onProgress?: (p: { bytesWritten: number; totalBytes: number }) => void;
+    },
   ) {
     const ctrl = new AbortController();
     return {
@@ -118,7 +121,10 @@ export class File {
             [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join(''),
           );
           const body = new TextDecoder().decode(raw);
-          opts?.onProgress?.({ bytesWritten: body.length, totalBytes: body.length });
+          opts?.onProgress?.({
+            bytesWritten: body.length,
+            totalBytes: body.length,
+          });
           save(dest.uri, body);
           return dest;
         } catch (e) {

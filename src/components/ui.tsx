@@ -1,5 +1,5 @@
 // Small shared building blocks so every screen looks and feels the same.
-import { ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { memo, ReactNode, useEffect, useId, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -18,7 +18,9 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { SYMBOL_NAME, SYMBOL_PATH } from '../lib/symbol-paths';
-import { GRADIENTS, Hue, hueOf, useDark, useTheme } from '../lib/theme';
+import { BOOK_EDGE, SPINE, useBook, useBookPages } from './Book';
+import { useTextScale } from '../lib/text-scale';
+import { GRADIENTS, Hue, hueOf, useDark, useNight, useTheme } from '../lib/theme';
 
 // Type. The phone's own typeface (San Francisco on iPhone, Roboto on Android) is the one
 // people read all day, so it is the easiest to read here too.
@@ -33,9 +35,13 @@ const CALMER: Record<string, string> = { '900': '700', '800': '700', '700': '600
 export function Text({ style, ...rest }: TextProps) {
   const flat = StyleSheet.flatten(style) ?? {};
   const asked = flat.fontSize ?? 16;
-  const size = MIN_SIZE[asked] ?? asked;
+  // "Bigger text" in Settings grows everything. Headlines grow a little less than body
+  // text: they are already big, and they are the first thing to spill out of a card.
+  const scale = useTextScale();
+  const base = MIN_SIZE[asked] ?? asked;
+  const size = Math.round(base * (base >= 24 ? 1 + (scale - 1) * 0.5 : scale) * 10) / 10;
   const weight = String(flat.fontWeight ?? '400');
-  const headline = size >= 20;
+  const headline = base >= 20;
   return (
     <RNText
       // If the phone is set to extra-large text, grow a little but never so
@@ -49,7 +55,7 @@ export function Text({ style, ...rest }: TextProps) {
           fontWeight: (headline ? weight : (CALMER[weight] ?? weight)) as TextStyle['fontWeight'],
           // Keep the line height roomy when the size was bumped up.
           lineHeight: flat.lineHeight
-            ? Math.max(flat.lineHeight, Math.round(size * 1.3))
+            ? Math.max(Math.round(flat.lineHeight * (size / base)), Math.round(size * 1.3))
             : undefined,
           letterSpacing: flat.letterSpacing ?? (headline ? -0.3 : 0),
         },
@@ -64,9 +70,19 @@ export function Button(props: {
   kind?: 'primary' | 'secondary' | 'quiet' | 'danger';
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
+  /** An icon before the words, e.g. 'download', so the button says what it does at a glance. */
+  icon?: IconName;
 }) {
   const t = useTheme();
   const kind = props.kind ?? 'primary';
+  const color =
+    kind === 'primary'
+      ? t.accentText
+      : kind === 'secondary'
+        ? t.text
+        : kind === 'danger'
+          ? t.bad
+          : t.muted;
   return (
     <Pressable
       onPress={props.onPress}
@@ -74,25 +90,18 @@ export function Button(props: {
       accessibilityRole="button"
       style={({ pressed }) => [
         s.btn,
+        props.icon && s.btnRow,
         kind === 'primary' && { backgroundColor: t.accent },
         kind === 'secondary' && { backgroundColor: t.soft },
         (pressed || props.disabled) && { opacity: props.disabled ? 0.4 : 0.8 },
         props.style,
       ]}
     >
+      {props.icon && <AppIcon name={props.icon} size={22} color={color} />}
       <Text
         style={[
           s.btnText,
-          {
-            color:
-              kind === 'primary'
-                ? t.accentText
-                : kind === 'secondary'
-                  ? t.text
-                  : kind === 'danger'
-                    ? t.bad
-                    : t.muted,
-          },
+          { color },
           (kind === 'quiet' || kind === 'danger') && { fontWeight: '700', fontSize: 16 },
         ]}
       >
@@ -135,7 +144,13 @@ export function Card(props: {
 export type IconName = keyof typeof MaterialCommunityIcons.glyphMap | (string & {});
 
 /** One icon, drawn the same way everywhere. */
-export function AppIcon(props: { name: IconName; size?: number; color: string }) {
+// Icons and color fills are drawn hundreds of times and only depend on what they are handed,
+// so each is remembered: when a screen redraws, the ones that didn't change are left alone.
+export const AppIcon = memo(function AppIcon(props: {
+  name: IconName;
+  size?: number;
+  color: string;
+}) {
   const size = props.size ?? 24;
   const ms = SYMBOL_NAME[props.name];
   const d = ms ? SYMBOL_PATH[ms] : undefined;
@@ -153,13 +168,13 @@ export function AppIcon(props: { name: IconName; size?: number; color: string })
       color={props.color}
     />
   );
-}
+});
 
 /**
  * An icon on a bright rounded square, like an app icon. `color`/`tint` (or `hue`) pick the
  * gradient, so every call site from before keeps its color.
  */
-export function IconTile(props: {
+export const IconTile = memo(function IconTile(props: {
   name: IconName;
   color?: string;
   tint?: string;
@@ -168,12 +183,17 @@ export function IconTile(props: {
 }) {
   const size = props.size ?? 48;
   const hue = props.hue ?? hueOf(props.color ?? '') ?? hueOf(props.tint ?? '') ?? 'green';
-  const [top, bottom] = GRADIENTS[hue];
+  const night = useNight();
+  const [top, bottom] = night ? NIGHT_FILL : GRADIENTS[hue];
   // Unique per drawing: on the web, ids are shared by the whole page.
   const id = `g${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   return (
     <View
-      style={[s.tile, { width: size, height: size, borderRadius: size * 0.3, shadowColor: bottom }]}
+      style={[
+        s.tile,
+        { width: size, height: size, borderRadius: size * 0.3, shadowColor: bottom },
+        night && { shadowOpacity: 0 },
+      ]}
     >
       <Svg style={StyleSheet.absoluteFill} width={size} height={size}>
         <Defs>
@@ -189,7 +209,7 @@ export function IconTile(props: {
       </View>
     </View>
   );
-}
+});
 
 /**
  * A glass tile with its icon centered on top and the label centered underneath.
@@ -205,8 +225,26 @@ export function Tile(props: {
   style?: StyleProp<ViewStyle>;
 }) {
   const t = useTheme();
+  // The tile has a fixed height so a grid lines up. With bigger text (Settings) that height
+  // becomes a floor instead: the tile grows to hold its words, and the others in its row
+  // stretch to match, so nothing spills out or gets cut.
+  const scale = useTextScale();
+  const line = props.small ? 19 : 21;
+  const taller = Math.ceil((scale - 1) * (line * 2 + (props.sub ? 20 : 0)));
   return (
-    <Card onPress={props.onPress} style={[props.small ? s.tileSmall : s.tileBig, props.style]}>
+    <Card
+      onPress={props.onPress}
+      style={[
+        props.small ? s.tileSmall : s.tileBig,
+        taller > 0 && {
+          height: undefined,
+          minHeight: (props.small ? 118 : 132) + taller,
+          flexGrow: 1,
+          paddingBottom: 12,
+        },
+        props.style,
+      ]}
+    >
       <IconTile name={props.icon} hue={props.hue} size={props.small ? 40 : 46} />
       <Text
         style={{
@@ -217,6 +255,9 @@ export function Tile(props: {
           textAlign: 'center',
         }}
         numberOfLines={2}
+        // With bigger text on a small iPhone, shrink a touch before cutting a word off.
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
       >
         {props.title}
       </Text>
@@ -250,8 +291,17 @@ function Fill(props: { children: (w: number, h: number) => ReactNode }) {
 }
 
 /** A two-tone fill for a colored widget: put it first inside a View with overflow hidden. */
-export function Gradient(props: { hue?: Hue; colors?: [string, string]; radius?: number }) {
-  const [top, bottom] = props.colors ?? GRADIENTS[props.hue ?? 'green'];
+// What colored fills become in night mode: nearly black, so the words on them stay clear.
+const NIGHT_FILL: [string, string] = ['#2A2A2A', '#1C1C1C'];
+
+export const Gradient = memo(function Gradient(props: {
+  hue?: Hue;
+  colors?: [string, string];
+  radius?: number;
+}) {
+  // Night mode: a bright fill would wash out the white words on it, and cost battery.
+  const night = useNight();
+  const [top, bottom] = night ? NIGHT_FILL : (props.colors ?? GRADIENTS[props.hue ?? 'green']);
   const id = `w${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   return (
     <Fill>
@@ -268,7 +318,7 @@ export function Gradient(props: { hue?: Hue; colors?: [string, string]; radius?:
       )}
     </Fill>
   );
-}
+});
 
 /**
  * Extra room a tab page needs at its top and bottom. On iPhone the system already moves
@@ -298,17 +348,26 @@ export function PageTitle(props: { children: ReactNode; style?: StyleProp<TextSt
  */
 // Wraps a tab page so it has its own backdrop. On iPhone the system's tab container is
 // opaque, so the backdrop the root layout draws can't show through to tab pages.
+//
+// A closed folding phone puts its clock and the tabs in a column down the right side: the
+// page stays out from under it, and the backdrop still runs to the edge behind them. (An
+// open book makes its own room.)
 export function TabPage({ children }: { children: ReactNode }) {
+  const { left, right } = useSafeAreaInsets();
+  const book = useBook();
   return (
     <View style={{ flex: 1 }}>
       <Backdrop />
-      {children}
+      <View style={[{ flex: 1 }, !book && { paddingLeft: left, paddingRight: right }]}>
+        {children}
+      </View>
     </View>
   );
 }
 
-export function Backdrop() {
+export const Backdrop = memo(function Backdrop() {
   const isDark = useDark();
+  const night = useNight();
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const glows = isDark
     ? [
@@ -324,6 +383,12 @@ export function Backdrop() {
         { x: '12%', y: '94%', r: '62%', c: '#FFC9BF', o: 0.7 },
         { x: '92%', y: '96%', r: '50%', c: '#BFE6FF', o: 0.7 },
       ];
+  // Night mode: plain black. Every lit pixel costs battery and night vision.
+  if (night) {
+    return (
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#000' }]} />
+    );
+  }
   return (
     <View
       pointerEvents="none"
@@ -357,7 +422,7 @@ export function Backdrop() {
       </Fill>
     </View>
   );
-}
+});
 
 /**
  * The top of a page: back arrow, title and (optionally) the page's icon, all on one line,
@@ -365,29 +430,52 @@ export function Backdrop() {
  */
 export function TitleBar(props: { title: string; icon?: ReactNode }) {
   const t = useTheme();
-  const top = useSafeAreaInsets().top;
+  const { top, left, right } = useSafeAreaInsets();
+  // Open like a book, the title bar is printed on the pages: back button and title at the
+  // top of the left page (never across the fold), the icon at the top of the right page.
+  const book = useBook();
+  const pages = useBookPages();
+  const edge = book ? BOOK_EDGE : 0;
   return (
-    <View style={[s.bar, { paddingTop: top + 4 }]}>
-      <Pressable
-        onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-        accessibilityRole="button"
-        accessibilityLabel="Back"
-        hitSlop={8}
-        style={({ pressed }) => [
-          s.back,
-          { backgroundColor: t.card, borderColor: t.cardEdge },
-          pressed && { opacity: 0.7 },
+    // Sideways or opened out, the camera and the tab rail sit down one side: keep clear of them.
+    <View
+      style={[
+        s.bar,
+        {
+          paddingTop: Math.max(top, 18) + (book ? 8 : 4),
+          marginLeft: left + edge,
+          marginRight: right + edge,
+        },
+      ]}
+    >
+      <View
+        style={[
+          { flexDirection: 'row', alignItems: 'center', gap: 12 },
+          book ? { width: pages.left - 18 - SPINE } : { flex: 1 },
         ]}
       >
-        <Ionicons name="chevron-back" size={24} color={t.text} />
-      </Pressable>
-      <Text
-        style={{ color: t.text, fontSize: 24, fontWeight: '800', lineHeight: 29, flex: 1 }}
-        numberOfLines={2}
-        accessibilityRole="header"
-      >
-        {props.title}
-      </Text>
+        <Pressable
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          hitSlop={8}
+          style={({ pressed }) => [
+            s.back,
+            { backgroundColor: t.card, borderColor: t.cardEdge },
+            pressed && { opacity: 0.7 },
+          ]}
+        >
+          <Ionicons name="chevron-back" size={24} color={t.text} />
+        </Pressable>
+        <Text
+          style={{ color: t.text, fontSize: 24, fontWeight: '800', lineHeight: 29, flex: 1 }}
+          numberOfLines={2}
+          accessibilityRole="header"
+        >
+          {props.title}
+        </Text>
+      </View>
+      {book && <View style={{ flex: 1 }} />}
       {props.icon}
     </View>
   );
@@ -557,6 +645,7 @@ const s = StyleSheet.create({
     borderRadius: 999,
     alignItems: 'center',
   },
+  btnRow: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
   btnText: { fontSize: 17, fontWeight: '800', textAlign: 'center' },
   card: {
     padding: 16,

@@ -2,7 +2,7 @@ import { oldBookNote } from '../../lib/old-books';
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -10,11 +10,11 @@ import {
   Pressable,
   StyleSheet,
   TextInput,
-  useColorScheme,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Text } from '../../components/ui';
+import { BookCover, BookHead, useBook, useBookPages, usePaper } from '../../components/Book';
 import { HtmlView, HtmlViewHandle } from '../../components/HtmlView';
 import { findItem, getCatalog, Item } from '../../lib/catalog';
 import { noteGuideClosed, noteGuideOpened } from '../../lib/pack-popup';
@@ -26,7 +26,7 @@ import { cardForGuide, isEasy, otherVersion, plainTitle } from '../../lib/guide-
 import { fileFor, isDownloaded } from '../../lib/library';
 import { buildReaderPage } from '../../lib/reader-page';
 import { getTextSize, stepTextSize, TEXT_SIZE_NAMES, TEXT_SIZES } from '../../lib/text-size';
-import { useTheme } from '../../lib/theme';
+import { useTheme, useDark } from '../../lib/theme';
 import { blurbOf, useSharePicture } from '../../components/ShareCard';
 import { APP_LINK } from '../../lib/share';
 
@@ -103,8 +103,17 @@ function Credit({ item }: { item: Item }) {
 
 function Article({ item }: { item: Item }) {
   const t = useTheme();
-  const dark = useColorScheme() === 'dark';
+  const dark = useDark();
   const insets = useSafeAreaInsets();
+  // Open on a folding phone the guide is two pages of the bound book. The left page ends at
+  // the fold, which is the middle of the screen: not the middle of the room that is left
+  // once the camera's side is kept clear.
+  const book = useBook();
+  const pages = useBookPages();
+  const paper = usePaper();
+  // The title bar's tools sit on the paper, so the pages start below them.
+  const head = useContext(BookHead);
+  const leftShare = Math.round((pages.left / (pages.left + pages.right)) * 1000) / 10;
   const [html, setHtml] = useState<string | null>(null);
   const [size, setSize] = useState(getTextSize);
   const view = useRef<HtmlViewHandle>(null);
@@ -155,7 +164,8 @@ function Article({ item }: { item: Item }) {
             source: item.source,
             license: item.license,
             px: TEXT_SIZES[size],
-            colors: t,
+            colors: book ? { ...t, bg: paper } : t,
+            leftShare,
             isSaved: (other) => {
               const target = findItem(other);
               // A long guide links to hundreds of others: look them up in memory, not on disk.
@@ -163,7 +173,7 @@ function Article({ item }: { item: Item }) {
             },
           }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [html, size, dark, item],
+    [html, size, dark, item, leftShare, book],
   );
 
   // "Send this to someone": the share icon up top and the link at the end of the guide.
@@ -191,7 +201,10 @@ function Article({ item }: { item: Item }) {
 
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: t.bg }}
+      style={{
+        flex: 1,
+        backgroundColor: t.bg,
+      }}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       // The header is part of this screen, so the keyboard needs no extra offset.
       keyboardVerticalOffset={0}
@@ -248,20 +261,49 @@ function Article({ item }: { item: Item }) {
           ),
         }}
       />
-      <HtmlView
-        ref={view}
-        html={page}
-        background={t.solid}
-        dark={dark}
-        onReady={() => setReady(true)}
-        onMessage={(m) => m.type === 'find' && setFound({ count: m.count, at: m.at })}
-        onOpenItem={(id) => {
-          const target = findItem(id);
-          if (target && fileFor(target).exists) router.push(`/item/${id}`);
-        }}
-        onOpenHelp={(card) => router.push(`/help/${card}`)}
-        onShare={share.send}
-      />
+      {book ? (
+        <BookCover>
+          <View
+            style={{
+              flex: 1,
+              backgroundColor: paper,
+              borderRadius: 10,
+              overflow: 'hidden',
+              paddingTop: Math.max(0, head - 12),
+            }}
+          >
+            <HtmlView
+              ref={view}
+              html={page}
+              background={book ? paper : t.solid}
+              dark={dark}
+              onReady={() => setReady(true)}
+              onMessage={(m) => m.type === 'find' && setFound({ count: m.count, at: m.at })}
+              onOpenItem={(id) => {
+                const target = findItem(id);
+                if (target && fileFor(target).exists) router.push(`/item/${id}`);
+              }}
+              onOpenHelp={(card) => router.push(`/help/${card}`)}
+              onShare={share.send}
+            />
+          </View>
+        </BookCover>
+      ) : (
+        <HtmlView
+          ref={view}
+          html={page}
+          background={t.solid}
+          dark={dark}
+          onReady={() => setReady(true)}
+          onMessage={(m) => m.type === 'find' && setFound({ count: m.count, at: m.at })}
+          onOpenItem={(id) => {
+            const target = findItem(id);
+            if (target && fileFor(target).exists) router.push(`/item/${id}`);
+          }}
+          onOpenHelp={(card) => router.push(`/help/${card}`)}
+          onShare={share.send}
+        />
+      )}
       {share.picture}
       {!ready && (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">

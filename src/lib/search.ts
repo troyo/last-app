@@ -8,7 +8,8 @@ import { Catalog, getCatalog, Item, PackId } from './catalog';
 import { File, Paths } from './fs';
 import { Hazard, HAZARDS } from './hazards';
 import { isDownloaded } from './library';
-import { helpText, QUICK_HELP, QuickHelp } from './quick-help';
+import { findQuickHelp, helpText, QUICK_HELP, QuickHelp } from './quick-help';
+import { broadQuestion, FollowUp, symptomsOf } from './symptoms';
 
 // Everyday word -> the words guides actually use.
 export const SYNONYMS: Record<string, string[]> = {
@@ -87,6 +88,8 @@ export type SearchResults = {
   hazards: Hazard[];
   guides: GuideHit[];
   total: number;
+  /** A question or related searches to show above the results (symptoms.ts). */
+  more?: FollowUp;
 };
 
 // One lowercase "haystack" per guide, built once per catalog.
@@ -113,7 +116,7 @@ function ensureIndex() {
 
 // Filler words that say nothing about the topic.
 const STOP = new Set(
-  'a an the to of in on for my me our your his her their friend someone somebody person bad really very please help should would could is are i we and or with without how do does can what when if it no not need get make have has out'.split(
+  'a an the to of in on for my me our your his her their friend someone somebody person bad really very please help should would could is are am was were be been i im ive we he she him they them and or with without how do does can what when if it its that this there just so think got no not need get make have has out'.split(
     ' ',
   ),
 );
@@ -151,8 +154,9 @@ function wordScore(word: string, title: string, rest: string): number {
   // "burned" and "burning" should still find "Burn".
   const stem = word.length > 5 ? word.replace(/(ed|ing)$/, '') : word;
   if (stem !== word && stem.length > 2) {
-    if (title.includes(stem)) best = 6;
-    else if (rest.includes(stem)) best = 2;
+    // found(), not includes(): "hurting" -> "hurt" must not match "yoghurt".
+    if (found(title, stem)) best = 6;
+    else if (found(rest, stem)) best = 2;
   }
   for (const alt of SYNONYMS[word] ?? []) {
     if (found(title, alt)) best = Math.max(best, 5);
@@ -161,9 +165,32 @@ function wordScore(word: string, title: string, rest: string): number {
   return best;
 }
 
+// Words that only say "something is wrong" ("my leg is HURTING"). The symptom
+// reader (symptoms.ts) acts on them, so they shouldn't also be matched letter by letter.
+const VAGUE = new Set(
+  'hurt hurts hurting pain pains painful ache aches aching achy sore injured killing feel feeling feels really badly lot'.split(
+    ' ',
+  ),
+);
+// Where guides about the body live.
+const HEALTH_TOPIC = 'first-aid';
+
 export function search(query: string, limit = 60): SearchResults {
-  const words = wordsOf(query);
-  if (words.length === 0) return { help: [], hazards: [], guides: [], total: 0 };
+  // "My leg is hurting" is a person asking for first aid, not three words to look up.
+  const sym = symptomsOf(query);
+  let words = wordsOf(query);
+  if (sym) {
+    const plain = words.filter((w) => !VAGUE.has(w));
+    words = plain.length ? plain : words;
+  }
+  if (words.length === 0)
+    return {
+      help: [],
+      hazards: [],
+      guides: [],
+      total: 0,
+      more: broadQuestion(query),
+    };
   ensureIndex();
 
   const inTitle = (h: QuickHelp) => (words.every((w) => found(h.title.toLowerCase(), w)) ? 1 : 0);
@@ -173,8 +200,15 @@ export function search(query: string, limit = 60): SearchResults {
   })
     // Cards named for what was typed come first ("water" shows the water cards before Burns).
     .sort((a, b) => inTitle(b) - inTitle(a));
+  if (sym) {
+    // The cards that fit the symptom lead, in the order the symptom reader chose.
+    const lead = sym.cards.map(findQuickHelp).filter((h): h is QuickHelp => !!h);
+    // Other cards only matched a stray word ("back" in "my back is sore"), so they'd mislead.
+    if (lead.length) help.splice(0, help.length, ...lead);
+    else help.splice(0, help.length, ...help.filter((h) => inTitle(h)));
+  }
 
-  const hazards = HAZARDS.filter((h) => {
+  const hazards = (sym ? [] : HAZARDS).filter((h) => {
     const hay = `${h.title} ${h.blurb} ${h.search}`.toLowerCase();
     return words.every((w) => wordScore(w, hay, '') > 0);
   });
@@ -204,7 +238,38 @@ export function search(query: string, limit = 60): SearchResults {
     }
     return out;
   };
-  let hits = collect(true);
+  // Someone hurt or sick: health guides only, the ones that fit the symptom first.
+  const collectHealth = (s: NonNullable<typeof sym>) => {
+    const out: GuideHit[] = [];
+    for (const entry of index) {
+      const name = entry.title.replace(' (in simple words)', '');
+      let fit = 0;
+      s.terms.forEach((term, rank) => {
+        const worth = name === term ? 100 : name.startsWith(term) ? 80 : found(name, term) ? 60 : 0;
+        if (worth) fit = Math.max(fit, worth - Math.min(rank, 12) * 3);
+      });
+      const health = entry.item.topic === HEALTH_TOPIC;
+      // Outside the health shelf, only a guide named for the symptom belongs here.
+      if (!health && fit < 80) continue;
+      let score = fit;
+      let matched = 0;
+      for (const w of words) {
+        const ws = wordScore(w, entry.title, entry.rest);
+        if (ws > 0) matched++;
+        score += ws;
+      }
+      // A guide about the very body part that hurts ("Ankle fracture" for a sore ankle).
+      for (const part of s.parts) if (found(name, part)) score += fit ? 30 : 12;
+      if (fit === 0 && (matched === 0 || score < 8)) continue;
+      if (entry.title.length < 30) score += 1;
+      if (entry.manual) score += 3;
+      score += (2 - PACK_ORDER.indexOf(entry.item.tier)) * 0.5;
+      out.push({ item: entry.item, score });
+    }
+    return out;
+  };
+  let hits = sym ? collectHealth(sym) : collect(true);
+  if (hits.length === 0 && sym) hits = collect(true);
   if (hits.length === 0 && words.length > 1) hits = collect(false);
   // What is already on the phone comes first: that is what can help right now.
   const have = new Map(hits.map((h) => [h.item.id, isDownloaded(h.item) ? 1 : 0]));
@@ -239,7 +304,13 @@ export function search(query: string, limit = 60): SearchResults {
     if (easy && isDownloaded(easy) && !(typeof easy.words === 'number' && easy.words < 250))
       row.easy = easy;
   }
-  return { help, hazards, guides: shown, total: merged.length };
+  return {
+    help,
+    hazards,
+    guides: shown,
+    total: merged.length,
+    more: broadQuestion(query) ?? sym?.more,
+  };
 }
 
 // ---------- Recent searches ----------
