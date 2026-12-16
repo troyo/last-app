@@ -7,6 +7,7 @@ import {
   Download,
   downloadsForPack,
   getCatalog,
+  ENGLISH_RULE,
   isValidCatalog,
   Item,
   itemsForPack,
@@ -23,6 +24,29 @@ const ROOT = new Directory(Paths.document, 'library');
 const STATE_FILE = new File(Paths.document, 'library-state.json');
 const CATALOG_FILE = new File(Paths.document, 'catalog.json');
 const CATALOG_TAG = new File(Paths.document, 'catalog.tag');
+// Which guides in the saved catalog failed the English check, so it isn't run again on
+// every launch (it took most of the time of loading the list). `of` names the exact list
+// and rule it was worked out for; anything else and the check simply runs again.
+const CATALOG_CHECKED = new File(Paths.document, 'catalog-checked.json');
+const checkedKey = (c: Catalog, chars: number) =>
+  `${ENGLISH_RULE}:${c.version}:${c.generated ?? ''}:${c.items.length}:${chars}`;
+function rememberChecked(of: string, hidden: string[]) {
+  try {
+    CATALOG_CHECKED.writeSync(JSON.stringify({ of, hidden }));
+  } catch {
+    // not worth interrupting anyone over: the check just runs again next time
+  }
+}
+function recallChecked(of: string): string[] | undefined {
+  try {
+    if (!CATALOG_CHECKED.exists) return undefined;
+    const saved = JSON.parse(CATALOG_CHECKED.textSync());
+    if (saved?.of !== of || !Array.isArray(saved.hidden)) return undefined;
+    return saved.hidden.every((id: unknown) => typeof id === 'string') ? saved.hidden : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 export type LibraryState = {
   pack: PackId | null; // the pack the user chose
@@ -149,8 +173,14 @@ export function writeState(state: LibraryState) {
 export function loadSavedCatalog(): Catalog {
   try {
     if (CATALOG_FILE.exists) {
-      const c = JSON.parse(CATALOG_FILE.textSync());
-      if (isValidCatalog(c)) setCatalog(c);
+      const text = CATALOG_FILE.textSync();
+      const c = JSON.parse(text);
+      if (isValidCatalog(c)) {
+        const of = checkedKey(c, text.length);
+        const known = recallChecked(of);
+        const hidden = setCatalog(c, known);
+        if (!known) rememberChecked(of, hidden);
+      }
     }
   } catch {
     // ignore: keep the built-in demo catalog
@@ -186,8 +216,9 @@ export async function refreshCatalog(): Promise<boolean> {
     if (cur !== DEMO_CATALOG && cur.generated && c.generated && c.generated <= cur.generated) {
       return false; // already have this one
     }
-    CATALOG_FILE.writeSync(JSON.stringify(c));
-    setCatalog(c);
+    const text = JSON.stringify(c);
+    CATALOG_FILE.writeSync(text);
+    rememberChecked(checkedKey(c, text.length), setCatalog(c));
     return true;
   } catch {
     return false;
