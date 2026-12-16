@@ -58,6 +58,15 @@ export function SharePopupHost() {
   const path = usePathname();
   const { width } = useWindowDimensions();
   const [open, setOpen] = useState(false);
+  // What to do once the pop-up has fully closed (the share sheet). iPhone can't open the share
+  // sheet while this pop-up is still closing: doing both at once made the app vanish
+  // (Troy, 2026-12-16). So the pop-up closes first, then the share sheet opens.
+  const after = useRef<null | (() => void)>(null);
+  const runAfter = () => {
+    const go = after.current;
+    after.current = null;
+    go?.();
+  };
   // The newest values, for the app-state listener below.
   const now = useRef({ tier, path });
   now.current = { tier, path };
@@ -93,7 +102,6 @@ export function SharePopupHost() {
     };
   }, []);
 
-  if (!open) return null;
   const p = sharePitch();
   const close = () => {
     noteShareClosed();
@@ -101,11 +109,21 @@ export function SharePopupHost() {
   };
   const send = () => {
     noteShareTapped();
+    after.current = () => {
+      Promise.resolve(p.send()).catch(() => {});
+    };
     setOpen(false);
-    p.send();
+    // Backup in case the phone never reports the pop-up as closed.
+    setTimeout(runAfter, 700);
   };
   return (
-    <Modal transparent animationType="fade" visible onRequestClose={close}>
+    <Modal
+      transparent
+      animationType="fade"
+      visible={open}
+      onRequestClose={close}
+      onDismiss={runAfter}
+    >
       <Pressable
         style={[StyleSheet.absoluteFill, s.dim]}
         onPress={close}
