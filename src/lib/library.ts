@@ -13,6 +13,7 @@ import {
   PackId,
   setCatalog,
 } from './catalog';
+import { frameBundle, pageFrom } from './bundle-split';
 import { CATALOG_URL } from './config';
 import type { DownloadTask } from './fs';
 import { Platform } from 'react-native';
@@ -261,18 +262,42 @@ function cleanArticleHtml(html: string): string {
 /** Hand the thread back for a moment so the screen can redraw and taps are heard. */
 export const breathe = () => new Promise<void>((done) => setTimeout(done, 0));
 
+/**
+ * Breathes only when some real work has been done since the last breath (about half a
+ * frame), so thousands of small steps don't each wait for the next frame.
+ */
+function takeBreaths(everyMs = 8) {
+  let last = Date.now();
+  return async () => {
+    if (Date.now() - last < everyMs) return;
+    await breathe();
+    last = Date.now();
+  };
+}
+
 async function unpack(d: Download, src: File, mine: Item[], fromApp: boolean) {
   if (d.kind === 'bundle') {
     // One JSON file holding many cleaned articles: split it into one
     // file per article so reading never has to load the whole bundle.
-    const bundle: Record<string, string> = JSON.parse(await src.text());
-    let n = 0;
+    const text = await src.text();
+    await breathe();
+    // Take the guides out one at a time, so the app never freezes on one giant read. If the
+    // file isn't shaped the way we expect, read it whole, the way it always was.
+    let page: (id: string) => string | undefined;
+    const rest = takeBreaths();
+    try {
+      const frames = await frameBundle(text, rest);
+      page = (id) => pageFrom(text, frames, id);
+    } catch {
+      const bundle: Record<string, string> = JSON.parse(text);
+      page = (id) => bundle[id];
+    }
     for (const item of mine) {
-      const html = bundle[item.id];
+      const html = page(item.id);
       if (html !== undefined) await fileFor(item).write(html);
-      // Writing files holds the app's one thread. Let the screen draw and taps land
-      // every few files, so the app never looks frozen while guides are put away.
-      if (++n % 6 === 0) await breathe();
+      // Reading and writing guides holds the app's one thread. Let the screen draw and taps
+      // land whenever a little work has been done, so the app never looks frozen.
+      await rest();
     }
     if (!fromApp) src.delete();
   } else if (d.kind === 'html') {
