@@ -463,6 +463,8 @@ fs.copyFileSync(path.join(here, 'src/tools.js'), path.join(dist, 'tools.js'));
 `);
 }
 for (const f of fs.readdirSync(path.join(here, 'src/static')).filter((x) => !x.startsWith('.'))) fs.copyFileSync(path.join(here, 'src/static', f), path.join(dist, f));
+fs.mkdirSync(path.join(dist, 'img/duo'), { recursive: true });
+for (const f of fs.readdirSync(path.join(here, 'src/duo'))) fs.copyFileSync(path.join(here, 'src/duo', f), path.join(dist, 'img/duo', f));
 fs.mkdirSync(path.join(dist, 'img/hero'), { recursive: true });
 for (const f of fs.readdirSync(path.join(here, 'src/hero'))) fs.copyFileSync(path.join(here, 'src/hero', f), path.join(dist, 'img/hero', f));
 if (fs.existsSync(path.join(here, 'src/og.jpg'))) fs.copyFileSync(path.join(here, 'src/og.jpg'), path.join(dist, 'img/og.jpg'));
@@ -1118,23 +1120,27 @@ page({
       ['Is Last App on other phones?', 'Last App works on every recent iPhone. There is no Android version yet.'],
     ];
     const desc = 'Last App is built for iPhone Duo: open your phone and every guide opens like a book, steps on one page, details on the other. Works with no signal.';
-    const ex = [
-      ['First aid', 'What to do now, step by step, on the left page. What to do over the next hours and days on the right.', 'cpr'],
-      ['Someone’s hurt', 'Quick yes-or-no questions on the left take you to the right steps. Sources sit on the right page.', 'bleeding'],
-      ['Guides by topic', 'The steps to learn first on the left, the rest of the topic on the right.', 'water'],
-      ['Prep lists', 'Your goal on the left, the bigger lists for 3 months and a year on the right.', 'store-water'],
+    // Screens captured from the app's open (two-page) layout at the Duo's size, 951 x 669 points.
+    const duoShot = (f, alt, eager) => `<div class="duo"><div class="duo-screen"><img src="/img/duo/${f}.webp?v=${ver(`duo/${f}.webp`)}" alt="${esc(alt)}" width="1902" height="1338"${eager ? ' fetchpriority="high"' : ' loading="lazy"'}></div></div>`;
+    const tour = [
+      ['emergency', 'Emergency help, on one spread', 'Open the Emergency tab and the first aid cards sit on the left page, the power-out fixes on the right. Everything you might need in a bad moment, without scrolling.', 'bleeding'],
+      ['someone-hurt', 'Answer a question, get the right steps', 'Someone’s hurt? Quick yes-or-no questions on the left page take you to the right first aid. Where the advice comes from sits on the right.', 'cpr'],
+      ['show-me', 'Show me how, big and read aloud', 'Each step gets a big picture on one page and plain words on the other, read out loud, so you can keep your eyes and hands on the person.', 'choking'],
+      ['hurricane', 'Disaster plans you can follow', 'What to do on a calm day, while it is happening and afterwards on the left. What not to do, and the sources, on the right.', null],
+      ['prep-lists', 'Prep lists for 3 days to 1 year', 'Your goal and the short lists on the left page, the bigger 3-month and 1-year lists on the right. Tick things off as you get them.', 'store-water'],
     ];
     page({
       url, title: 'Survival App for iPhone Duo: Opens Like a Book', priority: 0.8, desc,
       trail: [['Home', '/'], ['Best survival apps', BEST_URL], ['iPhone Duo', url]],
       body: `<div class="wrap"><div class="head"><h1>A survival app made for iPhone Duo</h1><p class="when">Open your iPhone Duo and Last App opens like a book: two pages side by side, with the steps on one and the details on the other. Close it and it is the same pocket guide as always.</p>${byline([])}</div>
+      ${duoShot('first-aid', 'Last App open on iPhone Duo: the CPR guide as two pages, steps on the left and what to do next on the right', true)}
       <div class="cols"><article>
         <div class="answer"><h2>The short answer</h2><p>Yes, Last App works on iPhone Duo, and it was redesigned for it. On the big inner screen every screen splits into two pages that sit either side of the fold, so nothing important lands on the crease. It all works offline, with no signal.</p></div>
-        <div class="block"><h2>What changes when you open it</h2><ul class="plain">${ex.map(([h, t]) => `<li><b>${esc(h)}.</b> ${esc(t)}</li>`).join('')}<li><b>Guides.</b> Long guides read across two pages, so you see more of the steps at once.</li></ul></div>
+        <div class="block"><h2>A tour of Last App on iPhone Duo</h2><p class="lead">Every screen below is the app open on the Duo’s inner screen.</p>${tour.map(([f, h, t, id]) => `<div class="duo-step"><h3>${esc(h)}</h3><p>${esc(t)}${id && byId[id] ? ` <a href="${cardUrl(byId[id])}">Read the ${esc(lc(byId[id].title))} guide</a>.` : ''}</p>${duoShot(f, `Last App open on iPhone Duo: ${h}`)}</div>`).join('')}<div class="duo-step"><h3>Long guides read like a book</h3><p>Longer guides spread across both pages, so you see more of the steps at once.</p></div></div>
         <div class="block"><h2>When it is closed</h2><ul class="plain"><li>The outer screen works like any iPhone, one page at a time.</li><li>Open it whenever you want the bigger, two-page view.</li></ul></div>
         <div class="block"><h2>The same Last App, offline</h2><ul class="check have"><li>First aid steps with pictures and their sources</li><li>Plans for hurricanes, tornadoes, earthquakes, wildfires, floods, winter storms and heat</li><li>Prep lists for 3 days to 1 year</li><li>Offline maps with walking directions</li><li>${CARDS.length} built-in guides, and up to ${LIB} how-to guides you can save</li></ul></div>
         ${faqBlock({ faq })}
-        <div class="block"><h2>Start with these guides</h2><div class="rows">${ex.map(([, , id]) => byId[id]).filter(Boolean).map(cardRow).join('')}</div></div>
+        <div class="block"><h2>Start with these guides</h2><div class="rows">${['cpr', 'bleeding', 'water', 'power'].map((id) => byId[id]).filter(Boolean).map(cardRow).join('')}</div></div>
         ${relatedBlock(url)}
       </article><div class="side">${appCard('Open your iPhone Duo and Last App opens like a book. No signal needed.')}</div></div></div>`,
       lds: [faqLd({ faq }), articleLdB('A survival app made for iPhone Duo', desc, url, [])],
