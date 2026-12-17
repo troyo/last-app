@@ -396,6 +396,15 @@ export default function Home() {
   );
   const rest = (
     <>
+      {/* The upgrade sits high on Home so people who skipped it in setup can find it. */}
+      {!!state.pack && !downloading && (
+        <View style={{ marginTop: 12, gap: 12 }}>
+          <TrialBanner />
+          <GiftBanner />
+          <TrialOverBanner />
+          <UpgradeNudge where="home" />
+        </View>
+      )}
       <Section title="What’s happening?" />
       {/* Start from the situation, not the topic. Each one opens a short plan. */}
       <View style={s.grid}>
@@ -433,17 +442,6 @@ export default function Home() {
         </View>
         <Ionicons name="chevron-forward" size={20} color={t.text} />
       </Card>
-
-      {/* Unlimited, always in sight but small: emergencies stay on the first screen. In the
-              last days of a free trial, the reminder we promised takes its place. */}
-      {!!state.pack && !downloading && (
-        <View style={{ marginTop: 12, gap: 12 }}>
-          <TrialBanner />
-          <GiftBanner />
-          <TrialOverBanner />
-          <UpgradeNudge where="home" />
-        </View>
-      )}
 
       <Section title="Right now" action="See all" onAction={() => router.push('/emergency')} />
       {/* Six most urgent cards in two short rows; the rest are one tap away. */}

@@ -259,8 +259,15 @@ export function UpgradeNudge(props: { where: 'home' | 'guides'; from?: PaywallSo
   const tier = useTier();
   const p = pitchFor(tier);
   if (!p || p.extra === 0) return null;
+  // Say what it is and that it's free to try: "Want more guides?" alone never named the offer.
+  const days = trialDays();
+  const offer = days > 0 ? `Try Unlimited free for ${days} days` : 'Get Unlimited';
   const title =
-    props.where === 'home' ? 'Want more guides?' : 'Want more guides?\nGet the full list!';
+    props.where === 'home'
+      ? days > 0
+        ? 'Try Unlimited free'
+        : offer
+      : `Want more guides?\n${offer}`;
   return (
     <Pressable
       onPress={() => openPaywall(props.from ?? (props.where === 'home' ? 'home' : 'topic'))}
