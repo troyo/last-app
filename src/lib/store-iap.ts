@@ -34,6 +34,12 @@ export function configureStore(): boolean {
   if (!API_KEY) return false;
   if (__DEV__) Purchases.setLogLevel(LOG_LEVEL.DEBUG);
   Purchases.configure({ apiKey: API_KEY });
+  // Apple Search Ads: lets RevenueCat see which campaign and keyword an install came from
+  // (Apple's AdServices token; no tracking prompt needed). iPhone only.
+  if (Platform.OS === 'ios')
+    Purchases.enableAdServicesAttributionTokenCollection().catch(() => {
+      // Attribution is nice to have. It must never get in the way of buying.
+    });
   configured = true;
   return true;
 }

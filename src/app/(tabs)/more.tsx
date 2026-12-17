@@ -12,10 +12,12 @@ import { useLibrary } from '../../lib/LibraryContext';
 import { useTier } from '../../lib/purchases';
 import { pitchFor } from '../../lib/upgrade';
 import { HUES, Hue, useTheme } from '../../lib/theme';
+import { Book, BookPage, useBook } from '../../components/Book';
 
 // Everything you set up once and rarely touch: your packs, and the fine print.
 export default function More() {
   const t = useTheme();
+  const book = useBook();
   // Your place may have changed while this tab was out of view.
   const [, refresh] = useState(0);
   useFocusEffect(useCallback(() => refresh((n) => n + 1), []));
@@ -111,6 +113,40 @@ export default function More() {
     },
   ];
 
+  const row = (r: (typeof rows)[number]) => (
+    <Card key={r.to} onPress={() => router.push(r.to as never)} style={s.row}>
+      <IconTile name={r.icon} {...HUES[r.hue]} size={44} />
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: t.text, fontSize: 16, fontWeight: '800' }}>{r.title}</Text>
+        <Text style={{ color: t.muted, fontSize: 15, lineHeight: 21 }} numberOfLines={2}>
+          {r.sub}
+        </Text>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={t.muted} />
+    </Card>
+  );
+  // Open like a book, the list is split across the two pages so it all fits without scrolling.
+  const half = Math.ceil(rows.length / 2);
+  if (book)
+    return (
+      <TabPage>
+        <Book
+          left={
+            <BookPage top={14} contentContainerStyle={s.page}>
+              <Text style={[s.h1, { color: t.text }]}>More</Text>
+              {rows.slice(0, half).map(row)}
+            </BookPage>
+          }
+          right={
+            <BookPage top={14 + 52} contentContainerStyle={s.page}>
+              {rows.slice(half).map(row)}
+              <ShareAppCard />
+            </BookPage>
+          }
+        />
+      </TabPage>
+    );
+
   return (
     <TabPage>
       <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: t.bg }}>
@@ -120,18 +156,7 @@ export default function More() {
           contentInsetAdjustmentBehavior="always"
         >
           <Text style={[s.h1, { color: t.text }]}>More</Text>
-          {rows.map((r) => (
-            <Card key={r.to} onPress={() => router.push(r.to as never)} style={s.row}>
-              <IconTile name={r.icon} {...HUES[r.hue]} size={44} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: t.text, fontSize: 16, fontWeight: '800' }}>{r.title}</Text>
-                <Text style={{ color: t.muted, fontSize: 15, lineHeight: 21 }} numberOfLines={1}>
-                  {r.sub}
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={t.muted} />
-            </Card>
-          ))}
+          {rows.map(row)}
           <ShareAppCard />
         </ScrollView>
       </SafeAreaView>
@@ -140,6 +165,7 @@ export default function More() {
 }
 
 const s = StyleSheet.create({
+  page: { gap: 10 },
   wrap: { padding: 18, gap: 10, paddingBottom: TAB_PAGE.bottom },
   h1: { fontSize: 36, fontWeight: '800', lineHeight: 42, letterSpacing: -1, marginBottom: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },

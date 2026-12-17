@@ -7,27 +7,60 @@ import {
   Download,
   downloadsForPack,
   getCatalog,
+  ENGLISH_RULE,
   isValidCatalog,
   Item,
   itemsForPack,
   PackId,
   setCatalog,
 } from './catalog';
+import { frameBundle, pageFrom } from './bundle-split';
 import { CATALOG_URL } from './config';
 import type { DownloadTask } from './fs';
+import { Platform } from 'react-native';
 import { Directory, File, Paths } from './fs';
 
 const ROOT = new Directory(Paths.document, 'library');
 const STATE_FILE = new File(Paths.document, 'library-state.json');
 const CATALOG_FILE = new File(Paths.document, 'catalog.json');
 const CATALOG_TAG = new File(Paths.document, 'catalog.tag');
+// Which guides in the saved catalog failed the English check, so it isn't run again on
+// every launch (it took most of the time of loading the list). `of` names the exact list
+// and rule it was worked out for; anything else and the check simply runs again.
+const CATALOG_CHECKED = new File(Paths.document, 'catalog-checked.json');
+const checkedKey = (c: Catalog, chars: number) =>
+  `${ENGLISH_RULE}:${c.version}:${c.generated ?? ''}:${c.items.length}:${chars}`;
+function rememberChecked(of: string, hidden: string[]) {
+  try {
+    CATALOG_CHECKED.writeSync(JSON.stringify({ of, hidden }));
+  } catch {
+    // not worth interrupting anyone over: the check just runs again next time
+  }
+}
+function recallChecked(of: string): string[] | undefined {
+  try {
+    if (!CATALOG_CHECKED.exists) return undefined;
+    const saved = JSON.parse(CATALOG_CHECKED.textSync());
+    if (saved?.of !== of || !Array.isArray(saved.hidden)) return undefined;
+    return saved.hidden.every((id: unknown) => typeof id === 'string') ? saved.hidden : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 export type LibraryState = {
   pack: PackId | null; // the pack the user chose
   complete: boolean; // true once every file in that pack is on the phone
+  // True while a download is under way. Still true at launch means the app was closed part
+  // way (by the person or by the phone), so it carries on by itself.
+  running?: boolean;
 };
 
-const EXT: Record<Item['type'], string> = { article: 'html', pdf: 'pdf', video: 'mp4' };
+const EXT: Record<Item['type'], string> = {
+  article: 'html',
+  pdf: 'pdf',
+  video: 'mp4',
+};
 
 export function fileFor(item: Item): File {
   return new File(ROOT, `${item.id}.${EXT[item.type]}`);
@@ -36,24 +69,51 @@ export function fileFor(item: Item): File {
 // Asking the phone "is this file there?" thousands of times makes every screen slow, so the
 // folder is listed once and remembered. Anything that adds or removes files calls forgetFiles().
 let names: Set<string> | null = null;
-function onPhone(file: File): boolean {
+
+// Every guide's file name is made of plain letters, numbers and dashes, so its name is known
+// without building a File (which is a round trip into the phone's storage code each time).
+// Screens ask this for thousands of guides at once: lists, search, counts.
+const PLAIN_NAME = /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/;
+
+// Listing the folder as plain addresses is one trip to the phone's storage. (The ordinary
+// list() makes a full File object for every one of thousands of guides, just to read its name.)
+type Listed = { uri: string };
+function listNames(): Set<string> {
+  const out = new Set<string>();
+  const quick = (ROOT as unknown as { listAsRecords?: () => Listed[] }).listAsRecords;
+  if (typeof quick !== 'function') {
+    for (const entry of ROOT.list()) out.add(entry.name);
+    return out;
+  }
+  for (const { uri } of quick.call(ROOT)) {
+    const tail = uri.slice(uri.lastIndexOf('/') + 1);
+    // A plain name is the end of its address. Anything unusual (a folder, odd letters)
+    // is read the careful way.
+    out.add(tail && PLAIN_NAME.test(tail) ? tail : Paths.basename(uri));
+  }
+  return out;
+}
+
+function hasName(name: string): boolean {
   if (!names) {
-    names = new Set();
     try {
-      if (ROOT.exists) for (const entry of ROOT.list()) names.add(entry.name);
+      names = ROOT.exists ? listNames() : new Set();
     } catch {
       // an unreadable folder counts as empty
+      names = new Set();
     }
   }
-  return names.has(file.name);
+  return names.has(name);
 }
+const onPhone = (file: File): boolean => hasName(file.name);
 /** Call after files are added or removed, so the next check looks at the phone again. */
 export function forgetFiles() {
   names = null;
 }
 
 export function isDownloaded(item: Item): boolean {
-  return onPhone(fileFor(item));
+  const name = `${item.id}.${EXT[item.type]}`;
+  return PLAIN_NAME.test(name) ? hasName(name) : onPhone(fileFor(item));
 }
 
 // A small marker file says "this download finished and was unpacked".
@@ -61,10 +121,15 @@ export function isDownloaded(item: Item): boolean {
 // The marker is named after the file's fingerprint, not just its name. When the library is
 // rebuilt, a bundle can keep its name but hold new guides; a marker by name alone would call
 // that "already saved" and the new guides would never arrive.
-const markerFor = (d: Download) =>
-  new File(ROOT, d.sha256 ? `${d.id}.${d.sha256.slice(0, 12)}.done` : `${d.id}.done`);
+const markerName = (d: Download) =>
+  d.sha256 ? `${d.id}.${d.sha256.slice(0, 12)}.done` : `${d.id}.done`;
+const markerFor = (d: Download) => new File(ROOT, markerName(d));
 // Markers written before fingerprints were used.
-const oldMarkerFor = (d: Download) => new File(ROOT, `${d.id}.done`);
+const oldMarkerName = (d: Download) => `${d.id}.done`;
+const oldMarkerFor = (d: Download) => new File(ROOT, oldMarkerName(d));
+/** Is this marker on the phone? Looked up by name when the name is plain (see isDownloaded). */
+const hasMarker = (name: string, file: (d: Download) => File, d: Download) =>
+  PLAIN_NAME.test(name) ? hasName(name) : onPhone(file(d));
 
 let byDownload: { of: Catalog; map: Map<string, Item[]> } | null = null;
 function itemsIn(d: Download): Item[] {
@@ -82,9 +147,9 @@ function itemsIn(d: Download): Item[] {
 }
 
 function isDownloadDone(d: Download): boolean {
-  if (onPhone(markerFor(d))) return true;
+  if (hasMarker(markerName(d), markerFor, d)) return true;
   // An older marker only counts if every guide it should hold is really on the phone.
-  return onPhone(oldMarkerFor(d)) && itemsIn(d).every(isDownloaded);
+  return hasMarker(oldMarkerName(d), oldMarkerFor, d) && itemsIn(d).every(isDownloaded);
 }
 
 // ---------- Saved state ----------
@@ -108,8 +173,14 @@ export function writeState(state: LibraryState) {
 export function loadSavedCatalog(): Catalog {
   try {
     if (CATALOG_FILE.exists) {
-      const c = JSON.parse(CATALOG_FILE.textSync());
-      if (isValidCatalog(c)) setCatalog(c);
+      const text = CATALOG_FILE.textSync();
+      const c = JSON.parse(text);
+      if (isValidCatalog(c)) {
+        const of = checkedKey(c, text.length);
+        const known = recallChecked(of);
+        const hidden = setCatalog(c, known);
+        if (!known) rememberChecked(of, hidden);
+      }
     }
   } catch {
     // ignore: keep the built-in demo catalog
@@ -145,8 +216,9 @@ export async function refreshCatalog(): Promise<boolean> {
     if (cur !== DEMO_CATALOG && cur.generated && c.generated && c.generated <= cur.generated) {
       return false; // already have this one
     }
-    CATALOG_FILE.writeSync(JSON.stringify(c));
-    setCatalog(c);
+    const text = JSON.stringify(c);
+    CATALOG_FILE.writeSync(text);
+    rememberChecked(checkedKey(c, text.length), setCatalog(c));
     return true;
   } catch {
     return false;
@@ -221,18 +293,42 @@ function cleanArticleHtml(html: string): string {
 /** Hand the thread back for a moment so the screen can redraw and taps are heard. */
 export const breathe = () => new Promise<void>((done) => setTimeout(done, 0));
 
+/**
+ * Breathes only when some real work has been done since the last breath (about half a
+ * frame), so thousands of small steps don't each wait for the next frame.
+ */
+function takeBreaths(everyMs = 8) {
+  let last = Date.now();
+  return async () => {
+    if (Date.now() - last < everyMs) return;
+    await breathe();
+    last = Date.now();
+  };
+}
+
 async function unpack(d: Download, src: File, mine: Item[], fromApp: boolean) {
   if (d.kind === 'bundle') {
     // One JSON file holding many cleaned articles: split it into one
     // file per article so reading never has to load the whole bundle.
-    const bundle: Record<string, string> = JSON.parse(await src.text());
-    let n = 0;
+    const text = await src.text();
+    await breathe();
+    // Take the guides out one at a time, so the app never freezes on one giant read. If the
+    // file isn't shaped the way we expect, read it whole, the way it always was.
+    let page: (id: string) => string | undefined;
+    const rest = takeBreaths();
+    try {
+      const frames = await frameBundle(text, rest);
+      page = (id) => pageFrom(text, frames, id);
+    } catch {
+      const bundle: Record<string, string> = JSON.parse(text);
+      page = (id) => bundle[id];
+    }
     for (const item of mine) {
-      const html = bundle[item.id];
+      const html = page(item.id);
       if (html !== undefined) await fileFor(item).write(html);
-      // Writing files holds the app's one thread. Let the screen draw and taps land
-      // every few files, so the app never looks frozen while guides are put away.
-      if (++n % 6 === 0) await breathe();
+      // Reading and writing guides holds the app's one thread. Let the screen draw and taps
+      // land whenever a little work has been done, so the app never looks frozen.
+      await rest();
     }
     if (!fromApp) src.delete();
   } else if (d.kind === 'html') {
@@ -281,6 +377,14 @@ function labelFor(d: Download, items: Item[]): string {
 }
 
 /**
+ * How many files download at once. On iPhone every file is handed to the system's background
+ * downloader up front: iOS keeps fetching them while the app is in the background (switching
+ * apps, locking the phone), and the app just puts them away when it's back. Android runs the
+ * downloads itself, so a few at a time is plenty.
+ */
+const AT_ONCE = Platform.OS === 'ios' ? Infinity : 3;
+
+/**
  * Download everything in a pack that isn't on the phone yet.
  * Safe to stop and start again: finished downloads are skipped.
  */
@@ -288,92 +392,128 @@ export async function downloadPack(
   pack: PackId,
   onProgress: (p: Progress) => void,
   shouldStop: () => boolean,
-  onTask?: (task: DownloadTask | null) => void,
+  onTasks?: (tasks: DownloadTask[]) => void,
 ): Promise<{ finished: boolean; failed: string[] }> {
   if (!ROOT.exists) ROOT.create({ intermediates: true });
-  writeState({ pack, complete: false });
+  writeState({ pack, complete: false, running: true });
   forgetFiles();
 
   const downloads = downloadsForPack(pack);
   const items = itemsForPack(pack);
   const failed: string[] = [];
-  let done = downloads.filter(isDownloadDone).length;
+  const todo = downloads.filter((d) => !isDownloadDone(d));
+  let done = downloads.length - todo.length;
   let doneBytes = downloads.filter(isDownloadDone).reduce((n, d) => n + d.bytes, 0);
   const totalBytes = downloads.reduce((n, d) => n + d.bytes, 0);
-  const report = (title: string | null, cur = 0, tot = 0) =>
+  // Bytes so far of each file still coming down, and the newest file to show by name.
+  const inFlight = new Map<string, number>();
+  const active = new Set<DownloadTask>();
+  let title: string | null = null;
+  const report = () => {
+    let cur = 0;
+    inFlight.forEach((n) => (cur += n));
     onProgress({
       doneItems: done,
       totalItems: downloads.length,
       currentTitle: title,
       currentBytes: cur,
-      currentTotal: tot,
+      currentTotal: 0,
       doneBytes,
       totalBytes,
       failed: [...failed],
     });
-  report(null);
+  };
+  report();
 
-  for (const d of downloads) {
-    if (shouldStop()) return { finished: false, failed };
-    if (isDownloadDone(d)) continue;
+  // Files arrive in any order, but are unpacked one at a time so the phone never has to
+  // hold two big ones in memory at once.
+  let unpacking: Promise<void> = Promise.resolve();
+  const putAway = (d: Download, partial: File) =>
+    (unpacking = unpacking
+      .catch(() => {}) // one bad file must not block the rest
+      .then(async () => {
+        if (d.sha256) {
+          const hash = await partial.digest('SHA-256');
+          if (hash.toLowerCase() !== d.sha256.toLowerCase()) {
+            throw new Error('File check failed (download was damaged)');
+          }
+        }
+        await unpack(
+          d,
+          partial,
+          items.filter((i) => i.download === d.id),
+          false,
+        );
+      }));
 
+  async function one(d: Download) {
     const label = labelFor(d, items);
     // Download to a temporary name first so a half-finished file is never
     // mistaken for a finished one.
     const partial = new File(ROOT, `${d.id}.part`);
-    if (partial.exists) partial.delete();
-    report(label, 0, d.bytes);
-
+    let task: DownloadTask | null = null;
     try {
-      const task = File.createDownloadTask(d.url, partial, {
-        onProgress: ({ bytesWritten, totalBytes }) => {
+      if (partial.exists) partial.delete();
+      inFlight.set(d.id, 0);
+      task = File.createDownloadTask(d.url, partial, {
+        sessionType: 'background',
+        onProgress: ({ bytesWritten }) => {
           try {
             // On iOS these arrive as BigInt, which crashes ordinary maths
             // (Math.round etc.), so turn them into plain numbers first.
-            const written = Number(bytesWritten);
-            const total = Number(totalBytes);
-            report(label, written, total > 0 ? total : d.bytes);
+            inFlight.set(d.id, Math.min(Number(bytesWritten), d.bytes));
+            title = label;
+            report();
           } catch {
             // a progress hiccup must never stop the download
           }
         },
       });
-      onTask?.(task);
+      active.add(task);
+      onTasks?.([...active]);
       const result = await task.downloadAsync();
-      onTask?.(null);
-      if (!result) {
+      active.delete(task);
+      onTasks?.([...active]);
+      if (!result || shouldStop()) {
         // cancelled because the user tapped Pause
+        inFlight.delete(d.id);
         if (partial.exists) partial.delete();
-        return { finished: false, failed };
+        return;
       }
-
-      if (d.sha256) {
-        const hash = await partial.digest('SHA-256');
-        if (hash.toLowerCase() !== d.sha256.toLowerCase()) {
-          throw new Error('File check failed (download was damaged)');
-        }
-      }
-
-      await unpack(
-        d,
-        partial,
-        items.filter((i) => i.download === d.id),
-        false,
-      );
+      await putAway(d, partial);
+      inFlight.delete(d.id);
       done++;
       doneBytes += d.bytes;
-      report(label, d.bytes, d.bytes);
+      title = label;
+      report();
     } catch {
-      onTask?.(null);
+      if (task) active.delete(task);
+      onTasks?.([...active]);
+      inFlight.delete(d.id);
       if (partial.exists) partial.delete();
-      if (shouldStop()) return { finished: false, failed };
-      failed.push(label);
-      report(null);
+      if (!shouldStop()) failed.push(label);
+      report();
     }
   }
 
+  // Start up to AT_ONCE downloads; each worker takes the next file when it finishes one.
+  const queue = [...todo];
+  const worker = async () => {
+    for (let d = queue.shift(); d; d = queue.shift()) {
+      if (shouldStop()) return;
+      await one(d);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(AT_ONCE, queue.length) }, worker));
+  await unpacking.catch(() => {});
+  onTasks?.([]);
+
   forgetFiles();
-  const finished = failed.length === 0;
+  if (shouldStop()) {
+    writeState({ pack, complete: false });
+    return { finished: false, failed };
+  }
+  const finished = failed.length === 0 && downloads.every(isDownloadDone);
   writeState({ pack, complete: finished });
   return { finished, failed };
 }

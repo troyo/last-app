@@ -1,6 +1,7 @@
 // Shares "what's installed" and "what's downloading" with every screen.
 
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import { AppState } from 'react-native';
 import type { DownloadTask } from './fs';
 import {
   createContext,
@@ -59,7 +60,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   const [lastFailed, setLastFailed] = useState<string[]>([]);
   const [version, setVersion] = useState(0);
   const stopRef = useRef(false);
-  const taskRef = useRef<DownloadTask | null>(null);
+  const tasksRef = useRef<DownloadTask[]>([]);
   // True while the free guides that ship inside the app are being unpacked (first launch).
   const unpacking = useRef(true);
 
@@ -107,10 +108,10 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
             if (fileFinished) setVersion((v) => v + 1);
           },
           () => stopRef.current,
-          (t) => (taskRef.current = t),
+          (t) => (tasksRef.current = t),
         );
         setLastFailed(res.failed);
-        setState({ pack, complete: res.finished });
+        setState(readState());
       } catch {
         // Never let a download problem take the app down. What's saved stays
         // saved, and tapping download again picks up where it stopped.
@@ -144,7 +145,33 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
 
   const pause = useCallback(() => {
     stopRef.current = true;
-    taskRef.current?.cancel();
+    tasksRef.current.forEach((t) => t.cancel());
+    tasksRef.current = [];
+  }, []);
+
+  // A download that was cut off (the app was closed, or the phone stopped it) carries on by
+  // itself the next time the app is open, so nobody has to find a button to finish it.
+  // Not after a tap on Pause: that's a choice, and it stays paused.
+  const startRef = useRef(start);
+  startRef.current = start;
+  useEffect(() => {
+    let first: ReturnType<typeof setTimeout> | undefined;
+    const carryOn = () => {
+      const s = readState();
+      if (!s.pack || !s.running || s.complete) return;
+      // The free guides are still being put away: try again in a moment.
+      if (unpacking.current) first = setTimeout(carryOn, 2000);
+      else startRef.current(s.pack);
+    };
+    // Same wait as the free guides, so it never competes with the first screen.
+    first = setTimeout(carryOn, FREE_PACK_DELAY_MS + 1500);
+    const sub = AppState.addEventListener('change', (now) => {
+      if (now === 'active') carryOn();
+    });
+    return () => {
+      clearTimeout(first);
+      sub.remove();
+    };
   }, []);
 
   const removeAll = useCallback(() => {

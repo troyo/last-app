@@ -1,21 +1,33 @@
 import { Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { refreshPaywallConfig } from '../lib/paywall';
 import { checkStore } from '../lib/purchases';
 import { StatusBar } from 'expo-status-bar';
 import { LaunchAnimation } from '../components/LaunchAnimation';
+import { BatteryPrompt, NightBar, NightWash } from '../components/NightMode';
 import { PackPopupHost } from '../components/PackPopup';
 import { SharePopupHost } from '../components/SharePrompt';
 import { LibraryProvider } from '../lib/LibraryContext';
 import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Backdrop, TitleBar } from '../components/ui';
 import { useTheme } from '../lib/theme';
 import { hasSeenWelcome } from '../lib/welcome';
 import { hasAgreed } from '../lib/agreement';
 import { askTrackingPermission, startMetaAds } from '../lib/meta-ads';
 import { trackScreen } from '../lib/analytics';
+import { BookHead, useBook } from '../components/Book';
+import { useTurnOnlyWhenOpen } from '../lib/turn';
+// These files set things up the moment they load: the saved guide list and the store
+// (LibraryContext), sale listeners for paywall results and friend invites, and the map
+// downloader's settings. With inline requires (metro.config.js) a file only loads when
+// something first uses it, so load these at launch, as before, so nothing is missed.
+import '../lib/LibraryContext';
+import '../lib/paywall';
+import '../lib/invite';
+import '../lib/offline-maps';
 
 // Hold the splash screen until the first screen is ready to draw.
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -35,11 +47,14 @@ const NO_TITLE_BAR = new Set([
   'map-view',
 ]);
 
+// Pages that fill the screen edge to edge and keep clear of the camera and clock themselves:
+// the tabs (the phone draws its tab rail over them) and the full-screen maps.
+const WIDE = new Set(['(tabs)', 'map-view', 'map-download']);
+
 export default function RootLayout() {
+  const book = useBook();
+  useTurnOnlyWhenOpen();
   const t = useTheme();
-  // Google Analytics: which screens people use (the address, like /maps or /help/cpr).
-  const path = usePathname();
-  useEffect(() => trackScreen(path), [path]);
   // On the very first launch the welcome film is the opening; two in a row is too much.
   const [opening, setOpening] = useState(hasSeenWelcome);
   // With the opening animation, the launch screen is only let go once the animation has drawn
@@ -61,63 +76,79 @@ export default function RootLayout() {
 
   return (
     <LibraryProvider>
+      <ScreenTracker />
       <StatusBar style="auto" />
-      <Stack
-        // Every page sits on the same soft wash of color, with its title bar drawn on top of
-        // it (not on a separate strip), so the glass look runs edge to edge.
-        screenLayout={({ children, options, route }) => (
-          <View style={{ flex: 1 }}>
-            <Backdrop />
-            {!NO_TITLE_BAR.has(route.name) &&
-              (options.header ? (
-                // A page that draws its own title bar (with its icon) through `header`.
-                options.header({} as never)
-              ) : (
-                <TitleBar
-                  title={typeof options.title === 'string' ? options.title : ''}
-                  icon={options.headerRight?.({ canGoBack: true })}
-                />
-              ))}
-            <View style={{ flex: 1 }}>{children}</View>
-          </View>
-        )}
-        screenOptions={{
-          // The phone's own header is off everywhere: screenLayout above draws the title bar.
-          headerShown: false,
-          contentStyle: { backgroundColor: t.solid },
-        }}
-      >
-        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Home' }} />
-        <Stack.Screen name="welcome" options={{ headerShown: false, gestureEnabled: false }} />
-        <Stack.Screen name="agree" options={{ headerShown: false, gestureEnabled: false }} />
-        <Stack.Screen name="ask" options={{ title: 'Ask anything' }} />
-        <Stack.Screen name="place" options={{ headerShown: false }} />
-        <Stack.Screen name="ready" options={{ headerShown: false, gestureEnabled: false }} />
-        <Stack.Screen name="hazard/[id]" options={{ title: '' }} />
-        <Stack.Screen name="prep" options={{ title: 'Get ready' }} />
-        <Stack.Screen name="plan" options={{ title: 'Your one-year plan' }} />
-        <Stack.Screen name="group" options={{ title: 'Your group' }} />
-        <Stack.Screen name="skills/[id]" options={{ title: 'Skill path' }} />
-        <Stack.Screen name="settings" options={{ title: 'Settings' }} />
-        <Stack.Screen name="packs" options={{ title: 'My library' }} />
-        <Stack.Screen name="paywall" options={{ headerShown: false, presentation: 'modal' }} />
-        <Stack.Screen name="about" options={{ title: 'How Last App works' }} />
-        <Stack.Screen name="legal" options={{ title: 'Safety and terms' }} />
-        <Stack.Screen name="sources" options={{ title: 'Sources' }} />
-        <Stack.Screen name="give" options={{ title: 'Share Last App' }} />
-        <Stack.Screen name="support" options={{ title: 'Support' }} />
-        <Stack.Screen name="topic/[id]" options={{ title: '' }} />
-        <Stack.Screen name="item/[id]" options={{ title: '' }} />
-        <Stack.Screen name="checklist/[id]" options={{ title: '' }} />
-        <Stack.Screen name="help/[id]" options={{ title: '' }} />
-        <Stack.Screen name="situation/[id]" options={{ title: '' }} />
-        <Stack.Screen name="show/[id]" options={{ headerShown: false }} />
-        <Stack.Screen name="map-download" options={{ headerShown: false }} />
-        <Stack.Screen name="map-view" options={{ headerShown: false }} />
-      </Stack>
+      {/* The pages take all the room; night mode's "turn off" strip sits under them. */}
+      <View style={{ flex: 1 }}>
+        <Stack
+          // Every page sits on the same soft wash of color, with its title bar drawn on top of
+          // it (not on a separate strip), so the glass look runs edge to edge.
+          screenLayout={({ children, options, route }) => (
+            <ScreenFrame
+              wide={WIDE.has(route.name)}
+              head={
+                NO_TITLE_BAR.has(route.name) ? null : options.header ? (
+                  // A page that draws its own title bar (with its icon) through `header`.
+                  options.header({} as never)
+                ) : (
+                  <TitleBar
+                    title={typeof options.title === 'string' ? options.title : ''}
+                    icon={options.headerRight?.({ canGoBack: true })}
+                  />
+                )
+              }
+            >
+              {children}
+            </ScreenFrame>
+          )}
+          screenOptions={{
+            // The phone's own header is off everywhere: screenLayout above draws the title bar.
+            headerShown: false,
+            contentStyle: { backgroundColor: t.solid },
+          }}
+        >
+          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Home' }} />
+          <Stack.Screen name="welcome" options={{ headerShown: false, gestureEnabled: false }} />
+          <Stack.Screen name="agree" options={{ headerShown: false, gestureEnabled: false }} />
+          <Stack.Screen name="ask" options={{ title: 'Ask anything' }} />
+          <Stack.Screen name="place" options={{ headerShown: false }} />
+          <Stack.Screen name="ready" options={{ headerShown: false, gestureEnabled: false }} />
+          <Stack.Screen name="hazard/[id]" options={{ title: '' }} />
+          <Stack.Screen name="prep" options={{ title: 'Get ready' }} />
+          <Stack.Screen name="plan" options={{ title: 'Your one-year plan' }} />
+          <Stack.Screen name="group" options={{ title: 'Your group' }} />
+          <Stack.Screen name="skills/[id]" options={{ title: 'Skill path' }} />
+          <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+          <Stack.Screen name="tools/index" options={{ title: 'Tools' }} />
+          <Stack.Screen name="tools/[id]" options={{ title: 'Tools' }} />
+          <Stack.Screen name="packs" options={{ title: 'My library' }} />
+          {/* Open like a book, the paywall takes the whole spread instead of floating as a small card. */}
+          <Stack.Screen
+            name="paywall"
+            options={{ headerShown: false, presentation: book ? 'fullScreenModal' : 'modal' }}
+          />
+          <Stack.Screen name="about" options={{ title: 'How Last App works' }} />
+          <Stack.Screen name="legal" options={{ title: 'Safety and terms' }} />
+          <Stack.Screen name="sources" options={{ title: 'Sources' }} />
+          <Stack.Screen name="give" options={{ title: 'Share Last App' }} />
+          <Stack.Screen name="support" options={{ title: 'Support' }} />
+          <Stack.Screen name="topic/[id]" options={{ title: '' }} />
+          <Stack.Screen name="item/[id]" options={{ title: '' }} />
+          <Stack.Screen name="checklist/[id]" options={{ title: '' }} />
+          <Stack.Screen name="help/[id]" options={{ title: '' }} />
+          <Stack.Screen name="situation/[id]" options={{ title: '' }} />
+          <Stack.Screen name="show/[id]" options={{ headerShown: false }} />
+          <Stack.Screen name="map-download" options={{ headerShown: false }} />
+          <Stack.Screen name="map-view" options={{ headerShown: false }} />
+        </Stack>
+      </View>
+      <NightBar />
       {/* Now and then, after someone leaves a guide: "there's more in the library". */}
       <PackPopupHost />
       <SharePopupHost />
+      {/* Night mode's red wash goes over everything; the low-battery offer over that. */}
+      <NightWash />
+      <BatteryPrompt />
       {opening && (
         <LaunchAnimation
           onReady={() => SplashScreen.hideAsync().catch(() => {})}
@@ -130,5 +161,46 @@ export default function RootLayout() {
         />
       )}
     </LibraryProvider>
+  );
+}
+
+/**
+ * Google Analytics: which screens people use (the address, like /maps or /help/cpr).
+ * A part of its own that draws nothing, so moving between screens only wakes this up and
+ * doesn't make the whole app frame above every screen draw itself again.
+ */
+function ScreenTracker() {
+  const path = usePathname();
+  useEffect(() => trackScreen(path), [path]);
+  return null;
+}
+
+/**
+ * A screen with its title bar on top. It measures the bar, so a page laid out as an open
+ * book (folding phones) can slide up underneath and carry the title on its own paper.
+ */
+function ScreenFrame(props: { head: ReactNode; wide?: boolean; children: ReactNode }) {
+  const [height, setHeight] = useState(0);
+  // A closed folding phone keeps its camera, clock and battery in a column down the right
+  // side. An ordinary page stays out from under it. (An open book makes its own room.)
+  const insets = useSafeAreaInsets();
+  const book = useBook();
+  const side = props.wide || book ? null : { paddingLeft: insets.left, paddingRight: insets.right };
+  return (
+    <View style={{ flex: 1 }}>
+      <Backdrop />
+      {props.head != null && (
+        <View
+          style={{ zIndex: 1 }}
+          pointerEvents="box-none"
+          onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
+        >
+          {props.head}
+        </View>
+      )}
+      <BookHead.Provider value={props.head != null ? height : 0}>
+        <View style={[{ flex: 1 }, side]}>{props.children}</View>
+      </BookHead.Provider>
+    </View>
   );
 }

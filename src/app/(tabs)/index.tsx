@@ -17,6 +17,7 @@ import {
   Tile,
 } from '../../components/ui';
 import { TabPage } from '../../components/ui';
+import { Book, BookPage, useBook } from '../../components/Book';
 import {
   GiftBanner,
   TrialBanner,
@@ -26,6 +27,8 @@ import {
 } from '../../components/UpgradeCard';
 import { hasAgreed } from '../../lib/agreement';
 import { formatBytes, itemsForPack } from '../../lib/catalog';
+import { needsUnlock } from '../../lib/purchases';
+import { cardTotal } from '../../lib/card-tiers';
 import { getChecklists, goalChecklist, isGoal, progressOf } from '../../lib/checklists';
 import { CLIMATE_TIPS, HAZARDS } from '../../lib/hazards';
 import { isDownloaded, remainingBytes } from '../../lib/library';
@@ -34,6 +37,7 @@ import { CLIMATES, getProfile, GOALS, placeAsked, Profile, waterPerDay } from '.
 import { setupDone } from '../../lib/first-pack';
 import { findQuickHelp, QUICK_HELP, QuickHelp } from '../../lib/quick-help';
 import { recentHelp } from '../../lib/recent';
+import { logPressure } from '../../lib/pressure';
 import { SITUATIONS } from '../../lib/situations';
 import { cardFor, learnedIn, SKILL_PATHS, todaysSkill } from '../../lib/skills';
 import { useHues, useTheme } from '../../lib/theme';
@@ -92,10 +96,11 @@ export default function Home() {
   const t = useTheme();
   const hues = useHues();
   const insets = useSafeAreaInsets();
+  const book = useBook();
   // Tapping the Home tab again jumps back to the top.
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   useScrollToTop(scroller);
-  const { state, downloading, version } = useLibrary();
+  const { state, downloading, version, start } = useLibrary();
   // White clock and battery on the green header; back to normal on other screens.
   // Rendered (not set imperatively) so the root layout's <StatusBar> can't
   // override it; it unmounts when another tab is focused.
@@ -109,6 +114,8 @@ export default function Home() {
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
+      // Storm watch needs a reading now and then; opening the app is when it can take one.
+      logPressure();
       return () => setFocused(false);
     }, []),
   );
@@ -138,6 +145,9 @@ export default function Home() {
   const left = state.pack ? remainingBytes(state.pack) : 0;
   const ready = !!state.pack && state.complete && left === 0;
   const missing = state.pack ? itemsForPack(state.pack).length - onPhone.length : 0;
+  // The number shown: saved library guides plus the built-in cards that size opens, the same
+  // way guideCount() counts everywhere else, so Home never disagrees with the other screens.
+  const savedCount = onPhone.length + (state.pack ? cardTotal(state.pack) : 0);
 
   // The kit they said they're prepping for (3 days if they haven't said).
   const goalList = goalChecklist();
@@ -161,6 +171,578 @@ export default function Home() {
   };
   const others = SITUATIONS.slice(1);
 
+  // The top of Home (hello, your plan, the red button, the question box) and the rest of it.
+  // On a phone they are one long page. Open like a book, they are the left and right pages.
+  const first = (
+    <>
+      <View style={s.row}>
+        <PageTitle style={{ flex: 1 }}>{greeting()}</PageTitle>
+        <Pressable
+          onPress={() => router.push('/settings')}
+          accessibilityRole="button"
+          accessibilityLabel="Settings"
+          hitSlop={10}
+          style={[s.gear, { backgroundColor: t.card, borderColor: t.cardEdge }]}
+        >
+          <Ionicons name="settings-sharp" size={22} color={t.text} />
+        </Pressable>
+      </View>
+
+      {/* What's on the phone right now. Everything here works with no signal. */}
+      <FadeIn style={{ marginTop: 14 }}>
+        {!state.pack ? (
+          <Card style={{ gap: 12 }}>
+            <View style={s.row}>
+              <Image
+                source={require('../../../assets/illustrations/welcome.png')}
+                style={{ width: 60, height: 60, borderRadius: 18 }}
+                resizeMode="cover"
+              />
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: t.text, fontWeight: '800', fontSize: 19 }}>
+                  Save your first guides
+                </Text>
+                <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
+                  Free, and they work with no signal.
+                </Text>
+              </View>
+            </View>
+            <Button label="Get the free pack" onPress={() => router.push('/packs')} />
+          </Card>
+        ) : downloading ? (
+          <Card onPress={() => router.push('/packs')} style={s.row}>
+            <IconTile name="cloud-download" hue="sun" size={44} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: t.text, fontWeight: '800', fontSize: 17 }}>
+                Saving your guides…
+              </Text>
+              <Text style={{ color: t.text, marginTop: 2, fontSize: 15 }} numberOfLines={1}>
+                <SavedSoFar />
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={t.text} />
+          </Card>
+        ) : !ready ? (
+          // An alert, not a quiet row: guides that aren't on the phone can't help offline.
+          // It carries a real white button, so it's obvious what to tap (a green banner alone
+          // didn't read as tappable in dark mode).
+          <Pressable
+            onPress={() => router.push('/packs')}
+            accessibilityRole="button"
+            style={({ pressed }) => [s.widget, { gap: 14 }, pressed && s.pressed]}
+          >
+            <Gradient hue="green" />
+            <View style={s.row}>
+              <View style={s.alertIcon}>
+                <Ionicons name="arrow-down" size={22} color="#109060" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 18 }}>
+                  {!state.complete
+                    ? 'Your guides aren’t all saved'
+                    : missing > 0
+                      ? `${missing.toLocaleString()} new ${missing === 1 ? 'guide is' : 'guides are'} ready`
+                      : 'New guides are ready'}
+                </Text>
+                <Text style={{ color: '#FFFFFF', marginTop: 2, fontSize: 15, lineHeight: 20 }}>
+                  {state.complete
+                    ? 'Get them while you have internet.'
+                    : 'Saving stopped part way. Finish while you have internet.'}
+                </Text>
+              </View>
+            </View>
+            <Pressable
+              onPress={() =>
+                state.pack && !needsUnlock(state.pack) ? start(state.pack) : router.push('/packs')
+              }
+              accessibilityRole="button"
+              style={({ pressed }) => [s.whiteBtn, pressed && s.pressed]}
+            >
+              <AppIcon name="download" size={22} color="#0B6B4F" />
+              <Text style={{ color: '#0B6B4F', fontWeight: '800', fontSize: 17 }}>
+                {state.complete ? 'Get them' : 'Finish saving'} ({formatBytes(left)})
+              </Text>
+            </Pressable>
+          </Pressable>
+        ) : profile ? null : (
+          <Card onPress={() => router.push('/packs')} style={{ gap: 14 }}>
+            <View style={s.row}>
+              <Ionicons name="checkmark-circle" size={26} color={t.good} />
+              <Text style={{ color: t.text, fontSize: 17, fontWeight: '700', flex: 1 }}>
+                You’re ready offline
+              </Text>
+            </View>
+            <View style={s.stats}>
+              <Stat big={savedCount.toLocaleString()} small="guides" />
+              <Stat big={pct(goalPct.done, goalPct.total)} small="3-day kit" line />
+              <Stat big={pct(plan.done, plan.total)} small="year plan" line />
+            </View>
+          </Card>
+        )}
+      </FadeIn>
+
+      {/* The hero, kept small: who and how long, the two amounts to store, and a thin
+              bar for how far along the kit is. */}
+      {!!profile && (
+        <Card
+          onPress={() => router.push(`/checklist/${goalList.id}`)}
+          style={{ gap: 10, marginTop: 10, paddingVertical: 14 }}
+        >
+          <View style={s.row}>
+            <Text style={{ color: t.text, fontSize: 18, fontWeight: '800', flex: 1 }}>
+              Your plan for {goalList.title}
+            </Text>
+            <Text style={{ color: t.muted, fontSize: 16 }}>{peopleWords}</Text>
+            <Ionicons name="chevron-forward" size={18} color={t.muted} />
+          </View>
+          <View style={[s.row, { gap: 16 }]}>
+            {heroStats(profile, goalList.id).map((st) => (
+              <View key={st.label} style={[s.row, { gap: 6, flex: 1 }]}>
+                <AppIcon name={st.icon} size={20} color={t.accent} />
+                <Text style={{ color: t.text, fontSize: 16, flex: 1 }} numberOfLines={1}>
+                  <Text style={{ color: t.text, fontSize: 16, fontWeight: '800' }}>{st.value}</Text>{' '}
+                  {st.label}
+                </Text>
+              </View>
+            ))}
+          </View>
+          {/* The count sits inside the bar, centered, so it takes no extra row. */}
+          <View style={[s.planBar, { backgroundColor: t.soft }]}>
+            <View
+              style={{
+                position: 'absolute',
+                left: 0,
+                top: 0,
+                bottom: 0,
+                backgroundColor: t.accent,
+                opacity: 0.35,
+                width: `${goalPct.total ? Math.round((goalPct.done / goalPct.total) * 100) : 0}%`,
+              }}
+            />
+            <Text style={{ color: t.text, fontSize: 15, fontWeight: '700' }}>
+              {goalPct.done} of {goalPct.total} packed
+            </Text>
+          </View>
+        </Card>
+      )}
+
+      {/* The emergency button stands alone: red is the only strong color up here. */}
+      <View style={{ marginTop: 12 }}>
+        <Pressable
+          onPress={() => router.push(`/situation/${hurt.id}`)}
+          accessibilityRole="button"
+          style={({ pressed }) => [s.hurt, pressed && s.pressed]}
+        >
+          <Gradient hue="red" radius={24} />
+          {/* In its own box so it draws above the color behind it. */}
+          <View>
+            <AppIcon name={hurt.icon} size={34} color="#FFFFFF" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={s.hurtTitle}>{hurt.title}</Text>
+            <Text style={s.bigSub2}>First aid steps, right now</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={22} color="#FFFFFF" />
+        </Pressable>
+      </View>
+
+      {/* Its own thing: a field to ask anything, answered offline. Glass, with a green outline. */}
+      <View style={{ marginTop: 12 }}>
+        <View
+          style={[
+            s.askBox,
+            { backgroundColor: t.card, borderColor: t.accent, shadowColor: t.accent },
+          ]}
+        >
+          <View style={s.askIcon}>
+            <AppIcon name="forum" size={22} color={t.accent} />
+          </View>
+          <TextInput
+            value={question}
+            onChangeText={setQuestion}
+            placeholder="Ask any question…"
+            placeholderTextColor={t.muted}
+            returnKeyType="send"
+            onSubmitEditing={askIt}
+            // A long question wraps onto more lines and the box grows with it, so the
+            // whole thing stays readable. Return still sends.
+            multiline
+            submitBehavior="submit"
+            onContentSizeChange={(e) => setAskTall(e.nativeEvent.contentSize.height)}
+            accessibilityLabel="Ask a question. Works offline"
+            style={[
+              s.askInput,
+              { color: t.text, height: question ? Math.min(132, Math.max(40, askTall)) : 40 },
+              // The browser preview draws its own focus box; phones don't.
+              Platform.OS === 'web' && ({ outlineStyle: 'none' } as object),
+            ]}
+          />
+          <Pressable
+            onPress={askIt}
+            accessibilityRole="button"
+            accessibilityLabel="Ask"
+            hitSlop={8}
+            style={({ pressed }) => [
+              s.askGo,
+              { backgroundColor: t.accent },
+              pressed && { opacity: 0.8 },
+            ]}
+          >
+            <Ionicons name="arrow-up" size={20} color={t.accentText} />
+          </Pressable>
+        </View>
+      </View>
+    </>
+  );
+  const rest = (
+    <>
+      <Section title="What’s happening?" />
+      {/* Start from the situation, not the topic. Each one opens a short plan. */}
+      <View style={s.grid}>
+        {others.map((sit) => (
+          <View key={sit.id} style={s.third}>
+            <Tile
+              small
+              icon={sit.icon}
+              hue={sit.hue}
+              title={sit.title}
+              onPress={() => router.push(`/situation/${sit.id}`)}
+            />
+          </View>
+        ))}
+        {/* Rounds the grid out to two full rows. */}
+        <View style={s.third}>
+          <Tile
+            small
+            icon="emergency"
+            hue="red"
+            title="More help"
+            onPress={() => router.push('/emergency')}
+          />
+        </View>
+      </View>
+
+      {/* Things the phone itself can do with no signal: compass, SOS light, storm watch. */}
+      <Card onPress={() => router.push('/tools')} style={[s.row, { marginTop: 12 }]}>
+        <IconTile name="compass" hue="blue" size={44} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>Tools</Text>
+          <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
+            Compass, SOS light, storm watch and more
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color={t.text} />
+      </Card>
+
+      {/* Unlimited, always in sight but small: emergencies stay on the first screen. In the
+              last days of a free trial, the reminder we promised takes its place. */}
+      {!!state.pack && !downloading && (
+        <View style={{ marginTop: 12, gap: 12 }}>
+          <TrialBanner />
+          <GiftBanner />
+          <TrialOverBanner />
+          <UpgradeNudge where="home" />
+        </View>
+      )}
+
+      <Section title="Right now" action="See all" onAction={() => router.push('/emergency')} />
+      {/* Six most urgent cards in two short rows; the rest are one tap away. */}
+      <View style={s.grid}>
+        {QUICK_HELP.slice(0, 6).map((h) => (
+          <View key={h.id} style={s.third}>
+            <Tile
+              small
+              icon={h.icon}
+              hue={h.hue}
+              title={SHORT[h.id] ?? h.title}
+              onPress={() => router.push(`/help/${h.id}`)}
+            />
+          </View>
+        ))}
+      </View>
+      {/* Health and safety advice must show where it comes from, right where it is offered. */}
+      <Pressable
+        onPress={() => router.push('/sources')}
+        accessibilityRole="link"
+        hitSlop={6}
+        style={({ pressed }) => [s.sourcesLink, pressed && { opacity: 0.7 }]}
+      >
+        <Text style={{ color: t.text, fontSize: 15, lineHeight: 21, textAlign: 'center' }}>
+          First aid steps follow Red Cross, CDC and FEMA guidance.{' '}
+          <Text style={{ color: t.accent, fontSize: 15, fontWeight: '800' }}>See sources</Text>
+        </Text>
+      </Pressable>
+
+      {recent.length > 0 && (
+        <>
+          <Section title="Opened lately" />
+          <Card style={{ paddingVertical: 4 }}>
+            {recent.map((h, i) => (
+              <Pressable
+                key={h.id}
+                onPress={() => router.push(`/help/${h.id}`)}
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  s.listRow,
+                  i > 0 && {
+                    borderTopWidth: StyleSheet.hairlineWidth,
+                    borderTopColor: t.border,
+                  },
+                  pressed && { opacity: 0.7 },
+                ]}
+              >
+                <IconTile name={h.icon} hue={h.hue} size={38} />
+                <Text style={{ color: t.text, fontSize: 17, fontWeight: '600', flex: 1 }}>
+                  {h.title}
+                </Text>
+                <Ionicons name="chevron-forward" size={20} color={t.muted} />
+              </Pressable>
+            ))}
+          </Card>
+        </>
+      )}
+
+      {/* The long view, and the people you look after. */}
+      <View style={[s.grid, { marginTop: 18 }]}>
+        <View style={s.half}>
+          <Tile
+            icon="map-marker-path"
+            hue="green"
+            title="One-year plan"
+            sub={
+              plan.done > 0
+                ? `${plan.done} of ${plan.total} done`
+                : // Someone prepping for a few days isn't told to start a year plan.
+                  longHaul || !profile?.goal
+                  ? 'Start here'
+                  : 'For the long haul'
+            }
+            onPress={() => router.push('/plan')}
+          />
+        </View>
+        <View style={s.half}>
+          <Tile
+            icon="account-group"
+            hue="violet"
+            title="Your group"
+            sub="People, food, jobs"
+            onPress={() => router.push('/group')}
+          />
+        </View>
+      </View>
+
+      <Section
+        title={profile ? `For ${profile.place}` : 'For your area'}
+        action={profile ? 'Change' : undefined}
+        onAction={() => router.push('/place')}
+      />
+      {!profile ? (
+        <Card onPress={() => router.push('/place')} style={s.row}>
+          <IconTile name="map-marker-radius" hue="green" size={44} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>
+              Make this fit where you live
+            </Text>
+            <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
+              Takes about a minute.
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={t.muted} />
+        </Card>
+      ) : (
+        <>
+          <View style={[s.grid, { justifyContent: 'center' }]}>
+            {myHazards.map((h) => (
+              <View key={h.id} style={myHazards.length % 3 === 0 ? s.third : s.half}>
+                <Tile
+                  small={myHazards.length % 3 === 0}
+                  icon={h.icon}
+                  hue={h.hue}
+                  title={h.title.replace(' and deep cold', '')}
+                  onPress={() => router.push(`/hazard/${h.id}`)}
+                />
+              </View>
+            ))}
+          </View>
+          <Card style={[s.row, { marginTop: 10, alignItems: 'flex-start' }]}>
+            <IconTile name={CLIMATES[profile.climate].icon} hue="sun" size={40} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>
+                {CLIMATES[profile.climate].title}
+              </Text>
+              <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
+                {CLIMATE_TIPS[profile.climate][0]}
+              </Text>
+            </View>
+          </Card>
+        </>
+      )}
+
+      <Section
+        title="Get ready checklists"
+        action="See all"
+        onAction={() => router.push('/prep')}
+      />
+      {/* One row per list, so it is plain these open: a tick box, how far along, an arrow. */}
+      <Card style={{ paddingVertical: 4 }}>
+        {myLists.map((list, i) => {
+          const p = progressOf(list);
+          const share = p.total ? p.done / p.total : 0;
+          const all = p.total > 0 && p.done === p.total;
+          return (
+            <Pressable
+              key={list.id}
+              onPress={() => router.push(`/checklist/${list.id}`)}
+              accessibilityRole="button"
+              accessibilityLabel={`Checklist: ready for ${list.title}${isGoal(list.id) ? ', your goal' : ''}. ${p.done} of ${p.total} done`}
+              style={({ pressed }) => [
+                s.listRow,
+                i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.border },
+                pressed && { opacity: 0.7 },
+              ]}
+            >
+              <IconTile
+                name={all ? 'checkbox-marked' : 'clipboard-list-outline'}
+                hue={list.hue}
+                size={42}
+              />
+              <View style={{ flex: 1, gap: 6 }}>
+                <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>
+                  Ready for {list.title}
+                </Text>
+                <View style={[s.listTrack, { backgroundColor: t.border }]}>
+                  <View
+                    style={[
+                      s.listFill,
+                      { width: `${share * 100}%`, backgroundColor: hues[list.hue].color },
+                    ]}
+                  />
+                </View>
+                <Text style={{ color: t.text, fontSize: 15 }}>
+                  {isGoal(list.id) && (
+                    <Text style={{ color: t.accent, fontSize: 15, fontWeight: '700' }}>
+                      Your goal ·{' '}
+                    </Text>
+                  )}
+                  {p.done === 0
+                    ? `${p.total} ${isGoal(list.id) ? 'things' : 'things to tick off'}`
+                    : `${p.done} of ${p.total} ${isGoal(list.id) ? 'done' : 'ticked off'}`}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={t.muted} />
+            </Pressable>
+          );
+        })}
+      </Card>
+      <Text style={[s.center, { color: t.text, marginTop: 10 }]}>
+        {profile
+          ? `Lists written for ${profile.people === 1 ? 'you' : `your ${profile.people} people`} in ${profile.place}.${profile.goal ? ` You’re prepping for ${GOALS[profile.goal].title.toLowerCase()}.` : ''}`
+          : 'How long could your home last with no power or shops?'}
+      </Text>
+
+      <Section title="Learn" />
+      {/* One small thing a day, so skills build up before they are needed. */}
+      {today && todayCard && (
+        <Card onPress={() => router.push(`/help/${todayCard.id}`)} style={s.row}>
+          <IconTile name={todayCard.icon} hue={today.path.hue} size={48} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={{ color: t.accent, fontSize: 15, fontWeight: '800' }}>
+              Learn one thing today
+            </Text>
+            <Text style={{ color: t.text, fontSize: 18, fontWeight: '800', lineHeight: 23 }}>
+              {todayCard.title}
+            </Text>
+            <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>{today.step.why}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={22} color={t.muted} />
+        </Card>
+      )}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ marginHorizontal: -20, marginTop: 10, marginBottom: 10 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 6, gap: 10 }}
+      >
+        {SKILL_PATHS.map((p) => {
+          const got = learnedIn(p);
+          return (
+            <Card key={p.id} onPress={() => router.push(`/skills/${p.id}`)} style={s.path}>
+              <IconTile name={p.icon} hue={p.hue} size={44} />
+              <Text
+                style={{ color: t.text, fontSize: 16, fontWeight: '800', textAlign: 'center' }}
+                numberOfLines={1}
+                // With bigger text, shrink a touch before cutting the name off.
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+              >
+                {p.title}
+              </Text>
+              <View style={[s.listTrack, { backgroundColor: t.border, alignSelf: 'stretch' }]}>
+                <View
+                  style={[
+                    s.listFill,
+                    {
+                      width: `${(got / p.steps.length) * 100}%`,
+                      backgroundColor: hues[p.hue].color,
+                    },
+                  ]}
+                />
+              </View>
+              <Text style={{ color: t.text, fontSize: 15 }}>
+                {got} of {p.steps.length}
+              </Text>
+            </Card>
+          );
+        })}
+      </ScrollView>
+      <Card onPress={() => router.push('/search')} style={s.row}>
+        <IconTile name="bookshelf" hue="teal" size={44} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>Browse all guides</Text>
+          <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
+            Every guide on this phone, sorted by topic.
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color={t.muted} />
+      </Card>
+
+      {/* More guides in a bigger pack, and easy to put away. */}
+      {ready && !downloading && !upgradeAway && (
+        <View style={{ marginTop: 30 }}>
+          <UpgradeCard
+            onNotNow={() => {
+              snooze();
+              setUpgradeAway(true);
+            }}
+          />
+        </View>
+      )}
+
+      {ready && !downloading && (
+        <View style={[s.row, { gap: 8, marginTop: 26, justifyContent: 'center' }]}>
+          <Ionicons name="checkmark-circle" size={20} color={t.good} />
+          <Text style={{ color: t.text, fontSize: 15 }}>
+            {savedCount.toLocaleString()} guides saved. All of it works offline.
+          </Text>
+        </View>
+      )}
+    </>
+  );
+
+  if (book)
+    return (
+      <TabPage>
+        <Book
+          left={<BookPage top={TAB_PAGE.top}>{first}</BookPage>}
+          right={
+            <BookPage ref={scroller} top={TAB_PAGE.top} contentContainerStyle={{ marginTop: -14 }}>
+              {rest}
+            </BookPage>
+          }
+        />
+      </TabPage>
+    );
+
   return (
     <TabPage>
       <ScrollView
@@ -178,528 +760,8 @@ export default function Home() {
         }}
       >
         <View style={s.body}>
-          <View style={s.row}>
-            <PageTitle style={{ flex: 1 }}>{greeting()}</PageTitle>
-            <Pressable
-              onPress={() => router.push('/settings')}
-              accessibilityRole="button"
-              accessibilityLabel="Settings"
-              hitSlop={10}
-              style={[s.gear, { backgroundColor: t.card, borderColor: t.cardEdge }]}
-            >
-              <Ionicons name="settings-sharp" size={22} color={t.text} />
-            </Pressable>
-          </View>
-
-          {/* What's on the phone right now. Everything here works with no signal. */}
-          <FadeIn style={{ marginTop: 14 }}>
-            {!state.pack ? (
-              <Card style={{ gap: 12 }}>
-                <View style={s.row}>
-                  <Image
-                    source={require('../../../assets/illustrations/welcome.png')}
-                    style={{ width: 60, height: 60, borderRadius: 18 }}
-                    resizeMode="cover"
-                  />
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ color: t.text, fontWeight: '800', fontSize: 19 }}>
-                      Save your first guides
-                    </Text>
-                    <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
-                      Free, and they work with no signal.
-                    </Text>
-                  </View>
-                </View>
-                <Button label="Get the free pack" onPress={() => router.push('/packs')} />
-              </Card>
-            ) : downloading ? (
-              <Card onPress={() => router.push('/packs')} style={s.row}>
-                <IconTile name="cloud-download" hue="sun" size={44} />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: t.text, fontWeight: '800', fontSize: 17 }}>
-                    Saving your guides…
-                  </Text>
-                  <Text style={{ color: t.text, marginTop: 2, fontSize: 15 }} numberOfLines={1}>
-                    <SavedSoFar />
-                  </Text>
-                </View>
-                <Ionicons name="chevron-forward" size={20} color={t.text} />
-              </Card>
-            ) : !ready ? (
-              // An alert, not a quiet row: guides that aren't on the phone can't help offline.
-              <Pressable
-                onPress={() => router.push('/packs')}
-                accessibilityRole="button"
-                style={({ pressed }) => [s.widget, s.row, pressed && s.pressed]}
-              >
-                <Gradient hue="green" />
-                <View style={s.alertIcon}>
-                  <Ionicons name="arrow-down" size={22} color="#109060" />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 18 }}>
-                    {missing > 0
-                      ? `${missing.toLocaleString()} new ${missing === 1 ? 'guide is' : 'guides are'} ready`
-                      : state.complete
-                        ? 'New guides are ready'
-                        : 'Your guides aren’t all saved yet'}
-                  </Text>
-                  <Text style={{ color: '#FFFFFF', marginTop: 2, fontSize: 15, lineHeight: 20 }}>
-                    Tap to get them ({formatBytes(left)}). Do it while you have internet.
-                  </Text>
-                </View>
-                <Ionicons name="chevron-forward" size={22} color="#FFFFFF" />
-              </Pressable>
-            ) : profile ? null : (
-              <Card onPress={() => router.push('/packs')} style={{ gap: 14 }}>
-                <View style={s.row}>
-                  <Ionicons name="checkmark-circle" size={26} color={t.good} />
-                  <Text style={{ color: t.text, fontSize: 17, fontWeight: '700', flex: 1 }}>
-                    You’re ready offline
-                  </Text>
-                </View>
-                <View style={s.stats}>
-                  <Stat big={onPhone.length.toLocaleString()} small="guides" />
-                  <Stat big={pct(goalPct.done, goalPct.total)} small="3-day kit" line />
-                  <Stat big={pct(plan.done, plan.total)} small="year plan" line />
-                </View>
-              </Card>
-            )}
-          </FadeIn>
-
-          {/* The hero, kept small: who and how long, the two amounts to store, and a thin
-              bar for how far along the kit is. */}
-          {!!profile && (
-            <Card
-              onPress={() => router.push(`/checklist/${goalList.id}`)}
-              style={{ gap: 10, marginTop: 10, paddingVertical: 14 }}
-            >
-              <View style={s.row}>
-                <Text style={{ color: t.text, fontSize: 18, fontWeight: '800', flex: 1 }}>
-                  Your plan for {goalList.title}
-                </Text>
-                <Text style={{ color: t.muted, fontSize: 16 }}>{peopleWords}</Text>
-                <Ionicons name="chevron-forward" size={18} color={t.muted} />
-              </View>
-              <View style={[s.row, { gap: 16 }]}>
-                {heroStats(profile, goalList.id).map((st) => (
-                  <View key={st.label} style={[s.row, { gap: 6, flex: 1 }]}>
-                    <AppIcon name={st.icon} size={20} color={t.accent} />
-                    <Text style={{ color: t.text, fontSize: 16, flex: 1 }} numberOfLines={1}>
-                      <Text style={{ color: t.text, fontSize: 16, fontWeight: '800' }}>
-                        {st.value}
-                      </Text>{' '}
-                      {st.label}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-              {/* The count sits inside the bar, centered, so it takes no extra row. */}
-              <View style={[s.planBar, { backgroundColor: t.soft }]}>
-                <View
-                  style={{
-                    position: 'absolute',
-                    left: 0,
-                    top: 0,
-                    bottom: 0,
-                    backgroundColor: t.accent,
-                    opacity: 0.35,
-                    width: `${goalPct.total ? Math.round((goalPct.done / goalPct.total) * 100) : 0}%`,
-                  }}
-                />
-                <Text style={{ color: t.text, fontSize: 15, fontWeight: '700' }}>
-                  {goalPct.done} of {goalPct.total} packed
-                </Text>
-              </View>
-            </Card>
-          )}
-
-          {/* The emergency button stands alone: red is the only strong color up here. */}
-          <View style={{ marginTop: 12 }}>
-            <Pressable
-              onPress={() => router.push(`/situation/${hurt.id}`)}
-              accessibilityRole="button"
-              style={({ pressed }) => [s.hurt, pressed && s.pressed]}
-            >
-              <Gradient hue="red" radius={24} />
-              {/* In its own box so it draws above the color behind it. */}
-              <View>
-                <AppIcon name={hurt.icon} size={34} color="#FFFFFF" />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={s.hurtTitle}>{hurt.title}</Text>
-                <Text style={s.bigSub2}>First aid steps, right now</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={22} color="#FFFFFF" />
-            </Pressable>
-          </View>
-
-          {/* Its own thing: a field to ask anything, answered offline. Glass, with a green outline. */}
-          <View style={{ marginTop: 12 }}>
-            <View
-              style={[
-                s.askBox,
-                { backgroundColor: t.card, borderColor: t.accent, shadowColor: t.accent },
-              ]}
-            >
-              <View style={s.askIcon}>
-                <AppIcon name="forum" size={22} color={t.accent} />
-              </View>
-              <TextInput
-                value={question}
-                onChangeText={setQuestion}
-                placeholder="Ask any question…"
-                placeholderTextColor={t.muted}
-                returnKeyType="send"
-                onSubmitEditing={askIt}
-                // A long question wraps onto more lines and the box grows with it, so the
-                // whole thing stays readable. Return still sends.
-                multiline
-                submitBehavior="submit"
-                onContentSizeChange={(e) => setAskTall(e.nativeEvent.contentSize.height)}
-                accessibilityLabel="Ask a question. Works offline"
-                style={[
-                  s.askInput,
-                  { color: t.text, height: question ? Math.min(132, Math.max(40, askTall)) : 40 },
-                  // The browser preview draws its own focus box; phones don't.
-                  Platform.OS === 'web' && ({ outlineStyle: 'none' } as object),
-                ]}
-              />
-              <Pressable
-                onPress={askIt}
-                accessibilityRole="button"
-                accessibilityLabel="Ask"
-                hitSlop={8}
-                style={({ pressed }) => [
-                  s.askGo,
-                  { backgroundColor: t.accent },
-                  pressed && { opacity: 0.8 },
-                ]}
-              >
-                <Ionicons name="arrow-up" size={20} color={t.accentText} />
-              </Pressable>
-            </View>
-          </View>
-
-          <Section title="What’s happening?" />
-          {/* Start from the situation, not the topic. Each one opens a short plan. */}
-          <View style={s.grid}>
-            {others.map((sit) => (
-              <View key={sit.id} style={s.third}>
-                <Tile
-                  small
-                  icon={sit.icon}
-                  hue={sit.hue}
-                  title={sit.title}
-                  onPress={() => router.push(`/situation/${sit.id}`)}
-                />
-              </View>
-            ))}
-            {/* Rounds the grid out to two full rows. */}
-            <View style={s.third}>
-              <Tile
-                small
-                icon="emergency"
-                hue="red"
-                title="More help"
-                onPress={() => router.push('/emergency')}
-              />
-            </View>
-          </View>
-
-          {/* Unlimited, always in sight but small: emergencies stay on the first screen. In the
-              last days of a free trial, the reminder we promised takes its place. */}
-          {!!state.pack && !downloading && (
-            <View style={{ marginTop: 12, gap: 12 }}>
-              <TrialBanner />
-              <GiftBanner />
-              <TrialOverBanner />
-              <UpgradeNudge where="home" />
-            </View>
-          )}
-
-          <Section title="Right now" action="See all" onAction={() => router.push('/emergency')} />
-          {/* Six most urgent cards in two short rows; the rest are one tap away. */}
-          <View style={s.grid}>
-            {QUICK_HELP.slice(0, 6).map((h) => (
-              <View key={h.id} style={s.third}>
-                <Tile
-                  small
-                  icon={h.icon}
-                  hue={h.hue}
-                  title={SHORT[h.id] ?? h.title}
-                  onPress={() => router.push(`/help/${h.id}`)}
-                />
-              </View>
-            ))}
-          </View>
-          {/* Health and safety advice must show where it comes from, right where it is offered. */}
-          <Pressable
-            onPress={() => router.push('/sources')}
-            accessibilityRole="link"
-            hitSlop={6}
-            style={({ pressed }) => [s.sourcesLink, pressed && { opacity: 0.7 }]}
-          >
-            <Text style={{ color: t.text, fontSize: 15, lineHeight: 21, textAlign: 'center' }}>
-              First aid steps follow Red Cross, CDC and FEMA guidance.{' '}
-              <Text style={{ color: t.accent, fontSize: 15, fontWeight: '800' }}>See sources</Text>
-            </Text>
-          </Pressable>
-
-          {recent.length > 0 && (
-            <>
-              <Section title="Opened lately" />
-              <Card style={{ paddingVertical: 4 }}>
-                {recent.map((h, i) => (
-                  <Pressable
-                    key={h.id}
-                    onPress={() => router.push(`/help/${h.id}`)}
-                    accessibilityRole="button"
-                    style={({ pressed }) => [
-                      s.listRow,
-                      i > 0 && {
-                        borderTopWidth: StyleSheet.hairlineWidth,
-                        borderTopColor: t.border,
-                      },
-                      pressed && { opacity: 0.7 },
-                    ]}
-                  >
-                    <IconTile name={h.icon} hue={h.hue} size={38} />
-                    <Text style={{ color: t.text, fontSize: 17, fontWeight: '600', flex: 1 }}>
-                      {h.title}
-                    </Text>
-                    <Ionicons name="chevron-forward" size={20} color={t.muted} />
-                  </Pressable>
-                ))}
-              </Card>
-            </>
-          )}
-
-          {/* The long view, and the people you look after. */}
-          <View style={[s.grid, { marginTop: 18 }]}>
-            <View style={s.half}>
-              <Tile
-                icon="map-marker-path"
-                hue="green"
-                title="One-year plan"
-                sub={
-                  plan.done > 0
-                    ? `${plan.done} of ${plan.total} done`
-                    : // Someone prepping for a few days isn't told to start a year plan.
-                      longHaul || !profile?.goal
-                      ? 'Start here'
-                      : 'For the long haul'
-                }
-                onPress={() => router.push('/plan')}
-              />
-            </View>
-            <View style={s.half}>
-              <Tile
-                icon="account-group"
-                hue="violet"
-                title="Your group"
-                sub="People, food, jobs"
-                onPress={() => router.push('/group')}
-              />
-            </View>
-          </View>
-
-          <Section
-            title={profile ? `For ${profile.place}` : 'For your area'}
-            action={profile ? 'Change' : undefined}
-            onAction={() => router.push('/place')}
-          />
-          {!profile ? (
-            <Card onPress={() => router.push('/place')} style={s.row}>
-              <IconTile name="map-marker-radius" hue="green" size={44} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>
-                  Make this fit where you live
-                </Text>
-                <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
-                  Takes about a minute.
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={20} color={t.muted} />
-            </Card>
-          ) : (
-            <>
-              <View style={[s.grid, { justifyContent: 'center' }]}>
-                {myHazards.map((h) => (
-                  <View key={h.id} style={myHazards.length % 3 === 0 ? s.third : s.half}>
-                    <Tile
-                      small={myHazards.length % 3 === 0}
-                      icon={h.icon}
-                      hue={h.hue}
-                      title={h.title.replace(' and deep cold', '')}
-                      onPress={() => router.push(`/hazard/${h.id}`)}
-                    />
-                  </View>
-                ))}
-              </View>
-              <Card style={[s.row, { marginTop: 10, alignItems: 'flex-start' }]}>
-                <IconTile name={CLIMATES[profile.climate].icon} hue="sun" size={40} />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>
-                    {CLIMATES[profile.climate].title}
-                  </Text>
-                  <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
-                    {CLIMATE_TIPS[profile.climate][0]}
-                  </Text>
-                </View>
-              </Card>
-            </>
-          )}
-
-          <Section
-            title="Get ready checklists"
-            action="See all"
-            onAction={() => router.push('/prep')}
-          />
-          {/* One row per list, so it is plain these open: a tick box, how far along, an arrow. */}
-          <Card style={{ paddingVertical: 4 }}>
-            {myLists.map((list, i) => {
-              const p = progressOf(list);
-              const share = p.total ? p.done / p.total : 0;
-              const all = p.total > 0 && p.done === p.total;
-              return (
-                <Pressable
-                  key={list.id}
-                  onPress={() => router.push(`/checklist/${list.id}`)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Checklist: ready for ${list.title}${isGoal(list.id) ? ', your goal' : ''}. ${p.done} of ${p.total} done`}
-                  style={({ pressed }) => [
-                    s.listRow,
-                    i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.border },
-                    pressed && { opacity: 0.7 },
-                  ]}
-                >
-                  <IconTile
-                    name={all ? 'checkbox-marked' : 'clipboard-list-outline'}
-                    hue={list.hue}
-                    size={42}
-                  />
-                  <View style={{ flex: 1, gap: 6 }}>
-                    <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>
-                      Ready for {list.title}
-                    </Text>
-                    <View style={[s.listTrack, { backgroundColor: t.border }]}>
-                      <View
-                        style={[
-                          s.listFill,
-                          { width: `${share * 100}%`, backgroundColor: hues[list.hue].color },
-                        ]}
-                      />
-                    </View>
-                    <Text style={{ color: t.text, fontSize: 15 }}>
-                      {isGoal(list.id) && (
-                        <Text style={{ color: t.accent, fontSize: 15, fontWeight: '700' }}>
-                          Your goal ·{' '}
-                        </Text>
-                      )}
-                      {p.done === 0
-                        ? `${p.total} ${isGoal(list.id) ? 'things' : 'things to tick off'}`
-                        : `${p.done} of ${p.total} ${isGoal(list.id) ? 'done' : 'ticked off'}`}
-                    </Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={20} color={t.muted} />
-                </Pressable>
-              );
-            })}
-          </Card>
-          <Text style={[s.center, { color: t.text, marginTop: 10 }]}>
-            {profile
-              ? `Lists written for ${profile.people === 1 ? 'you' : `your ${profile.people} people`} in ${profile.place}.${profile.goal ? ` You’re prepping for ${GOALS[profile.goal].title.toLowerCase()}.` : ''}`
-              : 'How long could your home last with no power or shops?'}
-          </Text>
-
-          <Section title="Learn" />
-          {/* One small thing a day, so skills build up before they are needed. */}
-          {today && todayCard && (
-            <Card onPress={() => router.push(`/help/${todayCard.id}`)} style={s.row}>
-              <IconTile name={todayCard.icon} hue={today.path.hue} size={48} />
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={{ color: t.accent, fontSize: 15, fontWeight: '800' }}>
-                  Learn one thing today
-                </Text>
-                <Text style={{ color: t.text, fontSize: 18, fontWeight: '800', lineHeight: 23 }}>
-                  {todayCard.title}
-                </Text>
-                <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>
-                  {today.step.why}
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={22} color={t.muted} />
-            </Card>
-          )}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={{ marginHorizontal: -20, marginTop: 10, marginBottom: 10 }}
-            contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 6, gap: 10 }}
-          >
-            {SKILL_PATHS.map((p) => {
-              const got = learnedIn(p);
-              return (
-                <Card key={p.id} onPress={() => router.push(`/skills/${p.id}`)} style={s.path}>
-                  <IconTile name={p.icon} hue={p.hue} size={44} />
-                  <Text
-                    style={{ color: t.text, fontSize: 16, fontWeight: '800', textAlign: 'center' }}
-                    numberOfLines={1}
-                  >
-                    {p.title}
-                  </Text>
-                  <View style={[s.listTrack, { backgroundColor: t.border, alignSelf: 'stretch' }]}>
-                    <View
-                      style={[
-                        s.listFill,
-                        {
-                          width: `${(got / p.steps.length) * 100}%`,
-                          backgroundColor: hues[p.hue].color,
-                        },
-                      ]}
-                    />
-                  </View>
-                  <Text style={{ color: t.text, fontSize: 15 }}>
-                    {got} of {p.steps.length}
-                  </Text>
-                </Card>
-              );
-            })}
-          </ScrollView>
-          <Card onPress={() => router.push('/search')} style={s.row}>
-            <IconTile name="bookshelf" hue="teal" size={44} />
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>
-                Browse all guides
-              </Text>
-              <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
-                Every guide on this phone, sorted by topic.
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color={t.muted} />
-          </Card>
-
-          {/* More guides in a bigger pack, and easy to put away. */}
-          {ready && !downloading && !upgradeAway && (
-            <View style={{ marginTop: 30 }}>
-              <UpgradeCard
-                onNotNow={() => {
-                  snooze();
-                  setUpgradeAway(true);
-                }}
-              />
-            </View>
-          )}
-
-          {ready && !downloading && (
-            <View style={[s.row, { gap: 8, marginTop: 26, justifyContent: 'center' }]}>
-              <Ionicons name="checkmark-circle" size={20} color={t.good} />
-              <Text style={{ color: t.text, fontSize: 15 }}>
-                {onPhone.length.toLocaleString()} guides saved. All of it works offline.
-              </Text>
-            </View>
-          )}
+          {first}
+          {rest}
         </View>
       </ScrollView>
     </TabPage>
@@ -848,6 +910,15 @@ const s = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', margin: -5 },
   third: { width: '33.333%', padding: 5 },
   alert: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 22 },
+  whiteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 14,
+    borderRadius: 999,
+    backgroundColor: '#FFFFFF',
+  },
   alertIcon: {
     width: 44,
     height: 44,

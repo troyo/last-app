@@ -1,15 +1,21 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Card, IconName, IconTile, Text } from '../components/ui';
 import { SUPPORT_FORM_KEY } from '../lib/config';
+import { invitesOn } from '../lib/paywall';
 import { getProfile, GOALS } from '../lib/place';
-import { HUES, Hue, useTheme } from '../lib/theme';
+import { getTextScale, setTextScale, TEXT_SCALES, useTextScale } from '../lib/text-scale';
+import { HUES, Hue, setNight, useNight, useTheme } from '../lib/theme';
+import { Spread } from '../components/Book';
 
 // The answers from setup, in one place, so they are easy to change later.
 export default function Settings() {
   const t = useTheme();
+  const night = useNight();
+  useTextScale(); // redraw when the size changes
+  const sizeAt = getTextScale();
   // An answer may have changed on the page we just came back from.
   const [, refresh] = useState(0);
   useFocusEffect(useCallback(() => refresh((n) => n + 1), []));
@@ -51,7 +57,7 @@ export default function Settings() {
       icon: 'gift',
       hue: 'coral',
       title: 'Invite friends',
-      sub: 'Get a free month for each friend',
+      sub: invitesOn() ? 'Get a free month for each friend' : 'Send them Last App',
       to: '/give',
     },
     // Hidden until the form has somewhere to send to.
@@ -69,7 +75,66 @@ export default function Settings() {
   ];
 
   return (
-    <ScrollView contentContainerStyle={s.wrap}>
+    <Spread contentContainerStyle={s.wrap}>
+      <Card style={s.row}>
+        <IconTile name="weather-night" {...HUES.violet} size={44} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: t.text, fontSize: 16, fontWeight: '800' }}>Night mode</Text>
+          <Text style={{ color: t.muted, fontSize: 15, lineHeight: 21 }}>
+            Black screen, dim red words. Saves battery.
+          </Text>
+        </View>
+        <Switch
+          value={night}
+          onValueChange={setNight}
+          accessibilityLabel="Night mode"
+          trackColor={{ true: t.accent }}
+        />
+      </Card>
+      <Card style={{ gap: 10 }}>
+        <View style={s.row}>
+          <IconTile name="format-size" {...HUES.blue} size={44} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: t.text, fontSize: 16, fontWeight: '800' }}>Text size</Text>
+            <Text style={{ color: t.muted, fontSize: 15, lineHeight: 21 }}>
+              Make every page easier to read.
+            </Text>
+          </View>
+        </View>
+        <View style={s.sizes}>
+          {TEXT_SCALES.map((size, i) => {
+            const on = i === sizeAt;
+            return (
+              <Pressable
+                key={size.name}
+                onPress={() => setTextScale(i)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={`${size.name} text`}
+                style={[
+                  s.size,
+                  {
+                    backgroundColor: on ? t.accent : t.soft,
+                    borderColor: on ? t.accent : t.border,
+                  },
+                ]}
+              >
+                <Text
+                  // The letter shows the size itself, so it does not grow a second time.
+                  maxFontSizeMultiplier={1}
+                  // The name stays on one line, even on the smallest iPhone.
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                  style={{ color: on ? t.accentText : t.text, fontSize: 16, fontWeight: '700' }}
+                >
+                  {size.name}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </Card>
       {rows.map((r) => (
         <Card key={r.title} onPress={() => router.push(r.to as never)} style={s.row}>
           <IconTile name={r.icon} {...HUES[r.hue]} size={44} />
@@ -82,11 +147,21 @@ export default function Settings() {
           <Ionicons name="chevron-forward" size={18} color={t.muted} />
         </Card>
       ))}
-    </ScrollView>
+    </Spread>
   );
 }
 
 const s = StyleSheet.create({
   wrap: { padding: 18, gap: 10, paddingBottom: 40 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  sizes: { flexDirection: 'row', gap: 8 },
+  size: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: 14,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
 });

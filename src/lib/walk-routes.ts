@@ -80,6 +80,8 @@ function stateOf(id: string): WalkState {
 
 /** Whether a map has walking routes yet. Updates as they're fetched. */
 export function useWalkState(id: string | undefined): WalkState {
+  // stateOf() reads module state; the React Compiler would cache its first answer.
+  'use no memo';
   useSyncExternalStore(
     (l) => {
       listeners.add(l);

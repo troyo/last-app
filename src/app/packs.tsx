@@ -1,3 +1,7 @@
+// The React Compiler skips this file: it reads prices, the trial and the catalog straight from storage while
+// drawing, and the compiler would keep showing the first answer. See docs/react-compiler.md.
+'use no memo';
+
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -5,6 +9,7 @@ import {
   Alert,
   Image,
   Linking,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -32,6 +37,7 @@ import {
 import { CARD_SECTION_LOOK, cardCounts, CardSection, guideCount } from '../lib/card-tiers';
 import { useTheme } from '../lib/theme';
 import { whatPackAdds } from '../lib/upgrade';
+import { Book, BookPage, useBook } from '../components/Book';
 
 const PACK_ART = {
   small: require('../../assets/illustrations/pack-small.png'),
@@ -44,6 +50,7 @@ const SAFETY_MARGIN = 500 * 1024 * 1024;
 
 export default function Packs() {
   const t = useTheme();
+  const book = useBook();
   const { width } = useWindowDimensions();
   const { state, downloading, lastFailed, start, pause, removeAll, version } = useLibrary();
   const progress = useProgress();
@@ -87,6 +94,11 @@ export default function Packs() {
       )
     : 0;
 
+  // How much of the chosen pack is already on the phone, for a download that stopped part way.
+  const savedPct = state.pack
+    ? Math.floor((1 - remainingBytes(state.pack) / Math.max(packBytes(state.pack), 1)) * 100)
+    : 0;
+
   // The size being looked at: what's on the phone, or the biggest one they can have.
   const [sel, setSel] = useState<PackId>(
     () => state.pack ?? (tier === 'large' ? 'large' : 'small'),
@@ -97,10 +109,13 @@ export default function Packs() {
   const selLocked = needsUnlock(sel);
   const selDone = selCurrent && state.complete && remainingBytes(sel) === 0;
 
-  return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
+  const yours = (
+    <>
       <PlanCard plan={plan} />
-
+    </>
+  );
+  const sizes = (
+    <>
       {/* One picker instead of three big cards: tap a size, see what's in it, one button. */}
       <Card style={{ gap: 12 }}>
         <View style={{ gap: 2 }}>
@@ -124,7 +139,15 @@ export default function Packs() {
               >
                 <Image source={PACK_ART[p.id]} style={s.sizeArt} />
                 <View style={{ flex: 1, gap: 1 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      columnGap: 8,
+                      rowGap: 2,
+                    }}
+                  >
                     <Text style={{ color: t.text, fontSize: 18, fontWeight: '800' }}>
                       {p.title}
                     </Text>
@@ -171,7 +194,12 @@ export default function Packs() {
               {pct}% saved · {formatBytes(progress.doneBytes + progress.currentBytes)} of{' '}
               {formatBytes(progress.totalBytes)}
             </Text>
-            <Button label="Pause" onPress={pause} kind="secondary" />
+            {Platform.OS === 'ios' && (
+              <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
+                You can switch to other apps or lock your phone. Saving keeps going.
+              </Text>
+            )}
+            <Button label="Pause" onPress={pause} kind="secondary" icon="pause" />
           </View>
         ) : selDone ? (
           <View style={[s.doneRow, { backgroundColor: t.soft }]}>
@@ -190,14 +218,31 @@ export default function Packs() {
             onPress={() => openPaywall('packs')}
           />
         ) : selCurrent ? (
-          <Button
-            label={
-              state.complete
-                ? `Get the latest guides (${formatBytes(remainingBytes(sel))})`
-                : 'Finish saving'
-            }
-            onPress={() => choose(sel)}
-          />
+          <View style={{ gap: 10 }}>
+            {!state.complete && (
+              // Show how far it got, so it's clear this is half done and the button finishes it.
+              <>
+                <View style={[s.barBg, { backgroundColor: t.soft }]}>
+                  <View style={[s.bar, { width: `${savedPct}%`, backgroundColor: t.warn }]} />
+                </View>
+                <View style={s.stoppedRow}>
+                  <AppIcon name="alert-circle" size={20} color={t.warn} />
+                  <Text style={{ color: t.text, fontSize: 16, fontWeight: '700', flex: 1 }}>
+                    {savedPct > 0 ? `Stopped at ${savedPct}%. ` : ''}Not all saved yet.
+                  </Text>
+                </View>
+              </>
+            )}
+            <Button
+              icon="download"
+              label={
+                state.complete
+                  ? `Get the latest guides (${formatBytes(remainingBytes(sel))})`
+                  : `Finish saving (${formatBytes(remainingBytes(sel))} left)`
+              }
+              onPress={() => choose(sel)}
+            />
+          </View>
         ) : (
           <Button
             label={`Save ${selPack?.title} to my phone (${formatBytes(remainingBytes(sel))})`}
@@ -206,7 +251,10 @@ export default function Packs() {
           />
         )}
       </Card>
-
+    </>
+  );
+  const rest = (
+    <>
       {lastFailed.length > 0 && !downloading && (
         <Card style={{ backgroundColor: t.soft }}>
           <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
@@ -260,6 +308,34 @@ export default function Packs() {
           }
         />
       )}
+    </>
+  );
+
+  // Open like a book: what you have and our promises on the left page, the size picker and
+  // its one button on the right page.
+  if (book)
+    return (
+      <Book
+        style={{ backgroundColor: t.bg }}
+        left={
+          <BookPage safe={false} pad={18} top={8} contentContainerStyle={{ gap: 12 }}>
+            {yours}
+            {rest}
+          </BookPage>
+        }
+        right={
+          <BookPage safe={false} pad={18} top={8} contentContainerStyle={{ gap: 12 }}>
+            {sizes}
+          </BookPage>
+        }
+      />
+    );
+
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
+      {yours}
+      {sizes}
+      {rest}
     </ScrollView>
   );
 }
@@ -575,6 +651,7 @@ const s = StyleSheet.create({
     borderRadius: 999,
   },
   barBg: { height: 12, borderRadius: 6, overflow: 'hidden' },
+  stoppedRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   bar: { height: 12, borderRadius: 6 },
   doneRow: {
     flexDirection: 'row',

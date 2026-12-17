@@ -131,6 +131,7 @@ type LonLat = [number, number];
 // ---------- Loading ----------
 
 const cache: Record<string, Place[]> = {};
+const byId = new Map<number, Place>();
 let nextId = 1;
 
 /** One state's places, parsed once and kept. */
@@ -144,13 +145,15 @@ export function placesIn(code: string): Place[] {
       const [c, lon, lat, name] = line.split('\t');
       const kind = BY_CODE[c];
       if (!kind) continue;
-      out.push({
+      const place: Place = {
         id: nextId++,
         kind: kind.id,
         lon: Number(lon) / 1e4,
         lat: Number(lat) / 1e4,
         name: name ?? '',
-      });
+      };
+      out.push(place);
+      byId.set(place.id, place);
     }
   }
   cache[code] = out;
@@ -175,6 +178,17 @@ export function boxAround([lon, lat]: LonLat, miles: number): number[] {
 /** Every place in the states touching this box. */
 export function placesNear(box: number[]): Place[] {
   return statesIn(box).flatMap(placesIn);
+}
+
+/**
+ * Only the places inside this box. This is what a map should draw: handing it every place
+ * in a state (10,000 or more around a big city) is what made maps slow.
+ */
+export function placesInBox(box: number[]): Place[] {
+  const out: Place[] = [];
+  for (const p of placesNear(box))
+    if (p.lon >= box[0] && p.lon <= box[2] && p.lat >= box[1] && p.lat <= box[3]) out.push(p);
+  return out;
 }
 
 // ---------- Distance and direction ----------
@@ -265,9 +279,5 @@ export const byKind = (pick: (k: Kind) => string | number, fallback: string | nu
 
 /** Look a place back up from a tapped map feature. */
 export function placeById(id: number): Place | undefined {
-  for (const list of Object.values(cache)) {
-    const p = list.find((x) => x.id === id);
-    if (p) return p;
-  }
-  return undefined;
+  return byId.get(id);
 }

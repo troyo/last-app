@@ -1,3 +1,7 @@
+// The React Compiler skips this file: it reads the trial and the person's place straight from storage while
+// drawing, and the compiler would keep showing the first answer. See docs/react-compiler.md.
+'use no memo';
+
 // The occasional pop-up that points people to the packs. When and how often it shows is
 // decided in src/lib/pack-popup.ts; this file only draws it. Three looks take turns:
 //

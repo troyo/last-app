@@ -23,6 +23,10 @@
 //   layout      explain the free trial as a timeline, or show a plain list of what you get
 //   second      offer the other plan once when someone closes the paywall (on / off)
 //   look        the small library badge on top (plain), or the cabin picture from the welcome film
+//   offer       what the paywall at the end of setup shows: built from their setup answers
+//               (setup), free next to Unlimited with a meter (gap), just a headline, one line and
+//               the plans (simple), or the older trial
+//               timeline (classic). Only the setup paywall uses it.
 
 import { router } from 'expo-router';
 import { trackPopup } from './analytics';
@@ -50,6 +54,7 @@ export const TESTS = {
   layout: ['timeline', 'benefits'],
   second: ['on', 'off'],
   look: ['plain', 'cabin'],
+  offer: ['setup', 'gap', 'simple', 'classic'],
 } as const;
 export type TestName = keyof typeof TESTS;
 type Odds = Partial<Record<TestName, Record<string, number>>>;
@@ -61,6 +66,7 @@ const DEFAULT_ODDS: Odds = {
   layout: { timeline: 1, benefits: 0 },
   second: { on: 1, off: 0 },
   look: { plain: 0, cabin: 1 },
+  offer: { setup: 1, gap: 1, simple: 1, classic: 0 },
 };
 
 type State = {
@@ -68,6 +74,8 @@ type State = {
   dealt: Partial<Record<TestName, string>>;
   /** The odds last read from GitHub. */
   odds?: Odds;
+  /** Features switched on from GitHub (config/paywall.json "features"). Off unless listed. */
+  features?: { invites?: boolean };
   /** When the "before you go" second offer last showed. */
   secondAt: number;
   /** Times the paywall has been seen, per source. */
@@ -133,11 +141,21 @@ export async function refreshPaywallConfig() {
     for (const name of Object.keys(TESTS) as TestName[])
       if (json.tests[name] && typeof json.tests[name] === 'object') odds[name] = json.tests[name];
     load().odds = odds;
+    // Switches for features that ship turned off. Anything missing or not plainly on stays off.
+    const f = json.features && typeof json.features === 'object' ? json.features : {};
+    load().features = { invites: f.invites === true || f.invites === 1 };
     save();
   } catch {
     // offline or a bad file: keep the odds we have
   }
 }
+
+/**
+ * Is "invite a friend, get a free month" switched on? It ships OFF (Troy paused it on
+ * 2026-12-16). To turn it on with no app update, set "features": { "invites": 1 } in
+ * config/paywall.json on GitHub: phones pick it up the next time they open with internet.
+ */
+export const invitesOn = (): boolean => load().features?.invites === true;
 
 /** What gets attached to every logged event, so results can be split by place and version. */
 function tags(source: PaywallSource): Record<string, string | number> {
@@ -150,6 +168,7 @@ function tags(source: PaywallSource): Record<string, string | number> {
     onboarding: variant('onboarding'),
     second: variant('second'),
     look: variant('look'),
+    offer: source === 'onboarding' ? variant('offer') : 'none',
     views: st.views[source] ?? 0,
   };
 }

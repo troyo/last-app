@@ -7,6 +7,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { ReactNode, useEffect } from 'react';
 import { Image, Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { IconName, AppIcon, Text } from './ui';
+import { Book, useBook } from './Book';
 
 export const NIGHT = '#1B3A4E'; // shown for the split second before the film starts
 
@@ -186,6 +187,8 @@ export const sceneType = StyleSheet.create({
 });
 
 const s = StyleSheet.create({
+  side: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 28 },
+  sideArt: { width: 112, height: 112, borderRadius: 28, marginBottom: 6 },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, width: '100%', height: '70%' },
   btn: {
     borderRadius: 999,
@@ -214,3 +217,29 @@ const s = StyleSheet.create({
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
   dot: { height: 8, borderRadius: 4 },
 });
+
+/**
+ * Setup screens on a folding phone held open: the night sky and the campfire get the left
+ * page to themselves, and the questions and buttons sit on the right page. On a normal
+ * phone it changes nothing.
+ */
+export function SceneSpread(props: { children: ReactNode }) {
+  const book = useBook();
+  if (!book) return <>{props.children}</>;
+  return (
+    <Book
+      plain
+      night
+      left={
+        <View style={s.side}>
+          <Image source={require('../../assets/icon.png')} style={s.sideArt} />
+          <Text style={{ color: ON.text, fontSize: 30, fontWeight: '800' }}>Last App</Text>
+          <Text style={[sceneType.lead, { textAlign: 'center' }]}>
+            Calm, clear steps that work with no signal.
+          </Text>
+        </View>
+      }
+      right={props.children}
+    />
+  );
+}

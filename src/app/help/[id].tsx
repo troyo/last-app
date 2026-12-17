@@ -27,6 +27,7 @@ import { useLibrary } from '../../lib/LibraryContext';
 import { noteOpened } from '../../lib/recent';
 import { hasShowMe, SHOW_ME } from '../../lib/show-me';
 import { HUES, useDark, useHues, useTheme } from '../../lib/theme';
+import { Book, BookPage, useBook } from '../../components/Book';
 
 function Diagram({ id, source }: { id?: DiagramId; source?: number }) {
   // The drawings are on a light panel. In dark mode they are dimmed a little so they don't glare.
@@ -46,8 +47,27 @@ function Diagram({ id, source }: { id?: DiagramId; source?: number }) {
 
 // One "what do I do right now" card: big type, numbered steps, nothing else.
 export default function QuickHelpScreen() {
-  const t = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
+  return <HelpCard id={id} />;
+}
+
+/**
+ * The card itself. As a screen it has its own title bar. With `inPage` it is drawn inside
+ * another screen's page instead (the right-hand page on a phone that opens like a book), so
+ * it brings its own heading and a close button.
+ */
+export function HelpCard({
+  id,
+  inPage,
+  onClose,
+}: {
+  id: string;
+  inPage?: boolean;
+  onClose?: () => void;
+}) {
+  const t = useTheme();
+  const wide = useBook();
+  const book = wide && !inPage;
   const h = findQuickHelp(id);
   const hues = useHues();
   useTier(); // redraw when they unlock
@@ -57,26 +77,45 @@ export default function QuickHelpScreen() {
   }, [id]);
   const dark = useDark();
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const aside = useRef<React.ComponentRef<typeof ScrollView>>(null); // the right page, open like a book
   const { version } = useLibrary();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const after = useMemo(() => readNext(id ?? ''), [id, version]);
   if (!h) return null;
   const hue = hues[h.hue];
+  const heading = (
+    <View style={s.inPageHead}>
+      <IconTile name={h.icon as IconName} {...HUES[h.hue]} size={44} />
+      <Text style={[s.title, { color: t.text }]}>{h.title}</Text>
+      <Pressable
+        onPress={onClose}
+        hitSlop={10}
+        accessibilityRole="button"
+        accessibilityLabel="Close this card"
+        style={[s.inPageClose, { backgroundColor: t.card, borderColor: t.cardEdge }]}
+      >
+        <Ionicons name="close" size={24} color={t.text} />
+      </Pressable>
+    </View>
+  );
 
   // Part of Unlimited: show what the card is for and a taste of it, then the way in.
   if (cardLocked(h.id)) {
     return (
       <>
-        <Stack.Screen
-          options={{
-            header: () => (
-              <TitleBar
-                title={h.title}
-                icon={<IconTile name={h.icon as IconName} {...HUES[h.hue]} size={44} />}
-              />
-            ),
-          }}
-        />
+        {!inPage && (
+          <Stack.Screen
+            options={{
+              header: () => (
+                <TitleBar
+                  title={h.title}
+                  icon={<IconTile name={h.icon as IconName} {...HUES[h.hue]} size={44} />}
+                />
+              ),
+            }}
+          />
+        )}
+        {inPage && heading}
         <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
           <Card style={{ gap: 10 }}>
             <Text style={[s.when, { color: t.text }]}>{h.when}</Text>
@@ -116,222 +155,269 @@ export default function QuickHelpScreen() {
     </Card>
   ) : null;
 
-  return (
+  // What to do, and everything around it (what not to do, what comes next, where it is from).
+  // On a phone that is one page. Open like a book, the steps stay on the left page and the
+  // warnings sit beside them on the right, so both are in view at once.
+  const doing = (
     <>
-      <Stack.Screen
-        options={{
-          header: () => (
-            <TitleBar
-              title={h.title}
-              icon={<IconTile name={h.icon as IconName} {...HUES[h.hue]} size={44} />}
-            />
-          ),
-        }}
-      />
-      <ScrollView ref={scroller} style={{ backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
-        {/* The top of the card: how to know it's the right one, and the picture walk-through. */}
-        {show ? (
-          <Pressable
-            onPress={() => router.push(`/show/${h.id}`)}
-            accessibilityRole="button"
-            accessibilityLabel={`Show me how, in ${show.length} pictures, read aloud`}
-            style={({ pressed }) => [
-              s.hero,
-              { backgroundColor: t.card, borderColor: t.cardEdge },
-              pressed && { opacity: 0.88, transform: [{ scale: 0.98 }] },
-            ]}
-          >
-            <Text style={[s.when, { color: t.text }]}>{h.when}</Text>
-            <View style={[s.heroRow, { backgroundColor: t.soft }]}>
-              <View style={s.thumb}>
-                <Image source={show[0].pics[0]} style={s.thumbPic} resizeMode="cover" />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: t.text, fontSize: 18, fontWeight: '700' }}>Show me how</Text>
-                <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>
-                  {show.length} pictures, read aloud
-                </Text>
-              </View>
-              <View style={[s.play, { backgroundColor: t.ink }]}>
-                <Ionicons name="play" size={20} color="#FFFFFF" style={{ marginLeft: 2 }} />
-              </View>
-            </View>
-          </Pressable>
-        ) : h.group === 'rebuild' ? (
-          <View style={[s.hero, { backgroundColor: t.card, borderColor: t.cardEdge }]}>
-            <Text style={[s.when, { color: t.text }]}>{h.when}</Text>
-          </View>
-        ) : (
-          <Text style={[s.when, { color: t.text }]}>{h.when}</Text>
-        )}
-
-        {/* Where the advice comes from, easy to find: one line here, the full list with links below. */}
+      {/* The top of the card: how to know it's the right one, and the picture walk-through. */}
+      {show ? (
         <Pressable
-          onPress={() => scroller.current?.scrollToEnd({ animated: true })}
+          onPress={() => router.push(`/show/${h.id}`)}
           accessibilityRole="button"
-          accessibilityLabel={`Sources: ${sourceNames(h.id)}. Show the full list with links.`}
-          hitSlop={6}
-          style={({ pressed }) => [s.sourceLine, pressed && { opacity: 0.7 }]}
+          accessibilityLabel={`Show me how, in ${show.length} pictures, read aloud`}
+          style={({ pressed }) => [
+            s.hero,
+            { backgroundColor: t.card, borderColor: t.cardEdge },
+            pressed && { opacity: 0.88, transform: [{ scale: 0.98 }] },
+          ]}
         >
-          <Ionicons name="book-outline" size={18} color={t.accent} />
-          <Text style={{ color: t.text, fontSize: 15, lineHeight: 20, flex: 1 }} numberOfLines={2}>
-            <Text style={{ color: t.accent, fontSize: 15, fontWeight: '800' }}>Sources: </Text>
-            {sourceNames(h.id)}
-          </Text>
-          <Ionicons name="chevron-down" size={18} color={t.accent} />
-        </Pressable>
-
-        {h.level && (
-          <View style={s.levelRow}>
-            <View style={[s.levelPill, { borderColor: t.border, backgroundColor: t.card }]}>
-              <Text style={{ color: t.text, fontSize: 15, fontWeight: '800' }}>
-                {h.level === 'basic' ? 'Basic' : 'Advanced'}
+          <Text style={[s.when, { color: t.text }]}>{h.when}</Text>
+          <View style={[s.heroRow, { backgroundColor: t.soft }]}>
+            <View style={s.thumb}>
+              <Image source={show[0].pics[0]} style={s.thumbPic} resizeMode="cover" />
+            </View>
+            <View style={{ flex: 1, minWidth: 120 }}>
+              <Text style={{ color: t.text, fontSize: 18, fontWeight: '700' }}>Show me how</Text>
+              <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>
+                {show.length} pictures, read aloud
               </Text>
             </View>
-            <Text style={{ color: t.muted, fontSize: 15, lineHeight: 20, flex: 1 }}>
-              {h.level === 'basic'
-                ? 'Anyone can start today.'
-                : 'Takes practice, tools or a helper.'}
+            <View style={[s.play, { backgroundColor: t.ink }]}>
+              <Ionicons name="play" size={20} color="#FFFFFF" style={{ marginLeft: 2 }} />
+            </View>
+          </View>
+        </Pressable>
+      ) : h.group === 'rebuild' ? (
+        <View style={[s.hero, { backgroundColor: t.card, borderColor: t.cardEdge }]}>
+          <Text style={[s.when, { color: t.text }]}>{h.when}</Text>
+        </View>
+      ) : (
+        <Text style={[s.when, { color: t.text }]}>{h.when}</Text>
+      )}
+
+      {/* Where the advice comes from, easy to find: one line here, the full list with links below. */}
+      <Pressable
+        onPress={() => (book ? aside : scroller).current?.scrollToEnd({ animated: true })}
+        accessibilityRole="button"
+        accessibilityLabel={`Sources: ${sourceNames(h.id)}. Show the full list with links.`}
+        hitSlop={6}
+        style={({ pressed }) => [s.sourceLine, pressed && { opacity: 0.7 }]}
+      >
+        <Ionicons name="book-outline" size={18} color={t.accent} />
+        <Text style={{ color: t.text, fontSize: 15, lineHeight: 20, flex: 1 }} numberOfLines={2}>
+          <Text style={{ color: t.accent, fontSize: 15, fontWeight: '800' }}>Sources: </Text>
+          {sourceNames(h.id)}
+        </Text>
+        <Ionicons name="chevron-down" size={18} color={t.accent} />
+      </Pressable>
+
+      {h.level && (
+        <View style={s.levelRow}>
+          <View style={[s.levelPill, { borderColor: t.border, backgroundColor: t.card }]}>
+            <Text style={{ color: t.text, fontSize: 15, fontWeight: '800' }}>
+              {h.level === 'basic' ? 'Basic' : 'Advanced'}
             </Text>
           </View>
+          <Text style={{ color: t.muted, fontSize: 15, lineHeight: 20, flex: 1 }}>
+            {h.level === 'basic' ? 'Anyone can start today.' : 'Takes practice, tools or a helper.'}
+          </Text>
+        </View>
+      )}
+      {h.risky && (
+        <Card
+          style={{
+            backgroundColor: t.dangerTint,
+            flexDirection: 'row',
+            gap: 10,
+            marginTop: 6,
+          }}
+        >
+          <Ionicons name="warning" size={22} color={t.bad} />
+          <Text style={{ color: t.text, fontSize: 16, lineHeight: 23, flex: 1 }}>{h.risky}</Text>
+        </Card>
+      )}
+
+      <Text style={[s.label, { color: t.accent, marginTop: h.group === 'rebuild' ? 12 : 4 }]}>
+        {h.group === 'rebuild' ? 'How to do it' : 'Do this now'}
+      </Text>
+      <Steps
+        steps={h.steps}
+        extra={(i) => (
+          <>
+            {minutesIn(h.steps[i]) !== null && <StepTimer minutes={minutesIn(h.steps[i])!} />}
+            {h.pictures?.[i] ? (
+              <Diagram id={h.pictures[i]} />
+            ) : stepPicture(h.id, i) ? (
+              <Diagram source={stepPicture(h.id, i)} />
+            ) : null}
+          </>
         )}
-        {h.risky && (
-          <Card
+      />
+    </>
+  );
+  const around = (
+    <>
+      {h.group === 'rebuild' && NEXT}
+      {h.dont && (
+        <Card style={{ paddingBottom: 6 }}>
+          <Text style={[s.label, { color: t.bad }]}>Don’t</Text>
+          <Bullets items={h.dont} kind="dont" />
+        </Card>
+      )}
+
+      {h.group !== 'rebuild' && NEXT}
+      {h.danger && (
+        <Card style={{ backgroundColor: t.dangerTint, paddingBottom: 6 }}>
+          <Text style={[s.label, { color: t.bad }]}>This needs more than home care</Text>
+          <Text
             style={{
-              backgroundColor: t.dangerTint,
-              flexDirection: 'row',
-              gap: 10,
+              color: t.text,
+              fontSize: 16,
+              lineHeight: 23,
               marginTop: 6,
             }}
           >
-            <Ionicons name="warning" size={22} color={t.bad} />
-            <Text style={{ color: t.text, fontSize: 16, lineHeight: 23, flex: 1 }}>{h.risky}</Text>
-          </Card>
-        )}
+            Do everything you can to reach trained help (a neighbor with medical training, a clinic,
+            a radio, or travel to find signal) if you see:
+          </Text>
+          <Bullets items={h.danger} kind="warn" />
+        </Card>
+      )}
 
-        <Text style={[s.label, { color: t.accent, marginTop: h.group === 'rebuild' ? 12 : 4 }]}>
-          {h.group === 'rebuild' ? 'How to do it' : 'Do this now'}
-        </Text>
-        <Steps
-          steps={h.steps}
-          extra={(i) => (
-            <>
-              {minutesIn(h.steps[i]) !== null && <StepTimer minutes={minutesIn(h.steps[i])!} />}
-              {h.pictures?.[i] ? (
-                <Diagram id={h.pictures[i]} />
-              ) : stepPicture(h.id, i) ? (
-                <Diagram source={stepPicture(h.id, i)} />
-              ) : null}
-            </>
+      {h.know && (
+        <Card style={{ gap: 6, backgroundColor: t.soft }}>
+          <Text style={[s.label, { color: t.accent }]}>Good to know</Text>
+          {/* Several facts read better as a list than as one block. */}
+          {facts.length > 2 ? (
+            <Bullets items={facts} kind="note" />
+          ) : (
+            <Text style={[s.body, { color: t.text }]}>{h.know}</Text>
           )}
-        />
+        </Card>
+      )}
 
-        {h.group === 'rebuild' && NEXT}
-        {h.dont && (
-          <Card style={{ paddingBottom: 6 }}>
-            <Text style={[s.label, { color: t.bad }]}>Don’t</Text>
-            <Bullets items={h.dont} kind="dont" />
-          </Card>
-        )}
+      <ShareRow
+        content={{
+          title: h.title,
+          kind: h.group === 'rebuild' ? 'How to' : h.group ? 'Be ready' : 'First aid',
+          lines: h.steps.map(leadLine),
+          numbered: true,
+        }}
+      />
 
-        {h.group !== 'rebuild' && NEXT}
-        {h.danger && (
-          <Card style={{ backgroundColor: t.dangerTint, paddingBottom: 6 }}>
-            <Text style={[s.label, { color: t.bad }]}>This needs more than home care</Text>
-            <Text
-              style={{
-                color: t.text,
-                fontSize: 16,
-                lineHeight: 23,
-                marginTop: 6,
-              }}
+      {after.cards.length + after.guides.length > 0 && (
+        <Card style={{ paddingBottom: 4 }}>
+          <Text style={[s.label, { color: t.accent }]}>Read next</Text>
+          {after.cards.map((c) => (
+            <Pressable
+              key={c.id}
+              onPress={() => router.push(`/help/${c.id}`)}
+              accessibilityRole="button"
+              style={({ pressed }) => [s.nextRow, pressed && { opacity: 0.7 }]}
             >
-              Do everything you can to reach trained help (a neighbor with medical training, a
-              clinic, a radio, or travel to find signal) if you see:
-            </Text>
-            <Bullets items={h.danger} kind="warn" />
-          </Card>
-        )}
+              <IconTile name={c.icon as IconName} {...HUES[c.hue]} size={40} />
+              <Text style={[s.nextTitle, { color: t.text }]}>{c.title}</Text>
+              <Ionicons name="chevron-forward" size={20} color={t.text} />
+            </Pressable>
+          ))}
+          {after.guides.map((g) => (
+            <Pressable
+              key={g.id}
+              onPress={() => router.push(`/item/${g.id}`)}
+              accessibilityRole="button"
+              style={({ pressed }) => [s.nextRow, pressed && { opacity: 0.7 }]}
+            >
+              <IconTile name="book-open-variant" {...HUES.teal} size={40} />
+              <View style={{ flex: 1 }}>
+                <Text style={[s.nextTitle, { color: t.text, flex: 0 }]} numberOfLines={2}>
+                  {g.title}
+                </Text>
+                <Text style={{ color: t.text, fontSize: 15 }}>Full guide</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={t.text} />
+            </Pressable>
+          ))}
+        </Card>
+      )}
 
-        {h.know && (
-          <Card style={{ gap: 6, backgroundColor: t.soft }}>
-            <Text style={[s.label, { color: t.accent }]}>Good to know</Text>
-            {/* Several facts read better as a list than as one block. */}
-            {facts.length > 2 ? (
-              <Bullets items={facts} kind="note" />
-            ) : (
-              <Text style={[s.body, { color: t.text }]}>{h.know}</Text>
-            )}
-          </Card>
-        )}
+      {/* Thousands more guides like this come with the bigger packs. Hidden once you have Large. */}
+      <UpgradeNudge where="guides" />
 
-        <ShareRow
-          content={{
-            title: h.title,
-            kind: h.group === 'rebuild' ? 'How to' : h.group ? 'Be ready' : 'First aid',
-            lines: h.steps.map(leadLine),
-            numbered: true,
+      <SourcesCard id={h.id} />
+
+      <Text
+        style={{
+          color: t.muted,
+          fontSize: 15,
+          lineHeight: 21,
+          textAlign: 'center',
+        }}
+      >
+        {h.group === 'rebuild'
+          ? 'General information, not expert training. Start small, and practice before you depend on it.'
+          : 'Steps for when you’re on your own. If phones work or help is nearby, get help first. General information, not medical advice.'}
+      </Text>
+    </>
+  );
+
+  return (
+    <>
+      {!inPage && (
+        <Stack.Screen
+          options={{
+            header: () => (
+              <TitleBar
+                title={h.title}
+                icon={<IconTile name={h.icon as IconName} {...HUES[h.hue]} size={44} />}
+              />
+            ),
           }}
         />
-
-        {after.cards.length + after.guides.length > 0 && (
-          <Card style={{ paddingBottom: 4 }}>
-            <Text style={[s.label, { color: t.accent }]}>Read next</Text>
-            {after.cards.map((c) => (
-              <Pressable
-                key={c.id}
-                onPress={() => router.push(`/help/${c.id}`)}
-                accessibilityRole="button"
-                style={({ pressed }) => [s.nextRow, pressed && { opacity: 0.7 }]}
-              >
-                <IconTile name={c.icon as IconName} {...HUES[c.hue]} size={40} />
-                <Text style={[s.nextTitle, { color: t.text }]}>{c.title}</Text>
-                <Ionicons name="chevron-forward" size={20} color={t.text} />
-              </Pressable>
-            ))}
-            {after.guides.map((g) => (
-              <Pressable
-                key={g.id}
-                onPress={() => router.push(`/item/${g.id}`)}
-                accessibilityRole="button"
-                style={({ pressed }) => [s.nextRow, pressed && { opacity: 0.7 }]}
-              >
-                <IconTile name="book-open-variant" {...HUES.teal} size={40} />
-                <View style={{ flex: 1 }}>
-                  <Text style={[s.nextTitle, { color: t.text, flex: 0 }]} numberOfLines={2}>
-                    {g.title}
-                  </Text>
-                  <Text style={{ color: t.text, fontSize: 15 }}>Full guide</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={20} color={t.text} />
-              </Pressable>
-            ))}
-          </Card>
-        )}
-
-        {/* Thousands more guides like this come with the bigger packs. Hidden once you have Large. */}
-        <UpgradeNudge where="guides" />
-
-        <SourcesCard id={h.id} />
-
-        <Text
-          style={{
-            color: t.muted,
-            fontSize: 15,
-            lineHeight: 21,
-            textAlign: 'center',
-          }}
-        >
-          {h.group === 'rebuild'
-            ? 'General information, not expert training. Start small, and practice before you depend on it.'
-            : 'Steps for when you’re on your own. If phones work or help is nearby, get help first. General information, not medical advice.'}
-        </Text>
-      </ScrollView>
+      )}
+      {inPage && heading}
+      {book ? (
+        <Book
+          style={{ backgroundColor: t.bg }}
+          left={
+            <BookPage ref={scroller} safe={false} pad={18} top={4} contentContainerStyle={s.page}>
+              {doing}
+            </BookPage>
+          }
+          right={
+            <BookPage ref={aside} safe={false} pad={18} top={4} contentContainerStyle={s.page}>
+              {around}
+            </BookPage>
+          }
+        />
+      ) : (
+        <ScrollView ref={scroller} style={{ backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
+          {doing}
+          {around}
+        </ScrollView>
+      )}
     </>
   );
 }
 
 const s = StyleSheet.create({
+  inPageHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 18,
+    paddingTop: 14,
+    paddingBottom: 8,
+  },
+  inPageClose: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  page: { gap: 12 },
   wrap: { paddingHorizontal: 18, paddingTop: 4, gap: 12, paddingBottom: 40 },
   sourceLine: {
     flexDirection: 'row',
@@ -367,6 +453,7 @@ const s = StyleSheet.create({
   },
   thumb: {
     width: 84,
+    flexShrink: 1,
     height: 60,
     borderRadius: 12,
     overflow: 'hidden',

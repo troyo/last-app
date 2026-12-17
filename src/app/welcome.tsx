@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Glass, ON, Scene, SceneButton, SceneDots } from '../components/Scene';
+import { Glass, ON, Scene, SceneSpread, SceneButton, SceneDots } from '../components/Scene';
 import { AppIcon, FadeIn, IconName, Text } from '../components/ui';
 import { hasAgreed } from '../lib/agreement';
 import { markWelcomeSeen } from '../lib/welcome';
@@ -53,7 +53,9 @@ const SLIDES: { title: string; body: string; tags: Line[]; gets?: Line[] }[] = [
 // to morning over a cabin). The film ships inside the app, so it plays with no internet,
 // and it keeps playing behind every step of setup (see Scene.tsx).
 export default function Welcome() {
-  const { width } = useWindowDimensions();
+  const full = useWindowDimensions().width;
+  // The room the slides really have: the whole screen on a phone, one page on an open fold.
+  const [width, setWide] = useState(full);
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [page, setPage] = useState(0);
   const [tall, setTall] = useState(0); // height of the swiping area, so pages can center
@@ -77,68 +79,85 @@ export default function Welcome() {
 
   return (
     <Scene>
-      <SafeAreaView style={{ flex: 1 }}>
-        <View style={s.skipRow}>
-          {!last && (
-            <Pressable onPress={finish} hitSlop={12} accessibilityRole="button" style={s.skipPill}>
-              <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '700' }}>Skip</Text>
-            </Pressable>
-          )}
-        </View>
-        <ScrollView
-          ref={scroller}
-          horizontal
-          pagingEnabled
-          showsHorizontalScrollIndicator={false}
-          onScroll={onScroll}
-          scrollEventThrottle={16}
-          onMomentumScrollEnd={onSettled}
-          onLayout={(e) => setTall(e.nativeEvent.layout.height)}
-          style={{ flex: 1 }}
-        >
-          {SLIDES.map((slide, i) => (
-            <View key={slide.title} style={[s.slide, { width, minHeight: tall }]}>
-              <FadeIn delay={i === 0 ? 600 : 0}>
-                {slide.tags.length > 0 && (
-                  <View style={s.tags}>
-                    {slide.tags.map((tag) => (
-                      <View key={tag.label} style={s.tag}>
-                        <AppIcon name={tag.icon} size={18} color="#FFFFFF" />
-                        <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700' }}>
-                          {tag.label}
-                        </Text>
-                      </View>
-                    ))}
-                  </View>
-                )}
-                <Text style={s.title}>{slide.title}</Text>
-                {!!slide.body && <Text style={s.body}>{slide.body}</Text>}
-                {slide.gets && (
-                  <Glass style={s.gets}>
-                    {slide.gets.map((g) => (
-                      <View key={g.label} style={s.get}>
-                        <AppIcon name={g.icon} size={22} color={ON.glow} />
-                        <Text style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 22, flex: 1 }}>
-                          {g.label}
-                        </Text>
-                      </View>
-                    ))}
-                  </Glass>
-                )}
-              </FadeIn>
-            </View>
-          ))}
-        </ScrollView>
-        <View style={{ paddingVertical: 16 }}>
-          <SceneDots count={SLIDES.length} at={page} />
-        </View>
-        <View style={s.footer}>
-          <SceneButton
-            label={page === 0 ? 'Get started' : last ? 'Let’s get you set up' : 'Next'}
-            onPress={next}
-          />
-        </View>
-      </SafeAreaView>
+      <SceneSpread>
+        <SafeAreaView style={{ flex: 1 }}>
+          <View style={s.skipRow}>
+            {!last && (
+              <Pressable
+                onPress={finish}
+                hitSlop={12}
+                accessibilityRole="button"
+                style={s.skipPill}
+              >
+                <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '700' }}>Skip</Text>
+              </Pressable>
+            )}
+          </View>
+          <ScrollView
+            ref={scroller}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            onScroll={onScroll}
+            scrollEventThrottle={16}
+            onMomentumScrollEnd={onSettled}
+            onLayout={(e) => {
+              setTall(e.nativeEvent.layout.height);
+              setWide(e.nativeEvent.layout.width);
+            }}
+            style={{ flex: 1 }}
+          >
+            {SLIDES.map((slide, i) => (
+              <ScrollView
+                key={slide.title}
+                // On a short screen (the Duo closed) a full slide can be taller than the room
+                // there is, so each slide can scroll instead of being cut off.
+                style={{ width, height: tall || undefined }}
+                contentContainerStyle={[s.slide, { minHeight: tall }]}
+                showsVerticalScrollIndicator={false}
+              >
+                <FadeIn delay={i === 0 ? 600 : 0}>
+                  {slide.tags.length > 0 && (
+                    <View style={s.tags}>
+                      {slide.tags.map((tag) => (
+                        <View key={tag.label} style={s.tag}>
+                          <AppIcon name={tag.icon} size={18} color="#FFFFFF" />
+                          <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700' }}>
+                            {tag.label}
+                          </Text>
+                        </View>
+                      ))}
+                    </View>
+                  )}
+                  <Text style={s.title}>{slide.title}</Text>
+                  {!!slide.body && <Text style={s.body}>{slide.body}</Text>}
+                  {slide.gets && (
+                    <Glass style={s.gets}>
+                      {slide.gets.map((g) => (
+                        <View key={g.label} style={s.get}>
+                          <AppIcon name={g.icon} size={22} color={ON.glow} />
+                          <Text style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 22, flex: 1 }}>
+                            {g.label}
+                          </Text>
+                        </View>
+                      ))}
+                    </Glass>
+                  )}
+                </FadeIn>
+              </ScrollView>
+            ))}
+          </ScrollView>
+          <View style={{ paddingVertical: 16 }}>
+            <SceneDots count={SLIDES.length} at={page} />
+          </View>
+          <View style={s.footer}>
+            <SceneButton
+              label={page === 0 ? 'Get started' : last ? 'Let’s get you set up' : 'Next'}
+              onPress={next}
+            />
+          </View>
+        </SafeAreaView>
+      </SceneSpread>
     </Scene>
   );
 }
