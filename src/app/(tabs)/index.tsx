@@ -396,15 +396,6 @@ export default function Home() {
   );
   const rest = (
     <>
-      {/* The upgrade sits high on Home so people who skipped it in setup can find it. */}
-      {!!state.pack && !downloading && (
-        <View style={{ marginTop: 12, gap: 12 }}>
-          <TrialBanner />
-          <GiftBanner />
-          <TrialOverBanner />
-          <UpgradeNudge where="home" />
-        </View>
-      )}
       <Section title="What’s happening?" />
       {/* Start from the situation, not the topic. Each one opens a short plan. */}
       <View style={s.grid}>
@@ -430,6 +421,16 @@ export default function Home() {
           />
         </View>
       </View>
+
+      {/* Right under the situations: easy to find, but clear of the Ask box and the top card. */}
+      {!!state.pack && !downloading && (
+        <View style={{ marginTop: 12, gap: 12 }}>
+          <TrialBanner />
+          <GiftBanner />
+          <TrialOverBanner />
+          <UpgradeNudge where="home" />
+        </View>
+      )}
 
       {/* Things the phone itself can do with no signal: compass, SOS light, storm watch. */}
       <Card onPress={() => router.push('/tools')} style={[s.row, { marginTop: 12 }]}>
