@@ -36,6 +36,10 @@ export const SEO = {
     desc: 'Which map apps work with no cell service, which mark hospitals and shelters, and how to set one up before a storm or blackout.',
   },
 
+  '/iphone-duo-survival-app/': {
+    title: 'Survival App for iPhone Duo: Opens Like a Book',
+  },
+
   // ---------- calculators ----------
   '/tools/water-storage-calculator/': {
     title: 'Emergency Water Storage Calculator: Gallons to Store',

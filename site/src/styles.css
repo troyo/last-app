@@ -616,3 +616,15 @@ ul.check li[aria-checked='true']::before { border-color: var(--green); backgroun
   .mini .scan-show .scan-icon { box-shadow: 0 0 0 2px #f4f6f8; }
   .mini .scan-show > span:last-child { font-size: 15px; line-height: 1.45; color: var(--soft); }
 }
+
+/* iPhone Duo page: app screens shown inside a simple open-foldable frame (drawn, not Apple's art). */
+.duo { margin: 22px auto 6px; max-width: 760px; padding: 12px; border-radius: 30px; background: linear-gradient(145deg, #2a2f36, #0f1216); box-shadow: 0 24px 60px -24px rgba(14, 27, 43, .55), inset 0 0 0 1px rgba(255, 255, 255, .08); position: relative; }
+.duo::after { content: ""; position: absolute; top: 12px; bottom: 12px; left: 50%; width: 2px; transform: translateX(-1px); background: linear-gradient(90deg, rgba(0, 0, 0, .10), rgba(255, 255, 255, .25), rgba(0, 0, 0, .10)); pointer-events: none; }
+.duo-screen { border-radius: 20px; overflow: hidden; background: #fdfbf6; }
+.duo-screen img { display: block; width: 100%; height: auto; }
+.wrap > .duo { margin: 8px auto 34px; }
+.duo-step { padding: 26px 0 30px; border-top: 1px solid rgba(14, 27, 43, .08); }
+.duo-step:first-of-type { border-top: 0; padding-top: 8px; }
+.duo-step h3 { margin: 0 0 6px; }
+.duo-step p { margin: 0; }
+@media (max-width: 600px) { .duo { padding: 7px; border-radius: 20px; } .duo-screen { border-radius: 14px; } .duo::after { top: 7px; bottom: 7px; } }

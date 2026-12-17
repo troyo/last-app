@@ -35,6 +35,7 @@ const RANK = ['water', 'cpr', 'bleeding', 'choking', 'drowning', 'power', 'food-
   'phone', 'lost', 'signal', 'camp-start', 'camp-animals', 'camp-lightning', 'camp-plan', 'camp-pack', 'camp-site', 'camp-stream', 'camp-food', 'camp-sleep', 'camp-ticks', 'camp-feet', 'camp-toilet', 'camp-long', 'nuclear', 'fallout-clean', 'pandemic', 'baby-feed', 'baby-care', 'unrest', 'tear-gas', 'pets', 'pet-hurt', 'mold', 'chainsaw', 'roof-tarp', 'generator', 'elec-safe', 'car-no-start', 'jump-start', 'flat-tire', 'car-charge', 'radio-listen', 'lithium', 'keep-food', 'ration', 'garden', 'sick', 'firewood', 'forage', 'soap', 'latrine', 'find-way', 'trap',
   'birth', 'tooth', 'chickens', 'watch', 'mend', 'death', 'germs', 'remedies', 'meat', 'staples', 'save-seed', 'well', 'overheat', 'car-stuck', 'car-battery', 'car-check', 'solar-phone', 'battery-test', 'flashlight', 'walkie', 'fuel', 'siphon', 'bike-flat', 'solar-12v', 'inverter', 'wire-join', 'car-layup', 'bike-care', 'grain', 'soil',
   'goats', 'charcoal', 'rope', 'cloth', 'clay-pots', 'mud-brick', 'tan', 'lime', 'forge', 'teach', 'calendar', 'meeting', 'morale', 'elders'];
+const DUO_URL = '/iphone-duo-survival-app/';
 const rankOf = (id) => { const i = RANK.indexOf(id); return i < 0 ? RANK.length : i; };
 const CARDS = [...d.QUICK_HELP].sort((a, b) => rankOf(a.id) - rankOf(b.id));
 const missing = CARDS.filter((c) => !RANK.includes(c.id)).map((c) => c.id);
@@ -462,6 +463,8 @@ fs.copyFileSync(path.join(here, 'src/tools.js'), path.join(dist, 'tools.js'));
 `);
 }
 for (const f of fs.readdirSync(path.join(here, 'src/static')).filter((x) => !x.startsWith('.'))) fs.copyFileSync(path.join(here, 'src/static', f), path.join(dist, f));
+fs.mkdirSync(path.join(dist, 'img/duo'), { recursive: true });
+for (const f of fs.readdirSync(path.join(here, 'src/duo'))) fs.copyFileSync(path.join(here, 'src/duo', f), path.join(dist, 'img/duo', f));
 fs.mkdirSync(path.join(dist, 'img/hero'), { recursive: true });
 for (const f of fs.readdirSync(path.join(here, 'src/hero'))) fs.copyFileSync(path.join(here, 'src/hero', f), path.join(dist, 'img/hero', f));
 if (fs.existsSync(path.join(here, 'src/og.jpg'))) fs.copyFileSync(path.join(here, 'src/og.jpg'), path.join(dist, 'img/og.jpg'));
@@ -928,6 +931,7 @@ page({
     ['/offline-ai-survival-app/', 'Offline AI survival apps', 'What AI can and can’t do with no signal'],
     ['/best-offline-map-app-for-emergencies/', 'Best offline map apps for emergencies', 'Maps that work when the network is down'],
     ['/apps-to-download-before-a-hurricane/', 'Apps to download before a hurricane or blackout', 'And what to set up on your phone first'],
+    [DUO_URL, 'Survival app for iPhone Duo', 'Open your phone and the guide opens like a book'],
   ];
   const relatedBlock = (except) => `<div class="block"><h2>Related</h2><div class="rows">${[[BEST_URL, 'Best offline survival apps for preppers', 'Every option compared side by side'], ...RELATED].filter(([u]) => u !== except).map(([u, t, s]) => row('cellphone', 'green', t, s, u)).join('')}${row('power-off', 'green', 'Grid down, cyberattack and no internet', 'What to do when the things you rely on stop', GRID_HUB)}</div></div>`;
   const articleLdB = (headline, description, url, src) => ({ '@context': 'https://schema.org', '@type': 'Article', headline, description, dateModified: TODAY, mainEntityOfPage: SITE + url, author: { '@type': 'Organization', name: 'Last App', url: SITE }, publisher: { '@type': 'Organization', name: 'Last App', url: SITE }, citation: src.map((x) => ({ '@type': 'CreativeWork', name: `${x.by}: ${x.title}`, url: x.url })) });
@@ -1102,6 +1106,44 @@ page({
         ${sourcesBlock(bestSrc, 'What we checked for this page:')}
       </article><div class="side">${appCard('Get Last App while you have signal. After that it works anywhere, even in Airplane Mode.')}</div></div></div>`,
       lds: [faqLd({ faq }), articleLdB('Apps to download before a hurricane or blackout', desc, url, bestSrc)],
+    });
+  }
+  // ---- iPhone Duo ----
+  // Only publish once the App Store version with the two-page Duo layout (1.0.7) is live.
+  {
+    const url = DUO_URL;
+    const faq = [
+      ['Does Last App work on iPhone Duo?', 'Yes. Last App is built for iPhone Duo. Open the phone and each screen lays out as two pages, like a book. Close it and Last App works like it does on any iPhone.'],
+      ['Do I need a special version for iPhone Duo?', 'No. It is the same Last App from the App Store. Update to the latest version and the two-page layout turns on by itself when you open your Duo.'],
+      ['Does it work offline on iPhone Duo?', `Yes. Everything works the same with no signal: the first aid guides, disaster plans, prep lists, saved maps and up to ${LIB} how-to guides once you save them.`],
+      ['Why is a foldable good for a survival app?', 'The big open screen shows the steps and the details side by side, so you can follow one page while you read the other. Closed, it fits in a pocket and works one-handed.'],
+      ['Is Last App on other phones?', 'Last App works on every recent iPhone. There is no Android version yet.'],
+    ];
+    const desc = 'Last App is built for iPhone Duo: open your phone and every guide opens like a book, steps on one page, details on the other. Works with no signal.';
+    // Screens captured from the app's open (two-page) layout at the Duo's size, 951 x 669 points.
+    const duoShot = (f, alt, eager) => `<div class="duo"><div class="duo-screen"><img src="/img/duo/${f}.webp?v=${ver(`duo/${f}.webp`)}" alt="${esc(alt)}" width="1902" height="1338"${eager ? ' fetchpriority="high"' : ' loading="lazy"'}></div></div>`;
+    const tour = [
+      ['emergency', 'Emergency help, on one spread', 'Open the Emergency tab and the first aid cards sit on the left page, the power-out fixes on the right. Everything you might need in a bad moment, without scrolling.', 'bleeding'],
+      ['someone-hurt', 'Answer a question, get the right steps', 'Someone’s hurt? Quick yes-or-no questions on the left page take you to the right first aid. Where the advice comes from sits on the right.', 'cpr'],
+      ['show-me', 'Show me how, big and read aloud', 'Each step gets a big picture on one page and plain words on the other, read out loud, so you can keep your eyes and hands on the person.', 'choking'],
+      ['hurricane', 'Disaster plans you can follow', 'What to do on a calm day, while it is happening and afterwards on the left. What not to do, and the sources, on the right.', null],
+      ['prep-lists', 'Prep lists for 3 days to 1 year', 'Your goal and the short lists on the left page, the bigger 3-month and 1-year lists on the right. Tick things off as you get them.', 'store-water'],
+    ];
+    page({
+      url, title: 'Survival App for iPhone Duo: Opens Like a Book', priority: 0.8, desc,
+      trail: [['Home', '/'], ['Best survival apps', BEST_URL], ['iPhone Duo', url]],
+      body: `<div class="wrap"><div class="head"><h1>A survival app made for iPhone Duo</h1><p class="when">Open your iPhone Duo and Last App opens like a book: two pages side by side, with the steps on one and the details on the other. Close it and it is the same pocket guide as always.</p>${byline([])}</div>
+      ${duoShot('first-aid', 'Last App open on iPhone Duo: the CPR guide as two pages, steps on the left and what to do next on the right', true)}
+      <div class="cols"><article>
+        <div class="answer"><h2>The short answer</h2><p>Yes, Last App works on iPhone Duo, and it was redesigned for it. On the big inner screen every screen splits into two pages that sit either side of the fold, so nothing important lands on the crease. It all works offline, with no signal.</p></div>
+        <div class="block"><h2>A tour of Last App on iPhone Duo</h2><p class="lead">Every screen below is the app open on the Duo’s inner screen.</p>${tour.map(([f, h, t, id]) => `<div class="duo-step"><h3>${esc(h)}</h3><p>${esc(t)}${id && byId[id] ? ` <a href="${cardUrl(byId[id])}">Read the ${esc(lc(byId[id].title))} guide</a>.` : ''}</p>${duoShot(f, `Last App open on iPhone Duo: ${h}`)}</div>`).join('')}<div class="duo-step"><h3>Long guides read like a book</h3><p>Longer guides spread across both pages, so you see more of the steps at once.</p></div></div>
+        <div class="block"><h2>When it is closed</h2><ul class="plain"><li>The outer screen works like any iPhone, one page at a time.</li><li>Open it whenever you want the bigger, two-page view.</li></ul></div>
+        <div class="block"><h2>The same Last App, offline</h2><ul class="check have"><li>First aid steps with pictures and their sources</li><li>Plans for hurricanes, tornadoes, earthquakes, wildfires, floods, winter storms and heat</li><li>Prep lists for 3 days to 1 year</li><li>Offline maps with walking directions</li><li>${CARDS.length} built-in guides, and up to ${LIB} how-to guides you can save</li></ul></div>
+        ${faqBlock({ faq })}
+        <div class="block"><h2>Start with these guides</h2><div class="rows">${['cpr', 'bleeding', 'water', 'power'].map((id) => byId[id]).filter(Boolean).map(cardRow).join('')}</div></div>
+        ${relatedBlock(url)}
+      </article><div class="side">${appCard('Open your iPhone Duo and Last App opens like a book. No signal needed.')}</div></div></div>`,
+      lds: [faqLd({ faq }), articleLdB('A survival app made for iPhone Duo', desc, url, [])],
     });
   }
 }
@@ -1281,7 +1323,7 @@ const FAQ = [
   ['Does Last App replace a doctor or 911?', 'No. Last App gives general information, not medical advice. If you can reach emergency services, do that first. The guides are written for the times when help can’t come, and every medical guide lists its sources, such as the American Red Cross, the CDC and the World Health Organization.'],
   ['Do I need an account?', 'No. There is no account and there are no ads in the app. Your place, your household, what you read and your location stay on your phone.'],
   ['How do the offline maps work?', 'You pick your town or neighborhood and Last App saves a map of it to your phone, with hospitals, shelters, police and fire stations marked. It can then give walking directions with no signal.'],
-  ['Which phones does Last App work on?', 'Last App is for iPhone. It is on the App Store in most countries. There is no Android version yet.'],
+  ['Which phones does Last App work on?', 'Last App is for iPhone, including iPhone Duo, where it opens like a book with two pages side by side. It is on the App Store in most countries. There is no Android version yet.'],
 ];
 const feat = (shot, bg, flip, h, p, pts) => `<div class="feature reveal${flip ? ' flip' : ''}">
   <div class="shot ${bg}"><div class="phone"><img src="/img/shot-${shot}.webp" alt="Last App screenshot: ${esc(h)}" width="640" height="1018" loading="lazy"></div></div>
@@ -1382,7 +1424,7 @@ Key facts:
 - ${CARDS.length} built-in step-by-step guides with pictures; medical guides list their sources (American Red Cross, CDC, WHO, FEMA / Ready.gov and others).
 - Pricing: Free includes the essential guides (first aid, disaster plans, prep lists) and 1 saved offline map. The Last App Unlimited Plan unlocks all ${LIB} how-to guides and unlimited offline maps, for anyone who wants to be ready for anything.
 - Prep plans for 3 days, 2 weeks, 3 months or 1 year, sized for the household.
-- For iPhone, on the App Store in most countries. No Android version yet.
+- For iPhone, on the App Store in most countries. Built for iPhone Duo: open, every screen lays out as two pages like a book (${SITE}${DUO_URL}). No Android version yet.
 - Compared with other survival apps: ${SITE}/best-offline-survival-app/
 - General information only. Not medical advice, and not a replacement for a doctor, emergency services or training.
 
@@ -1391,7 +1433,7 @@ ${sect('Disaster guides', (u) => u.startsWith('/disasters/'))}
 ${sect('Prep lists and plans', (u) => u.startsWith('/prep/'))}
 ${sect('Situations and skill paths', (u) => u.startsWith('/help/') || u.startsWith('/skills/'))}
 ${sect('Grid down, cyberattack and no internet', (u) => u.startsWith(GRID_HUB))}
-${sect('Choosing an app, calculators and reference', (u) => ['/best-offline-survival-app/', '/offline-ai-survival-app/', '/best-offline-map-app-for-emergencies/', '/apps-to-download-before-a-hurricane/', '/glossary/', '/sources/', '/how-we-write/'].includes(u) || u.startsWith('/tools/'))}
+${sect('Choosing an app, calculators and reference', (u) => ['/best-offline-survival-app/', '/offline-ai-survival-app/', '/best-offline-map-app-for-emergencies/', '/apps-to-download-before-a-hurricane/', DUO_URL, '/glossary/', '/sources/', '/how-we-write/'].includes(u) || u.startsWith('/tools/'))}
 ${sect('About', (u) => u === '/' || u.startsWith('/about') || u.startsWith('/privacy') || u.startsWith('/support') || u.startsWith('/terms'))}`);
 
 // Search snippet check: every title and description must fit whole in Google and be unique.
