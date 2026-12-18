@@ -20,6 +20,8 @@ export function WalkPanel(props: {
   to: string; // the place's name
   fromWords: string; // "from you"
   onClose: () => void;
+  /** On its own page beside the map (an open folding phone): the list takes all the room. */
+  page?: boolean;
 }) {
   const t = useTheme();
   const { route } = props;
@@ -52,7 +54,7 @@ export function WalkPanel(props: {
         </Pressable>
       </View>
       <ScrollView
-        style={{ maxHeight: 230 }}
+        style={props.page ? { flex: 1 } : { maxHeight: 230 }}
         contentContainerStyle={{ gap: 2 }}
         showsVerticalScrollIndicator
       >
@@ -80,7 +82,7 @@ export function WalkPanel(props: {
           </View>
         ))}
       </ScrollView>
-      <Text style={{ color: t.muted, fontSize: 13, lineHeight: 18 }}>
+      <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>
         A best guess from saved map data. Roads and paths can be blocked or unsafe, so trust what
         you see.
         {route.offStart > 150 || route.offEnd > 150
