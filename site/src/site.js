@@ -77,6 +77,18 @@
 // Click tracking for Google Analytics: every link tap, with App Store taps as their own event.
 (function () {
   var send = function (name, data) { if (typeof window.gtag === 'function') window.gtag('event', name, data); };
+  // Visits sent by an AI assistant (ChatGPT, Claude, Perplexity and so on), counted once per visit as "ai_referral".
+  try {
+    var from = (document.referrer.match(/^https?:\/\/([^\/]+)/) || [])[1] || '';
+    var tagged = (location.search.match(/[?&]utm_source=([^&]+)/) || [])[1] || '';
+    var AI = [['chatgpt', /chatgpt\.com|chat\.openai\.com|openai/i], ['perplexity', /perplexity/i], ['claude', /claude\.ai|anthropic/i], ['gemini', /gemini\.google|bard\.google/i],
+      ['copilot', /copilot\.microsoft|copilot\.com/i], ['duckduckgo ai', /duck\.ai/i], ['mistral', /mistral\.ai/i], ['meta ai', /meta\.ai/i], ['grok', /grok\.com|x\.ai/i], ['deepseek', /deepseek/i], ['you.com', /(^|\.)you\.com/i]];
+    var hit = AI.filter(function (x) { return x[1].test(from) || x[1].test(tagged); })[0];
+    if (hit && !sessionStorage.getItem('ai_ref')) {
+      sessionStorage.setItem('ai_ref', hit[0]);
+      send('ai_referral', { ai_source: hit[0], page_path: location.pathname });
+    }
+  } catch (e) { /* private mode: skip */ }
   var where = function (a) {
     if (a.closest('.stick')) return 'sticky bar';
     if (a.closest('footer')) return 'footer';

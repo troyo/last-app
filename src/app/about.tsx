@@ -41,7 +41,7 @@ const PROMISES = [
 export default function About() {
   const t = useTheme();
   return (
-    <Spread style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
+    <Spread split={2} style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
       <Image
         source={require('../../assets/illustrations/offline.png')}
         style={{ width: '100%', height: 200 }}

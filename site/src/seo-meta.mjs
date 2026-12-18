@@ -42,12 +42,12 @@ export const SEO = {
 
   // ---------- calculators ----------
   '/tools/water-storage-calculator/': {
-    title: 'Emergency Water Storage Calculator: Gallons to Store',
-    desc: 'Free calculator: enter your household and how long, and see how many gallons of emergency water to store. 1 gallon per person per day, more in hot weather.',
+    title: 'Emergency Water Calculator: How Much Water to Store',
+    desc: 'Free calculator: gallons of emergency water for your household, or how long your water will last. A family of 4 needs 56 gallons for 2 weeks.',
   },
   '/tools/food-storage-calculator/': {
     title: 'Food Storage Calculator: How Much Food to Store',
-    desc: 'Free food storage calculator: how much rice, beans, oil, salt and other staples your household needs, from 2 weeks to a full year.',
+    desc: 'Free: enter adults, children and how long. Get the pounds of rice, beans, sugar, salt and powdered milk to store, from 2 weeks to a full year.',
   },
   '/tools/power-outage-food-safety/': {
     title: 'Power Outage Food Safety: Is My Fridge Food Still Good?',
@@ -93,11 +93,19 @@ export const SEO = {
   '/grid-down/what-to-do-when-cell-service-is-down/': { title: 'What to Do When Cell Service Is Down: Reach Family' },
 
   // ---------- guide topics ----------
+  '/guides/storm-cleanup/': {
+    title: 'Storm Damage Cleanup: Safety Checklist, Step by Step',
+    desc: 'Storm damage cleanup in a safe order: check for live wires and gas, take photos for insurance, tarp the roof, then dry the house in 1 to 2 days.',
+  },
   '/guides/camping/': {
     desc: 'Camping where your phone can’t call anyone: a trip plan, the 10 essentials, a safe campsite, bears, lightning, ticks and staying warm at night.',
   },
 
   // ---------- skill paths ----------
+  '/skills/first-aid/': {
+    title: 'First Aid Guide: What to Do First, With Pictures',
+    desc: 'A plain first aid guide for when help can’t come: bleeding, CPR, choking, cuts, burns and broken bones, one action per step, in the order to learn them.',
+  },
   '/skills/shelter/': {
     title: 'Shelter Survival Skills to Learn, in Order',
     desc: 'Build a shelter, find your way without GPS, signal for help and keep your group safe: the shelter guides to learn, in order, with pictures.',
@@ -117,12 +125,16 @@ export const SEO = {
     desc: 'Cool it with clean water for 20 minutes, take off rings, then cover it loosely with plastic wrap. No ice, butter or toothpaste. When a burn is serious.',
   },
   '/guides/too-cold-how-to-warm-someone-up-safely/': {
-    title: 'Hypothermia First Aid: How to Warm Someone Up Safely',
-    desc: 'Hard shivering, slurred words, clumsy or sleepy? Get them out of the wind, swap wet clothes for dry and warm the chest first. Plus what never to do.',
+    title: 'How to Warm Someone Up Safely: Hypothermia First Aid',
+    desc: '{steps} fast steps: get them out of the wind, swap wet clothes for dry, wrap them up head included and warm the chest first. Plus what never to do.',
   },
   '/guides/overheating-how-to-cool-someone-down-fast/': {
     title: 'Heat Stroke First Aid: How to Cool Someone Down Fast',
     desc: 'Very hot, confused, dizzy or stopped sweating? Get them into shade, pour cool water on their skin and fan them. Wet cloths on the neck, armpits and groin.',
+  },
+  '/guides/snake-bite-what-to-do/': {
+    title: 'How to Treat a Snake Bite: First Aid, Step by Step',
+    desc: 'Keep them calm and still, take off rings before it swells, hold the limb at heart level and mark the swelling. Never cut, suck or ice the bite.',
   },
   '/guides/what-to-do-when-someone-has-a-seizure/': {
     title: 'Seizure First Aid: What to Do, and What Never to Do',
@@ -194,7 +206,7 @@ export const SEO = {
   },
   '/guides/how-to-ration-your-food/': {
     title: 'How to Ration Food in an Emergency So It Lasts',
-    desc: 'Count everything, work out the days, then share it fairly: about 2,000 calories, or 1 pound of dry rice or beans, per adult a day. Eat what spoils first.',
+    desc: '{steps} steps: count all your food, work out the days, then split it into fair daily shares. About 2,000 calories, or 1 lb of dry rice or beans, per adult.',
   },
 
   // ---------- guides: rebuild skills ----------

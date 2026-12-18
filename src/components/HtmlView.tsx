@@ -11,7 +11,7 @@ export type ReaderCommand =
   | { type: 'next' }
   | { type: 'prev' }
   | { type: 'clear' };
-export type ReaderMessage = { type: 'find'; count: number; at: number };
+export type ReaderMessage = { type: 'find'; count: number; at: number } | { type: 'ready' };
 export type HtmlViewHandle = { send: (cmd: ReaderCommand) => void };
 
 export const HtmlView = forwardRef<
@@ -45,10 +45,14 @@ export const HtmlView = forwardRef<
       source={{ html: props.html }}
       style={{ backgroundColor: props.background }}
       forceDarkOn={props.dark}
-      onLoadEnd={props.onReady}
+      // The page says when it has been drawn (see reader-page.ts). "Loaded" comes earlier than
+      // that on a long guide, so it only counts as a fallback a moment later.
+      onLoadEnd={() => setTimeout(() => props.onReady?.(), 1500)}
       onMessage={(e) => {
         try {
-          props.onMessage?.(JSON.parse(e.nativeEvent.data));
+          const msg: ReaderMessage = JSON.parse(e.nativeEvent.data);
+          if (msg.type === 'ready') props.onReady?.();
+          else props.onMessage?.(msg);
         } catch {
           // not one of ours
         }

@@ -398,6 +398,73 @@ export default function Home() {
       </View>
     </>
   );
+  // The checklists. On a phone they come after the emergencies; open like a book they sit on
+  // the left page under the question box, with the rest of "your plan".
+  const lists = (
+    <>
+      <Section
+        title="Get ready checklists"
+        action="See all"
+        onAction={() => router.push('/prep')}
+      />
+      {/* One row per list, so it is plain these open: a tick box, how far along, an arrow. */}
+      <Card style={{ paddingVertical: 4 }}>
+        {myLists.map((list, i) => {
+          const p = progressOf(list);
+          const share = p.total ? p.done / p.total : 0;
+          const all = p.total > 0 && p.done === p.total;
+          return (
+            <Pressable
+              key={list.id}
+              onPress={() => router.push(`/checklist/${list.id}`)}
+              accessibilityRole="button"
+              accessibilityLabel={`Checklist: ready for ${list.title}${isGoal(list.id) ? ', your goal' : ''}. ${p.done} of ${p.total} done`}
+              style={({ pressed }) => [
+                s.listRow,
+                i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.border },
+                pressed && { opacity: 0.7 },
+              ]}
+            >
+              <IconTile
+                name={all ? 'checkbox-marked' : 'clipboard-list-outline'}
+                hue={list.hue}
+                size={42}
+              />
+              <View style={{ flex: 1, gap: 6 }}>
+                <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>
+                  Ready for {list.title}
+                </Text>
+                <View style={[s.listTrack, { backgroundColor: t.border }]}>
+                  <View
+                    style={[
+                      s.listFill,
+                      { width: `${share * 100}%`, backgroundColor: hues[list.hue].color },
+                    ]}
+                  />
+                </View>
+                <Text style={{ color: t.text, fontSize: 15 }}>
+                  {isGoal(list.id) && (
+                    <Text style={{ color: t.accent, fontSize: 15, fontWeight: '700' }}>
+                      Your goal ·{' '}
+                    </Text>
+                  )}
+                  {p.done === 0
+                    ? `${p.total} ${isGoal(list.id) ? 'things' : 'things to tick off'}`
+                    : `${p.done} of ${p.total} ${isGoal(list.id) ? 'done' : 'ticked off'}`}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={t.muted} />
+            </Pressable>
+          );
+        })}
+      </Card>
+      <Text style={[s.center, { color: t.text, marginTop: 10 }]}>
+        {profile
+          ? `Lists written for ${profile.people === 1 ? 'you' : `your ${profile.people} people`} in ${profile.place}.${profile.goal ? ` You’re prepping for ${GOALS[profile.goal].title.toLowerCase()}.` : ''}`
+          : 'How long could your home last with no power or shops?'}
+      </Text>
+    </>
+  );
   const rest = (
     <>
       <Section title="What’s happening?" />
@@ -580,67 +647,7 @@ export default function Home() {
         </>
       )}
 
-      <Section
-        title="Get ready checklists"
-        action="See all"
-        onAction={() => router.push('/prep')}
-      />
-      {/* One row per list, so it is plain these open: a tick box, how far along, an arrow. */}
-      <Card style={{ paddingVertical: 4 }}>
-        {myLists.map((list, i) => {
-          const p = progressOf(list);
-          const share = p.total ? p.done / p.total : 0;
-          const all = p.total > 0 && p.done === p.total;
-          return (
-            <Pressable
-              key={list.id}
-              onPress={() => router.push(`/checklist/${list.id}`)}
-              accessibilityRole="button"
-              accessibilityLabel={`Checklist: ready for ${list.title}${isGoal(list.id) ? ', your goal' : ''}. ${p.done} of ${p.total} done`}
-              style={({ pressed }) => [
-                s.listRow,
-                i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.border },
-                pressed && { opacity: 0.7 },
-              ]}
-            >
-              <IconTile
-                name={all ? 'checkbox-marked' : 'clipboard-list-outline'}
-                hue={list.hue}
-                size={42}
-              />
-              <View style={{ flex: 1, gap: 6 }}>
-                <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>
-                  Ready for {list.title}
-                </Text>
-                <View style={[s.listTrack, { backgroundColor: t.border }]}>
-                  <View
-                    style={[
-                      s.listFill,
-                      { width: `${share * 100}%`, backgroundColor: hues[list.hue].color },
-                    ]}
-                  />
-                </View>
-                <Text style={{ color: t.text, fontSize: 15 }}>
-                  {isGoal(list.id) && (
-                    <Text style={{ color: t.accent, fontSize: 15, fontWeight: '700' }}>
-                      Your goal ·{' '}
-                    </Text>
-                  )}
-                  {p.done === 0
-                    ? `${p.total} ${isGoal(list.id) ? 'things' : 'things to tick off'}`
-                    : `${p.done} of ${p.total} ${isGoal(list.id) ? 'done' : 'ticked off'}`}
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={20} color={t.muted} />
-            </Pressable>
-          );
-        })}
-      </Card>
-      <Text style={[s.center, { color: t.text, marginTop: 10 }]}>
-        {profile
-          ? `Lists written for ${profile.people === 1 ? 'you' : `your ${profile.people} people`} in ${profile.place}.${profile.goal ? ` You’re prepping for ${GOALS[profile.goal].title.toLowerCase()}.` : ''}`
-          : 'How long could your home last with no power or shops?'}
-      </Text>
+      {!book && lists}
 
       <Section title="Learn" />
       {/* One small thing a day, so skills build up before they are needed. */}
@@ -735,7 +742,12 @@ export default function Home() {
     return (
       <TabPage>
         <Book
-          left={<BookPage top={TAB_PAGE.top}>{first}</BookPage>}
+          left={
+            <BookPage top={TAB_PAGE.top}>
+              {first}
+              {lists}
+            </BookPage>
+          }
           right={
             <BookPage ref={scroller} top={TAB_PAGE.top} contentContainerStyle={{ marginTop: -14 }}>
               {rest}
