@@ -23,7 +23,9 @@
 //   layout      explain the free trial as a timeline, or show a plain list of what you get
 //   second      offer the other plan once when someone closes the paywall (on / off)
 //   look        the small library badge on top (plain), or the cabin picture from the welcome film
-//   offer       what the paywall at the end of setup shows: built from their setup answers
+//   copy        which words the "trial" paywall uses (a, b, c), set in the file's "text" part
+//   offer       "trial" is the one paywall everyone gets now (free trial first, Yearly picked,
+//               words read from GitHub). The older setup-only versions stay switched off: built from their setup answers
 //               (setup), free next to Unlimited with a meter (gap), just a headline, one line and
 //               the plans (simple), or the older trial
 //               timeline (classic). Only the setup paywall uses it.
@@ -46,7 +48,8 @@ export type PaywallSource =
   | 'popup'
   | 'packs'
   | 'more'
-  | 'trial';
+  | 'trial'
+  | 'comeback';
 
 export const TESTS = {
   lead: ['yearly', 'lifetime'],
@@ -54,19 +57,21 @@ export const TESTS = {
   layout: ['timeline', 'benefits'],
   second: ['on', 'off'],
   look: ['plain', 'cabin'],
-  offer: ['setup', 'gap', 'simple', 'classic'],
+  offer: ['trial', 'setup', 'gap', 'simple', 'classic'],
+  copy: ['a', 'b', 'c'],
 } as const;
 export type TestName = keyof typeof TESTS;
 type Odds = Partial<Record<TestName, Record<string, number>>>;
 
 // Used until the phone has read config/paywall.json (keep the two in step).
 const DEFAULT_ODDS: Odds = {
-  lead: { yearly: 1, lifetime: 1 },
+  lead: { yearly: 1, lifetime: 0 },
   onboarding: { paywall: 1, skip: 0 },
   layout: { timeline: 1, benefits: 0 },
-  second: { on: 1, off: 0 },
+  second: { on: 0, off: 1 },
   look: { plain: 0, cabin: 1 },
-  offer: { setup: 1, gap: 1, simple: 1, classic: 0 },
+  offer: { trial: 1, setup: 0, gap: 0, simple: 0, classic: 0 },
+  copy: { a: 1, b: 0, c: 0 },
 };
 
 type State = {
@@ -76,6 +81,12 @@ type State = {
   odds?: Odds;
   /** Features switched on from GitHub (config/paywall.json "features"). Off unless listed. */
   features?: { invites?: boolean };
+  /** Words and layout for the paywall, last read from GitHub (config/paywall.json "text"). */
+  text?: RemoteText;
+  /** When the paywall was last closed without buying, for the one come-back offer. */
+  closedAt?: number;
+  /** The come-back offer has been shown. It only ever shows once. */
+  backShown?: boolean;
   /** When the "before you go" second offer last showed. */
   secondAt: number;
   /** Times the paywall has been seen, per source. */
@@ -144,6 +155,8 @@ export async function refreshPaywallConfig() {
     // Switches for features that ship turned off. Anything missing or not plainly on stays off.
     const f = json.features && typeof json.features === 'object' ? json.features : {};
     load().features = { invites: f.invites === true || f.invites === 1 };
+    // The paywall's words and layout. A missing or broken part falls back to the built-in one.
+    load().text = json.text && typeof json.text === 'object' ? json.text : undefined;
     save();
   } catch {
     // offline or a bad file: keep the odds we have
@@ -168,7 +181,8 @@ function tags(source: PaywallSource): Record<string, string | number> {
     onboarding: variant('onboarding'),
     second: variant('second'),
     look: variant('look'),
-    offer: source === 'onboarding' ? variant('offer') : 'none',
+    offer: variant('offer'),
+    copy: variant('copy'),
     views: st.views[source] ?? 0,
   };
 }
@@ -203,7 +217,36 @@ export function noteBuyTapped(source: PaywallSource, plan: string, second = fals
   log('paywall_cta', { ...tags(source), plan, offer: second ? 'second' : 'first' });
 }
 export function notePaywallClosed(source: PaywallSource) {
+  // Remember the close, so the come-back offer can show once on a later visit.
+  const st = load();
+  if (!st.backShown) {
+    st.closedAt = Date.now();
+    save();
+  }
   log('paywall_close', tags(source));
+}
+
+// The come-back offer: a small "Still want to try it free?" sheet, shown ONE time, the next
+// time the app is opened after someone closed the paywall without buying.
+const OPENED_AT = Date.now();
+export function comeBackDue(): boolean {
+  const st = load();
+  if (st.backShown || !st.closedAt) return false;
+  if (getPlan().tier !== 'free') return false;
+  // Not in the same visit they closed it in.
+  return st.closedAt < OPENED_AT;
+}
+export function noteComeBackShown() {
+  load().backShown = true;
+  save();
+  setSaleTags(tags('comeback'));
+  log('paywall_comeback_view', tags('comeback'));
+}
+export function noteComeBackTapped() {
+  log('paywall_cta', { ...tags('comeback'), plan: 'yearly', offer: 'comeback' });
+}
+export function noteComeBackClosed() {
+  log('paywall_comeback_close', tags('comeback'));
 }
 
 const SECOND_GAP_MS = 14 * 24 * 3600 * 1000;
@@ -262,4 +305,125 @@ export function copyFor(source: PaywallSource, n: { extra: number; medium: boole
           : `${more} more guides, saved on your phone.`,
       };
   }
+}
+
+// ---------------------------------------------------------------------------
+// Words and layout that can change with no app update (Troy: "update paywalls on the fly").
+//
+// The "trial" paywall reads everything below from config/paywall.json on GitHub, under "text".
+// Edit that file and phones show the new words the next time they open with internet.
+// Anything left out of the file uses the built-in words here, so a half-written file is safe.
+//
+// To A/B test words: put the second version under "text": { "variants": { "b": { ... } } }
+// and give the "copy" test odds for "b" (and "c"). Only the keys you list change.
+//
+// Blanks you can use in any line: {total} guides in Unlimited, {more} guides Unlimited adds,
+// {days} trial days, {remind} the reminder day, {yearly} and {lifetime} prices.
+
+type Pair = [string, string];
+export type PaywallText = {
+  title: string;
+  lead: string;
+  /** Three or so things you get: a bold start and the rest of the line. */
+  lines: Pair[];
+  /** The note on the Yearly row. */
+  yearlyNote: string;
+  /** The steps of the free trial: a day and what happens. */
+  timeline: Pair[];
+  /** The question in front of the Lifetime link. */
+  lifetime: string;
+  /** The main button while Yearly with a free trial is picked. */
+  cta: string;
+  /** The line under the button. Must name the yearly price (an Apple rule). */
+  under: string;
+  /** Which parts show between the headline and the links, top to bottom. */
+  blocks: ('lines' | 'plan' | 'timeline' | 'lifetime')[];
+  /** The come-back offer. */
+  back: { title: string; lead: string; line: Pair };
+};
+type RemoteText = Partial<PaywallText> & {
+  /** Different headline and line for one place the paywall opens from. */
+  bySource?: Record<string, { title?: string; lead?: string }>;
+  variants?: Record<string, Partial<PaywallText>>;
+};
+
+const DEFAULT_TEXT: PaywallText = {
+  title: 'Works with no signal',
+  lead: 'Maps, guides and tools\nwhen the grid goes down.',
+  lines: [
+    ['All {total} guides', 'saved on your phone'],
+    ['Offline maps', 'with walking directions'],
+    ['Medical help', 'without a doctor'],
+  ],
+  yearlyNote: 'Nothing to pay today.',
+  timeline: [
+    ['Today', 'Full access, free'],
+    ['Day {remind}', 'We remind you'],
+    ['Day {days}', '{yearly} a year starts'],
+  ],
+  lifetime: 'Rather pay once?',
+  cta: 'Start {days}-day free trial',
+  under: 'Then {yearly} a year. Cancel anytime.',
+  blocks: ['lines', 'plan', 'timeline', 'lifetime'],
+  back: {
+    title: 'Still want to try it free?',
+    lead: 'Get everything for {days} days. If it’s not for you, cancel and pay nothing.',
+    line: ['All {total} guides', 'and unlimited maps'],
+  },
+};
+const BLOCKS = ['lines', 'plan', 'timeline', 'lifetime'];
+
+const str = (v: unknown, fallback: string) => (typeof v === 'string' && v.trim() ? v : fallback);
+const pairs = (v: unknown, fallback: Pair[]): Pair[] => {
+  if (!Array.isArray(v)) return fallback;
+  const ok = v.filter(
+    (x) => Array.isArray(x) && typeof x[0] === 'string' && typeof x[1] === 'string',
+  ) as Pair[];
+  return ok.length ? ok.slice(0, 5) : fallback;
+};
+
+/** The words for the "trial" paywall, with the blanks filled in. */
+export function paywallText(
+  source: PaywallSource,
+  n: { total: number; extra: number; days: number; yearly: string; lifetime: string },
+  // The headline for places with their own reason to be here (a locked guide, the map limit).
+  own?: PaywallCopy,
+): PaywallText {
+  const remote = load().text ?? {};
+  const version = variant('copy');
+  const r: Partial<PaywallText> = { ...remote, ...(remote.variants?.[version] ?? {}) };
+  const here = remote.bySource?.[source] ?? {};
+  const fill = (line: string) =>
+    line
+      .replaceAll('{total}', n.total.toLocaleString())
+      .replaceAll('{more}', n.extra.toLocaleString())
+      .replaceAll('{days}', String(n.days))
+      .replaceAll('{remind}', String(Math.max(n.days - 2, 1)))
+      .replaceAll('{yearly}', n.yearly)
+      .replaceAll('{lifetime}', n.lifetime);
+  const fillPairs = (list: Pair[]) => list.map(([a, b]) => [fill(a), fill(b)] as Pair);
+  const d = DEFAULT_TEXT;
+  // The price after the trial has to sit by the button. A line that drops it is ignored.
+  const under = str(r.under, d.under);
+  const blocks = Array.isArray(r.blocks)
+    ? (r.blocks.filter((b) => BLOCKS.includes(b as string)) as PaywallText['blocks'])
+    : d.blocks;
+  const back = (r.back ?? {}) as Partial<PaywallText['back']>;
+  return {
+    title: fill(str(here.title, own?.title ?? str(r.title, d.title))),
+    lead: fill(str(here.lead, own?.lead ?? str(r.lead, d.lead))),
+    lines: fillPairs(pairs(r.lines, d.lines)),
+    yearlyNote: fill(str(r.yearlyNote, d.yearlyNote)),
+    timeline: fillPairs(pairs(r.timeline, d.timeline)).slice(0, 3),
+    lifetime: fill(str(r.lifetime, d.lifetime)),
+    cta: fill(str(r.cta, d.cta)),
+    under: fill(under.includes('{yearly}') ? under : d.under),
+    // The Yearly row always shows: it carries the price.
+    blocks: blocks.includes('plan') ? blocks : [...blocks, 'plan'],
+    back: {
+      title: fill(str(back.title, d.back.title)),
+      lead: fill(str(back.lead, d.back.lead)),
+      line: fillPairs(pairs([back.line], [d.back.line]))[0],
+    },
+  };
 }

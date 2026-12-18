@@ -14,6 +14,7 @@ import {
   notePaywallShown,
   notePlanPicked,
   noteSecondShown,
+  paywallText,
   PaywallSource,
   shouldOfferSecond,
   variant,
@@ -93,7 +94,9 @@ export default function Paywall() {
   const life = lifetimeKey();
   const days = trialDays();
 
-  const [picked, setPicked] = useState<'yearly' | 'lifetime'>(() => variant('lead'));
+  const [picked, setPicked] = useState<'yearly' | 'lifetime'>(() =>
+    variant('offer') === 'trial' ? 'yearly' : variant('lead'),
+  );
   const [busy, setBusy] = useState(false);
   // The "before you go" step: one more look at the other plan when someone closes.
   const [second, setSecond] = useState(false);
@@ -120,7 +123,15 @@ export default function Paywall() {
   const cabin = variant('look') === 'cabin';
   // The paywall at the end of setup has its own, stronger offer (an A/B test, lib/paywall.ts):
   // "setup" speaks to how long they said they are preparing for, "gap" puts free next to Unlimited.
-  const offer = source === 'onboarding' && !medium ? variant('offer') : 'classic';
+  // "trial" is the one paywall everyone gets now, wherever it opens from: free trial first,
+  // Yearly picked, words read from GitHub. The older ones were for the end of setup only.
+  const dealt = variant('offer');
+  const offer = medium
+    ? 'classic'
+    : dealt === 'trial' || source === 'onboarding'
+      ? dealt
+      : 'classic';
+  const lean = offer === 'trial';
   const fresh = offer !== 'classic';
   const have = total - extra;
   const profile = getProfile();
@@ -160,7 +171,8 @@ export default function Paywall() {
   };
 
   const close = () => {
-    if (!second && !bought.current && shouldOfferSecond()) {
+    // The lean paywall has no "before you go" screen: one come-back offer shows on a later visit.
+    if (!lean && !second && !bought.current && shouldOfferSecond()) {
       noteSecondShown(source);
       setSecond(true);
       return;
@@ -186,6 +198,9 @@ export default function Paywall() {
     setPicked(p);
     notePlanPicked(source, p);
   };
+  // Places with their own reason to be here keep their own headline.
+  const own = ['map', 'guide', 'search', 'topic', 'trial'].includes(source) ? copy : undefined;
+  const text = paywallText(source, { total, extra, days, yearly, lifetime }, own);
 
   if (second) {
     // They were closing. Offer the plan they didn't have picked, once, plainly. No countdown,
@@ -254,27 +269,39 @@ export default function Paywall() {
   }
 
   // What Unlimited adds. Its own piece so the wide (open Duo) layout can place it by itself.
-  const gets =
-    offer === 'simple' ? null : offer === 'gap' ? (
-      <Box style={s.box}>
-        <CompareRow head free="Free" full="Unlimited" />
-        <CompareRow name="Guides" free={have.toLocaleString()} full={total.toLocaleString()} />
-        <CompareRow name="Medical" free="Basics" full="Full library" />
-        <CompareRow name="Offline maps" free="1" full="Unlimited" />
-        <CompareRow name="Covers" free="A few days" full="A year or more" last />
+  const gets = lean ? (
+    text.blocks.includes('lines') ? (
+      <Box style={s.outBox}>
+        {text.lines.map(([bold, rest]) => (
+          <View key={bold} style={s.out}>
+            <AppIcon name="check-circle" size={22} color={t.accent} />
+            <Text style={{ color: t.text, fontSize: 16, lineHeight: 21, flex: 1 }}>
+              <Text style={[s.bold, { color: t.text }]}>{bold}</Text> {rest}
+            </Text>
+          </View>
+        ))}
       </Box>
-    ) : (
-      <Box style={s.getBox}>
-        <Get
-          title={`All ${total.toLocaleString()} guides`}
-          body="Saved on your phone, offline."
-          first
-        />
-        <Get title="The medical library" body="For when no doctor is coming." />
-        <Get title="Food, water and power" body="Plans for weeks, not days." />
-        <Get title="Unlimited offline maps" body="With walking directions." />
-      </Box>
-    );
+    ) : null
+  ) : offer === 'simple' ? null : offer === 'gap' ? (
+    <Box style={s.box}>
+      <CompareRow head free="Free" full="Unlimited" />
+      <CompareRow name="Guides" free={have.toLocaleString()} full={total.toLocaleString()} />
+      <CompareRow name="Medical" free="Basics" full="Full library" />
+      <CompareRow name="Offline maps" free="1" full="Unlimited" />
+      <CompareRow name="Covers" free="A few days" full="A year or more" last />
+    </Box>
+  ) : (
+    <Box style={s.getBox}>
+      <Get
+        title={`All ${total.toLocaleString()} guides`}
+        body="Saved on your phone, offline."
+        first
+      />
+      <Get title="The medical library" body="For when no doctor is coming." />
+      <Get title="Food, water and power" body="Plans for weeks, not days." />
+      <Get title="Unlimited offline maps" body="With walking directions." />
+    </Box>
+  );
 
   // The pieces of the page. A phone stacks them in one column. A folding phone held open
   // lays them over two pages (see below), so they are named once and used in both.
@@ -283,7 +310,9 @@ export default function Paywall() {
       <Text style={[s.h1, { color: t.text, textAlign: 'center' }]}>
         {offer === 'gap'
           ? `You have ${have.toLocaleString()} of ${total.toLocaleString()} guides`
-          : copy.title}
+          : lean
+            ? text.title
+            : copy.title}
       </Text>
       {offer === 'gap' && (
         <View style={[s.meter, { backgroundColor: t.soft }]}>
@@ -296,13 +325,15 @@ export default function Paywall() {
         </View>
       )}
       <Text style={[s.lead, { color: t.text, textAlign: 'center' }]}>
-        {offer === 'setup'
-          ? setupLead(profile?.goal)
-          : offer === 'gap'
-            ? 'Save the rest while you still have internet. Once the power is out, you can’t download.'
-            : offer === 'simple'
-              ? `All ${total.toLocaleString()} guides and unlimited offline maps, saved on your phone.`
-              : copy.lead}
+        {lean
+          ? text.lead
+          : offer === 'setup'
+            ? setupLead(profile?.goal)
+            : offer === 'gap'
+              ? 'Save the rest while you still have internet. Once the power is out, you can’t download.'
+              : offer === 'simple'
+                ? `All ${total.toLocaleString()} guides and unlimited offline maps, saved on your phone.`
+                : copy.lead}
       </Text>
     </>
   );
@@ -348,34 +379,87 @@ export default function Paywall() {
       )}
     </>
   );
-  const plans = (
+  // The lean paywall: one highlighted plan (Yearly, free to start), the trial as three steps,
+  // and Lifetime as a quiet second choice. Tapping Lifetime brings back the two plan rows.
+  const leanPlans = (
     <>
-      <View style={{ gap: 10 }}>
-        <PlanRow
-          on={picked === 'yearly'}
-          onPress={() => pick('yearly')}
-          name="Yearly"
-          price={yearly}
-          per="a year"
-          note={days > 0 ? 'Cancel anytime.' : 'Renews yearly. Cancel anytime.'}
-          badge={days > 0 ? `${days} days free` : undefined}
-        />
-        <PlanRow
-          on={picked === 'lifetime'}
-          onPress={() => pick('lifetime')}
-          name="Lifetime"
-          price={lifetime}
-          per="once"
-          note={medium ? 'Medium owner price.' : 'Pay once, yours for life.'}
-          badge="Best value"
-          gold
-        />
-      </View>
+      {text.blocks
+        .filter((b) => b !== 'lines')
+        .map((b) =>
+          b === 'plan' ? (
+            <PlanRow
+              key={b}
+              on
+              onPress={() => pick('yearly')}
+              name="Yearly"
+              price={yearly}
+              per="a year"
+              note={days > 0 ? text.yearlyNote : 'Renews yearly. Cancel anytime.'}
+              badge={days > 0 ? `${days} days free` : undefined}
+            />
+          ) : b === 'timeline' ? (
+            days > 0 && (
+              <Box key={b} style={s.tl}>
+                {text.timeline.map(([day, what]) => (
+                  <View key={day} style={{ flex: 1, alignItems: 'center' }}>
+                    <Text style={{ color: t.accent, fontSize: 15, fontWeight: '800' }}>{day}</Text>
+                    <Text
+                      style={{ color: t.text, fontSize: 15, lineHeight: 19, textAlign: 'center' }}
+                    >
+                      {what}
+                    </Text>
+                  </View>
+                ))}
+              </Box>
+            )
+          ) : (
+            <Pressable
+              key={b}
+              onPress={() => pick('lifetime')}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={`${text.lifetime} Lifetime, ${lifetime} once`}
+            >
+              <Text style={{ color: t.text, fontSize: 16, textAlign: 'center' }}>
+                {text.lifetime}{' '}
+                <Text style={{ color: t.accent, fontWeight: '800' }}>Lifetime {lifetime}</Text>
+              </Text>
+            </Pressable>
+          ),
+        )}
     </>
   );
+  const plans =
+    lean && picked === 'yearly' ? (
+      leanPlans
+    ) : (
+      <>
+        <View style={{ gap: 10 }}>
+          <PlanRow
+            on={picked === 'yearly'}
+            onPress={() => pick('yearly')}
+            name="Yearly"
+            price={yearly}
+            per="a year"
+            note={days > 0 ? 'Cancel anytime.' : 'Renews yearly. Cancel anytime.'}
+            badge={days > 0 ? `${days} days free` : undefined}
+          />
+          <PlanRow
+            on={picked === 'lifetime'}
+            onPress={() => pick('lifetime')}
+            name="Lifetime"
+            price={lifetime}
+            per="once"
+            note={medium ? 'Medium owner price.' : 'Pay once, yours for life.'}
+            badge="Best value"
+            gold
+          />
+        </View>
+      </>
+    );
   const fine = (
     <>
-      {fresh ? (
+      {lean ? null : fresh ? (
         trial && (
           <Text style={[s.terms, { color: t.text }]}>
             <Text style={s.bold}>Day {Math.max(days - 2, 1)}</Text> reminder.{' '}
@@ -405,11 +489,13 @@ export default function Paywall() {
           picked === 'lifetime'
             ? `Get Lifetime · ${lifetime}`
             : trial
-              ? offer === 'gap'
-                ? `Get all ${total.toLocaleString()} free for ${days} days`
-                : fresh
-                  ? `Try it free for ${days} days`
-                  : `Try free for ${days} days`
+              ? lean
+                ? text.cta
+                : offer === 'gap'
+                  ? `Get all ${total.toLocaleString()} free for ${days} days`
+                  : fresh
+                    ? `Try it free for ${days} days`
+                    : `Try free for ${days} days`
               : `Start Yearly · ${yearly}`
         }
         onPress={() => purchase(key)}
@@ -419,10 +505,12 @@ export default function Paywall() {
         {picked === 'lifetime'
           ? 'One payment. No subscription.'
           : trial
-            ? fresh
-              ? // The price after the trial is on the Yearly row and in the Day 7 line above.
-                'Nothing to pay today. Cancel anytime.'
-              : `Then ${yearly} a year. Cancel anytime.`
+            ? lean
+              ? text.under
+              : fresh
+                ? // The price after the trial is on the Yearly row and in the Day 7 line above.
+                  'Nothing to pay today. Cancel anytime.'
+                : `Then ${yearly} a year. Cancel anytime.`
             : `${yearly} a year, renews each year. Cancel anytime.`}
       </Text>
     </>
@@ -439,7 +527,10 @@ export default function Paywall() {
             <BookPage top={14} bottom={16} contentContainerStyle={{ gap: 12 }}>
               <Image
                 source={require('../../assets/illustrations/paywall-cabin.png')}
-                style={[s.bookArt, { height: fresh && offer !== 'simple' ? 120 : 210 }]}
+                style={[
+                  s.bookArt,
+                  { height: lean ? 150 : fresh && offer !== 'simple' ? 120 : 210 },
+                ]}
                 resizeMode="cover"
               />
               {headline}
@@ -474,11 +565,14 @@ export default function Paywall() {
         <View>
           <Image
             source={require('../../assets/illustrations/paywall-cabin.png')}
-            style={[s.hero, { height: insets.top + (fresh && offer !== 'simple' ? 70 : 176) }]}
+            style={[
+              s.hero,
+              { height: insets.top + (lean ? 140 : fresh && offer !== 'simple' ? 70 : 176) },
+            ]}
             resizeMode="cover"
           />
           <View style={[s.heroClose, { top: insets.top + 8 }]}>
-            <CloseButton onPress={close} onPicture />
+            <CloseButton onPress={close} onPicture quiet={lean} />
           </View>
         </View>
       ) : (
@@ -577,7 +671,16 @@ function CompareRow(p: {
   );
 }
 
-function CloseButton({ onPress, onPicture }: { onPress: () => void; onPicture?: boolean }) {
+function CloseButton({
+  onPress,
+  onPicture,
+  quiet,
+}: {
+  onPress: () => void;
+  onPicture?: boolean;
+  /** A little smaller and softer. Still there from the first moment (an Apple rule). */
+  quiet?: boolean;
+}) {
   const t = useLook();
   return (
     <Pressable
@@ -585,9 +688,13 @@ function CloseButton({ onPress, onPicture }: { onPress: () => void; onPicture?: 
       accessibilityRole="button"
       accessibilityLabel="Close"
       hitSlop={12}
-      style={[s.close, { backgroundColor: onPicture ? 'rgba(8,28,24,0.55)' : t.soft }]}
+      style={[
+        s.close,
+        { backgroundColor: onPicture ? 'rgba(8,28,24,0.55)' : t.soft },
+        quiet && s.closeQuiet,
+      ]}
     >
-      <Ionicons name="close" size={22} color={onPicture ? '#FFFFFF' : t.text} />
+      <Ionicons name="close" size={quiet ? 18 : 22} color={onPicture ? '#FFFFFF' : t.text} />
     </Pressable>
   );
 }
@@ -774,6 +881,10 @@ const s = StyleSheet.create({
   },
   terms: { fontSize: 15, textAlign: 'center', lineHeight: 20 },
   bold: { fontWeight: '800' },
+  closeQuiet: { width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(8,28,24,0.4)' },
+  outBox: { paddingVertical: 6, paddingHorizontal: 14 },
+  out: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 5 },
+  tl: { flexDirection: 'row', gap: 6, paddingVertical: 10, paddingHorizontal: 8 },
   meter: { height: 12, borderRadius: 6, overflow: 'hidden' },
   meterFill: { height: 12, borderRadius: 6 },
   get: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 5 },

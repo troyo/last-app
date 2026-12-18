@@ -23,6 +23,7 @@ import {
   TrialBanner,
   TrialOverBanner,
   UpgradeCard,
+  UpgradeHero,
   UpgradeNudge,
 } from '../../components/UpgradeCard';
 import { hasAgreed } from '../../lib/agreement';
@@ -264,7 +265,10 @@ export default function Home() {
               </Text>
             </Pressable>
           </Pressable>
-        ) : profile ? null : (
+        ) : profile ? (
+          // Nothing left to download: the top of Home is the best place to offer the rest.
+          <UpgradeHero />
+        ) : (
           <Card onPress={() => router.push('/packs')} style={{ gap: 14 }}>
             <View style={s.row}>
               <Ionicons name="checkmark-circle" size={26} color={t.good} />
@@ -501,17 +505,6 @@ export default function Home() {
         <Ionicons name="chevron-forward" size={20} color={t.text} />
       </Card>
 
-      {/* Unlimited, always in sight but small: emergencies stay on the first screen. In the
-              last days of a free trial, the reminder we promised takes its place. */}
-      {!!state.pack && !downloading && (
-        <View style={{ marginTop: 12, gap: 12 }}>
-          <TrialBanner />
-          <GiftBanner />
-          <TrialOverBanner />
-          <UpgradeNudge where="home" />
-        </View>
-      )}
-
       <Section title="Right now" action="See all" onAction={() => router.push('/emergency')} />
       {/* Six most urgent cards in two short rows; the rest are one tap away. */}
       <View style={s.grid}>
@@ -527,6 +520,15 @@ export default function Home() {
           </View>
         ))}
       </View>
+      {/* Under the emergency cards, so it never crowds the Ask box or the top card. */}
+      {!!state.pack && !downloading && (
+        <View style={{ marginTop: 12, gap: 12 }}>
+          <TrialBanner />
+          <GiftBanner />
+          <TrialOverBanner />
+          <UpgradeNudge where="home" />
+        </View>
+      )}
       {/* Health and safety advice must show where it comes from, right where it is offered. */}
       <Pressable
         onPress={() => router.push('/sources')}

@@ -9,7 +9,8 @@ import { TabPage } from '../../components/ui';
 import { formatBytes, packBytes } from '../../lib/catalog';
 import { getProfile, GOALS } from '../../lib/place';
 import { useLibrary } from '../../lib/LibraryContext';
-import { useTier } from '../../lib/purchases';
+import { guideCount } from '../../lib/card-tiers';
+import { trialDays, useTier } from '../../lib/purchases';
 import { pitchFor } from '../../lib/upgrade';
 import { HUES, Hue, useTheme } from '../../lib/theme';
 import { Book, BookPage, useBook } from '../../components/Book';
@@ -27,7 +28,20 @@ export default function More() {
   // A gentle nudge on the library row: what Unlimited would add.
   const pitch = pitchFor(useTier());
 
+  const days = trialDays();
   const rows: { icon: IconName; hue: Hue; title: string; sub: string; to: string }[] = [
+    // The offer, first in the list, for anyone who doesn't have everything yet.
+    ...(state.pack && pitch && pitch.extra > 0
+      ? [
+          {
+            icon: 'shield-star' as IconName,
+            hue: 'green' as Hue,
+            title: 'Get Unlimited',
+            sub: `All ${guideCount('large').toLocaleString()} guides and unlimited maps${days > 0 ? ` · try free for ${days} days` : ''}`,
+            to: '/paywall?from=more',
+          },
+        ]
+      : []),
     {
       icon: 'bag-personal',
       hue: 'brown',

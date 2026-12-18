@@ -259,8 +259,15 @@ export function UpgradeNudge(props: { where: 'home' | 'guides'; from?: PaywallSo
   const tier = useTier();
   const p = pitchFor(tier);
   if (!p || p.extra === 0) return null;
+  // Say what it is and that it's free to try: "Want more guides?" alone never named the offer.
+  const days = trialDays();
+  const offer = days > 0 ? `Try Unlimited free for ${days} days` : 'Get Unlimited';
   const title =
-    props.where === 'home' ? 'Want more guides?' : 'Want more guides?\nGet the full list!';
+    props.where === 'home'
+      ? days > 0
+        ? 'Try Unlimited free'
+        : offer
+      : `Want more guides?\n${offer}`;
   return (
     <Pressable
       onPress={() => openPaywall(props.from ?? (props.where === 'home' ? 'home' : 'topic'))}
@@ -278,6 +285,41 @@ export function UpgradeNudge(props: { where: 'home' | 'guides'; from?: PaywallSo
         <Ionicons name="chevron-forward" size={18} color="#109060" />
       </View>
     </Pressable>
+  );
+}
+
+/**
+ * The upgrade card at the top of Home for people on the free plan: how many guides they have
+ * out of the whole library, and one green button. Calm on purpose: no meter (the plan card
+ * right under it has one) and no loud colors.
+ */
+export function UpgradeHero() {
+  const t = useTheme();
+  const tier = useTier();
+  const p = pitchFor(tier);
+  if (!p || p.extra === 0) return null;
+  const days = trialDays();
+  const all = guideCount('large');
+  const have = all - p.extra;
+  return (
+    <Card
+      onPress={() => openPaywall('home')}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 }}
+    >
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={{ color: t.text, fontWeight: '800', fontSize: 18, lineHeight: 23 }}>
+          {have.toLocaleString()} of {all.toLocaleString()} guides
+        </Text>
+        <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>
+          Get the other {p.extra.toLocaleString()} too.
+        </Text>
+      </View>
+      <View style={[s.heroPill, { backgroundColor: t.accent }]}>
+        <Text style={{ color: t.accentText, fontWeight: '800', fontSize: 15 }}>
+          {days > 0 ? 'Try for free' : 'Get it'}
+        </Text>
+      </View>
+    </Card>
   );
 }
 
@@ -340,6 +382,7 @@ const s = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
   },
   nudgeArt: { width: 44, height: 44 },
+  heroPill: { paddingVertical: 9, paddingHorizontal: 16, borderRadius: 999 },
   nudgeGo: {
     width: 28,
     height: 28,

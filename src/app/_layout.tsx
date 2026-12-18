@@ -7,6 +7,7 @@ import { checkStore } from '../lib/purchases';
 import { StatusBar } from 'expo-status-bar';
 import { LaunchAnimation } from '../components/LaunchAnimation';
 import { BatteryPrompt, NightBar, NightWash } from '../components/NightMode';
+import { ComeBackHost } from '../components/ComeBack';
 import { PackPopupHost } from '../components/PackPopup';
 import { SharePopupHost } from '../components/SharePrompt';
 import { LibraryProvider } from '../lib/LibraryContext';
@@ -145,6 +146,7 @@ export default function RootLayout() {
       <NightBar />
       {/* Now and then, after someone leaves a guide: "there's more in the library". */}
       <PackPopupHost />
+      <ComeBackHost />
       <SharePopupHost />
       {/* Night mode's red wash goes over everything; the low-battery offer over that. */}
       <NightWash />
