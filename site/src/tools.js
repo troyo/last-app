@@ -1,7 +1,7 @@
 // Calculators on /tools/. Plain JavaScript, nothing sent anywhere.
 (function () {
-  var form = document.querySelector('.calc');
-  if (!form) return;
+  var forms = document.querySelectorAll('.calc');
+  if (!forms.length) return;
   var $ = function (id) { return document.getElementById(id); };
   var n = function (id, lo, hi) { var v = parseFloat($(id).value); if (isNaN(v)) v = lo; return Math.max(lo, Math.min(hi, v)); };
   var items = function (el, rows) { el.innerHTML = rows.map(function (r) { return '<li>' + r + '</li>'; }).join(''); };
@@ -18,6 +18,13 @@
       var rows = ['About ' + plural(Math.ceil(gal / 3.17), 'case') + ' of bottled water (24 half-liter bottles each)', 'Or ' + plural(Math.ceil(gal / 5), 'jug') + ' of 5 gallons', 'Add more for pets and washing'];
       if (days > 30) rows.push('That is a lot to store. Keep at least ' + fmt(Math.ceil(people * 30 * each)) + ' gallons, plus a filter or plain bleach and a source you can refill from.');
       items($('w-list'), rows);
+    },
+    waterdays: function () {
+      var have = n('d-gal', 1, 9999), people = Math.round(n('d-people', 1, 50)), hot = n('d-hot', 0, 1);
+      var each = hot ? 1.5 : 1, days = Math.floor(have / (people * each));
+      $('d-days').textContent = days < 1 ? 'Less than 1' : fmt(days);
+      $('d-unit').textContent = days === 1 || days < 1 ? 'day' : 'days';
+      $('d-detail').textContent = fmt(have) + ' gallon' + (have === 1 ? '' : 's') + ' for ' + plural(people, 'person').replace('persons', 'people') + ' at ' + each + ' gallon' + (each === 1 ? '' : 's') + ' each per day.' + (days < 3 ? ' That is under the 3 days everyone should have. Fill more containers now if the taps still run.' : '');
     },
     food: function () {
       var adults = Math.round(n('f-adults', 0, 50)), kids = Math.round(n('f-kids', 0, 50)), days = n('f-days', 1, 365);
@@ -45,9 +52,11 @@
         : card(false, 'Freezer: check each item', 'Food that still has ice crystals or feels fridge-cold can be cooked or frozen again. Throw out anything that has thawed and been warm for more than 2 hours.');
     },
   };
-  var go = run[form.dataset.calc];
-  if (!go) return;
-  form.addEventListener('input', go);
-  form.addEventListener('change', go);
-  go();
+  Array.prototype.forEach.call(forms, function (form) {
+    var go = run[form.dataset.calc];
+    if (!go) return;
+    form.addEventListener('input', go);
+    form.addEventListener('change', go);
+    go();
+  });
 })();
