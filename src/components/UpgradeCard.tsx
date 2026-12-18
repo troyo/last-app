@@ -289,39 +289,37 @@ export function UpgradeNudge(props: { where: 'home' | 'guides'; from?: PaywallSo
 }
 
 /**
- * The big upgrade card at the top of Home for people on the free plan: how many more guides
- * they would get, and one warm-colored button (not white, so it reads as the thing to tap).
+ * The upgrade card at the top of Home for people on the free plan: how many guides they have
+ * out of the whole library, and one green button. Calm on purpose: no meter (the plan card
+ * right under it has one) and no loud colors.
  */
 export function UpgradeHero() {
+  const t = useTheme();
   const tier = useTier();
   const p = pitchFor(tier);
   if (!p || p.extra === 0) return null;
   const days = trialDays();
+  const all = guideCount('large');
+  const have = all - p.extra;
   return (
-    <Pressable
+    <Card
       onPress={() => openPaywall('home')}
-      accessibilityRole="button"
-      style={({ pressed }) => [s.hero, pressed && { opacity: 0.95, transform: [{ scale: 0.99 }] }]}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 }}
     >
-      <Gradient hue="green" />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Image source={MORE_GUIDES_ART} style={s.nudgeArt} resizeMode="contain" />
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 18, lineHeight: 23 }}>
-            Get {p.extra.toLocaleString()} more guides
-          </Text>
-          <Text style={{ color: '#FFFFFF', marginTop: 2, fontSize: 15, lineHeight: 20 }}>
-            Get them while you have internet.
-          </Text>
-        </View>
-      </View>
-      <View style={s.heroBtn}>
-        <Text style={{ color: '#3B2A00', fontWeight: '800', fontSize: 17 }}>
-          {days > 0 ? `Try free for ${days} days` : 'Get Unlimited'}
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={{ color: t.text, fontWeight: '800', fontSize: 18, lineHeight: 23 }}>
+          {have.toLocaleString()} of {all.toLocaleString()} guides
         </Text>
-        <Ionicons name="arrow-forward" size={18} color="#3B2A00" />
+        <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>
+          Get the other {p.extra.toLocaleString()} too.
+        </Text>
       </View>
-    </Pressable>
+      <View style={[s.heroPill, { backgroundColor: t.accent }]}>
+        <Text style={{ color: t.accentText, fontWeight: '800', fontSize: 15 }}>
+          {days > 0 ? 'Try for free' : 'Get it'}
+        </Text>
+      </View>
+    </Card>
   );
 }
 
@@ -384,16 +382,7 @@ const s = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
   },
   nudgeArt: { width: 44, height: 44 },
-  hero: { borderRadius: 26, overflow: 'hidden', padding: 16, gap: 14 },
-  heroBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 14,
-    borderRadius: 999,
-    backgroundColor: '#FFC94A',
-  },
+  heroPill: { paddingVertical: 9, paddingHorizontal: 16, borderRadius: 999 },
   nudgeGo: {
     width: 28,
     height: 28,
