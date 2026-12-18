@@ -25,8 +25,19 @@ const APP = 'https://apps.apple.com/us/app/id6836123951';
 const APP_LINK = 'https://apps.apple.com/app/apple-store/id6836123951?pt=128427043&ct=website&mt=8';
 const APP_HREF = APP_LINK.replace(/&/g, '&amp;');
 const APP_ID = '6836123951';
-const TODAY = new Date().toISOString().slice(0, 10);
-const UPDATED = new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const BUILD_DAY = new Date().toISOString().slice(0, 10);
+// Real "last changed" dates. Pages are written with these two stand-ins, and write() swaps in the day the
+// page's content last changed. That day is remembered in src/page-dates.json (a fingerprint of each page
+// plus its date), so a page only gets a new date when its words, pictures or links really change.
+// Run the build and commit page-dates.json with any change to the site, or the changed pages will show the publish day.
+const TODAY = '@@PAGE_DATE@@';
+const UPDATED = '@@PAGE_MONTH@@';
+const monthOf = (day) => new Date(day + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+// One plain line on what Last App is. "Last app" is also an everyday phrase, so the site's structured data spells it out.
+const WHAT = 'Last App is an offline survival guide app for iPhone: first aid, disaster plans, prep lists and offline maps that work with no power and no signal.';
+const DATES_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'src', 'page-dates.json');
+const oldDates = fs.existsSync(DATES_FILE) ? JSON.parse(fs.readFileSync(DATES_FILE, 'utf8')) : {};
+const pageDates = {};
 
 const d = await loadData();
 // Order guides by how much they matter in a real emergency and how often people search for them.
@@ -79,6 +90,16 @@ const firstSentence = (t) => t.match(/^.*?[.?!](?=\s|$)/)?.[0] || t;
 const plainTitle = (t) => t.replace(/ \| Last App$/, '');
 const pages = []; // every page written, for the sitemap and llms.txt
 function write(rel, html) {
+  if (rel.endsWith('.html')) {
+    // Asset version stamps (?v=...) change when shared CSS or scripts change, which is not a change to this page.
+    // Only the page's own part counts (title plus everything inside <main>), so a new footer link does not re-date every page.
+    const own = (html.match(/<title>.*?<\/title>/s)?.[0] || '') + (html.match(/<main[\s>].*<\/main>/s)?.[0] || html);
+    const print = crypto.createHash('sha256').update(own.replace(/\?v=[0-9a-f]+/g, '')).digest('hex').slice(0, 16);
+    const was = oldDates[rel];
+    const day = was && was.print === print ? was.day : BUILD_DAY;
+    pageDates[rel] = { day, print };
+    html = html.replaceAll(TODAY, day).replaceAll(UPDATED, monthOf(day));
+  }
   const file = path.join(dist, rel);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, html);
@@ -345,7 +366,7 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 // Extra writing for the strongest pages: intro, what to have, common questions, sources.
 const mergeSrc = (...lists) => { const seen = new Set(); return lists.flat().filter((x) => x && !seen.has(x.url + x.title) && seen.add(x.url + x.title)); };
 const shortBy = (by) => (by.match(/\(([^)]+)\)\s*$/)?.[1] || by);
-const byline = (src) => `<p class="byline">${src.length ? `<a href="#sources">Sources: ${esc([...new Set(src.map((x) => shortBy(x.by)))].slice(0, 4).join(', '))}</a><span>·</span>` : ''}<span>By the <a href="/about/">Last App team</a></span><span>·</span>Updated ${UPDATED}<span>·</span><a href="/how-we-write/">How we write these</a></p>`;
+const byline = (src) => `<p class="byline">${src.length ? `<a href="#sources">Sources: ${esc([...new Set(src.map((x) => shortBy(x.by)))].slice(0, 4).join(', '))}</a><span>·</span>` : ''}<span>By <a href="/about/">Last App</a>, the offline survival app for iPhone</span><span>·</span>Updated ${UPDATED}<span>·</span><a href="/how-we-write/">How we write these</a></p>`;
 const introBlock = (x) => (x?.intro ? `<p class="intro">${esc(x.intro)}</p>` : '');
 const haveBlock = (x) => (x?.have ? `<div class="block"><h2>What to have on hand</h2><p class="lead">None of it? The steps below still work with what is in most homes.</p><ul class="check have">${x.have.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '');
 const faqBlock = (x) => (x?.faq ? `<div class="block"><h2>Common questions</h2><div class="qa">${x.faq.map(([q, a], i) => `<details${i === 0 ? ' open' : ''}><summary><h3>${esc(q)}</h3></summary><p>${esc(a)}</p></details>`).join('')}</div></div>` : '');
@@ -528,7 +549,7 @@ const peek = (c, n, why) => {
   return `<div class="peek"><div class="peek-text"><h3>${n ? `<span class="num">${n}</span>` : ''}<a href="${cardUrl(c)}">${esc(h1Of(c))}</a></h3>${why ? `<p class="why">${esc(why)}</p>` : ''}<p><b>When:</b> ${esc(c.when)}</p><p><b>How it starts:</b></p><ol>${c.steps.slice(0, 2).map((x) => `<li>${esc(x)}</li>`).join('')}</ol><a class="more-link" href="${cardUrl(c)}">Read the guide: ${c.steps.length} steps${p ? ' with pictures' : ''}</a></div>${p ? `<a class="peek-pic" href="${cardUrl(c)}" tabindex="-1" aria-hidden="true"><img src="${p.src}" alt="${esc(p.alt || `${h1Of(c)}: step 1`)}" width="1080" height="780" loading="lazy"></a>` : ''}</div>`;
 };
 const MED_NOTE = `<p class="note">If you can reach 911 or a doctor, do that first. These guides are written for when help can’t come. General info, not medical advice.</p>`;
-const articleLd = (headline, desc, url, src = []) => ({ '@context': 'https://schema.org', '@type': 'Article', headline, description: desc, dateModified: TODAY, mainEntityOfPage: SITE + url, author: { '@type': 'Organization', name: 'Last App', url: SITE }, publisher: { '@type': 'Organization', name: 'Last App', url: SITE }, citation: src.map((x) => ({ '@type': 'CreativeWork', name: `${x.by}: ${x.title}`, url: x.url })) });
+const articleLd = (headline, desc, url, src = []) => ({ '@context': 'https://schema.org', '@type': 'Article', headline, description: desc, dateModified: TODAY, mainEntityOfPage: SITE + url, author: { '@type': 'Organization', name: 'Last App', url: SITE }, publisher: { '@type': 'Organization', name: 'Last App', description: WHAT, url: SITE }, citation: src.map((x) => ({ '@type': 'CreativeWork', name: `${x.by}: ${x.title}`, url: x.url })) });
 // ---------- guide pages ----------
 // A step is shown as a short name with the app's own wording under it. If the wording already opens with that name,
 // the name is shown once. A step that is nothing but its name stands alone.
@@ -631,7 +652,7 @@ function guidePage(c) {
   };
   const article = {
     '@context': 'https://schema.org', '@type': 'Article', headline: h1, description: desc, dateModified: TODAY, mainEntityOfPage: SITE + url,
-    author: { '@type': 'Organization', name: 'Last App', url: SITE }, publisher: { '@type': 'Organization', name: 'Last App', url: SITE },
+    author: { '@type': 'Organization', name: 'Last App', url: SITE }, publisher: { '@type': 'Organization', name: 'Last App', description: WHAT, url: SITE },
     citation: src.map((s) => ({ '@type': 'CreativeWork', name: `${s.by}: ${s.title}`, url: s.url })),
   };
   page({ url, priority: rankOf(c.id) < 27 ? 0.9 : rankOf(c.id) < 43 ? 0.7 : 0.5, title: fits([QUIET_TITLE.has(c.id) ? h1 : /:/.test(h1) ? `${h1} (${c.steps.length} steps)` : `${h1} in ${c.steps.length} simple steps`, h1], TITLE_MAX), desc, summary: `${c.when} ${answer}`, trail: [['Home', '/'], ['Guides', '/guides/'], [topic.title, `/guides/${topic.id}/`], [c.title, url]], body, lds: [howto, article, faqLd(x)], image: pics.find(Boolean)?.src, nums: NUMBERS[c.id], stickText: [d.cardLocked(c.id) ? 'Get this guide offline' : 'Get this guide offline, free', 'In Last App. Opens with no signal.'] });
@@ -715,7 +736,7 @@ for (const h of d.HAZARDS) {
       <div class="block"><h2>Other disasters</h2><div class="rows">${d.HAZARDS.filter((x) => x.id !== h.id).map((x) => row(x.icon, x.hue, x.title, x.blurb, hazUrl(x))).join('')}</div></div>
       ${sourcesBlock(src, 'Official guidance to read alongside this page:')}
     </article><div class="side">${appCard('Last App has this plan ready offline, with prep lists sized for your home. No signal needed.')}${compareLink}</div></div></div>`,
-    lds: [{ '@context': 'https://schema.org', '@type': 'Article', headline: m.h1, description: desc, dateModified: TODAY, mainEntityOfPage: SITE + url, author: { '@type': 'Organization', name: 'Last App', url: SITE }, publisher: { '@type': 'Organization', name: 'Last App', url: SITE } }, faqLd(HAZARD_EXTRAS[h.id])],
+    lds: [{ '@context': 'https://schema.org', '@type': 'Article', headline: m.h1, description: desc, dateModified: TODAY, mainEntityOfPage: SITE + url, author: { '@type': 'Organization', name: 'Last App', url: SITE }, publisher: { '@type': 'Organization', name: 'Last App', description: WHAT, url: SITE } }, faqLd(HAZARD_EXTRAS[h.id])],
   });
 }
 page({
@@ -967,7 +988,7 @@ page({
       </div>
       ${inlineApp('Be ready before you need it', 'Download Last App while you have signal. After that it works anywhere.')}
       <div style="height:60px"></div></div>`,
-    lds: [{ '@context': 'https://schema.org', '@type': 'AboutPage', name: 'About Last App', url: `${SITE}/about/`, mainEntity: { '@type': 'Organization', name: 'Last App', url: SITE, logo: `${SITE}/img/icon-180.png`, sameAs: [APP] } }],
+    lds: [{ '@context': 'https://schema.org', '@type': 'AboutPage', name: 'About Last App', url: `${SITE}/about/`, mainEntity: { '@type': 'Organization', name: 'Last App', alternateName: ['Last App: Prepper’s Survival', 'Last App survival app'], description: WHAT, url: SITE, logo: `${SITE}/img/icon-180.png`, sameAs: [APP] } }],
   });
   // "Best survival apps" page. Facts about other apps come from their own App Store listings (checked Dec 2026).
   // Keep it honest: say where Last App is not the right pick, and only claim what a listing says.
@@ -1007,7 +1028,7 @@ page({
     [DUO_URL, 'Survival app for iPhone Duo', 'Open your phone and the guide opens like a book'],
   ];
   const relatedBlock = (except) => `<div class="block"><h2>Related</h2><div class="rows">${[[BEST_URL, 'Best offline survival apps for preppers', 'Every option compared side by side'], ...RELATED].filter(([u]) => u !== except).map(([u, t, s]) => row('cellphone', 'green', t, s, u)).join('')}${row('power-off', 'green', 'Grid down, cyberattack and no internet', 'What to do when the things you rely on stop', GRID_HUB)}</div></div>`;
-  const articleLdB = (headline, description, url, src) => ({ '@context': 'https://schema.org', '@type': 'Article', headline, description, dateModified: TODAY, mainEntityOfPage: SITE + url, author: { '@type': 'Organization', name: 'Last App', url: SITE }, publisher: { '@type': 'Organization', name: 'Last App', url: SITE }, citation: src.map((x) => ({ '@type': 'CreativeWork', name: `${x.by}: ${x.title}`, url: x.url })) });
+  const articleLdB = (headline, description, url, src) => ({ '@context': 'https://schema.org', '@type': 'Article', headline, description, dateModified: TODAY, mainEntityOfPage: SITE + url, author: { '@type': 'Organization', name: 'Last App', url: SITE }, publisher: { '@type': 'Organization', name: 'Last App', description: WHAT, url: SITE }, citation: src.map((x) => ({ '@type': 'CreativeWork', name: `${x.by}: ${x.title}`, url: x.url })) });
   const bestSrc = [
     { by: 'Apple App Store', title: 'FEMA app listing', url: 'https://apps.apple.com/us/app/fema/id474807486' },
     { by: 'Apple App Store', title: 'First Aid: American Red Cross app listing', url: 'https://apps.apple.com/us/app/first-aid-american-red-cross/id529160691' },
@@ -1091,7 +1112,7 @@ page({
     </article><div class="side">${appCard('Try it in Airplane Mode. Last App keeps working with no signal at all.')}</div></div></div>`,
     lds: [
       faqLd({ faq: chooseFaq }),
-      { '@context': 'https://schema.org', '@type': 'Article', headline: `The best offline survival apps for preppers (${YEAR})`, description: bestDesc, dateModified: TODAY, mainEntityOfPage: `${SITE}${BEST_URL}`, author: { '@type': 'Organization', name: 'Last App', url: SITE }, publisher: { '@type': 'Organization', name: 'Last App', url: SITE }, citation: bestSrc.map((x) => ({ '@type': 'CreativeWork', name: `${x.by}: ${x.title}`, url: x.url })) },
+      { '@context': 'https://schema.org', '@type': 'Article', headline: `The best offline survival apps for preppers (${YEAR})`, description: bestDesc, dateModified: TODAY, mainEntityOfPage: `${SITE}${BEST_URL}`, author: { '@type': 'Organization', name: 'Last App', url: SITE }, publisher: { '@type': 'Organization', name: 'Last App', description: WHAT, url: SITE }, citation: bestSrc.map((x) => ({ '@type': 'CreativeWork', name: `${x.by}: ${x.title}`, url: x.url })) },
       { '@context': 'https://schema.org', '@type': 'ItemList', name: 'Best offline survival apps and tools for preppers', itemListElement: PICKS.map(([what, name], i) => ({ '@type': 'ListItem', position: i + 1, name: `${what}: ${name}` })) },
     ],
   });
@@ -1319,7 +1340,7 @@ const gridRows = (except) => GRID_PAGES.filter((g) => g.slug !== except).map(gri
       <h2>Written for when help can’t come</h2><p>Most safety advice ends with “call 911”. Ours has to keep going, because the phones may be down. If you can reach emergency services or a doctor, always do that first. The guides are for when you can’t.</p>
       <h2>Pictures made for each step</h2><p>The pictures are made for their steps, in one calm style, so you can follow along even if reading is hard in the moment. In the app, the steps can also be read out loud.</p>
       <h2>What these guides are not</h2><p>They are general information, not medical advice. They do not replace a doctor, emergency services or hands-on training such as a first aid and CPR class. No guide can promise an outcome.</p>
-      <h2>Keeping them up to date</h2><p>The website is built from the same guides that ship in the app, so the two always match. Each page shows the month it was last updated. This site was last updated in ${UPDATED}.</p>
+      <h2>Keeping them up to date</h2><p>The website is built from the same guides that ship in the app, so the two always match. Each page shows the month it was last updated. This site was last updated in ${monthOf(BUILD_DAY)}.</p>
       <h2>Spot a mistake?</h2><p>Please tell us. You can reach us through the <a href="/support/">Support page</a>, and we will put it right.</p>
       </div>
       ${inlineApp('Every guide, offline on your iPhone', 'Download Last App while you have signal. After that it works anywhere, even in Airplane Mode.')}
@@ -1411,7 +1432,7 @@ const home = `${head({
   extra: [
     { '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'Last App: Prepper’s Survival', alternateName: 'Last App', operatingSystem: 'iOS', applicationCategory: 'ReferenceApplication', description: homeDesc, url: SITE + '/', downloadUrl: APP, installUrl: APP, image: SITE + '/img/icon-180.png', offers: [{ '@type': 'Offer', price: '0', priceCurrency: 'USD', name: 'Free: essential guides and one saved offline map' }] },
     { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Last App', url: SITE + '/' },
-    { '@context': 'https://schema.org', '@type': 'Organization', name: 'Last App', url: SITE + '/', logo: SITE + '/img/icon-180.png', sameAs: [APP] },
+    { '@context': 'https://schema.org', '@type': 'Organization', name: 'Last App', alternateName: ['Last App: Prepper’s Survival', 'Last App survival app'], description: WHAT, url: SITE + '/', logo: SITE + '/img/icon-180.png', sameAs: [APP] },
     { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
   ].map(ld).join('\n'),
 })}
@@ -1486,8 +1507,8 @@ pages.unshift({ url: '/', title: 'Last App: Offline Survival Guide for iPhone', 
 
 // ---------- 404, robots, sitemap, llms.txt ----------
 write('404.html', `${head({ title: 'Page not found | Last App', desc: 'That page is not here.', url: '/404' })}<body class="page">${topbar()}<main><div class="wrap"><div class="hub-head"><h1>We couldn’t find that page</h1><p>Try the guides instead.</p></div><div class="rows" style="margin:30px 0 80px">${TOPICS.map((x) => row(x.icon, x.hue, x.title, x.blurb, `/guides/${x.id}/`)).join('')}</div></div></main>${footer()}<script src="/site.js?v=${ver('site.js')}" defer></script></body></html>`);
-write('robots.txt', `User-agent: *\nAllow: /\n\n# AI assistants and AI search are welcome to read and cite these guides.\nUser-agent: GPTBot\nAllow: /\nUser-agent: OAI-SearchBot\nAllow: /\nUser-agent: ChatGPT-User\nAllow: /\nUser-agent: ClaudeBot\nAllow: /\nUser-agent: Claude-SearchBot\nAllow: /\nUser-agent: PerplexityBot\nAllow: /\nUser-agent: Google-Extended\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
-write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `<url><loc>${SITE}${p.url}</loc><lastmod>${TODAY}</lastmod><priority>${p.priority.toFixed(1)}</priority></url>`).join('\n')}\n</urlset>\n`);
+write('robots.txt', `User-agent: *\nAllow: /\n\n# AI assistants and AI search are welcome to read and cite these guides.\nUser-agent: GPTBot\nAllow: /\nUser-agent: OAI-SearchBot\nAllow: /\nUser-agent: ChatGPT-User\nAllow: /\nUser-agent: ClaudeBot\nAllow: /\nUser-agent: Claude-SearchBot\nAllow: /\nUser-agent: PerplexityBot\nAllow: /\nUser-agent: Perplexity-User\nAllow: /\nUser-agent: Claude-User\nAllow: /\nUser-agent: Applebot-Extended\nAllow: /\nUser-agent: DuckAssistBot\nAllow: /\nUser-agent: MistralAI-User\nAllow: /\nUser-agent: Meta-ExternalAgent\nAllow: /\nUser-agent: Amazonbot\nAllow: /\nUser-agent: Google-Extended\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
+write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `<url><loc>${SITE}${p.url}</loc><lastmod>${pageDates[p.url === '/' ? 'index.html' : p.url.replace(/^\//, '') + 'index.html']?.day || BUILD_DAY}</lastmod><priority>${p.priority.toFixed(1)}</priority></url>`).join('\n')}\n</urlset>\n`);
 const sect = (name, test) => `## ${name}\n\n${pages.filter((p) => test(p.url)).map((p) => `- [${p.title.replace(' | Last App', '')}](${SITE}${p.url}): ${clip(p.desc, 220)}`).join('\n')}\n`;
 write('llms.txt', `# Last App
 
@@ -1527,4 +1548,5 @@ ${sect('About', (u) => u === '/' || u.startsWith('/about') || u.startsWith('/pri
   for (const url of Object.keys(SEO)) if (!live.some((m) => m.url === url)) bad.push(`seo-meta.mjs lists ${url}, but no such page was built`);
   if (bad.length) { console.error('Search title/description problems:\n  ' + bad.join('\n  ')); process.exit(1); }
 }
+fs.writeFileSync(DATES_FILE, JSON.stringify(Object.fromEntries(Object.entries(pageDates).sort(([a], [b]) => a.localeCompare(b))), null, 1) + '\n');
 console.log(`Built ${pages.length} pages and ${copied.size} pictures for ${SITE}`);
