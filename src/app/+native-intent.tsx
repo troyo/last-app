@@ -7,10 +7,10 @@
 // nobody with the app ever sees the web page. Every other link is left exactly as it came.
 export function redirectSystemPath({ path }: { path: string; initial: boolean }) {
   try {
-    // The short kind: /p/<code>#<key>, or #<key>.<who it is for>. The plan is fetched, locked,
+    // The short kind: /p/<code>#<key>, or #<key><two letters for who it is for>. The plan is fetched, locked,
     // and opened on this phone with the key (src/lib/plan-share.ts).
     const short =
-      /^https?:\/\/(?:www\.)?trylastapp\.com\/p\/([A-Za-z0-9]{6})\/?(?:\?[^#]*)?#([A-Za-z0-9_-]{22})(?:\.([A-Za-z0-9_-]{1,24}))?$/.exec(
+      /^https?:\/\/(?:www\.)?trylastapp\.com\/p\/([A-Za-z0-9]{6})\/?(?:\?[^#]*)?#([A-Za-z0-9_-]{16})([A-Za-z0-9]{2})?$/.exec(
         path,
       );
     if (short)

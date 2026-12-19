@@ -45,7 +45,14 @@ import {
   saveSelf,
 } from '../lib/family';
 import { loadContacts, Person, textPeople } from '../lib/contacts';
-import { fetchPlan, linkMaker, pushPlan, syncPlan, wipeShared } from '../lib/plan-share';
+import {
+  fetchPlan,
+  linkMaker,
+  pushPlan,
+  syncPlan,
+  whoFromTag,
+  wipeShared,
+} from '../lib/plan-share';
 import { fetchInvite, getInvite, joinWithCode } from '../lib/invite';
 import { locate } from '../lib/locate';
 import { getMyCard } from '../lib/my-card';
@@ -2083,6 +2090,7 @@ function PlaceInput(p: {
 // key from the link. That needs the internet once. After that the plan is on this phone.
 function JoinShort(props: {
   share: { code: string; key: string };
+  /** Two letters that say who the link was made for (whoTag), if it is a personal one. */
   me: string;
   setPlan: (f: FamilyPlan) => void;
 }) {
@@ -2107,7 +2115,13 @@ function JoinShort(props: {
   }
   if (got?.ok)
     return (
-      <Join data={got.data} code="" me={props.me} share={props.share} setPlan={props.setPlan} />
+      <Join
+        data={got.data}
+        code=""
+        me={whoFromTag(props.me, decodePlan(got.data)?.people ?? [])}
+        share={props.share}
+        setPlan={props.setPlan}
+      />
     );
   const offline = got?.why === 'offline';
   return (

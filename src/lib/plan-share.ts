@@ -33,8 +33,8 @@ import {
 } from './family';
 
 export const CODE_OK = /^[A-HJKMNP-Z2-9]{6}$/;
-/** 16 random bytes, as 22 link-safe letters. */
-export const KEY_OK = /^[A-Za-z0-9_-]{22}$/;
+/** 12 random bytes (96 bits), as 16 link-safe letters. */
+export const KEY_OK = /^[A-Za-z0-9_-]{16}$/;
 /** How long a phone waits for the server before falling back to the long link. */
 const WAIT_MS = 6000;
 const VERSION = 1;
@@ -50,12 +50,15 @@ const join = (...parts: Uint8Array[]) => {
   return out;
 };
 
-/** A new key for a plan: 128 random bits from the phone's own secure random source. */
+/**
+ * A new key for a plan: 96 random bits from the phone's own secure random source. That is
+ * 79 billion billion billion keys: far past what anyone could try, and it keeps the link short.
+ */
 export function newKey(): string {
   // A link that ends in "-" or "_" can lose that last letter in a text message, so such keys
   // are thrown back (about 1 in 32) and another is drawn.
   for (;;) {
-    const key = bytesToLink(getRandomBytes(16));
+    const key = bytesToLink(getRandomBytes(12));
     if (/[A-Za-z0-9]$/.test(key)) return key;
   }
 }
@@ -190,14 +193,32 @@ function same(data: string): string {
 }
 
 /**
+ * Two letters that stand for one person in a plan, so their link can say who it is for without
+ * spelling out their whole id. Worked out from the id, so it never shifts when people are added
+ * or removed. Two people can land on the same letters (rarely): then the app just asks.
+ */
+const TAG = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+export function whoTag(id: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619) >>> 0;
+  return TAG[h % 62] + TAG[Math.floor(h / 62) % 62];
+}
+
+/** Who a tag stands for among these people: their id, or '' if nobody or more than one fits. */
+export function whoFromTag(tag: string, people: { id: string }[]): string {
+  const fits = tag ? people.filter((p) => whoTag(p.id) === tag) : [];
+  return fits.length === 1 ? fits[0].id : '';
+}
+
+/**
  * The link to text to someone. Short when the server can be reached, the old long link when it
- * can't. `forId` says who it is for, so their phone doesn't ask which person they are; it
- * rides after the "#" too, so not even that reaches a server.
+ * can't. `forId` says who it is for (as two letters, see whoTag), so their phone doesn't ask
+ * which person they are; it rides after the "#" too, so not even that reaches a server.
  */
 export async function linkMaker(inviteCode = ''): Promise<(forId?: string) => string> {
   if (await pushPlan()) {
     const { code, key } = getFamily().share!;
-    return (forId = '') => `${PLAN_SHORT_PAGE}${code}#${key}${forId ? `.${forId}` : ''}`;
+    return (forId = '') => `${PLAN_SHORT_PAGE}${code}#${key}${forId ? whoTag(forId) : ''}`;
   }
   return (forId = '') => planLink(getFamily(), PLAN_PAGE, inviteCode, forId);
 }
