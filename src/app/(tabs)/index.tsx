@@ -148,7 +148,10 @@ export default function Home() {
   if (held)
     return (
       <Redirect
-        href={{ pathname: '/family', params: { join: held.data, code: held.code, me: held.me } }}
+        href={{
+          pathname: '/family',
+          params: { join: held.data, code: held.code, me: held.me, k: held.k, s: held.s },
+        }}
       />
     );
   if (!setupDone() && !familyAsked()) return <Redirect href="/family?setup=1" />;

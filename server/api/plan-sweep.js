@@ -1,0 +1,38 @@
+// Runs once a day (see "crons" in vercel.json). Wipes every locked plan that was last saved
+// more than 30 days ago, and the day-old slots that cap requests per network address.
+// Vercel calls it with "Authorization: Bearer <CRON_SECRET>" when that env variable is set;
+// set it, so nobody else can trigger a sweep. A sweep only ever deletes what is already old.
+
+import { del, list } from '@vercel/blob';
+import { KEEP_MS } from './plan.js';
+
+const DAY_MS = 24 * 3600 * 1000;
+
+async function sweep(prefix, olderThan) {
+  let cursor;
+  let gone = 0;
+  do {
+    const page = await list({ prefix, cursor, limit: 1000 });
+    const old = page.blobs
+      .filter((b) => Date.now() - new Date(b.uploadedAt).getTime() > olderThan)
+      .map((b) => b.url);
+    for (let i = 0; i < old.length; i += 100) await del(old.slice(i, i + 100));
+    gone += old.length;
+    cursor = page.hasMore ? page.cursor : undefined;
+  } while (cursor);
+  return gone;
+}
+
+export default async function handler(req, res) {
+  const secret = process.env.CRON_SECRET;
+  if (secret && req.headers.authorization !== `Bearer ${secret}`)
+    return res.status(401).json({ error: 'no' });
+  try {
+    const plans = await sweep('plan/d/', KEEP_MS);
+    const slots = await sweep('plan/ip/', 2 * DAY_MS);
+    return res.status(200).json({ plans, slots });
+  } catch (e) {
+    console.error(e);
+    return res.status(500).json({ error: 'server' });
+  }
+}

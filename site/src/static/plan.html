@@ -166,6 +166,8 @@
 </div>
 
 <script>
+// PRIVACY: never add analytics, ad tags or any outside script to this page. The part of the
+// link after "#" is the plan (or the key that opens it), and such scripts can read it.
 // The plan rides after the "#" in the link. Browsers never send that part to a website:
 // it is read here, on this phone, and handed to the app.
 (function () {
@@ -197,6 +199,45 @@
       el('fine').hidden = true;
     }
   };
+  // A short link (/p/<code>#<key>): the plan is not in the link. Its locked copy is fetched and
+  // opened right here with the key after the "#", which never leaves this phone.
+  var short = /^\/p\/([A-Za-z0-9]{6})\/?$/.exec(location.pathname);
+  var openLink = '';
+  if (short) {
+    var kc = short[1].toUpperCase();
+    var parts = /^([A-Za-z0-9_-]{22})(?:\.([A-Za-z0-9_-]{1,24}))?$/.exec(data);
+    if (!parts || !window.crypto || !crypto.subtle) return missing();
+    me = parts[2] || '';
+    openLink = 'lastapp:///family?join=s&k=' + kc + '&s=' + parts[1] + (me ? '&me=' + me : '');
+    // The app can open it even if this page can't show the names (no internet, old browser).
+    showOpen();
+    var label = new TextEncoder().encode('last-app plan v1 lock:');
+    var secret = bytes(parts[1]);
+    var seed = new Uint8Array(label.length + secret.length);
+    seed.set(label); seed.set(secret, label.length);
+    fetch('https://last-app-codes.vercel.app/api/plan?code=' + kc)
+      .then(function (r) { if (r.status === 404) throw 'gone'; if (!r.ok) throw 0; return r.json(); })
+      .then(function (j) {
+        var locked = bytes(String(j.d || ''));
+        if (locked[0] !== 1) throw 0;
+        return crypto.subtle.digest('SHA-256', seed)
+          .then(function (k) { return crypto.subtle.importKey('raw', k, 'AES-GCM', false, ['decrypt']); })
+          .then(function (k) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: locked.slice(1, 13), additionalData: new TextEncoder().encode(kc) }, k, locked.slice(13)); });
+      })
+      .then(function (buf) { data = text(new Uint8Array(buf)); read(); })
+      .catch(function (why) {
+        if (why !== 'gone') return; // can't reach it right now: the plain page and the button still work
+        el('title').textContent = 'This invite has run out';
+        el('lead').textContent = 'Invites last 30 days. Ask them to send the plan again. You can still get Last App now.';
+        el('getText').textContent = el('getText2').textContent = 'Download Last App';
+        el('fine').hidden = true;
+        el('open').hidden = true;
+      });
+    return;
+  }
+  read();
+
+  function read() {
   var ok = /^[A-Za-z0-9_-]+$/.test(data);
   if (!ok) return missing();
   if (data.charAt(0) === '2') {
@@ -216,6 +257,21 @@
     if (!plan || plan.v !== 1 || !Array.isArray(plan.p)) throw 0;
     show(plan);
   } catch (e) { missing(); }
+  }
+
+  function showOpen() {
+    var open = el('open');
+    open.href = openLink || 'lastapp:///family?join=' + data + (code ? '&code=' + code : '') + (me ? '&me=' + me : '');
+    // Not an iPhone: the app can't be installed here, so say so plainly.
+    var ua = navigator.userAgent || '';
+    var apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && 'ontouchend' in document);
+    open.hidden = !apple;
+    if (!apple) {
+      el('fine').textContent = /Android/.test(ua)
+        ? 'Last App is on iPhone for now. Ask them to tell you the meeting place.'
+        : 'Open this link on your iPhone to join.';
+    }
+  }
 
   function show(plan) {
   var clip = function (s, n) { return String(s == null ? '' : s).slice(0, n).trim(); };
@@ -252,19 +308,7 @@
     who.hidden = false;
   }
 
-  var open = el('open');
-  open.href = 'lastapp:///family?join=' + data + (code ? '&code=' + code : '') + (me ? '&me=' + me : '');
-  open.hidden = false;
-
-  // Not an iPhone: the app can't be installed here, so say so plainly and keep the plan readable.
-  var ua = navigator.userAgent || '';
-  var apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && 'ontouchend' in document);
-  if (!apple) {
-    el('fine').textContent = /Android/.test(ua)
-      ? 'Last App is on iPhone for now. Ask them to tell you the meeting place.'
-      : 'Open this link on your iPhone to join.';
-    open.hidden = true;
-  }
+  showOpen();
   }
 })();
 </script>

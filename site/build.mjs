@@ -429,7 +429,7 @@ if (/^[A-Z0-9]{10}$/.test(TEAM)) {
   fs.mkdirSync(path.join(dist, '.well-known'), { recursive: true });
   fs.writeFileSync(
     path.join(dist, '.well-known/apple-app-site-association'),
-    JSON.stringify({ applinks: { details: [{ appIDs: [`${TEAM}.com.troyo.lastapp`], components: [{ '/': '/plan', comment: 'family plan invite' }, { '/': '/plan/*' }] }] } }),
+    JSON.stringify({ applinks: { details: [{ appIDs: [`${TEAM}.com.troyo.lastapp`], components: [{ '/': '/plan', comment: 'family plan invite' }, { '/': '/plan/*' }, { '/': '/p/*', comment: 'short family plan invite' }] }] } }),
   );
 } else console.warn('APPLE_TEAM_ID is not set: plan links will open the web page first, even with the app installed.');
 fs.mkdirSync(path.join(dist, 'img/hero'), { recursive: true });
@@ -1210,6 +1210,8 @@ for (const [name, title] of [['privacy', 'Privacy Policy'], ['support', 'Support
   let html = fs.readFileSync(path.join(root, 'docs', `${name}.html`), 'utf8');
   html = html.slice(html.indexOf('</nav>') + 6, html.indexOf('</main>')).replace(/href="privacy\.html"/g, 'href="/privacy/"').replace(/href="support\.html"/g, 'href="/support/"').replace(/href="\.\/"/g, 'href="/"');
   if (name === 'privacy') html += '<h2>This website</h2><p>This website (trylastapp.com) uses Google Analytics to count visits and see which pages and links people use, such as taps on the App Store button. Google may set cookies in your browser to do this. We do not ask for your name or email on this website, and this does not change how the app works: what you read and save in the app stays on your phone. You can block this with your browser settings or Google’s Analytics opt-out add-on.</p>';
+  // Short invite links for a group's emergency plan (server/api/plan.js, src/lib/plan-share.ts).
+  if (name === 'privacy') html += '<h2>Group emergency plans</h2><p>If you make a group emergency plan and invite people, the app locks the plan on your phone (AES-256 encryption) and stores the locked copy on our server so the invite link can be short. The key that opens it is only in the link you send. It is never sent to our server, so we cannot read your plan, your meeting places or anyone’s home. We store no names, phone numbers or accounts with it. The locked copy is deleted 30 days after it was last saved, or right away when an admin deletes the group. Anyone who has the invite link can open the plan, so only send it to people you trust. With no internet, the app puts the plan inside the link itself and nothing is stored on our server.</p>';
   page({ url: `/${name}/`, title: `${title} | Last App`, desc: name === 'privacy' ? 'How Last App handles your information. No account, no ads in the app, and what you read and save stays on your phone.' : 'Help with Last App: restoring purchases, upgrades, downloads and using it offline.', trail: [['Home', '/'], [title, `/${name}/`]], body: `<div class="wrap"><div class="prose">${html}</div></div>`, priority: 0.3 });
 }
 

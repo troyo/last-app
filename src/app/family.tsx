@@ -16,7 +16,6 @@ import { Beacon } from '../components/Beacon';
 import { Glass, ON, Scene, SceneButton, SceneDots, sceneType } from '../components/Scene';
 import { AppIcon, Button, Card, FadeIn, IconName, Text } from '../components/ui';
 import { hasAgreed } from '../lib/agreement';
-import { PLAN_PAGE } from '../lib/config';
 import {
   clearJoin,
   contactMemberId,
@@ -41,12 +40,12 @@ import {
   newMember,
   Pin,
   planAsText,
-  planLink,
   planPins,
   saveFamily,
   saveSelf,
 } from '../lib/family';
 import { loadContacts, Person, textPeople } from '../lib/contacts';
+import { fetchPlan, linkMaker, pushPlan, syncPlan, wipeShared } from '../lib/plan-share';
 import { fetchInvite, getInvite, joinWithCode } from '../lib/invite';
 import { locate } from '../lib/locate';
 import { getMyCard } from '../lib/my-card';
@@ -76,23 +75,22 @@ type Ink = {
   edge: string;
 };
 
-/** The message that carries the plan: the words, then the link that opens it in the app. */
-const planMessage = (forId = '', update = false) => {
-  const f = getFamily();
-  return planAsText(APP_LINK, planLink(f, PLAN_PAGE, getInvite().code, forId), update);
+/**
+ * Makes the message that carries the plan: the words, then the link that opens it in the app.
+ * The link is the short one when the internet is there, the long one when it isn't.
+ */
+const messageMaker = async () => {
+  const link = await linkMaker(getInvite().code);
+  return (forId = '', update = false) => planAsText(APP_LINK, link(forId), update);
 };
 
-/**
- * Sends each person their own link, one text at a time, so their phone already knows who they
- * are and nobody has to pick a name. People with no phone number get the plain link through
- * the share sheet.
- */
 /**
  * Opens a text to one person with their own invite link. Phones don't let an app send a text by
  * itself, so the person still taps Send. With no number (or no texting) the share sheet opens.
  */
 async function inviteOne(m: Member): Promise<boolean> {
-  const words = nudgeText(m, planLink(getFamily(), PLAN_PAGE, getInvite().code, m.id));
+  const link = await linkMaker(getInvite().code);
+  const words = nudgeText(m, link(m.id));
   const phone = m.phone.trim();
   // The meeting place on a map goes along as a picture: it shows what the plan is for.
   const pic = await planPicture();
@@ -100,40 +98,64 @@ async function inviteOne(m: Member): Promise<boolean> {
   return shareSheet(words, pic, 'family_plan');
 }
 
+/**
+ * Sends each person their own link, one text at a time, so their phone already knows who they
+ * are and nobody has to pick a name. People with no phone number get the plain link through
+ * the share sheet.
+ */
 async function sendToEach(members: Member[]): Promise<boolean> {
   let texted = false;
   let missed = false;
-  const pic = await planPicture();
+  const [pic, message] = await Promise.all([planPicture(), messageMaker()]);
   for (const m of members) {
     if (!m.name.trim()) continue;
     const phone = m.phone.trim();
-    if (phone && (await textPeople([phone], planMessage(m.id, !!m.joined), pic))) texted = true;
+    if (phone && (await textPeople([phone], message(m.id, !!m.joined), pic))) texted = true;
     else missed = true;
   }
-  if (missed || !texted) return (await shareSheet(planMessage(), pic, 'family_plan')) || texted;
+  if (missed || !texted) return (await shareSheet(message(), pic, 'family_plan')) || texted;
   return texted;
 }
 
 export default function Family() {
-  const { setup, join, code, me } = useLocalSearchParams<{
+  const {
+    setup,
+    join,
+    code,
+    me,
+    k,
+    s: key,
+  } = useLocalSearchParams<{
     setup?: string;
     join?: string;
     code?: string;
     me?: string;
+    /** A short link's code and key (see plan-share.ts). */
+    k?: string;
+    s?: string;
   }>();
   const [plan, setPlan] = useState(getFamily);
   const change = (c: Partial<FamilyPlan>) => setPlan(saveFamily(c));
   const setSelf = (c: Partial<Member>) => setPlan(saveSelf(c));
-  const send = async () => shareSheet(planMessage(), await planPicture(), 'family_plan');
+  const send = async () => shareSheet((await messageMaker())(), await planPicture(), 'family_plan');
   // This phone's invite code rides along in the link, so a friend who joins counts for them.
   useEffect(() => {
     fetchInvite().catch(() => {});
+    // A group with a short link: pick up what the others saved (a friend's new home) and park
+    // anything newer from this phone. Quiet, and nothing happens with no internet.
+    if (!join)
+      syncPlan()
+        .then((f) => f && setPlan(f))
+        .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // The host draws the meeting-place picture off screen for any text this page sends.
   return (
     <>
       <PlanPictureHost />
-      {join ? (
+      {join && k && key ? (
+        <JoinShort share={{ code: k, key }} me={me ?? ''} setPlan={setPlan} />
+      ) : join ? (
         <Join data={join} code={code ?? ''} me={me ?? ''} setPlan={setPlan} />
       ) : setup ? (
         <Setup plan={plan} change={change} setSelf={setSelf} send={send} />
@@ -1436,9 +1458,11 @@ function Page({ plan, change, setSelf, send }: Shared) {
       ) : sure === 'delete2' ? (
         <Confirm
           title="This is permanent"
-          text="There is no undo and no backup. To get it back you would have to set the whole group up again. Other people keep the copy on their own phones until they delete it too."
+          text="There is no undo and no backup. To get it back you would have to set the whole group up again. The invite link stops working. Other people keep the copy on their own phones until they delete it too."
           yes="Yes, delete it for good"
           onYes={() => {
+            // The locked copy on our server goes too, right away.
+            wipeShared(plan.share);
             deleteGroup();
             router.replace('/');
           }}
@@ -2055,6 +2079,82 @@ function PlaceInput(p: {
   );
 }
 
+// A short link: the plan is not in the link, so it is fetched (locked) and opened with the
+// key from the link. That needs the internet once. After that the plan is on this phone.
+function JoinShort(props: {
+  share: { code: string; key: string };
+  me: string;
+  setPlan: (f: FamilyPlan) => void;
+}) {
+  const agreed = hasAgreed();
+  const [got, setGot] = useState<Awaited<ReturnType<typeof fetchPlan>> | null>(null);
+  const [tries, setTries] = useState(0);
+  useEffect(() => {
+    if (!agreed) return;
+    clearJoin();
+    let on = true;
+    setGot(null);
+    fetchPlan(props.share.code, props.share.key).then((r) => on && setGot(r));
+    return () => {
+      on = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tries]);
+  // Opened before setup: keep the link, finish the first pages, and setup brings them back.
+  if (!agreed) {
+    holdJoin('s', '', props.me, props.share);
+    return <Redirect href="/" />;
+  }
+  if (got?.ok)
+    return (
+      <Join data={got.data} code="" me={props.me} share={props.share} setPlan={props.setPlan} />
+    );
+  const offline = got?.why === 'offline';
+  return (
+    <Scene dim={DIM.story}>
+      <Stack.Screen options={{ header: () => null, gestureEnabled: false }} />
+      <SafeAreaView style={{ flex: 1 }}>
+        <View style={s.top} />
+        <ScrollView contentContainerStyle={s.film}>
+          {!got ? (
+            <FadeIn key="wait" style={{ gap: 14, alignItems: 'center' }}>
+              <Beacon size={96} />
+              <Text style={[sceneType.title, { textAlign: 'center' }]}>Getting the plan</Text>
+            </FadeIn>
+          ) : (
+            <FadeIn key={got.why} style={{ gap: 14 }}>
+              <Text style={sceneType.title}>
+                {offline
+                  ? 'You need the internet for a moment'
+                  : got.why === 'gone'
+                    ? 'This invite has run out'
+                    : 'This plan link doesn’t look right'}
+              </Text>
+              <Text style={sceneType.lead}>
+                {offline
+                  ? 'Joining a plan takes the internet once. After that it is saved on this phone and works with no signal.'
+                  : got.why === 'gone'
+                    ? 'Invites last 30 days. Ask them to send the plan again.'
+                    : 'Part of it may be missing. Ask them to send the plan again.'}
+              </Text>
+            </FadeIn>
+          )}
+        </ScrollView>
+        <View style={s.footer}>
+          {offline && <SceneButton label="Try again" onPress={() => setTries((n) => n + 1)} />}
+          {!!got && (
+            <SceneButton
+              kind={offline ? 'quiet' : undefined}
+              label="Close"
+              onPress={() => router.replace('/')}
+            />
+          )}
+        </View>
+      </SafeAreaView>
+    </Scene>
+  );
+}
+
 // A plan someone sent. Four short pages on the film: their plan, which person you are, where
 // your home is, and sending your home back so it lands on everyone's map.
 function Join(props: {
@@ -2062,6 +2162,8 @@ function Join(props: {
   code: string;
   /** Who the link was made for, when it is a personal one. */
   me: string;
+  /** Set when the plan came through a short link: where its locked copy is parked. */
+  share?: { code: string; key: string };
   setPlan: (f: FamilyPlan) => void;
 }) {
   const inc = useMemo(() => decodePlan(props.data), [props.data]);
@@ -2079,12 +2181,16 @@ function Join(props: {
   );
   const [now, setNow] = useState<FamilyPlan | null>(null);
   const [sent, setSent] = useState(false);
+  // With a short link the home travels by itself: 'busy' while it is being saved to the
+  // group's locked copy, 'done' once it is there. Otherwise it is texted back, as before.
+  const [shared, setShared] = useState<'' | 'busy' | 'done'>('');
   const agreed = hasAgreed();
   useEffect(() => {
     if (!agreed) return;
     clearJoin();
     if (same && inc) {
-      const f = joinPlan(inc);
+      let f = joinPlan(inc);
+      if (props.share && !f.share?.code) f = saveFamily({ share: props.share });
       setNow(f);
       props.setPlan(f);
     }
@@ -2093,7 +2199,7 @@ function Join(props: {
 
   // Opened before setup: keep the link, finish the first pages, and setup brings them back.
   if (!agreed) {
-    if (inc) holdJoin(props.data, props.code, props.me);
+    if (inc) holdJoin(props.data, props.code, props.me, props.share);
     return <Redirect href="/" />;
   }
   const leave = () => router.replace('/');
@@ -2103,7 +2209,12 @@ function Join(props: {
   const save = () => {
     if (!inc) return;
     joinPlan(inc, meId || undefined, name);
-    const f = saveSelf({ home: home.trim(), ...(pin ?? {}), joined: true });
+    let f = saveSelf({ home: home.trim(), ...(pin ?? {}), joined: true });
+    if (props.share) {
+      f = saveFamily({ share: props.share });
+      setShared('busy');
+      pushPlan().then((ok) => setShared(ok ? 'done' : ''));
+    }
     setNow(f);
     props.setPlan(f);
     // Their friend's invite: counted quietly, and only matters once Unlimited starts.
@@ -2115,8 +2226,9 @@ function Join(props: {
       .members.map((m) => m.phone.trim())
       .filter(Boolean);
     const pic = await planPicture();
-    const texted = phones.length > 0 && (await textPeople(phones, planMessage('', true), pic));
-    if (texted || (await shareSheet(planMessage('', true), pic, 'family_plan'))) setSent(true);
+    const words = (await messageMaker())('', true);
+    const texted = phones.length > 0 && (await textPeople(phones, words, pic));
+    if (texted || (await shareSheet(words, pic, 'family_plan'))) setSent(true);
   };
 
   let body: React.ReactNode;
@@ -2252,23 +2364,30 @@ function Join(props: {
         </View>
         <Text style={[sceneType.title, { textAlign: 'center' }]}>You’re in the plan</Text>
         <Text style={[sceneType.lead, { textAlign: 'center' }]}>
-          {sent
-            ? 'Sent. The plan is saved on this phone and works with no signal.'
-            : `One last thing: send your home back, so it lands on ${from}’s map too.`}
+          {shared === 'done'
+            ? `${from} and the others get your home the next time their phones are online. The plan is saved on this phone and works with no signal.`
+            : shared === 'busy'
+              ? 'Saving your home to the plan.'
+              : sent
+                ? 'Sent. The plan is saved on this phone and works with no signal.'
+                : `One last thing: send your home back, so it lands on ${from}’s map too.`}
         </Text>
         <Glass>
           <Summary plan={now ?? mine} ink={FILM} />
         </Glass>
       </FadeIn>
     );
-    foot = sent ? (
-      <SceneButton label="Done" onPress={leave} />
-    ) : (
-      <>
-        <SceneButton label={`Send my home to ${from}`} onPress={sendBack} />
-        <SceneButton kind="quiet" label="Not now" onPress={leave} />
-      </>
-    );
+    foot =
+      shared === 'busy' ? (
+        <SceneButton label="Saving" disabled onPress={leave} />
+      ) : sent || shared === 'done' ? (
+        <SceneButton label="Done" onPress={leave} />
+      ) : (
+        <>
+          <SceneButton label={`Send my home to ${from}`} onPress={sendBack} />
+          <SceneButton kind="quiet" label="Not now" onPress={leave} />
+        </>
+      );
   }
   return (
     <Scene dim={!!inc && !same && (step === 1 || step === 2) ? DIM.form : DIM.story}>

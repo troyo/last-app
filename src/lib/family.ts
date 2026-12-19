@@ -56,6 +56,11 @@ export type FamilyPlan = {
   owner?: string;
   /** People taken out of the group, so an old link can't bring them back. */
   gone?: string[];
+  /**
+   * The short invite link's two halves (see plan-share.ts): the code the locked copy sits under
+   * on our server, and the key that opens it. The key never leaves the phones in the group.
+   */
+  share?: { code: string; key: string };
   /** What the group is called ("The Alvarez family"). An admin picks it. */
   name?: string;
   /** Other people (ids) the admins have made admins too. */
@@ -137,19 +142,28 @@ export function saveFamily(change: Partial<FamilyPlan>): FamilyPlan {
 // terms, then setup shows it in place of "make your own plan".
 const WAITING = new File(Paths.document, 'family-join.json');
 
-export function holdJoin(data: string, code = '', me = '') {
+export function holdJoin(data: string, code = '', me = '', share?: { code: string; key: string }) {
   try {
-    WAITING.writeSync(JSON.stringify({ data, code, me }));
+    WAITING.writeSync(JSON.stringify({ data, code, me, k: share?.code, s: share?.key }));
   } catch {
     // they can tap the link again
   }
 }
 
-export function heldJoin(): { data: string; code: string; me: string } | null {
+/** `k` and `s` are a short link's code and key, when that is what was opened. */
+export function heldJoin(): {
+  data: string;
+  code: string;
+  me: string;
+  k: string;
+  s: string;
+} | null {
   try {
     if (!WAITING.exists) return null;
-    const j = JSON.parse(WAITING.textSync()) as { data?: string; code?: string; me?: string };
-    return j.data ? { data: j.data, code: j.code ?? '', me: j.me ?? '' } : null;
+    const j = JSON.parse(WAITING.textSync()) as Record<string, string | undefined>;
+    return j.data
+      ? { data: j.data, code: j.code ?? '', me: j.me ?? '', k: j.k ?? '', s: j.s ?? '' }
+      : null;
   } catch {
     return null;
   }
@@ -383,7 +397,7 @@ const brief = (text: string | undefined, pinned: boolean, parts = 1) => {
   return t.split(',').slice(0, parts).join(',').trim().slice(0, 48);
 };
 
-function bytesToLink(b: Uint8Array): string {
+export function bytesToLink(b: Uint8Array): string {
   let out = '';
   for (let i = 0; i < b.length; i += 3) {
     const n = (b[i] << 16) | ((b[i + 1] ?? 0) << 8) | (b[i + 2] ?? 0);
@@ -394,7 +408,7 @@ function bytesToLink(b: Uint8Array): string {
   return out;
 }
 
-function linkToBytes(data: string): Uint8Array {
+export function linkToBytes(data: string): Uint8Array {
   const v = [...data].map((c) => B64.indexOf(c));
   if (v.some((x) => x < 0)) throw new Error('bad link');
   const out: number[] = [];
@@ -609,6 +623,8 @@ export function joinPlan(inc: Incoming, meId?: string, meName?: string): FamilyP
         }
       : {}),
     from: same ? mine.from : inc.from,
+    // A different plan has its own short link: the old plan's code and key must not follow it.
+    ...(same ? {} : { share: undefined }),
     asked: true,
   });
 }
