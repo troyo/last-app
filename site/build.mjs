@@ -1444,6 +1444,7 @@ const home = `${head({
     <h1 aria-label="Are you prepared for whatever comes next?"><span class="ask" aria-hidden="true">Are you prepared for</span><span class="line" aria-hidden="true"><span class="swap" data-words='${esc(JSON.stringify(WORDS))}'>${WORDS[0]}</span>?</span></h1>
     <p class="lede">Last App is the calm friend in your pocket. First aid, disaster plans and thousands of how-to guides, saved on your iPhone and ready with no power and no signal.</p>
     <div class="cta-row">${scanBadge('hero')}<span class="fine">Free to download.</span></div>
+    <a class="duo-note" href="${DUO_URL}">Made for iPhone Duo: it opens like a book</a>
   </div></div>
 </div>
 <main>
