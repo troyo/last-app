@@ -150,7 +150,7 @@ export default function Home() {
       <Redirect
         href={{
           pathname: '/family',
-          params: { join: held.data, code: held.code, me: held.me, k: held.k, s: held.s },
+          params: { join: held.data, code: held.code, me: held.me, s: held.s },
         }}
       />
     );

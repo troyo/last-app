@@ -4,8 +4,9 @@
 // The whole plan used to ride inside the invite link, about 330 letters of it. Now:
 //   1. This phone LOCKS the plan with a key it makes up (AES-256-GCM, a standard, well-tested
 //      lock, from the audited @noble/ciphers library; nothing homemade).
-//   2. The locked copy is parked on our server under a short code (server/api/plan.js).
-//   3. The link is  trylastapp.com/p/<code>#<key>.  Phones and browsers never send the part
+//   2. The locked copy is parked on our server (server/api/plan.js), at a spot worked out
+//      from the key.
+//   3. The link is  trylastapp.com/p#<key>.  Phones and browsers never send the part
 //      after "#" to a server, so our server never sees the key and cannot read the plan.
 //
 // Offline comes first: the plan itself always lives on each phone. The server is only used at
@@ -32,7 +33,8 @@ import {
   saveFamily,
 } from './family';
 
-export const CODE_OK = /^[A-HJKMNP-Z2-9]{6}$/;
+/** Where a locked plan is parked: 22 letters worked out from its key (see spotOf). */
+export const CODE_OK = /^[A-Za-z0-9_-]{22}$/;
 /** 12 random bytes (96 bits), as 16 link-safe letters. */
 export const KEY_OK = /^[A-Za-z0-9_-]{16}$/;
 /** How long a phone waits for the server before falling back to the long link. */
@@ -63,14 +65,22 @@ export function newKey(): string {
   }
 }
 
-// Two different things are worked out from the one key in the link, each with its own label so
-// neither can be turned into the other: the lock itself, and the pass that lets a phone
-// replace or wipe the parked copy. The server only ever sees the pass.
+// Three different things are worked out from the one key in the link, each with its own label
+// so none can be turned into another: the lock itself, the spot the locked copy is parked at,
+// and the pass that lets a phone replace or wipe it. The server sees the spot and the pass,
+// never the key or the lock.
 const lockKey = (key: string) => sha256(join(utf8('last-app plan v1 lock:'), linkToBytes(key)));
+/**
+ * Where the locked copy is parked on the server. Worked out from the key, one way: the key
+ * gives the spot, the spot can never give the key. So the link only has to carry the key, and
+ * the spot is far too long to guess (132 bits).
+ */
+export const spotOf = (key: string) =>
+  bytesToLink(sha256(join(utf8('last-app plan v1 spot:'), linkToBytes(key)))).slice(0, 22);
 const writePass = (key: string) =>
   bytesToLink(sha256(join(utf8('last-app plan v1 write:'), linkToBytes(key))));
 
-/** Lock a plan. The code is bound in, so a copy moved under another code will not open. */
+/** Lock a plan. Its spot is bound in, so a copy moved to another spot will not open. */
 export function lock(planData: string, key: string, code: string): string {
   const nonce = getRandomBytes(12);
   const sealed = gcm(lockKey(key), nonce, utf8(code)).encrypt(utf8(planData));
@@ -105,17 +115,6 @@ async function call(method: 'GET' | 'PUT' | 'DELETE', body?: object, query = '')
   }
 }
 
-// The code is bound into the lock, but a brand-new plan has no code until the server gives one.
-// So a new plan is parked under a code this phone picks; the server refuses if it is taken.
-const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-function newCode(): string {
-  let out = '';
-  // Bytes over 247 are skipped so every letter is equally likely.
-  while (out.length < 6)
-    for (const b of getRandomBytes(12)) if (b < 248 && out.length < 6) out += ALPHABET[b % 31];
-  return out;
-}
-
 /**
  * Park this phone's plan, locked, on the server. Makes the key and code the first time.
  * True if the server has it. False (no internet, server down) changes nothing on the phone
@@ -127,22 +126,17 @@ export async function pushPlan(): Promise<boolean> {
   if (!f.share?.key || !KEY_OK.test(f.share.key))
     f = saveFamily({ share: { code: '', key: newKey() } });
   const key = f.share!.key;
+  const code = spotOf(key);
   try {
-    for (let tries = 0; tries < 3; tries++) {
-      const code = f.share!.code || newCode();
-      const res = await call('PUT', { code, w: writePass(key), d: lock(encodePlan(f), key, code) });
-      if (res.ok) {
-        if (code !== getFamily().share?.code) saveFamily({ share: { code, key } });
-        return true;
-      }
-      // 403 with no code of our own yet: that code is someone else's. Pick another.
-      if (res.status === 403 && !f.share!.code) continue;
-      return false;
-    }
+    const res = await call('PUT', { code, w: writePass(key), d: lock(encodePlan(f), key, code) });
+    if (!res.ok) return false;
+    // `code` set = "this plan has been parked", which is what turns syncing on.
+    if (code !== getFamily().share?.code) saveFamily({ share: { code, key } });
+    return true;
   } catch {
     // no internet: the long link still works
+    return false;
   }
-  return false;
 }
 
 export type Fetched = { ok: true; data: string } | { ok: false; why: 'gone' | 'offline' | 'bad' };
@@ -217,8 +211,8 @@ export function whoFromTag(tag: string, people: { id: string }[]): string {
  */
 export async function linkMaker(inviteCode = ''): Promise<(forId?: string) => string> {
   if (await pushPlan()) {
-    const { code, key } = getFamily().share!;
-    return (forId = '') => `${PLAN_SHORT_PAGE}${code}#${key}${forId ? whoTag(forId) : ''}`;
+    const { key } = getFamily().share!;
+    return (forId = '') => `${PLAN_SHORT_PAGE}#${key}${forId ? whoTag(forId) : ''}`;
   }
   return (forId = '') => planLink(getFamily(), PLAN_PAGE, inviteCode, forId);
 }

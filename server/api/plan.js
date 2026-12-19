@@ -2,12 +2,13 @@
 // is", "i want security and offline ability to be top of mind").
 //
 // The whole plan used to ride inside the link, which made it about 330 letters long. Now the
-// phone LOCKS the plan (AES-256-GCM, done on the phone) and parks the locked copy here under a
-// short code. The link is just the code plus the key:  trylastapp.com/p/7KQ2M9#<key>
+// phone LOCKS the plan (AES-256-GCM, done on the phone) and parks the locked copy here. The
+// link is just the key:  trylastapp.com/p#<key>. Where the copy is parked (`code` below) is
+// worked out from the key by a one-way sum, so the link doesn't need to carry it.
 // Browsers and phones never send the part after "#" to any server, so this server never sees
 // the key and cannot read a plan. A break-in here leaks only scrambled bytes.
 //
-// GET    /api/plan?code=ABC234           -> { d, at }   the locked plan, or 404
+// GET    /api/plan?code=<spot>            -> { d, at }   the locked plan, or 404
 // PUT    /api/plan  { w, d, code }       -> { code }    park a new locked plan, or replace one
 // DELETE /api/plan  { w, code }          -> { ok }      wipe it now ("Delete group")
 //
@@ -32,8 +33,9 @@ const MAX_DATA = 8000;
 const NEW_PER_DAY = 30;
 const MISS_PER_DAY = 40;
 const SAVE_PER_DAY = 300;
-// Six letters and digits with no 0/O, 1/I/L. The phone picks it (it is bound into the lock).
-const CODE_OK = /^[A-HJKMNP-Z2-9]{6}$/;
+// The spot a plan is parked at: 22 letters the phone works out from the key (one way, so the
+// spot can't give the key back). Far too long to guess.
+const CODE_OK = /^[A-Za-z0-9_-]{22}$/;
 const PASS_OK = /^[A-Za-z0-9_-]{43}$/;
 const DATA_OK = /^[A-Za-z0-9_-]{40,}$/;
 
@@ -116,7 +118,7 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(204).end();
   try {
     if (req.method === 'GET') {
-      const code = String(req.query?.code ?? '').toUpperCase();
+      const code = String(req.query?.code ?? '');
       if (!CODE_OK.test(code)) return res.status(404).json({ error: 'gone' });
       const have = await read(code);
       if (have && Date.now() - (Number(have.at) || 0) > KEEP_MS) {
@@ -136,7 +138,7 @@ export default async function handler(req, res) {
       return res.status(405).json({ error: 'GET, PUT or DELETE' });
     const b = await body(req);
     const pass = String(b.w ?? '');
-    const code = String(b.code ?? '').toUpperCase();
+    const code = String(b.code ?? '');
     if (!PASS_OK.test(pass)) return res.status(400).json({ error: 'bad request' });
     if (code && !CODE_OK.test(code)) return res.status(400).json({ error: 'bad request' });
 

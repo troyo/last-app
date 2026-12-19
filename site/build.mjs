@@ -429,7 +429,7 @@ if (/^[A-Z0-9]{10}$/.test(TEAM)) {
   fs.mkdirSync(path.join(dist, '.well-known'), { recursive: true });
   fs.writeFileSync(
     path.join(dist, '.well-known/apple-app-site-association'),
-    JSON.stringify({ applinks: { details: [{ appIDs: [`${TEAM}.com.troyo.lastapp`], components: [{ '/': '/plan', comment: 'family plan invite' }, { '/': '/plan/*' }, { '/': '/p/*', comment: 'short family plan invite' }] }] } }),
+    JSON.stringify({ applinks: { details: [{ appIDs: [`${TEAM}.com.troyo.lastapp`], components: [{ '/': '/plan', comment: 'family plan invite' }, { '/': '/plan/*' }, { '/': '/p', comment: 'short family plan invite' }, { '/': '/p/' }] }] } }),
   );
 } else console.warn('APPLE_TEAM_ID is not set: plan links will open the web page first, even with the app installed.');
 fs.mkdirSync(path.join(dist, 'img/hero'), { recursive: true });

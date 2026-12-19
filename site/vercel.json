@@ -6,7 +6,7 @@
   "outputDirectory": "dist",
   "cleanUrls": true,
   "trailingSlash": true,
-  "rewrites": [{ "source": "/p/:code", "destination": "/plan/" }, { "source": "/p/:code/", "destination": "/plan/" }],
+  "rewrites": [{ "source": "/p", "destination": "/plan/" }, { "source": "/p/", "destination": "/plan/" }],
   "headers": [
     { "source": "/.well-known/apple-app-site-association", "headers": [{ "key": "Content-Type", "value": "application/json" }] },
     { "source": "/(fonts|img)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=2592000" }] }

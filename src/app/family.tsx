@@ -49,6 +49,7 @@ import {
   fetchPlan,
   linkMaker,
   pushPlan,
+  spotOf,
   syncPlan,
   whoFromTag,
   wipeShared,
@@ -130,15 +131,13 @@ export default function Family() {
     join,
     code,
     me,
-    k,
     s: key,
   } = useLocalSearchParams<{
     setup?: string;
     join?: string;
     code?: string;
     me?: string;
-    /** A short link's code and key (see plan-share.ts). */
-    k?: string;
+    /** A short link's key (see plan-share.ts). */
     s?: string;
   }>();
   const [plan, setPlan] = useState(getFamily);
@@ -160,8 +159,8 @@ export default function Family() {
   return (
     <>
       <PlanPictureHost />
-      {join && k && key ? (
-        <JoinShort share={{ code: k, key }} me={me ?? ''} setPlan={setPlan} />
+      {join === 's' && key ? (
+        <JoinShort share={{ code: spotOf(key), key }} me={me ?? ''} setPlan={setPlan} />
       ) : join ? (
         <Join data={join} code={code ?? ''} me={me ?? ''} setPlan={setPlan} />
       ) : setup ? (

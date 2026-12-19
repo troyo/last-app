@@ -34,12 +34,13 @@ the phone. `/i/<CODE>` is the page an invite link opens (get the app, then use t
 ## Short invite links for group plans (`api/plan.js`, `api/plan-sweep.js`)
 
 The app locks a group's emergency plan on the phone (AES-256-GCM) and parks the locked copy
-here under a 6-letter code, so the invite link is short: `trylastapp.com/p/<code>#<key>`. The
-key rides after the `#`, which never reaches a server, so this server cannot read a plan.
+here, so the invite link is short: `trylastapp.com/p#<key>`. The key rides after the `#`,
+which never reaches a server, so this server cannot read a plan. The spot a copy is parked at
+is a one-way sum of the key (22 letters), so the link doesn't carry it and it can't be guessed.
 
 - Stored: the locked plan, a hash of the write pass, and a time. No names, numbers or accounts.
 - Only someone holding the link can replace or wipe a copy (the write pass comes from the key).
 - A copy is wiped 30 days after it was last saved: on read, and by the daily `plan-sweep` cron
   (see `vercel.json`). Set env `CRON_SECRET` so only Vercel can trigger the sweep.
 - Per network address per day: 30 new plans, 300 saves, 40 wrong codes.
-- The website needs its rewrite (`site/vercel.json`: `/p/:code` to `/plan/`) published too.
+- The website needs its rewrite (`site/vercel.json`: `/p` to `/plan/`) published too.
