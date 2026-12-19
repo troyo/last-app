@@ -34,8 +34,11 @@ import { router } from 'expo-router';
 import { trackPopup } from './analytics';
 import { PAYWALL_CONFIG_URL } from './config';
 import { File, Paths } from './fs';
-import { logPopup } from './meta-ads';
+import { agreedAt } from './agreement';
+import { logPopup, metaAnonymousId } from './meta-ads';
+import { nextEmergency } from './place';
 import { getPlan, onSale, PlanKey, setSaleTags } from './purchases';
+import { linkMetaId, tagCustomer } from './store-iap';
 
 /** Where the paywall was opened from. */
 export type PaywallSource =
@@ -58,7 +61,9 @@ export const TESTS = {
   second: ['on', 'off'],
   look: ['plain', 'cabin'],
   offer: ['trial', 'setup', 'gap', 'simple', 'classic'],
-  copy: ['a', 'b', 'c'],
+  // d and e only exist from PR 86 on: older app code never deals them, so their words may use
+  // newer blanks like {next} without old phones showing the raw blank.
+  copy: ['a', 'b', 'c', 'd', 'e'],
 } as const;
 export type TestName = keyof typeof TESTS;
 type Odds = Partial<Record<TestName, Record<string, number>>>;
@@ -71,7 +76,7 @@ const DEFAULT_ODDS: Odds = {
   second: { on: 0, off: 1 },
   look: { plain: 0, cabin: 1 },
   offer: { trial: 1, setup: 0, gap: 0, simple: 0, classic: 0 },
-  copy: { a: 1, b: 0, c: 0 },
+  copy: { a: 1, b: 0, c: 0, d: 0, e: 0 },
 };
 
 type State = {
@@ -91,6 +96,8 @@ type State = {
   secondAt: number;
   /** Times the paywall has been seen, per source. */
   views: Record<string, number>;
+  /** Where in the app this phone saw the paywall the very first time. */
+  firstSource?: string;
 };
 const START: State = { dealt: {}, secondAt: 0, views: {} };
 const FILE = new File(Paths.document, 'paywall.json');
@@ -184,7 +191,27 @@ function tags(source: PaywallSource): Record<string, string | number> {
     offer: variant('offer'),
     copy: variant('copy'),
     views: st.views[source] ?? 0,
+    seen_total: Object.values(st.views).reduce((a, b) => a + b, 0),
+    first_source: st.firstSource ?? source,
+    days_in_app: daysInApp(),
   };
+}
+
+/** Whole days since this phone accepted the terms (-1 when unknown). */
+function daysInApp(): number {
+  const at = Date.parse(agreedAt());
+  return Number.isFinite(at) ? Math.max(0, Math.floor((Date.now() - at) / 86400000)) : -1;
+}
+
+/** Copy the paywall tags onto the customer in RevenueCat, so each trial or sale shows them. */
+function tagInRevenueCat(t: Record<string, string | number>, prefix = 'paywall_') {
+  tagCustomer(
+    Object.fromEntries(
+      ['source', 'offer', 'copy', 'look', 'lead', 'seen_total', 'first_source', 'days_in_app']
+        .filter((k) => t[k] !== undefined)
+        .map((k) => [prefix + k, t[k]]),
+    ),
+  );
 }
 function log(event: string, t: Record<string, string | number>) {
   logPopup(event, t);
@@ -206,9 +233,13 @@ export const onboardingPaywall = () => variant('onboarding') === 'paywall';
 export function notePaywallShown(source: PaywallSource) {
   const st = load();
   st.views[source] = (st.views[source] ?? 0) + 1;
+  if (!st.firstSource) st.firstSource = source;
   save();
-  setSaleTags(tags(source));
-  log('paywall_view', tags(source));
+  const t = tags(source);
+  setSaleTags(t);
+  log('paywall_view', t);
+  tagInRevenueCat(t, 'last_paywall_');
+  metaAnonymousId().then(linkMetaId);
 }
 export function notePlanPicked(source: PaywallSource, plan: string) {
   log('paywall_plan', { ...tags(source), plan });
@@ -264,6 +295,7 @@ export function noteSecondShown(source: PaywallSource, now = Date.now()) {
 // Every fresh sale or trial start, credited to the paywall it came from.
 onSale((key: PlanKey, t) => {
   log('paywall_sale', { ...t, plan: key });
+  tagInRevenueCat(t, 'sale_');
 });
 
 /** For testing: forget the dealt versions and counts. `force` pins versions for a preview. */
@@ -318,7 +350,8 @@ export function copyFor(source: PaywallSource, n: { extra: number; medium: boole
 // and give the "copy" test odds for "b" (and "c"). Only the keys you list change.
 //
 // Blanks you can use in any line: {total} guides in Unlimited, {more} guides Unlimited adds,
-// {days} trial days, {remind} the reminder day, {yearly} and {lifetime} prices.
+// {days} trial days, {remind} the reminder day, {yearly} and {lifetime} prices,
+// {next} their next likely emergency ("hurricane in Florida", or "big emergency").
 
 type Pair = [string, string];
 export type PaywallText = {
@@ -400,7 +433,8 @@ export function paywallText(
       .replaceAll('{days}', String(n.days))
       .replaceAll('{remind}', String(Math.max(n.days - 2, 1)))
       .replaceAll('{yearly}', n.yearly)
-      .replaceAll('{lifetime}', n.lifetime);
+      .replaceAll('{lifetime}', n.lifetime)
+      .replaceAll('{next}', nextEmergency());
   const fillPairs = (list: Pair[]) => list.map(([a, b]) => [fill(a), fill(b)] as Pair);
   const d = DEFAULT_TEXT;
   // The price after the trial has to sit by the button. A line that drops it is ignored.

@@ -366,3 +366,25 @@ export const skipPlace = () => save({ ...load(), skipped: true });
 /** Gallons of drinking and washing water one person needs per day here. */
 export const waterPerDay = (p?: Profile) =>
   p && (p.climate === 'dry' || p.climate === 'humid') ? 1.5 : 1;
+
+const NEXT: Record<HazardId, string> = {
+  hurricane: 'hurricane',
+  tornado: 'tornado',
+  earthquake: 'earthquake',
+  wildfire: 'wildfire',
+  flood: 'flood',
+  winter: 'winter storm',
+  heat: 'heat wave',
+};
+
+/**
+ * Their next likely emergency, from what they picked at setup: "hurricane in Florida",
+ * "wildfire" (no state), or "big emergency" when we don't know.
+ */
+export function nextEmergency(): string {
+  const p = getProfile();
+  const what = p?.hazards?.length ? NEXT[p.hazards[0]] : undefined;
+  if (!what) return 'big emergency';
+  const where = findState(p?.state)?.name;
+  return where ? `${what} in ${where}` : what;
+}

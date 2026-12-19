@@ -35,7 +35,7 @@ import {
   refreshPopupConfig,
 } from '../lib/pack-popup';
 import { openPaywall } from '../lib/paywall';
-import { findState, getProfile, HazardId } from '../lib/place';
+import { nextEmergency } from '../lib/place';
 import { tryLabel } from './UpgradeCard';
 import { useTier } from '../lib/purchases';
 import { useDark, useTheme } from '../lib/theme';
@@ -220,23 +220,10 @@ function TrialLine() {
 // (no downloads once power and signal are gone), and how much they get (74 now, 3,494 with
 // Unlimited, plus three things those guides let them do).
 
-const NEXT: Record<HazardId, string> = {
-  hurricane: 'hurricane',
-  tornado: 'tornado',
-  earthquake: 'earthquake',
-  wildfire: 'wildfire',
-  flood: 'flood',
-  winter: 'winter storm',
-  heat: 'heat wave',
-};
-
 /** "Before the next\nhurricane in Florida", from what they told us. Plain fallback if not. */
 function sheetHeadline(): string {
-  const p = getProfile();
-  const what = p?.hazards?.length ? NEXT[p.hazards[0]] : undefined;
-  if (!what) return 'Before the next\nbig emergency';
-  const where = findState(p?.state)?.name;
-  return where ? `Before the next\n${what} in ${where}` : `Before the\nnext ${what}`;
+  const next = nextEmergency();
+  return next === 'big emergency' ? 'Before the next\nbig emergency' : `Before the next\n${next}`;
 }
 
 // "765 guides on first aid and medicine": real counts of what Unlimited adds.
