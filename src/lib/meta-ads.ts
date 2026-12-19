@@ -112,6 +112,15 @@ function log(send: () => void) {
   }
 }
 
+/** Meta's anonymous id for this install (null when the SDK isn't running). */
+export async function metaAnonymousId(): Promise<string | null> {
+  try {
+    return await AppEventsLogger.getAnonymousID();
+  } catch {
+    return null;
+  }
+}
+
 /** Setup is over: the person is through the welcome tour, the terms and the free-guides offer. */
 export function logSetupDone(savedFreeGuides: boolean) {
   log(() =>
