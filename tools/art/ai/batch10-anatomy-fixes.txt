@@ -1,0 +1,29 @@
+# 2026-12-19 anatomy audit: redrawn pictures (missing leg, extra heads/hands/legs, faces on objects).
+# Made with the Higgsfield connector (nano banana, 4:3), same style text as batch 1. Same file names as before
+# (the website adds ?v=<hash>, so a redrawn picture gets a new address by itself).
+# name  higgsfield file id
+press 20261219_211445_a52d7c7b-d317-45c8-973e-ca59146bf467
+hz-table 20261219_211230_b9897bd7-9045-41f0-aedc-f80ec439ad74
+rb-germs-5 20261219_211231_35036819-be30-4ae3-b32a-43414c1c1156
+rb-elders-4 20261219_211228_66926664-22c7-469f-875b-e6698ccc9a3f
+legs-up 20261219_211444_1890b9df-26ce-409b-bb95-9a4020da10e3
+cold-wrap 20261219_211228_c278fc6f-ce3d-4028-8835-6ca03217108f
+rb-clay-pots-5 20261219_211229_7b3131f9-876b-4ca1-b20a-8e7bce3edb73
+rb-siphon-5 20261219_211229_acc1fa8e-3372-4a57-95bf-a961ba0008e7
+rb-meeting-3 20261219_211444_83db0eba-e1f8-4ada-a94e-b87f915b0dbd
+lat-boards 20261219_211230_e517b189-849d-4303-87b6-5f8641b8903e
+rb-radio-listen-3 20261219_211231_f82c991f-4c96-456d-9fcb-88206f21b531
+rb-rope-4 20261219_211228_8a3faa38-9ead-4ca7-9727-90c54587c50a
+rb-rope-7 20261219_211445_1b30d719-3da4-4fcb-b256-30e92df09275
+soap-bars 20261219_211233_e056d539-313b-4fd8-bb9e-8f091824693a
+for-dandelion 20261219_211234_50c4dbc0-59c1-4db6-b929-696b41ab20d5
+for-no 20261219_211234_aed7ada8-25d6-498d-bfe4-f6145b799193
+gar-crops 20261219_211235_da8e6ce2-83b7-41be-9b02-4c820ec59dd2
+light-jug 20261219_211236_a70676aa-2aec-4147-8307-a482128b2e27
+ors-pee 20261219_211235_d2d7a3b7-7448-4705-99f0-2eb618b140ff
+rat-order 20261219_211233_612f6d48-4c98-4aa8-a37b-58e3f9026fbb
+soap-cure 20261219_211235_19b95afb-3c15-46a9-b74f-ff29bc493d59
+snake-no-cut 20261219_211444_b9a905f8-10e3-4984-a1ef-a069a5392cd1
+rb-soil-6 20261219_211233_fc3fa5a7-f9d1-41cc-9c45-8ed33192d808
+# way-star is drawn by code from real star positions (tools/art/ai/way-star.py), not by AI,
+# so the pointer stars really line up with the North Star.
