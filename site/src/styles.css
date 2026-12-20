@@ -108,7 +108,7 @@ p { margin: 0; text-wrap: pretty; }
   .hero-in { align-items: flex-start; text-align: left; justify-content: center; padding: 96px 0 calc(var(--sw) * 0.09); }
   .hero-text { max-width: 54vw; }
   .hero h1 { font-size: clamp(48px, 4.7vw, 72px); }
-  .hero .lede { max-width: 26em; }
+  .hero .lede { max-width: 31em; }
   .hero .cta-row { justify-content: flex-start; }
   .hero .lede { font-size: 22px; }
 }
