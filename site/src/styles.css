@@ -343,18 +343,17 @@ ol.picks .pick-what { font-size: 15px; font-weight: 600; text-transform: upperca
   .hero.photo .hero-in { padding: 84px 0 46svh; }
 }
 .scroll-cue { display: none; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-@keyframes cue-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
+@keyframes cue-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
 @media (prefers-reduced-motion: reduce) { .hero.photo.cue .scroll-cue svg { animation: none !important; } }
 /* Phones held upright: the words sit a touch lower than before, with the download button right under them. A small
    "Scroll" with an arrow rests at the bottom of the photo. It fades in after 2 seconds on the page (site.js) and goes
    away once the reader scrolls (Troy, December 2026). */
 @media (max-width: 760px) and (orientation: portrait) and (min-height: 600px) {
   .hero.photo .hero-in { padding-top: clamp(88px, 11.5svh, 100px); padding-bottom: 28svh; }
-  .hero.photo .scroll-cue { position: absolute; left: 50%; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; padding: 6px 18px 2px; opacity: 0; visibility: hidden; transition: opacity 0.6s ease, visibility 0.6s; color: #fff; font: inherit; font-weight: 600; font-size: 13px; letter-spacing: 0.03em; text-shadow: 0 1px 10px rgba(8, 18, 34, 0.8); }
-  .hero.photo .scroll-cue svg { width: 18px; height: 18px; fill: currentColor; filter: drop-shadow(0 1px 6px rgba(8, 18, 34, 0.7)); }
+  .hero.photo .scroll-cue { position: absolute; left: 50%; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; padding: 4px 14px 2px; opacity: 0; visibility: hidden; transition: opacity 0.6s ease, visibility 0.6s; color: #fff; font: inherit; font-weight: 600; font-size: 11px; letter-spacing: 0.04em; text-shadow: 0 1px 10px rgba(8, 18, 34, 0.8); }
+  .hero.photo .scroll-cue svg { width: 14px; height: 14px; fill: currentColor; filter: drop-shadow(0 1px 6px rgba(8, 18, 34, 0.7)); }
   .hero.photo.cue .scroll-cue { opacity: 1; visibility: visible; }
   .hero.photo.cue .scroll-cue svg { animation: cue-bounce 1.6s ease-in-out infinite; }
-}
 }
 @media (min-width: 761px) {
   .shade { background: linear-gradient(90deg, rgba(8, 18, 34, 0.84) 0%, rgba(8, 18, 34, 0.58) 40%, rgba(8, 18, 34, 0) 68%), linear-gradient(0deg, rgba(8, 18, 34, 0.55), transparent 30%); }
