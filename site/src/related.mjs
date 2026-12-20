@@ -67,10 +67,10 @@ export const RELATED = {
 
 /** Topic pages: where else to go. Shown as "Related pages" on /guides/<topic>/. */
 export const TOPIC_SEE = {
-  'first-aid': ['skill:medicine', 'sit:hurt', 'list:3-days', 'topic:camping'],
+  'first-aid': ['sit:hurt', 'list:3-days', 'prep:emergency-preparedness-checklist', 'topic:camping'],
   'outdoor-survival': ['topic:camping', 'skill:water', 'skill:fire', 'skill:shelter', 'tool:water'],
   camping: ['topic:outdoor-survival', 'topic:first-aid', 'skill:shelter'],
-  'power-outage': ['grid:', 'grid:checklist', 'grid:what-to-do-if-the-internet-goes-down', 'sit:power', 'tool:fridge', 'tool:water', 'haz:winter'],
+  'power-outage': ['prep:power-outage-checklist', 'grid:', 'grid:checklist', 'grid:what-to-do-if-the-internet-goes-down', 'sit:power', 'tool:fridge', 'tool:water', 'haz:winter'],
   'storm-cleanup': ['haz:hurricane', 'haz:tornado', 'haz:flood', 'generator', 'elec-safe', 'food-cold', 'water', 'wound', 'sit:storm'],
   'power-radio': ['topic:power-outage', 'grid:', 'grid:what-to-do-when-cell-service-is-down'],
   'long-term-survival': ['list:1-year', 'tool:food', 'skill:food', 'topic:rebuild'],
@@ -85,18 +85,18 @@ export const PATH_MORE = {
 
 /** Disaster pages: the calculators and clean-up pages that go with each one. */
 export const HAZ_MORE = {
-  hurricane: ['tool:water', 'tool:fridge', 'topic:storm-cleanup', 'generator', 'grid:what-to-do-if-the-power-grid-goes-down'],
+  hurricane: ['prep:bug-out-bag-list', 'tool:water', 'tool:fridge', 'topic:storm-cleanup', 'generator', 'grid:what-to-do-if-the-power-grid-goes-down'],
   tornado: ['topic:storm-cleanup', 'chainsaw', 'roof-tarp', 'tool:water'],
   earthquake: ['tool:water', 'broken-bone', 'find-water'],
-  wildfire: ['burn', 'tool:water', 'pets'],
-  flood: ['topic:storm-cleanup', 'mold', 'tool:water', 'tool:fridge'],
+  wildfire: ['prep:bug-out-bag-list', 'burn', 'tool:water', 'pets'],
+  flood: ['prep:bug-out-bag-list', 'topic:storm-cleanup', 'mold', 'tool:water', 'tool:fridge'],
   winter: ['cold', 'warm', 'tool:fridge', 'generator', 'grid:what-to-do-if-the-power-grid-goes-down'],
   heat: ['heat', 'cool', 'dehydration', 'tool:water'],
 };
 
 /** Prep lists and "what's happening" pages: the calculator that sizes the job. */
-export const LIST_TOOLS = { '3-days': ['tool:water'], '2-weeks': ['tool:water', 'tool:food'], '3-months': ['tool:food', 'tool:water'], '1-year': ['tool:food', 'tool:water'] };
-export const SIT_TOOLS = { water: ['tool:water'], storm: ['tool:water', 'tool:fridge', 'topic:storm-cleanup'], power: ['tool:fridge', 'grid:what-to-do-if-the-power-grid-goes-down'] };
+export const LIST_TOOLS = { '3-days': ['tool:water', 'prep:bug-out-bag-list'], '2-weeks': ['tool:water', 'tool:food'], '3-months': ['tool:food', 'tool:water'], '1-year': ['tool:food', 'tool:water'] };
+export const SIT_TOOLS = { water: ['tool:water'], storm: ['tool:water', 'tool:fridge', 'topic:storm-cleanup'], power: ['prep:power-outage-checklist', 'tool:fridge', 'grid:what-to-do-if-the-power-grid-goes-down'], leave: ['prep:bug-out-bag-list'] };
 
 // Questions people type into Google about each first-aid guide. Only the question is written here.
 // The answer is always the guide's own words: its first steps, its "what not to do" list and its

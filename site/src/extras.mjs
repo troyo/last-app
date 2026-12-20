@@ -227,6 +227,7 @@ export const EXTRAS = {
   'list:3-days': {
     intro: 'Three days is the place to start. It covers the most common emergencies: a storm, a blackout or a boil-water notice. Most of this is already in your home. The job is to gather it in one place and fill the gaps.',
     faq: [
+      ['Is a 72-hour kit the same as a 3-day emergency kit?', 'Yes. 72 hours is 3 days. Both names mean the supplies to get your household through the first 3 days of a storm, blackout or other emergency without outside help.'],
       ['How much water do I need for 3 days?', '3 gallons for each person: 1 gallon a day for drinking and cooking. A family of four needs 12 gallons. Add more for pets and hot weather.'],
       ['What food is best for a 3-day kit?', 'Food that needs no cooking and no fridge: cans, peanut butter, crackers and bars. Pack a manual can opener.'],
       ['Where should I keep my emergency kit?', 'Somewhere cool, dry and easy to grab, like a hall closet. Make sure everyone in the house knows where it is.'],
