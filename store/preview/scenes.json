@@ -1,0 +1,120 @@
+{
+"total": 29.6,
+"end": 26.5,
+"scenes": [
+{
+"clip": "01-opening",
+"start": 0,
+"offset": 4.4,
+"head": "No power. No signal.<br>No problem."
+},
+{
+"clip": "02-maps",
+"start": 3.0,
+"offset": 1.6,
+"head": "Offline maps.<br>Walk to safety."
+},
+{
+"clip": "02-maps",
+"start": 3.85,
+"offset": 3.0,
+"head": null
+},
+{
+"clip": "02-maps",
+"start": 4.6,
+"offset": 9.3,
+"head": null
+},
+{
+"clip": "02-maps",
+"start": 5.7,
+"offset": 11.3,
+"head": null
+},
+{
+"clip": "03-hurt",
+"start": 7.7,
+"offset": 4.4,
+"head": "First aid,<br>step by step"
+},
+{
+"clip": "03-hurt",
+"start": 8.7,
+"offset": 10.0,
+"head": null
+},
+{
+"clip": "03-hurt",
+"start": 9.8,
+"offset": 40.2,
+"head": null
+},
+{
+"clip": "04-cpr",
+"start": 11.7,
+"offset": 12.4,
+"head": "Pictures that<br>show you how"
+},
+{
+"clip": "04-cpr",
+"start": 12.7,
+"offset": 16.9,
+"head": null
+},
+{
+"clip": "05-ask",
+"start": 14.5,
+"offset": 3.9,
+"head": "Ask anything.<br>Get clear steps."
+},
+{
+"clip": "05-ask",
+"start": 16.0,
+"offset": 6.6,
+"head": null
+},
+{
+"clip": "05-ask",
+"start": 17.0,
+"offset": 24.9,
+"head": null
+},
+{
+"clip": "06-search",
+"start": 18.2,
+"offset": 12.4,
+"head": "Search anything.<br>Find it fast."
+},
+{
+"clip": "07-hurricane",
+"start": 20.2,
+"offset": 4.6,
+"head": "Ready for your<br>local disasters"
+},
+{
+"clip": "07-hurricane",
+"start": 21.5,
+"offset": 7.2,
+"head": null
+},
+{
+"clip": "08-checklist",
+"start": 22.6,
+"offset": 7.0,
+"head": "Prep lists made<br>for your home"
+},
+{
+"clip": "09-tools",
+"start": 24.6,
+"offset": 2.8,
+"head": "Tools that work<br>off the grid"
+},
+{
+"clip": "09-tools",
+"start": 25.3,
+"offset": 6.5,
+"head": null
+}
+]
+}

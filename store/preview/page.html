@@ -1,0 +1,71 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:I;font-weight:800;src:url(InterDisplay-ExtraBold.otf)}
+@font-face{font-family:I;font-weight:600;src:url(InterDisplay-SemiBold.otf)}
+*{margin:0;box-sizing:border-box}
+body{width:886px;height:1920px;overflow:hidden;background:#1A5A3C;font-family:I;text-align:center;position:relative}
+#bg{position:absolute;left:11px;top:-543px;width:864px;height:1536px}
+#fade{position:absolute;left:0;right:0;top:793px;bottom:0;background:linear-gradient(180deg,rgba(26,90,60,0),#1A5A3C 200px)}
+.h{position:absolute;left:0;right:0;top:112px;font-weight:800;font-size:80px;line-height:1.06;letter-spacing:-1.9px;color:#fff;text-shadow:0 3px 22px rgba(0,0,20,.5);will-change:transform,opacity}
+#ph{position:absolute;left:115px;top:470px;width:656px;border-radius:112px;padding:10px;background:linear-gradient(145deg,#3A3F3D,#0E1110 40%,#2B302E);box-shadow:0 28px 84px rgba(0,20,10,.55),0 0 0 1.5px rgba(255,255,255,.18) inset}
+#sc{position:relative;width:636px;height:1382px;border-radius:102px;overflow:hidden;background:#F4F7F6}
+#sc img{position:absolute;left:0;top:0;width:636px;display:block}
+#end{position:absolute;inset:0;opacity:0}
+#endbg{position:absolute;left:-97px;top:0;width:1080px;height:1920px}
+#endshade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,50,34,0) 70%,rgba(10,50,34,.55) 90%)}
+#badge{position:absolute;left:293px;top:330px;width:300px;height:300px;border-radius:50%;background:linear-gradient(160deg,#22A077,#0B6B4F);box-shadow:0 24px 70px rgba(0,40,25,.45),0 0 0 10px rgba(255,255,255,.9)}
+#badge svg{position:absolute;left:62px;top:54px;width:176px;height:176px}
+#ring{position:absolute;left:293px;top:330px;width:300px;height:300px;border-radius:50%;border:6px solid #fff}
+#e1{position:absolute;left:0;right:0;top:700px;font-weight:800;font-size:112px;letter-spacing:-3px;color:#0E3B2C}
+#e2{position:absolute;left:0;right:0;top:838px;font-weight:600;font-size:46px;color:#0E3B2C}
+#app{position:absolute;left:0;right:0;top:1440px}
+#app img{width:176px;height:176px;border-radius:40px;box-shadow:0 14px 40px rgba(0,20,10,.45)}
+#app div{font-weight:800;font-size:64px;letter-spacing:-1.4px;color:#fff;margin-top:22px}
+#fine{position:absolute;left:0;right:0;top:1790px;font-weight:600;font-size:30px;color:rgba(255,255,255,.92)}
+</style></head><body>
+<img id="bg"><div id="fade"></div>
+<div class="h" id="h0"></div><div class="h" id="h1"></div>
+<div id="ph"><div id="sc"><img id="m0"><img id="m1"></div></div>
+<div id="end"><img id="endbg"><div id="endshade"></div><div id="ring"></div>
+<div id="badge"><svg viewBox="0 0 24 24"><path fill="#fff" d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg></div>
+<div id="e1">You’re ready.</div><div id="e2">For whatever comes next.</div>
+<div id="app"><img src="icon.png"><div>Last App</div></div>
+<div id="fine">Free to download. Some guides and maps need Unlimited.</div></div>
+<script>
+const $=id=>document.getElementById(id), cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const eo=x=>1-Math.pow(1-cl(x),3), back=x=>{x=cl(x);const c=1.9;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const pad=n=>String(n).padStart(4,'0');
+let C,cache={};
+function load(src){ if(!cache[src]){const i=new Image();i.src=src;cache[src]=i.decode().catch(()=>{});} return cache[src]; }
+async function setImg(el,src){ if(el.dataset.s!==src){ await load(src); el.src=src; el.dataset.s=src; await el.decode().catch(()=>{}); } }
+const frameOf=(s,t)=>{const n=C.counts[s.clip]; const f=Math.floor(((t-s.start)*(s.speed||1)+(s.offset||0))*30)+1; return `clips/${s.clip}/${pad(cl(f,1,n))}.jpg`;};
+window.init=c=>{C=c;};
+window.seek=async t=>{
+  const S=C.scenes, T=C.total, X=0.35;
+  // backdrop: night to morning over the whole video
+  const HS=S.filter(x=>x.head!=null), BG=[5,26,44,60,125,140,153,166,178]; let hk=0; for(let k=0;k<HS.length;k++) if(t>=HS[k].start) hk=k;
+  const hinb=t-HS[hk].start, from=hk?BG[hk-1]+(HS[hk].start-HS[hk-1].start)*3.5:BG[0], to=BG[hk]+hinb*3.5, m=eo(hinb/0.9);
+  const bf=cl(Math.round(from+(to-from)*m),1,190); await setImg($('bg'),`film/${pad(bf)}.jpg`);
+  const day=bf>100; for(const id of ['h0','h1']){ $(id).style.color=day?'#0E3B2C':'#fff'; $(id).style.textShadow=day?'none':'0 3px 22px rgba(0,0,20,.5)'; }
+  let i=0; for(let k=0;k<S.length;k++) if(t>=S[k].start) i=k;
+  const s=S[i], p=S[i-1], into=t-s.start;
+  await setImg($('m1'),frameOf(s,t)); $('m1').style.opacity=1;
+  if(p&&into<X){ await setImg($('m0'),frameOf(p,t)); $('m0').style.opacity=1; $('m1').style.opacity=cl(into/X); } else $('m0').style.opacity=0;
+  // headline: latest scene with a head
+  let hi=i; while(S[hi].head==null) hi--; let pi=hi-1; while(pi>=0&&S[pi].head==null) pi--;
+  const hin=t-S[hi].start, a=eo(hin/0.45);
+  $('h1').innerHTML=S[hi].head; $('h1').style.opacity=a; $('h1').style.transform=`translateY(${(1-a)*36}px)`;
+  if(pi>=0&&hin<0.3){ $('h0').innerHTML=S[pi].head; const o=1-cl(hin/0.3); $('h0').style.opacity=o; $('h0').style.transform=`translateY(${-(1-o)*30}px)`;} else $('h0').style.opacity=0;
+  // phone: rises in at the start, drops away for the end card
+  const rise=eo((t-0.15)/0.8), e=t-C.end, drop=e>0?Math.pow(cl(e/0.55),2):0;
+  $('ph').style.transform=`translateY(${(1-rise)*260+drop*1700}px)`; $('ph').style.opacity=rise;
+  if(e>0){ $('h1').style.opacity=1-cl(e/0.3); }
+  // end card
+  const E=$('end'); E.style.opacity=cl((e-0.1)/0.5);
+  if(e>0){ await setImg($('endbg'),'endbg.jpg');
+    const b=back((e-0.45)/0.55); $('badge').style.transform=`scale(${Math.max(0,b)}) rotate(${(1-cl((e-0.45)/0.55))*-25}deg)`;
+    const r=cl((e-0.8)/0.8); $('ring').style.transform=`scale(${1+r*0.75})`; $('ring').style.opacity=e>0.8?(1-r)*0.8:0;
+    const f=(id,d,dy=40)=>{const a=eo((e-d)/0.5); $(id).style.opacity=a; $(id).style.transform=`translateY(${(1-a)*dy}px)`;};
+    f('e1',0.8); f('e2',1.0); f('app',1.25); f('fine',1.5,0);
+  }
+};
+</script></body></html>
