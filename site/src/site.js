@@ -250,3 +250,17 @@ document.querySelectorAll('.faq').forEach(function (box) {
     li.addEventListener('keydown', function (e) { if (e.key === ' ' || e.key === 'Enter') { if (e.target.closest('a')) return; e.preventDefault(); flip(); } });
   });
 })();
+
+// Homepage on phones: a small "Scroll" hint appears after 2 seconds, and goes away once the reader scrolls.
+(function () {
+  var hero = document.querySelector('.hero.photo'), cue = hero && hero.querySelector('.scroll-cue');
+  if (!cue) return;
+  var gone = false;
+  var hide = function () { if (window.scrollY > 40) { gone = true; hero.classList.remove('cue'); window.removeEventListener('scroll', hide); } };
+  window.addEventListener('scroll', hide, { passive: true });
+  setTimeout(function () { if (!gone && window.scrollY <= 40) hero.classList.add('cue'); }, 2000);
+  cue.addEventListener('click', function () {
+    var next = document.querySelector('main');
+    if (next) next.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+})();

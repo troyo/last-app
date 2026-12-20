@@ -7,6 +7,26 @@
   "cleanUrls": true,
   "trailingSlash": true,
   "headers": [
-    { "source": "/(fonts|img)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=2592000" }] }
+    {
+      "source": "/(fonts|img)/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=2592000"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/skills/first-aid",
+      "destination": "/guides/first-aid/",
+      "statusCode": 301
+    },
+    {
+      "source": "/skills/first-aid/",
+      "destination": "/guides/first-aid/",
+      "statusCode": 301
+    }
   ]
 }

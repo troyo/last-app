@@ -56,8 +56,8 @@ export const SEO = {
 
   // ---------- prep lists ----------
   '/prep/3-day-emergency-kit/': {
-    title: '3-Day Emergency Kit Checklist: What to Pack and Why',
-    desc: 'The 3-day survival kit everyone should have for a storm or blackout: 1 gallon of water per person per day, no-cook food, a manual can opener and more.',
+    title: '72-Hour Kit Checklist: 3-Day Emergency Kit List',
+    desc: 'A 72-hour kit checklist: the 3-day survival kit for a storm or blackout. 1 gallon of water per person per day, no-cook food, a can opener and more.',
   },
   '/prep/2-week-emergency-supply-list/': {
     title: '2-Week Emergency Supply List for a Long Outage',
@@ -93,6 +93,11 @@ export const SEO = {
   '/grid-down/what-to-do-when-cell-service-is-down/': { title: 'What to Do When Cell Service Is Down: Reach Family' },
 
   // ---------- guide topics ----------
+  // The one first aid page. /skills/first-aid/ was merged into it in December 2026 (they competed in Google).
+  '/guides/first-aid/': {
+    title: 'First Aid Guide: What to Do First, With Pictures',
+    desc: 'A plain first aid guide for when help can’t come: bleeding, CPR, choking, cuts, burns and broken bones, one action per step, in the order to learn them.',
+  },
   '/guides/storm-cleanup/': {
     title: 'Storm Damage Cleanup: Safety Checklist, Step by Step',
     desc: 'Storm damage cleanup in a safe order: check for live wires and gas, take photos for insurance, tarp the roof, then dry the house in 1 to 2 days.',
@@ -102,10 +107,6 @@ export const SEO = {
   },
 
   // ---------- skill paths ----------
-  '/skills/first-aid/': {
-    title: 'First Aid Guide: What to Do First, With Pictures',
-    desc: 'A plain first aid guide for when help can’t come: bleeding, CPR, choking, cuts, burns and broken bones, one action per step, in the order to learn them.',
-  },
   '/skills/shelter/': {
     title: 'Shelter Survival Skills to Learn, in Order',
     desc: 'Build a shelter, find your way without GPS, signal for help and keep your group safe: the shelter guides to learn, in order, with pictures.',
