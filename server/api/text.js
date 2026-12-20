@@ -90,11 +90,13 @@ export function cleanPhone(raw) {
 
 /** The words of an invite. Fixed here so the server can't be used to send anything else. */
 export function inviteWords(to, from, link) {
-  const words = (why) =>
-    `${to ? `${to}, ` : ''}${from} added you to their emergency plan on Last App${why}: ${link} Reply STOP to opt out`;
-  // A text over 160 letters is billed as two, so long names drop the "why".
-  const full = words(', for when phones go down');
-  return full.length <= 160 ? full : words('');
+  const hi = to ? `${to}, ` : '';
+  const end = `${link} Reply STOP to opt out`;
+  // A text over 160 letters is billed as two, so long names get the short version.
+  const full = `${hi}${from} chose you for their emergency plan. If phones go down, find each other here: ${end}`;
+  return full.length <= 160
+    ? full
+    : `${hi}${from} chose you for their emergency plan on Last App: ${end}`;
 }
 
 /** Where a plan is parked, from its key: the same one-way sum the app uses (plan-share.ts). */
