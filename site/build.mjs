@@ -35,8 +35,8 @@ const TODAY = '@@PAGE_DATE@@';
 const UPDATED = '@@PAGE_MONTH@@';
 const monthOf = (day) => new Date(day + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 // One plain line on what Last App is. "Last app" is also an everyday phrase, so the site's structured data spells it out.
-// The one sentence that says what the product is. Keep it word for word the same on the homepage, in llms.txt and in the
-// Organization schema, so search engines and AI tools all read the same thing (SEO audit, December 2026).
+// The one sentence that says what the product is. Keep it word for word the same in llms.txt and the Organization schema; the homepage
+// hero carries a shorter version (Troy found the full sentence too long there), so search engines and AI tools all read the same thing (SEO audit, December 2026).
 const WHAT = 'Last App: Prepper’s Survival is an offline survival guide app for iPhone with first aid steps, disaster plans, prep checklists, offline maps and how-to guides saved on the phone, so they work with no power, no Wi-Fi and no cell service.';
 const DATES_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'src', 'page-dates.json');
 const oldDates = fs.existsSync(DATES_FILE) ? JSON.parse(fs.readFileSync(DATES_FILE, 'utf8')) : {};
@@ -1503,7 +1503,7 @@ const home = `${head({
   ${topbar()}
   <div class="hero-in"><div class="hero-text">
     <h1 aria-label="Are you prepared for whatever comes next?"><span class="ask" aria-hidden="true">Are you prepared for</span><span class="line" aria-hidden="true"><span class="swap" data-words='${esc(JSON.stringify(WORDS))}'>${WORDS[0]}</span>?</span></h1>
-    <p class="lede">${esc(WHAT)}</p>
+    <p class="lede">Last App: Prepper’s Survival is an offline survival guide app for iPhone. First aid, disaster plans and how-to guides that work with no power and no signal.</p>
     <div class="cta-row">${scanBadge('hero')}<span class="fine">Free to download.</span></div>
     <a class="duo-note" href="${DUO_URL}">Made for iPhone Duo: it opens like a book</a>
   </div></div>
