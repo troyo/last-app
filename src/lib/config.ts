@@ -26,6 +26,8 @@ export const PLAN_PAGE = 'https://trylastapp.com/plan/';
 // link is this page + "#" + the key.
 export const PLAN_SHORT_PAGE = 'https://trylastapp.com/p';
 export const PLAN_STORE_URL = 'https://last-app-codes.vercel.app/api/plan';
+/** One-tap invites: our server texts each person their invite (server/api/text.js). */
+export const PLAN_TEXT_URL = 'https://last-app-codes.vercel.app/api/text';
 
 // The support form in Settings (src/app/support.tsx) posts here. Web3Forms turns the post into
 // an email to the support inbox. The inbox address is set on their side and is never in the

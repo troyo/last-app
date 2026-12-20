@@ -45,6 +45,7 @@ import {
   saveSelf,
 } from '../lib/family';
 import { loadContacts, Person, textPeople } from '../lib/contacts';
+import { checkTexting, textInvites } from '../lib/plan-text';
 import {
   fetchPlan,
   linkMaker,
@@ -97,6 +98,10 @@ const messageMaker = async () => {
  * itself, so the person still taps Send. With no number (or no texting) the share sheet opens.
  */
 async function inviteOne(m: Member): Promise<boolean> {
+  // A first invite goes out from Last App's number when that is set up: nothing to send by
+  // hand. A second one to the same person always comes from this phone.
+  if (!m.invited && m.phone.trim() && (await checkTexting()) && (await textInvites([m])).length)
+    return true;
   const link = await linkMaker(getInvite().code);
   const words = nudgeText(m, link(m.id));
   const phone = m.phone.trim();
@@ -229,6 +234,28 @@ function Setup({ plan, change, setSelf, send }: Shared) {
     });
   };
   const homePin = hasPin(plan.self) ? { lat: plan.self.lat, lon: plan.self.lon } : undefined;
+  // One tap for everyone, when our server can text for them (see plan-text.ts).
+  const [canText, setCanText] = useState(false);
+  const [texting, setTexting] = useState(false);
+  useEffect(() => {
+    checkTexting().then(setCanText);
+  }, []);
+  const waiting = named.filter((m) => !m.invited && m.phone.trim());
+  const inviteAll = async () => {
+    setTexting(true);
+    const sent = await textInvites(waiting);
+    setTexting(false);
+    // Anyone it couldn't text is still on the list, with their own button, as before.
+    if (sent.length < waiting.length) setCanText(false);
+    if (!sent.length) return;
+    change({
+      sentAt: Date.now(),
+      members: getFamily().members.map((x) =>
+        sent.includes(x.id) ? { ...x, invited: Date.now() } : x,
+      ),
+    });
+  };
+  const oneTap = canText && waiting.length > 0;
   const invitedCount = named.filter((m) => m.invited).length;
   const nextUp = named.find((m) => !m.invited);
   const allInvited = named.length > 0 && !nextUp;
@@ -382,7 +409,9 @@ function Setup({ plan, change, setSelf, send }: Shared) {
               <Text style={sceneType.lead}>
                 {allInvited
                   ? 'When they join, their homes show up on your map.'
-                  : 'Each person gets their own text. It opens ready to go: just press Send.'}
+                  : oneTap
+                    ? 'One tap and we text each of them their own invite for you. It says it is from you.'
+                    : 'Each person gets their own text. It opens ready to go: just press Send.'}
               </Text>
               {!!plan.near.trim() && (
                 <Glass style={{ gap: 12 }}>
@@ -491,7 +520,20 @@ function Setup({ plan, change, setSelf, send }: Shared) {
               <SceneButton kind="quiet" label="Skip this one" onPress={() => setStep(6)} />
             </>
           )}
-          {step === 6 && nextUp && (
+          {step === 6 && nextUp && oneTap && (
+            <SceneButton
+              label={
+                texting
+                  ? 'Inviting'
+                  : waiting.length === 1
+                    ? `Invite ${waiting[0].name.trim().split(/\s+/)[0]}`
+                    : `Invite all ${waiting.length}`
+              }
+              disabled={texting}
+              onPress={inviteAll}
+            />
+          )}
+          {step === 6 && nextUp && !oneTap && (
             <SceneButton
               label={`Invite ${nextUp.name.trim().length <= 18 ? nextUp.name.trim() : nextUp.name.trim().split(/\s+/)[0]}`}
               onPress={() => invite(nextUp)}

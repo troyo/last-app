@@ -44,3 +44,21 @@ is a one-way sum of the key (22 letters), so the link doesn't carry it and it ca
   (see `vercel.json`). Set env `CRON_SECRET` so only Vercel can trigger the sweep.
 - Per network address per day: 30 new plans, 300 saves, 40 wrong codes.
 - The website needs its rewrite (`site/vercel.json`: `/p` to `/plan/`) published too.
+
+## One-tap invite texts (`api/text.js`)
+
+The app can ask this server to text each person their group invite from Last App's own
+number, so nobody has to press Send per person. It is OFF until these env variables are set
+in Vercel; while off, the app opens the phone's own Messages as before.
+
+- `TEXT_PROVIDER`: `twilio` or `telnyx`
+- `TEXT_FROM`: the sending number (`+1...`), or a Twilio Messaging Service id (`MG...`)
+- `TWILIO_SID` + `TWILIO_TOKEN`, or `TELNYX_KEY`
+- `TEXT_SALT`: a long random string (phone numbers are only ever stored as a salted hash)
+- `TEXT_DAILY_MAX` (optional): most texts a day for everyone together, 300 if unset
+
+Before turning it on: register the number with the carriers (A2P 10DLC brand + campaign, or
+toll-free verification), and turn on message redaction at the provider, because each text
+holds an invite link. The limits (one text per number per plan, 15 numbers per plan, 3 a
+month per number, daily caps) are at the top of `api/text.js`. US and Canada numbers only.
+The real provider calls have not been run against Twilio or Telnyx yet: send a test first.
