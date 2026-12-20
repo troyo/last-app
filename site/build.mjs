@@ -1506,6 +1506,7 @@ const home = `${head({
     <p class="lede">Last App is an offline survival guide app for iPhone. First aid, disaster plans and how-to guides that work with no power and no signal.</p>
     <div class="cta-row">${scanBadge('hero')}<span class="fine">Free to download.</span></div>
     <a class="duo-note" href="${DUO_URL}">Made for iPhone Duo: it opens like a book</a>
+    <button class="scroll-cue" type="button" aria-label="Scroll down to read more"><span>Scroll</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.3 9.3a1 1 0 0 1 1.4 0l5.3 5.3 5.3-5.3a1 1 0 1 1 1.4 1.4l-6 6a1 1 0 0 1-1.4 0l-6-6a1 1 0 0 1 0-1.4z"/></svg></button>
   </div></div>
 </div>
 <main>

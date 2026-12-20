@@ -342,13 +342,21 @@ ol.picks .pick-what { font-size: 15px; font-weight: 600; text-transform: upperca
   .hero.photo { min-height: 100svh; }
   .hero.photo .hero-in { padding: 84px 0 46svh; }
 }
+.scroll-cue { display: none; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+@keyframes cue-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
+@media (prefers-reduced-motion: reduce) { .hero.photo.cue .scroll-cue svg { animation: none !important; } }
 /* Phones held upright: the words sit a little lower in the sky, and the download button rests on the grass at the
    bottom of the photo, so the cabin has room between them (Troy, December 2026). */
 @media (max-width: 760px) and (orientation: portrait) and (min-height: 600px) {
-  .hero.photo .hero-in { padding: clamp(92px, 13svh, 116px) 0 calc(26px + env(safe-area-inset-bottom, 0px)); }
+  .hero.photo .hero-in { padding: clamp(92px, 13svh, 116px) 0 calc(10px + env(safe-area-inset-bottom, 0px)); }
   .hero.photo .hero-text { flex: 1; display: flex; flex-direction: column; }
   .hero.photo .cta-row { margin-top: auto; padding-top: 24px; justify-content: space-between; }
   .hero.photo .fine { text-shadow: 0 1px 12px rgba(8, 18, 34, 0.7); }
+  /* "Scroll" with a small arrow, under the button. It fades in after 2 seconds on the page (site.js) and goes away once the reader scrolls. */
+  .hero.photo .scroll-cue { display: flex; flex-direction: column; align-items: center; gap: 0; align-self: center; margin-top: 14px; padding: 6px 18px 2px; opacity: 0; visibility: hidden; transition: opacity 0.6s ease, visibility 0.6s; color: #fff; font: inherit; font-weight: 600; font-size: 15px; letter-spacing: 0.02em; text-shadow: 0 1px 12px rgba(8, 18, 34, 0.7); }
+  .hero.photo .scroll-cue svg { width: 24px; height: 24px; fill: currentColor; filter: drop-shadow(0 1px 6px rgba(8, 18, 34, 0.7)); }
+  .hero.photo.cue .scroll-cue { opacity: 1; visibility: visible; }
+  .hero.photo.cue .scroll-cue svg { animation: cue-bounce 1.6s ease-in-out infinite; }
   .shade, [data-phase='morning'] .shade, [data-phase='day'] .shade { background: linear-gradient(180deg, rgba(8, 18, 34, 0.5) 0%, rgba(8, 18, 34, 0.34) 44%, rgba(8, 18, 34, 0) 60%, rgba(8, 18, 34, 0) 78%, rgba(8, 18, 34, 0.62) 100%); }
   [data-phase='morning'] .shade, [data-phase='day'] .shade { background: linear-gradient(180deg, rgba(8, 22, 44, 0.66) 0%, rgba(8, 22, 44, 0.52) 44%, rgba(8, 22, 44, 0.08) 60%, rgba(8, 22, 44, 0) 78%, rgba(8, 18, 34, 0.6) 100%); }
 }
