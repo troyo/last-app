@@ -342,6 +342,16 @@ ol.picks .pick-what { font-size: 15px; font-weight: 600; text-transform: upperca
   .hero.photo { min-height: 100svh; }
   .hero.photo .hero-in { padding: 84px 0 46svh; }
 }
+/* Phones held upright: the words sit a little lower in the sky, and the download button rests on the grass at the
+   bottom of the photo, so the cabin has room between them (Troy, December 2026). */
+@media (max-width: 760px) and (orientation: portrait) and (min-height: 600px) {
+  .hero.photo .hero-in { padding: clamp(92px, 13svh, 116px) 0 calc(26px + env(safe-area-inset-bottom, 0px)); }
+  .hero.photo .hero-text { flex: 1; display: flex; flex-direction: column; }
+  .hero.photo .cta-row { margin-top: auto; padding-top: 24px; justify-content: space-between; }
+  .hero.photo .fine { text-shadow: 0 1px 12px rgba(8, 18, 34, 0.7); }
+  .shade, [data-phase='morning'] .shade, [data-phase='day'] .shade { background: linear-gradient(180deg, rgba(8, 18, 34, 0.5) 0%, rgba(8, 18, 34, 0.34) 44%, rgba(8, 18, 34, 0) 60%, rgba(8, 18, 34, 0) 78%, rgba(8, 18, 34, 0.62) 100%); }
+  [data-phase='morning'] .shade, [data-phase='day'] .shade { background: linear-gradient(180deg, rgba(8, 22, 44, 0.66) 0%, rgba(8, 22, 44, 0.52) 44%, rgba(8, 22, 44, 0.08) 60%, rgba(8, 22, 44, 0) 78%, rgba(8, 18, 34, 0.6) 100%); }
+}
 @media (min-width: 761px) {
   .shade { background: linear-gradient(90deg, rgba(8, 18, 34, 0.84) 0%, rgba(8, 18, 34, 0.58) 40%, rgba(8, 18, 34, 0) 68%), linear-gradient(0deg, rgba(8, 18, 34, 0.55), transparent 30%); }
   .hero.photo .hero-in { justify-content: center; padding: 110px 0 90px; }
