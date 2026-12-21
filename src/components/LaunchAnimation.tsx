@@ -1,36 +1,59 @@
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
-import { Text } from './ui';
+import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
+  ImageSourcePropType,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 
-// Same green as the phone's own launch screen (app.json, expo-splash-screen).
-const BG = '#0F5C42';
-// The campfire is drawn on a 1024 grid (same as the app icon) and scaled down.
-const S = 230;
-const k = S / 1024;
-// Where the flame sits on the logs, so it grows up from there.
-const FLAME_BASE = 697 * k;
+// "First light". Plays every time the app opens: by day the sun comes up over the family from
+// the opening film, and in the evening dusk falls and their campfire catches. It is made of
+// still pictures that fade and move (tools/film/export-open.js draws them), so it is ready
+// the moment the app is. Tap to skip.
+// While it fades out, taps go straight through to the screen underneath.
+
+// Same color and same name picture as the phone's own launch screen (app.json,
+// expo-splash-screen), so nothing jumps when this takes over.
+const BG = '#0A1830';
+const NAME = 600;
+
 // How long the show runs before it fades away to the app.
-const SHOW_MS = 760;
-// Sparks: where each starts (on the 1024 grid), how far it drifts sideways, and how big it is.
-const SPARKS = [
-  { x: 470, drift: -70, size: 14 },
-  { x: 560, drift: 60, size: 14 },
-  { x: 430, drift: -150, size: 10 },
-  { x: 600, drift: 140, size: 10 },
-  { x: 515, drift: 20, size: 18 },
-  { x: 500, drift: -30, size: 8 },
+const SHOW_MS = 1150;
+
+// The scene is drawn on a grid 844 tall, with x counted from the middle.
+const GRID = 844;
+const ASPECT = 1152 / 1600;
+
+const DAY = [
+  require('../../assets/open/day.jpg'),
+  require('../../assets/open/dawn.jpg'),
+  require('../../assets/open/night.jpg'),
+];
+const EVENING = [
+  require('../../assets/open/night.jpg'),
+  require('../../assets/open/lit.jpg'),
+  require('../../assets/open/dusk.jpg'),
 ];
 
-// Plays every time the app opens. The phone shows the cream badge with unlit logs; then the
-// fire catches with a little bounce and a flicker, sparks fly up and out, and the name pops
-// in. Well under a second, so the app opens fast. Tap to skip.
-// While it fades out, taps go straight through to the screen underneath.
+/** Matches Home's greeting: it says "Good evening" from 6 PM. */
+function isEvening(): boolean {
+  const h = new Date().getHours();
+  return h < 5 || h >= 18;
+}
+
 export function LaunchAnimation({ onDone, onReady }: { onDone: () => void; onReady?: () => void }) {
   const t = useRef(new Animated.Value(0)).current; // 0 → 1 over the show
   const out = useRef(new Animated.Value(1)).current; // whole screen fading away
+  const [evening] = useState(isEvening);
   const [gone, setGone] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const finished = useRef(false);
+  const { width, height } = useWindowDimensions();
 
   const leave = (ms: number) => {
     if (finished.current) return;
@@ -46,11 +69,16 @@ export function LaunchAnimation({ onDone, onReady }: { onDone: () => void; onRea
   // never an empty frame between the two. The show starts at that moment, not before.
   const [drawn, setDrawn] = useState(false);
   const told = useRef(false);
+  const waiting = useRef(4); // the three scenes and the name
   const ready = () => {
     if (told.current) return;
     told.current = true;
     setDrawn(true);
     requestAnimationFrame(() => onReady?.());
+  };
+  const loaded = () => {
+    waiting.current -= 1;
+    if (waiting.current <= 0) ready();
   };
   useEffect(() => {
     const safety = setTimeout(ready, 600); // never wait forever on a picture
@@ -66,9 +94,9 @@ export function LaunchAnimation({ onDone, onReady }: { onDone: () => void; onRea
       .then((calm) => {
         if (!alive) return;
         if (calm) {
-          // No movement for people who asked for less: show it lit, then fade.
+          // No movement for people who asked for less: show the finished scene, then fade.
           t.setValue(1);
-          setTimeout(() => leave(250), 400);
+          setTimeout(() => leave(250), 500);
           return;
         }
         Animated.timing(t, {
@@ -76,7 +104,7 @@ export function LaunchAnimation({ onDone, onReady }: { onDone: () => void; onRea
           duration: SHOW_MS,
           easing: Easing.linear,
           useNativeDriver: true,
-        }).start(() => setTimeout(() => leave(200), 60));
+        }).start(() => leave(260));
       });
     return () => {
       alive = false;
@@ -86,127 +114,127 @@ export function LaunchAnimation({ onDone, onReady }: { onDone: () => void; onRea
 
   if (gone) return null;
 
-  const span = (from: number, to: number, a: number, b: number) =>
-    t.interpolate({ inputRange: [from, to], outputRange: [a, b], extrapolate: 'clamp' });
-  // The flame leaps up from its base, overshoots like it just caught, then keeps flickering.
-  const grow = t.interpolate({
-    inputRange: [0.02, 0.26, 0.38, 0.5, 0.64, 0.78, 0.9, 1],
-    outputRange: [0, 1.16, 0.93, 1.05, 0.98, 1.03, 0.99, 1],
-    extrapolate: 'clamp',
-  });
-  // A small sway, so the fire looks alive and not like a picture being stretched.
-  const sway = t.interpolate({
-    inputRange: [0.26, 0.42, 0.58, 0.74, 0.9, 1],
-    outputRange: ['0deg', '-3deg', '2.5deg', '-2deg', '1deg', '0deg'],
-    extrapolate: 'clamp',
-  });
-  // The whole badge gives a little bump the moment the fire catches.
-  const bump = t.interpolate({
-    inputRange: [0, 0.2, 0.34, 0.5],
-    outputRange: [1, 1, 1.05, 1],
-    extrapolate: 'clamp',
-  });
-  const lift = FLAME_BASE - S / 2; // scale around the base, not the middle
-  const spark = (i: number) => {
-    const sp = SPARKS[i];
-    // They burst out as the fire catches, one a beat after the other.
-    const a = 0.2 + i * 0.07;
-    const b = Math.min(a + 0.42, 1);
-    return {
-      left: sp.x * k,
-      top: 330 * k,
-      width: sp.size * k,
-      height: sp.size * k,
-      borderRadius: (sp.size / 2) * k,
-      opacity: t.interpolate({
-        inputRange: [a, a + 0.06, b],
-        outputRange: [0, 1, 0],
-        extrapolate: 'clamp',
-      }),
-      transform: [
-        { translateX: span(a, b, 0, sp.drift * k) },
-        { translateY: span(a, b, 0, -(190 + (i % 3) * 40) * k) },
-        { scale: span(a, b, 1, 0.5) },
-      ],
-    };
-  };
+  const span = (from: number, to: number, a: number, b: number, easing?: (n: number) => number) =>
+    t.interpolate({
+      inputRange: [from, to],
+      outputRange: [a, b],
+      extrapolate: 'clamp',
+      easing,
+    });
 
-  const pic = { position: 'absolute' as const, left: 0, top: 0, width: S, height: S };
+  // Fill the screen with the scene. When some has to be cut off the top and bottom (a folding
+  // phone held open), keep the sky for the name and the family above the bottom edge.
+  const w = Math.max(width, height * ASPECT);
+  const h = w / ASPECT;
+  const k = h / GRID;
+  const scene = { left: (width - w) / 2, top: -(h - height) * 0.41, width: w, height: h };
+  /** A spot on the grid, in points inside the scene. */
+  const at = (x: number, y: number, wide: number, high: number) => ({
+    position: 'absolute' as const,
+    left: w / 2 + x * k,
+    top: y * k,
+    width: wide * k,
+    height: high * k,
+  });
+
+  const [last, middle, first] = evening ? EVENING : DAY;
+  const picture = (
+    source: ImageSourcePropType,
+    opacity?: Animated.AnimatedInterpolation<number>
+  ) => (
+    <Animated.Image
+      source={source}
+      onLoad={loaded}
+      onError={loaded}
+      fadeDuration={0}
+      style={[StyleSheet.absoluteFill, { width: w, height: h }, opacity && { opacity }]}
+    />
+  );
+
+  // The flame. By day it is already burning and settles as the sun takes over; in the evening
+  // it leaps up from the logs, overshoots like it just caught, then flickers.
+  const burn = t.interpolate(
+    evening
+      ? {
+          inputRange: [0.2, 0.36, 0.45, 0.56, 0.68, 0.8, 0.9, 1],
+          outputRange: [0, 1.14, 0.94, 1.05, 0.98, 1.04, 0.98, 1],
+          extrapolate: 'clamp',
+        }
+      : {
+          inputRange: [0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.85, 1],
+          outputRange: [1, 1.05, 0.95, 0.98, 0.85, 0.82, 0.74, 0.76],
+          extrapolate: 'clamp',
+        }
+  );
+  const sway = t.interpolate({
+    inputRange: [0, 0.2, 0.35, 0.5, 0.65, 0.8, 1],
+    outputRange: ['0deg', '-2deg', '2.5deg', '-2deg', '2deg', '-1.5deg', '1deg'],
+  });
+  const lift = 29 * k; // from the middle of the flame's picture down to where it sits
 
   return (
     <Animated.View
       style={[StyleSheet.absoluteFill, s.wrap, { opacity: out }]}
       pointerEvents={leaving ? 'none' : 'auto'}
     >
+      {/* White clock and battery over the night sky, until Home takes over. */}
+      {!leaving && <StatusBar style="light" />}
       <Pressable style={s.fill} onPress={() => leave(120)} accessibilityLabel="Last App is opening">
-        <Animated.View style={{ width: S, height: S, transform: [{ scale: bump }] }}>
+        <Animated.View style={[s.scene, scene, { opacity: span(0, 0.12, 0, 1) }]}>
+          {picture(last)}
+          {!evening && (
+            <>
+              <Animated.View
+                style={[
+                  at(-34.6, 251.2, 55, 55),
+                  s.sun,
+                  {
+                    borderRadius: 27.5 * k,
+                    transform: [{ translateY: span(0.3, 1, 72 * k, 0, Easing.out(Easing.cubic)) }],
+                  },
+                ]}
+              />
+              <Animated.Image
+                source={require('../../assets/open/ridge.png')}
+                fadeDuration={0}
+                style={at(-60, 240, 120, 180)}
+              />
+            </>
+          )}
+          {picture(middle, evening ? span(0.55, 0.95, 1, 0) : span(0.42, 0.85, 1, 0))}
+          {picture(first, evening ? span(0.2, 0.62, 1, 0) : span(0.1, 0.5, 1, 0))}
           <Animated.Image
-            source={require('../../assets/launch-disc.png')}
-            fadeDuration={0}
-            style={pic}
-          />
-          <Animated.Image
-            source={require('../../assets/launch-flame.png')}
+            source={require('../../assets/open/flame.png')}
             fadeDuration={0}
             style={[
-              pic,
+              at(-30, 500, 60, 80),
               {
-                opacity: span(0.02, 0.1, 0, 1),
                 transform: [
                   { translateY: lift },
                   { rotate: sway },
-                  { scale: grow },
+                  { scale: burn },
                   { translateY: -lift },
                 ],
               },
             ]}
           />
-          <Animated.Image
-            source={require('../../assets/launch-logs.png')}
-            onLoad={ready}
-            onError={ready}
-            fadeDuration={0}
-            style={pic}
-          />
-          {SPARKS.map((_, i) => (
-            <Animated.View key={i} style={[s.spark, spark(i)]} />
-          ))}
         </Animated.View>
-        {/* The words hang below the middle so the badge stays exactly where the
-            phone's own launch screen drew it. No jump when we take over. */}
-        <View style={s.words} pointerEvents="none">
-          <Animated.View
-            style={{
-              opacity: span(0.34, 0.52, 0, 1),
-              transform: [
-                { translateY: span(0.34, 0.56, 14, 0) },
-                // The name pops in a touch too big and settles.
-                {
-                  scale: t.interpolate({
-                    inputRange: [0.34, 0.52, 0.66],
-                    outputRange: [0.9, 1.05, 1],
-                    extrapolate: 'clamp',
-                  }),
-                },
-              ],
-            }}
-          >
-            <Text style={s.name}>Last App</Text>
-          </Animated.View>
-          <Animated.View style={{ opacity: span(0.5, 0.74, 0, 1) }}>
-            <Text style={s.line}>Ready when nothing else works</Text>
-          </Animated.View>
-        </View>
+        <Animated.Image
+          source={require('../../assets/open/name.png')}
+          onLoad={loaded}
+          onError={loaded}
+          fadeDuration={0}
+          style={s.name}
+        />
       </Pressable>
     </Animated.View>
   );
 }
 
 const s = StyleSheet.create({
-  wrap: { backgroundColor: BG, zIndex: 100 },
+  wrap: { backgroundColor: BG, zIndex: 100, overflow: 'hidden' },
   fill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  words: { position: 'absolute', left: 0, right: 0, top: '50%', marginTop: S / 2 + 4 },
-  spark: { position: 'absolute', backgroundColor: '#FFD36B' },
-  name: { color: '#FFFFFF', fontSize: 34, fontWeight: '800', textAlign: 'center' },
-  line: { color: '#E4F1EA', fontSize: 17, fontWeight: '600', marginTop: 4, textAlign: 'center' },
+  scene: { position: 'absolute' },
+  sun: { backgroundColor: '#FFF4CD' },
+  name: { width: NAME, height: NAME, flexShrink: 0 },
 });

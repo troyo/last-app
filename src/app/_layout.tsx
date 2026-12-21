@@ -60,8 +60,13 @@ export default function RootLayout() {
   const [opening, setOpening] = useState(hasSeenWelcome);
   // With the opening animation, the launch screen is only let go once the animation has drawn
   // its first frame (see onReady below). Hiding it earlier showed a black flash in between.
+  // On the very first launch the welcome page lets it go, once its film is up (welcome.tsx):
+  // before that, all there is to see is an empty Home on its way to the welcome page. The
+  // timer is only for a first launch that lands somewhere else, like from a friend's link.
   useEffect(() => {
-    if (!opening) SplashScreen.hideAsync().catch(() => {});
+    if (opening) return;
+    const safety = setTimeout(() => SplashScreen.hideAsync().catch(() => {}), 1500);
+    return () => clearTimeout(safety);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -109,7 +114,10 @@ export default function RootLayout() {
           }}
         >
           <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Home' }} />
-          <Stack.Screen name="welcome" options={{ headerShown: false, gestureEnabled: false }} />
+          <Stack.Screen
+            name="welcome"
+            options={{ headerShown: false, gestureEnabled: false, animation: 'none' }}
+          />
           <Stack.Screen name="agree" options={{ headerShown: false, gestureEnabled: false }} />
           <Stack.Screen name="ask" options={{ title: 'Ask anything' }} />
           <Stack.Screen name="place" options={{ headerShown: false }} />
