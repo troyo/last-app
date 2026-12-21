@@ -713,6 +713,7 @@ table.amounts { width: 100%; border-collapse: collapse; font-size: 17px; line-he
 
 /* The app tour. Wide screens: one phone, and a list that changes what it shows. Phones: cards to swipe. */
 .tour { margin-top: 40px; }
+@media (min-width: 1061px) { .center .sub { max-width: 44em; text-wrap: balance; } }
 .tour-item h3 { font-size: 26px; }
 .tour-item p { margin-top: 10px; }
 .tour-item ul { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; font-weight: 600; font-size: 17px; }
@@ -720,12 +721,14 @@ table.amounts { width: 100%; border-collapse: collapse; font-size: 17px; line-he
 .tour-dots { display: none; }
 @media (min-width: 860px) {
   .tour { position: relative; min-height: 640px; padding-right: calc(50% + 36px); display: flex; flex-direction: column; justify-content: center; }
-  .tour-item { border-top: 1px solid rgba(14, 27, 43, 0.14); } .tour-item:last-of-type { border-bottom: 1px solid rgba(14, 27, 43, 0.14); }
-  .tour-item h3 { padding: 20px 0; cursor: pointer; color: #42505f; transition: color 0.2s ease; } .tour-item h3:hover, .tour-item.on h3 { color: var(--ink); }
+  /* No divider lines (Troy): the open feature sits on a white panel, the rest are plain headings. */
+  .tour-item { padding: 0 26px; border-radius: 16px; transition: background 0.3s ease; } .tour-item.on { background: #fff; margin: 8px 0; }
+  .tour-item h3 { padding: 15px 0; cursor: pointer; color: #42505f; transition: color 0.2s ease; } .tour-item h3:hover, .tour-item.on h3 { color: var(--ink); }
   .tour-item h3:focus-visible { outline: 3px solid var(--green); outline-offset: -2px; border-radius: 6px; }
   .js .tour-more { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 0.3s ease, visibility 0.3s; } .tour-more > div { overflow: hidden; }
   .js .on .tour-more { grid-template-rows: 1fr; visibility: visible; }
-  .tour-more ul { padding-bottom: 24px; } .tour-more p { margin-top: 0; max-width: 28em; }
+  .tour-item.on h3 { padding-top: 24px; }
+  .tour-more ul { padding-bottom: 26px; } .tour-more p { margin-top: 0; max-width: 28em; }
   .tour .shot { position: absolute; top: 0; right: 0; bottom: 0; width: calc(50% - 36px); padding: 44px 20px 0; align-items: flex-end; opacity: 0; transition: opacity 0.35s ease; }
   .tour .on .shot { opacity: 1; }
   .tour .phone { width: min(360px, 84%); }
@@ -750,19 +753,19 @@ table.amounts { width: 100%; border-collapse: collapse; font-size: 17px; line-he
 .fold-btn { all: unset; box-sizing: border-box; display: flex; width: 100%; align-items: center; justify-content: space-between; cursor: pointer; }
 @media (min-width: 761px) { .fold-btn { cursor: default; pointer-events: none; } }
 @media (max-width: 760px) {
-  .js .fold { border-bottom: 1px solid var(--line); } .dir { border-top: 1px solid var(--line); margin-top: 30px; }
+  .dir { margin-top: 24px; }
   .js .fold ul { display: none; } .js .fold.open ul { display: block; margin: 0; padding-bottom: 14px; }
-  .fold-btn { min-height: 58px; -webkit-tap-highlight-color: transparent; } .fold-btn:focus-visible { outline: 3px solid var(--green); }
+  .fold-btn { min-height: 52px; -webkit-tap-highlight-color: transparent; } .fold-btn:focus-visible { outline: 3px solid var(--green); }
   .fold-btn::after { content: ''; flex: none; width: 10px; height: 10px; margin: -5px 6px 0 14px; border-right: 2.4px solid currentColor; border-bottom: 2.4px solid currentColor; transform: rotate(45deg); transition: transform 0.2s ease; } .fold.open .fold-btn::after { transform: rotate(-135deg); margin-top: 5px; }
   .dir h3 { font-size: 20px; } .dir li a { padding: 11px 0; font-size: 18px; }
-  .js .fcols { display: block; } .js footer .fold { border-color: rgba(255, 255, 255, 0.16); } .js .fcols h4 { margin: 0; font-size: 18px; color: #fff; }
+  .js .fcols { display: block; } .js .fcols h4 { margin: 0; font-size: 18px; color: #fff; }
   .js .fcols li a { display: block; padding: 10px 0; font-size: 17px; }
   footer { padding-top: 28px; }
   /* disaster tiles: icon beside the name, so ten fit on one screen */
   .tiles { gap: 10px; } .tile { flex: 0 0 calc((100% - 10px) / 2); min-width: 0; flex-direction: row; text-align: left; gap: 10px; min-height: 66px; padding: 10px; font-size: 16px; }
   .tile .ico { width: 38px; height: 38px; border-radius: 10px; } .tile .ico svg { width: 23px; height: 23px; }
   section { padding: 64px 0; }
-  .numbers .grid { grid-template-columns: 1fr; gap: 0; margin-top: 22px; } .numbers .grid > div { display: grid; grid-template-columns: 116px 1fr; align-items: center; gap: 16px; text-align: left; padding: 14px 0; border-top: 1px solid rgba(255, 255, 255, 0.16); } .numbers b { font-size: 42px; } .numbers span { margin: 0; font-size: 18px; line-height: 1.35; }
+  .numbers .grid { grid-template-columns: 1fr; gap: 0; margin-top: 22px; } .numbers .grid > div { display: grid; grid-template-columns: 116px 1fr; align-items: center; gap: 16px; text-align: left; padding: 10px 0; } .numbers b { font-size: 42px; } .numbers span { margin: 0; font-size: 18px; line-height: 1.35; }
 }
 
 /* Jump links under the title of a guide (phones), and the topic list on the main guides page. */
