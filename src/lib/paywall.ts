@@ -386,18 +386,17 @@ const DEFAULT_TEXT: PaywallText = {
   lines: [
     ['All {total} guides', 'saved on your phone'],
     ['Offline maps', 'with walking directions'],
-    ['Medical help', 'without a doctor'],
+    ['First aid steps', 'you can do yourself'],
   ],
   yearlyNote: 'Nothing to pay today.',
   timeline: [
     ['Today', 'Full access, free'],
-    ['Day {remind}', 'We remind you'],
     ['Day {days}', '{yearly} a year starts'],
   ],
   lifetime: 'Rather pay once?',
   cta: 'Start {days}-day free trial',
   under: 'Then {yearly} a year. Cancel anytime.',
-  blocks: ['lines', 'plan', 'timeline', 'lifetime'],
+  blocks: ['lines', 'plan', 'lifetime'],
   back: {
     title: 'Still want to try it free?',
     lead: 'Get everything for {days} days. If it’s not for you, cancel and pay nothing.',
