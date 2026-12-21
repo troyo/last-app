@@ -132,6 +132,8 @@ export default function Paywall() {
       ? dealt
       : 'classic';
   const lean = offer === 'trial';
+  // Test: Lifetime as a full row next to Yearly, instead of the text link.
+  const rows = lean && variant('plans') === 'rows';
   const fresh = offer !== 'classic';
   const have = total - extra;
   const profile = getProfile();
@@ -430,7 +432,7 @@ export default function Paywall() {
     </>
   );
   const plans =
-    lean && picked === 'yearly' ? (
+    lean && picked === 'yearly' && !rows ? (
       leanPlans
     ) : (
       <>
@@ -441,7 +443,13 @@ export default function Paywall() {
             name="Yearly"
             price={yearly}
             per="a year"
-            note={days > 0 ? 'Cancel anytime.' : 'Renews yearly. Cancel anytime.'}
+            note={
+              days > 0
+                ? lean
+                  ? text.yearlyNote
+                  : 'Cancel anytime.'
+                : 'Renews yearly. Cancel anytime.'
+            }
             badge={days > 0 ? `${days} days free` : undefined}
           />
           <PlanRow
