@@ -1,7 +1,7 @@
 import { Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { ReactNode, useEffect, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, StyleSheet } from 'react-native';
 import { refreshPaywallConfig } from '../lib/paywall';
 import { checkStore } from '../lib/purchases';
 import { StatusBar } from 'expo-status-bar';
@@ -60,12 +60,17 @@ export default function RootLayout() {
   const [opening, setOpening] = useState(hasSeenWelcome);
   // With the opening animation, the launch screen is only let go once the animation has drawn
   // its first frame (see onReady below). Hiding it earlier showed a black flash in between.
-  // On the very first launch the welcome page lets it go, once its film is up (welcome.tsx):
-  // before that, all there is to see is an empty Home on its way to the welcome page. The
-  // timer is only for a first launch that lands somewhere else, like from a friend's link.
+  // On the very first launch there is only an empty Home to see until the welcome page is up. The
+  // launch screen stays until the phone itself says another page is on screen, and a cover in the
+  // same night blue lies over Home, so even a slow phone never shows it.
+  const [covered, setCovered] = useState(!opening);
+  const reveal = () => {
+    setCovered(false);
+    SplashScreen.hideAsync().catch(() => {});
+  };
   useEffect(() => {
     if (opening) return;
-    const safety = setTimeout(() => SplashScreen.hideAsync().catch(() => {}), 1500);
+    const safety = setTimeout(reveal, 5000); // never stay stuck on the launch screen
     return () => clearTimeout(safety);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -87,6 +92,11 @@ export default function RootLayout() {
       {/* The pages take all the room; night mode's "turn off" strip sits under them. */}
       <View style={{ flex: 1 }}>
         <Stack
+          screenListeners={({ route }) => ({
+            transitionEnd: () => {
+              if (covered && route.name !== '(tabs)') reveal();
+            },
+          })}
           // Every page sits on the same soft wash of color, with its title bar drawn on top of
           // it (not on a separate strip), so the glass look runs edge to edge.
           screenLayout={({ children, options, route }) => (
@@ -159,6 +169,7 @@ export default function RootLayout() {
       {/* Night mode's red wash goes over everything; the low-battery offer over that. */}
       <NightWash />
       <BatteryPrompt />
+      {covered && <FirstCover onElsewhere={reveal} />}
       {opening && (
         <LaunchAnimation
           onReady={() => SplashScreen.hideAsync().catch(() => {})}
@@ -172,6 +183,22 @@ export default function RootLayout() {
       )}
     </LibraryProvider>
   );
+}
+
+/**
+ * Night blue over the empty Home of a first launch, until the welcome page is up. A first launch
+ * from a link can open another tab instead, and stays there: then there is nothing to wait for.
+ */
+function FirstCover(props: { onElsewhere: () => void }) {
+  const path = usePathname();
+  const { onElsewhere } = props;
+  useEffect(() => {
+    if (path === '/' || path === '/welcome') return;
+    const t = setTimeout(onElsewhere, 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [path]);
+  return <View style={[StyleSheet.absoluteFill, { backgroundColor: '#0A1830', zIndex: 100 }]} />;
 }
 
 /**

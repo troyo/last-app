@@ -1,5 +1,4 @@
 import { router } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -96,14 +95,6 @@ export default function Welcome() {
       },
     })
   ).current;
-
-  // The phone's launch screen stays up until this page is really drawn (see _layout.tsx).
-  useEffect(() => {
-    let frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(() => SplashScreen.hideAsync().catch(() => {}));
-    });
-    return () => cancelAnimationFrame(frame);
-  }, []);
 
   // Someone listening instead of looking hears the new page as soon as it opens.
   const first = useRef(true);
