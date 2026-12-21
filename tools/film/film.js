@@ -317,17 +317,19 @@ function tongue(g, x, y, h, w, t, seed, fill) {
   const curve = (p) => { for (let i = 1; i < p.length - 1; i++) g.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2); g.lineTo(p.at(-1)[0], p.at(-1)[1]); };
   curve(L); curve(Rr.reverse()); g.quadraticCurveTo(x, y + w * 0.7, L[0][0], L[0][1]); g.fill();
 }
-function fire(g, t, k) {
+function fire(g, t, k, part) { // part: 'logs' or 'flame' for just that, else both
   const { x, y } = FIRE;
-  g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(x, y + 11, 31, 5.5, 0, 0, TAU); g.fill();
+  if (part !== 'flame') { g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(x, y + 11, 31, 5.5, 0, 0, TAU); g.fill(); }
   const flick = 1 + noise(t * 6) * 0.07, h = 60 * k * flick;
   const grad = (a, b, c, H) => { const q = g.createLinearGradient(0, y - H, 0, y + 6); q.addColorStop(0, a); q.addColorStop(0.5, b); q.addColorStop(1, c); return q; };
-  if (k > 0.02) {
+  if (k > 0.02 && part !== 'logs') {
     const o = grad('#ffb63f', '#ff7e22', '#dd3d12', h);
     tongue(g, x - 8.5, y + 2, h * 0.66, 8.6, t, 11, o); tongue(g, x + 9, y + 2, h * 0.58, 8, t, 23, o); tongue(g, x, y + 3, h, 14, t, 5, o);
     const m = grad('#ffe08a', '#ffbb4a', '#ff8a28', h * 0.7); tongue(g, x - 5, y + 3, h * 0.42, 5.4, t, 31, m); tongue(g, x + 2, y + 3, h * 0.66, 8.6, t, 7, m);
     tongue(g, x, y + 3, h * 0.38, 5, t, 9, grad('#fffef2', '#fff4c4', '#ffdc7a', h * 0.4));
   }
+  // the flame on its own has the logs cut out of it, so it can be laid over a picture of them
+  if (part === 'flame') g.globalCompositeOperation = 'destination-out';
   for (const f of [-1, 1]) { g.save(); g.translate(x, y + 6); g.rotate(f * 0.22); const q = g.createLinearGradient(0, -5, 0, 5); q.addColorStop(0, '#b9773f'); q.addColorStop(1, '#4b2c1a'); g.fillStyle = q; g.beginPath(); g.roundRect(-25, -4.4, 50, 8.8, 4.4); g.fill(); g.fillStyle = '#e8b879'; g.beginPath(); g.ellipse(f * -22, 0, 3, 4, 0, 0, TAU); g.fill(); g.strokeStyle = '#8a5a30'; g.lineWidth = 0.8; g.beginPath(); g.ellipse(f * -22, 0, 1.4, 2, 0, 0, TAU); g.stroke(); g.restore(); }
 }
 
@@ -445,7 +447,7 @@ class Film {
     // everything out at the horizon shares one scale and one waterline
     const far = (k, f) => { g.save(); g.translate(drift * k, P.hy); const s = lerp(1, P.hs * push, 0.45 + k * 0.55); g.scale(s, s); g.translate(0, -402); f(); g.restore(); };
     // the sun comes up in the gap between the mountains
-    if (P.sun > 0) { const up = outCubic(P.sun), sy = lerp(404, 291, up); far(0.1, () => { g.globalCompositeOperation = 'screen'; glow(g, -7, sy, 300, '#ff9a48', 0.6 * P.sun); glow(g, -7, sy, 110, '#ffdf9a', 0.85 * P.sun); g.globalCompositeOperation = 'source-over'; g.fillStyle = `rgba(255,244,205,${span(P.sun, 0.3, 0.7)})`; g.beginPath(); g.arc(-7, sy, 27, 0, TAU); g.fill(); }); }
+    if (P.sun > 0) { const up = outCubic(P.sun), sy = lerp(404, 291, up); far(0.1, () => { g.globalCompositeOperation = 'screen'; glow(g, -7, sy, 300, '#ff9a48', 0.6 * P.sun); glow(g, -7, sy, 110, '#ffdf9a', 0.85 * P.sun); g.globalCompositeOperation = 'source-over'; if (this.noSun) return; g.fillStyle = `rgba(255,244,205,${span(P.sun, 0.3, 0.7)})`; g.beginPath(); g.arc(-7, sy, 27, 0, TAU); g.fill(); }); }
     far(0.15, () => this.two(g, L.far, tod));
     if (P.sun > 0) far(0.1, () => { g.globalCompositeOperation = 'screen'; glow(g, -7, 310, 130, '#ffb35e', 0.45 * P.sun); g.globalCompositeOperation = 'source-over'; });
     far(0.25, () => this.two(g, L.mid, tod));
@@ -493,7 +495,7 @@ class Film {
       g.globalCompositeOperation = 'lighter'; const wn = (1 - dayK * 0.8) * (0.94 + noise(t * 3) * 0.06); glow(g, 101, 484, 30, '#ffa040', 0.42 * wn); glow(g, 144, 484, 30, '#ffa040', 0.42 * wn); glow(g, 122, 504, 60, '#ff9a3c', 0.22 * wn, 0.25);
       glow(g, 0, 536, 190, '#ff8a2c', 0.34 * warm); glow(g, 0, 530, 74, '#ffb04a', 0.5 * warm); g.globalCompositeOperation = 'source-over';
       if (dayK > 0) this.smoke(g, t, 0, 505, 0.2 * dayK, 1.1);
-      fire(g, t, P.fire);
+      fire(g, t, P.fire, this.noFlame && 'logs');
       this.two(g, L.bench, tod);
       const br = Math.sin(t * beat(1.5)) * 0.5;
       // Everyone is painted whole, once by firelight and once by daylight, and the two finished

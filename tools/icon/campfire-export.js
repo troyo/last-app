@@ -8,9 +8,6 @@ const mod = new Function('module', src + '; return { fire, svg, noise, grain };'
 const { fire, svg } = mod;
 const layers = {
   'icon.png': [r6.fireBold(), false, 1024],
-  'launch-disc.png': [svg(`<defs>${disc}</defs><circle cx="512" cy="530" r="380" fill="url(#ddisc)"/>`), true, 660],
-  'launch-flame.png': [svg(fire('fl', { s: 0.78, sparks: false, parts: 'flame' })), true, 660],
-  'launch-logs.png': [svg(fire('lg', { s: 0.78, sparks: false, parts: 'logs' })), true, 660],
   'launch-base.png': [svg(`<defs>${disc}</defs><circle cx="512" cy="530" r="380" fill="url(#ddisc)"/>${fire('lc', { s: 0.78, sparks: false, parts: 'logs' })}`), true, 660],
   'android-icon-foreground.png': [svg(`<defs>${disc}</defs><g transform="translate(512 512) scale(.62) translate(-512 -530)"><circle cx="512" cy="530" r="380" fill="url(#ddisc)"/>${fire('af', { s: 0.78, sparks: false })}</g>`), true, 1024],
   'android-icon-background.png': [svg(`<defs><linearGradient id="g" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#17805D"/><stop offset="1" stop-color="#06301F"/></linearGradient></defs><rect width="1024" height="1024" fill="url(#g)"/>`), false, 1024],
