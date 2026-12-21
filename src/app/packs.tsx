@@ -3,7 +3,7 @@
 'use no memo';
 
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
@@ -99,9 +99,12 @@ export default function Packs() {
     ? Math.floor((1 - remainingBytes(state.pack) / Math.max(packBytes(state.pack), 1)) * 100)
     : 0;
 
-  // The size being looked at: what's on the phone, or the biggest one they can have.
+  // The size being looked at: the one they came for (?size=large, right after getting
+  // Unlimited), else what's on the phone, or the biggest one they can have.
+  const { size } = useLocalSearchParams<{ size?: string }>();
   const [sel, setSel] = useState<PackId>(
-    () => state.pack ?? (tier === 'large' ? 'large' : 'small'),
+    () =>
+      (size === 'large' ? size : undefined) ?? state.pack ?? (tier === 'large' ? 'large' : 'small'),
   );
   const selPack = catalog.packs.find((p) => p.id === sel);
   const selAdds = whatPackAdds(sel);

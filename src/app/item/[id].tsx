@@ -73,7 +73,7 @@ export default function ItemScreen() {
           Your free guides still open as always. Unlimited opens this one and the rest of the
           library.
         </Text>
-        <Button label="See Unlimited" onPress={() => openPaywall('guide')} />
+        <Button label="See Unlimited" onPress={() => openPaywall('guide', { guide: item.id })} />
       </View>
     );
   }
