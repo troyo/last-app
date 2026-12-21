@@ -48,8 +48,8 @@
         "with walking directions"
       ],
       [
-        "Medical help",
-        "without a doctor"
+        "First aid steps",
+        "you can do yourself"
       ]
     ],
     "yearlyNote": "Nothing to pay today.",
@@ -73,7 +73,6 @@
     "blocks": [
       "lines",
       "plan",
-      "timeline",
       "lifetime"
     ],
     "back": {
