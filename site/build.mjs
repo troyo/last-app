@@ -109,8 +109,10 @@ function write(rel, html) {
 }
 
 const FALLBACK_ICON = 'M480-80q-83 0-156-31.500T197-197q-54-54-85.500-127T80-480q0-83 31.500-156T197-763q54-54 127-85.500T480-880q83 0 156 31.500T763-763q54 54 85.500 127T880-480q0 83-31.500 156T763-197q-54 54-127 85.500T480-80Z';
+// Icons the app's set has no drawing for. Without a stand-in they would show as a plain dot.
+const ICON_SWAP = { snake: 'bandage', axe: 'campfire', cellphone: 'radio-handheld', 'format-list-checks': 'clipboard-list-outline' };
 function icon(name, hue, cls = '') {
-  const p = d.SYMBOL_PATH[d.SYMBOL_NAME[name]] || FALLBACK_ICON;
+  const p = d.SYMBOL_PATH[d.SYMBOL_NAME[ICON_SWAP[name] || name]] || FALLBACK_ICON;
   // One quiet icon style. Red stays for emergencies only.
   return `<span class="ico ${cls}${hue === 'red' ? ' em' : ''}"><svg viewBox="0 -960 960 960" aria-hidden="true"><path d="${p}"/></svg></span>`;
 }
@@ -124,14 +126,21 @@ const badge = (where) =>
 
 // ---------- pictures ----------
 const copied = new Map();
+// Two pictures were saved with a white frame around them. The site trims it off.
+const FRAMED = new Set(['water-bleach.webp', 'rb-lime-0.webp']);
+const trimmed = {};
+for (const dir of ['assets']) for (const f of fs.readdirSync(path.join(root, dir), { recursive: true })) {
+  if (FRAMED.has(path.basename(f))) trimmed[path.basename(f)] = await sharp(path.join(root, dir, f)).extract({ left: 48, top: 35, width: 984, height: 710 }).resize(1080, 780, { fit: 'fill' }).webp({ quality: 86 }).toBuffer();
+}
 function pic(file) {
   if (!file) return null;
   if (!copied.has(file)) {
     const name = path.basename(file);
     fs.mkdirSync(path.join(dist, 'img/steps'), { recursive: true });
-    fs.copyFileSync(file, path.join(dist, 'img/steps', name));
+    const bytes = trimmed[name] || fs.readFileSync(file);
+    fs.writeFileSync(path.join(dist, 'img/steps', name), bytes);
     // Pictures are cached for 30 days, so a redrawn picture needs a new address.
-    copied.set(file, `/img/steps/${name}?v=${crypto.createHash('md5').update(fs.readFileSync(file)).digest('hex').slice(0, 8)}`);
+    copied.set(file, `/img/steps/${name}?v=${crypto.createHash('md5').update(bytes).digest('hex').slice(0, 8)}`);
   }
   return copied.get(file);
 }
@@ -298,6 +307,7 @@ function head({ title, desc, url, image = '/img/og.jpg', extra = '' }) {
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
+  document.documentElement.className = 'js';
 </script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -322,9 +332,13 @@ ${extra}
 </head>`;
 }
 
+const MAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.3"/><path d="M15.5 15.5 21 21" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg>';
+// Looks like a search box. Opens the search window (site.js); without scripts it goes to the list of guides.
+const findBox = (hint) => `<a class="find-box" href="/guides/" data-find>${MAG}<span>${esc(hint)}</span></a>`;
 const topbar = () => `<header class="top"><div class="wrap">
   <a class="brand" href="/"><img src="/img/icon-96.png" alt="" width="38" height="38">Last App</a>
   <nav class="main" aria-label="Main"><a href="/guides/">Guides</a><a href="/disasters/">Disasters</a><a href="/prep/">Get ready</a><a href="/tools/">Calculators</a></nav>
+  <a class="find-btn" href="/guides/" data-find aria-label="Search the guides">${MAG}<span>Search</span></a>
   <a class="get" href="${APP_HREF}" data-cta="top">Get the app</a>
   <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></summary>
     <nav aria-label="Menu"><a href="/guides/">Guides</a><a href="/disasters/">Disasters</a><a href="/prep/">Get ready</a><a href="/tools/">Calculators</a><a href="/help/">What’s happening?</a><a href="/grid-down/">Grid down</a><a href="/best-offline-survival-app/">Best survival apps</a><a href="/about/">About</a></nav></details>
@@ -335,12 +349,12 @@ function footer() {
   const pick = (ids) => ids.map((id) => li(byId[id].title, cardUrl(byId[id]))).join('');
   return `<footer><div class="wrap">
   <div class="fcols">
-    <div><h4>First aid</h4><ul>${pick(['bleeding', 'cpr', 'choking', 'burn', 'broken-bone', 'wound', 'allergy', 'seizure'])}${li('All first aid', '/guides/first-aid/')}</ul></div>
-    <div><h4>Power’s out</h4><ul>${pick(['power', 'light', 'warm', 'cool', 'cook', 'food-cold', 'toilet', 'phone'])}${li('If the grid goes down', GRID_HUB)}${li('All power outage guides', '/guides/power-outage/')}</ul></div>
-    <div><h4>Disasters</h4><ul>${d.HAZARDS.map((h) => li(h.title, hazUrl(h))).join('')}${li('All disaster guides', '/disasters/')}</ul></div>
-    <div><h4>Get ready</h4><ul>${LISTS.map((l) => li(LIST[l.id].h1.replace(' checklist', ''), listUrl(l))).join('')}${PREP_PAGES.map((g) => li(g.name, prepUrl(g))).join('')}${li('First-year survival plan', YEAR_URL)}${li('All prep lists', '/prep/')}</ul></div>
-    <div><h4>Survival skills</h4><ul>${pick(['water', 'find-water', 'fire', 'shelter', 'signal', 'lost'])}${TOPICS.slice(3).map((t) => li(t.title, `/guides/${t.id}/`)).join('')}${li('All survival guides', '/guides/')}</ul></div>
-    <div><h4>Last App</h4><ul>${li('Download for iPhone', APP_HREF)}${li('Home', '/')}${li('Learn a skill path', '/skills/')}${li('What’s happening?', '/help/')}${li('About', '/about/')}${li('Calculators', '/tools/')}${li('Prepper glossary', '/glossary/')}${li('Best survival apps for preppers', '/best-offline-survival-app/')}${li('How we write these', '/how-we-write/')}${li('Sources', '/sources/')}${li('Support', '/support/')}${li('Privacy', '/privacy/')}${li('Terms', '/terms/')}</ul></div>
+    <div class="fold"><h4>First aid</h4><ul>${pick(['bleeding', 'cpr', 'choking', 'burn', 'broken-bone', 'wound', 'allergy', 'seizure'])}${li('All first aid', '/guides/first-aid/')}</ul></div>
+    <div class="fold"><h4>Power’s out</h4><ul>${pick(['power', 'light', 'warm', 'cool', 'cook', 'food-cold', 'toilet', 'phone'])}${li('If the grid goes down', GRID_HUB)}${li('All power outage guides', '/guides/power-outage/')}</ul></div>
+    <div class="fold"><h4>Disasters</h4><ul>${d.HAZARDS.map((h) => li(h.title, hazUrl(h))).join('')}${li('All disaster guides', '/disasters/')}</ul></div>
+    <div class="fold"><h4>Get ready</h4><ul>${LISTS.map((l) => li(LIST[l.id].h1.replace(' checklist', ''), listUrl(l))).join('')}${PREP_PAGES.map((g) => li(g.name, prepUrl(g))).join('')}${li('First-year survival plan', YEAR_URL)}${li('All prep lists', '/prep/')}</ul></div>
+    <div class="fold"><h4>Survival skills</h4><ul>${pick(['water', 'find-water', 'fire', 'shelter', 'signal', 'lost'])}${TOPICS.slice(3).map((t) => li(t.title, `/guides/${t.id}/`)).join('')}${li('All survival guides', '/guides/')}</ul></div>
+    <div class="fold"><h4>Last App</h4><ul>${li('Download for iPhone', APP_HREF)}${li('Home', '/')}${li('Learn a skill path', '/skills/')}${li('What’s happening?', '/help/')}${li('About', '/about/')}${li('Calculators', '/tools/')}${li('Prepper glossary', '/glossary/')}${li('Best survival apps for preppers', '/best-offline-survival-app/')}${li('How we write these', '/how-we-write/')}${li('Sources', '/sources/')}${li('Support', '/support/')}${li('Privacy', '/privacy/')}${li('Terms', '/terms/')}</ul></div>
   </div>
   <div class="legal">
     <a class="brand" href="/"><img src="/img/icon-96.png" alt="" width="38" height="38">Last App</a>
@@ -355,7 +369,7 @@ const scanCode = (px) => `<span class="scan-code"><img src="/qr-app.svg?v=${ver(
 // Guide pages have a quiet light side column, so there the code is always on show (desktop only).
 const scanShow = () => `<span class="scan-show" aria-hidden="true">${scanCode(84)}<span>Or scan with your iPhone camera</span></span>`;
 const scanBadge = (where) => `<span class="scan">${badge(where)}<span class="scan-pop" aria-hidden="true">${scanCode(120)}<b>Scan with your iPhone camera</b></span></span>`;
-const stick = ([b, t] = ['Want all of this offline?', 'Every step and picture, on your iPhone']) => `<div class="stick"><img src="/img/icon-96.png" alt="" width="42" height="42"><div><b>${esc(b)}</b><span>${esc(t)}</span></div><a class="get" href="${APP_HREF}" data-cta="stick">Get</a></div>`;
+const stick = ([b, t] = ['Want all of this offline?', 'Works with no signal']) => `<div class="stick"><img src="/img/icon-96.png" alt="" width="42" height="42"><div><b>${esc(b)}</b><span>${esc(t)}</span></div><a class="get" href="${APP_HREF}" data-cta="stick">Get</a></div>`;
 
 // Every content page points at the comparison page, the site's main "best survival app" page.
 const compareLink = `<a class="side-compare" href="/best-offline-survival-app/"><b>Comparing survival apps?</b><span>See which ones still work with no signal</span></a>`;
@@ -375,7 +389,7 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 // Extra writing for the strongest pages: intro, what to have, common questions, sources.
 const mergeSrc = (...lists) => { const seen = new Set(); return lists.flat().filter((x) => x && !seen.has(x.url + x.title) && seen.add(x.url + x.title)); };
 const shortBy = (by) => (by.match(/\(([^)]+)\)\s*$/)?.[1] || by);
-const byline = (src) => `<p class="byline">${src.length ? `<a href="#sources">Sources: ${esc([...new Set(src.map((x) => shortBy(x.by)))].slice(0, 4).join(', '))}</a><span>·</span>` : ''}<span>By <a href="/about/">Last App</a>, the offline survival app for iPhone</span><span>·</span>Updated ${UPDATED}<span>·</span><a href="/how-we-write/">How we write these</a></p>`;
+const byline = (src) => `<p class="byline">${src.length ? `<a href="#sources">Sources: ${esc([...new Set(src.map((x) => shortBy(x.by)))].slice(0, 4).join(', '))}</a><i> · </i>` : ''}<span>By <a href="/about/">Last App</a>, the offline survival app for iPhone</span><i> · </i><span>Updated ${UPDATED}</span><i> · </i><a href="/how-we-write/">How we write these</a></p>`;
 const introBlock = (x) => (x?.intro ? `<p class="intro">${esc(x.intro)}</p>` : '');
 const haveBlock = (x) => (x?.have ? `<div class="block"><h2>What to have on hand</h2><p class="lead">None of it? The steps below still work with what is in most homes.</p><ul class="check have">${x.have.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '');
 const faqBlock = (x) => (x?.faq ? `<div class="block"><h2>Common questions</h2><div class="qa">${x.faq.map(([q, a], i) => `<details${i === 0 ? ' open' : ''}><summary><h3>${esc(q)}</h3></summary><p>${esc(a)}</p></details>`).join('')}</div></div>` : '');
@@ -414,6 +428,11 @@ function blueHour(body, crumbs, nums) {
   const sideHTML = side ? `<aside class="side">${toc.length > 1 ? `<nav class="toc" aria-label="On this page"><b>On this page</b><ol>${toc.map(([id, t]) => `<li><a href="#${id}">${t}</a></li>`).join('')}</ol></nav>` : ''}<div class="mini"><b>${/^Want all of this/.test(sideHead) ? 'Keep this when the signal is gone.' : sideHead}</b>${line ? `<p>${line}</p>` : ''}${badge('side')}<span class="fine">Free to download.</span>${scanShow()}</div>${side.match(/<a class="side-compare".*?<\/a>/s)?.[0] || ''}</aside>` : '';
   if (side) rest = rest.replace('<div class="cols">', `<div class="cols">${sideHTML}`);
   if (quick) rest = rest.replace(/^<div class="wrap">/, `<div class="wrap">${quick}`);
+  // Phones have no side column, so the same list becomes one row of links under the title, with the steps first.
+  const go = toc.find(([id]) => id === 'step-by-step' || id === 'do-this-now');
+  const jumps = [...(go ? [go] : []), ...toc.filter((x) => x !== go && !/^(more-|read-next|related|work-it-out|other-|want-all|get-this)/.test(x[0]))].slice(0, 5);
+  const jump = jumps.length > 1 && !/class="calc[" ]/.test(rest) ? `<nav class="jump" aria-label="Jump to">${jumps.map((x) => `<a href="#${x[0]}"${x === go ? ' class="main"' : ''}>${x === go ? 'Go to the steps' : x[1]}</a>`).join('')}</nav>` : '';
+  if (jump) top = top.replace(/<\/div>\s*$/, `${jump}</div>`);
   // The top shows the page's own first picture (a guide's first step, a disaster's first move). Pages with no picture get plain navy.
   const m = rest.match(/<img src="(\/img\/steps\/[^"]+)" alt="([^"]*)"/);
   const fig = m ? `<figure class="bh-fig"><img src="${m[1]}" alt="${m[2]}" width="1080" height="780" fetchpriority="high" decoding="async"></figure>` : '';
@@ -566,6 +585,8 @@ const articleLd = (headline, desc, url, src = []) => ({ '@context': 'https://sch
 const stepText = (name, text) => {
   if (!name) return `<p class="solo">${esc(text)}</p>`;
   if (text === name || text === name + '.') return `<h3>${esc(text)}</h3>`;
+  // "Stir and wait 30 minutes" + "Stir and wait 30 minutes before drinking." says it twice, so the full line is the heading.
+  if (text.startsWith(name) && text.length - name.length < 34 && !/[.?!]\s/.test(text)) return `<h3>${esc(text.replace(/\.$/, ''))}</h3>`;
   const opens = ['. ', '? '].find((end) => text.startsWith(name + end));
   if (opens === '. ') return `<h3>${esc(name)}</h3><p>${esc(text.slice(name.length + 2))}</p>`;
   return `<h3>${esc(name)}</h3><p>${esc(text)}</p>`;
@@ -611,11 +632,13 @@ function guidePage(c) {
   const related = CARDS.filter((x) => x.id !== c.id && topicOf(x) === topic.id).slice(0, 40);
   const at = CARDS.filter((x) => topicOf(x) === topic.id).indexOf(c);
   const sameTopic = CARDS.filter((x) => topicOf(x) === topic.id);
-  const near = [];
-  // The "Related guides" block comes first, so a guide listed there is not repeated here.
-  for (let k = 1; near.length < 6 && k < sameTopic.length; k++) { const o = sameTopic[(at + k) % sameTopic.length]; if (!RELATED[c.id]?.includes(o.id)) near.push(o); }
   const path_ = d.SKILL_PATHS.find((p) => p.steps.some((s) => s.card === c.id));
   const nextStep = path_ && path_.steps[path_.steps.findIndex((s) => s.card === c.id) + 1];
+  // "Read next" already links the next guide and its skill path, so the list below it leaves them out.
+  const related_ = RELATED[c.id]?.filter((ref) => !(nextStep && byId[nextStep.card]) || (ref !== nextStep.card && ref !== `skill:${path_.id}`));
+  const near = [];
+  // The "Related guides" block comes first, so a guide listed there is not repeated here.
+  for (let k = 1; near.length < 6 && k < sameTopic.length; k++) { const o = sameTopic[(at + k) % sameTopic.length]; if (!RELATED[c.id]?.includes(o.id) && o.id !== nextStep?.card) near.push(o); }
 
   const body = `<div class="wrap">
   <div class="head">
@@ -648,7 +671,7 @@ function guidePage(c) {
       ], 'lock', 'There’s more to this guide in Last App', getIt)}
       ${faqBlock(x)}
       ${nextStep && byId[nextStep.card] ? `<div class="block"><h2>Read next</h2><p class="lead">${esc(nextStep.why)}</p><div class="rows">${cardRow(byId[nextStep.card])}${row(path_.icon, path_.hue, `Skill path: ${path_.title}`, path_.goal, skillUrl(path_))}</div></div>` : ''}
-      ${relBlock('Related guides', RELATED[c.id], 'People who need this guide often need these next.')}
+      ${relBlock('Related guides', related_, 'People who need this guide often need these next.')}
       <div class="block"><h2>More ${esc(lc(topic.title))} guides</h2><div class="rows">${near.map(cardRow).join('')}</div><a class="more-link" href="/guides/${topic.id}/">All ${esc(lc(topic.title))} guides</a></div>
       ${sourcesBlock(src, 'This guide follows published guidance from:')}
     </article>
@@ -665,7 +688,7 @@ function guidePage(c) {
     author: { '@type': 'Organization', name: 'Last App', url: SITE }, publisher: { '@type': 'Organization', name: 'Last App', description: WHAT, url: SITE },
     citation: src.map((s) => ({ '@type': 'CreativeWork', name: `${s.by}: ${s.title}`, url: s.url })),
   };
-  page({ url, priority: rankOf(c.id) < 27 ? 0.9 : rankOf(c.id) < 43 ? 0.7 : 0.5, title: fits([QUIET_TITLE.has(c.id) ? h1 : /:/.test(h1) ? `${h1} (${c.steps.length} steps)` : `${h1} in ${c.steps.length} simple steps`, h1], TITLE_MAX), desc, summary: `${c.when} ${answer}`, trail: [['Home', '/'], ['Guides', '/guides/'], [topic.title, `/guides/${topic.id}/`], [c.title, url]], body, lds: [howto, article, faqLd(x)], image: pics.find(Boolean)?.src, nums: NUMBERS[c.id], stickText: [d.cardLocked(c.id) ? 'Get this guide offline' : 'Get this guide offline, free', 'In Last App. Opens with no signal.'] });
+  page({ url, priority: rankOf(c.id) < 27 ? 0.9 : rankOf(c.id) < 43 ? 0.7 : 0.5, title: fits([QUIET_TITLE.has(c.id) ? h1 : /:/.test(h1) ? `${h1} (${c.steps.length} steps)` : `${h1} in ${c.steps.length} simple steps`, h1], TITLE_MAX), desc, summary: `${c.when} ${answer}`, trail: [['Home', '/'], ['Guides', '/guides/'], [topic.title, `/guides/${topic.id}/`], [c.title, url]], body, lds: [howto, article, faqLd(x)], image: pics.find(Boolean)?.src, nums: NUMBERS[c.id], stickText: [d.cardLocked(c.id) ? 'Get this guide offline' : 'Get this guide offline, free', 'Opens with no signal'] });
 }
 CARDS.forEach(guidePage);
 
@@ -713,7 +736,8 @@ page({
   url: '/guides/', title: `Survival guides: ${CARDS.length} step-by-step how-tos | Last App`, priority: 0.9,
   desc: `${CARDS.length} survival guides: first aid, power outages, safe water, fire, shelter and long-term skills. Written for when there is no power and no signal.`,
   trail: [['Home', '/'], ['Guides', '/guides/']],
-  body: `<div class="wrap"><div class="hub-head"><h1>Survival guides</h1><p>${CARDS.length} plain, step-by-step guides for when the power is out and help can’t come. Every one is built into Last App and works with no signal.</p></div>
+  body: `<div class="wrap"><div class="hub-head"><h1>Survival guides</h1><p>${CARDS.length} plain, step-by-step guides for when the power is out and help can’t come. Every one is built into Last App and works with no signal.</p>${findBox('Try “burn” or “no water”')}</div>
+    <nav class="topic-jump" aria-label="Topics">${TOPICS.map((t) => `<a href="#${t.id}">${esc(t.title)}</a>`).join('')}</nav>
     ${TOPICS.map((t) => `<div class="group" id="${t.id}"><h2><a href="/guides/${t.id}/" style="color:inherit;text-decoration:none">${esc(t.title)}</a></h2><p>${esc(t.blurb)}</p><div class="rows">${CARDS.filter((c) => topicOf(c) === t.id).map(cardRow).join('')}</div></div>`).join('')}
     ${inlineApp(`Want ${LIB} more?`, `Last App Unlimited puts ${LIB} how-to guides on your iPhone, including Army field manuals. The essential guides are free.`)}
     <div style="height:60px"></div></div>`,
@@ -943,7 +967,7 @@ page({
       <p class="lead">Short on space? Your water heater already holds 30 to 80 gallons of clean water. See <a href="${cardUrl(byId['store-water'])}">how to save water before the taps stop</a>.</p></div>
     <div class="block"><h2>How much water to store, by household</h2><p class="lead">Gallons for drinking and cooking, at 1 gallon per person per day.</p>
       <div class="amounts-wrap"><table class="amounts"><thead><tr><th scope="col">Household</th>${SPANS.map(([, t]) => `<th scope="col">${t}</th>`).join('')}</tr></thead>
-      <tbody>${[1, 2, 4, 6].map((p) => `<tr><th scope="row">${p === 1 ? '1 person' : `${p} people`}</th>${SPANS.map(([dd]) => `<td>${n0(gal(p, dd))} gal</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <tbody>${[1, 2, 4, 6].map((p) => `<tr><th scope="row">${p === 1 ? '1 person' : `${p} people`}</th>${SPANS.map(([dd]) => `<td>${n0(gal(p, dd))}<span> gal</span></td>`).join('')}</tr>`).join('')}</tbody></table></div>
       <p class="lead">For hot weather, multiply by 1.5.</p></div>
     <div class="block" id="how-long"><h2>How long will my water last?</h2><p class="lead">Already have some stored? Put in what you have.</p>
       <form class="calc" data-calc="waterdays" onsubmit="return false">
@@ -1519,10 +1543,11 @@ const FAQ = [
   ['How do the offline maps work?', 'You pick your town or neighborhood and Last App saves a map of it to your phone, with hospitals, shelters, police and fire stations marked. It can then give walking directions with no signal.'],
   ['Which phones does Last App work on?', 'Last App is for iPhone, including iPhone Duo, where it opens like a book with two pages side by side. It is on the App Store in most countries. There is no Android version yet.'],
 ];
-const feat = (shot, bg, flip, h, p, pts) => `<div class="feature reveal${flip ? ' flip' : ''}">
-  <div class="shot ${bg}"><div class="phone"><img src="/img/shot-${shot}.webp" alt="Last App screenshot: ${esc(h)}" width="640" height="1018" loading="lazy"></div></div>
-  <div><h3>${esc(h)}</h3><p>${esc(p)}</p><ul>${pts.map((x) => `<li>${TICK}${esc(x)}</li>`).join('')}</ul></div>
-</div>`;
+const feat = (shot, on, h, p, pts) => `<article class="tour-item${on ? ' on' : ''}">
+    <h3>${esc(h)}</h3>
+    <div class="tour-more"><div><p>${esc(p)}</p><ul>${pts.map((x) => `<li>${TICK}${esc(x)}</li>`).join('')}</ul></div></div>
+    <div class="shot"><div class="phone"><img src="/img/shot-${shot}.webp" alt="Last App screenshot: ${esc(h)}" width="640" height="1018" loading="lazy"></div></div>
+  </article>`;
 
 const popular = RANK.slice(0, 12).map((id) => byId[id]);
 const homeDesc = `Last App is the offline survival guide for iPhone. First aid, disaster plans, prep lists, offline maps and ${LIB} how-to guides that work with no power and no signal.`;
@@ -1553,11 +1578,13 @@ const home = `${head({
 
 <section class="aurora"><div class="wrap">
   <div class="center reveal"><h2 class="kick">Know what to do, even when help can’t come</h2><p class="sub">Storms knock out power and cell towers right when you need answers. Last App keeps everything on your phone, written so anyone in the family can follow it.</p></div>
-  ${feat('help', 'sky-a', false, 'First aid, step by step', 'Big, plain steps for bleeding, CPR, choking, burns and more. Written for when you are on your own.', ['One action per step', 'Sources on every medical guide', 'Timers built into the steps'])}
-  ${feat('show-compressions', 'night-a', true, 'Pictures that show you how', 'Tap “Show me” and the app plays each step as a big picture and reads it out loud, so your hands stay free.', ['Read aloud, hands free', 'Keeps the beat for CPR', 'Clear enough for kids to follow'])}
-  ${feat('walk', 'dusk-a', false, 'Walk to safety. No signal needed.', 'Save a map of your town and get walking directions to the nearest hospital or shelter, even in airplane mode.', ['Hospitals, shelters, police and fire marked', 'Turn-by-turn walking directions', 'Works with no service'])}
-  ${feat('ask', '', true, 'Ask a question, get clear steps', 'Type what you need in your own words. Last App answers from its guides right on your phone, with no internet.', ['Answers, not a list of links', 'Nothing leaves your phone', `Search ${LIB} guides in a moment`])}
-  ${feat('checklist', 'sky-a', false, 'Prep lists made for your home', 'Tell it how many people you have and where you live. It works out the water, food and supplies for 3 days, 2 weeks, 3 months or 1 year.', ['Amounts sized for your household', 'A plain reason for every item', 'Extra items for your local disasters'])}
+  <div class="tour reveal">
+  ${feat('help', true, 'First aid, step by step', 'Big, plain steps for bleeding, CPR, choking, burns and more. Written for when you are on your own.', ['One action per step', 'Sources on every medical guide', 'Timers built into the steps'])}
+  ${feat('show-compressions', false, 'Pictures that show you how', 'Tap “Show me” and the app plays each step as a big picture and reads it out loud, so your hands stay free.', ['Read aloud, hands free', 'Keeps the beat for CPR', 'Clear enough for kids to follow'])}
+  ${feat('walk', false, 'Walk to safety. No signal needed.', 'Save a map of your town and get walking directions to the nearest hospital or shelter, even in airplane mode.', ['Hospitals, shelters, police and fire marked', 'Turn-by-turn walking directions', 'Works with no service'])}
+  ${feat('ask', false, 'Ask a question, get clear steps', 'Type what you need in your own words. Last App answers from its guides right on your phone, with no internet.', ['Answers, not a list of links', 'Nothing leaves your phone', `Search ${LIB} guides in a moment`])}
+  ${feat('checklist', false, 'Prep lists made for your home', 'Tell it how many people you have and where you live. It works out the water, food and supplies for 3 days, 2 weeks, 3 months or 1 year.', ['Amounts sized for your household', 'A plain reason for every item', 'Extra items for your local disasters'])}
+  </div>
 </div></section>
 
 <section class="numbers"><div class="wrap center">
@@ -1570,12 +1597,27 @@ const home = `${head({
   <div class="tiles reveal">${d.HAZARDS.map((h) => `<a class="tile" href="${hazUrl(h)}">${icon(h.icon, h.hue)}${esc(h.title)}</a>`).join('')}${d.SITUATIONS.slice(1, 4).map((s) => `<a class="tile" href="${sitUrl(s)}">${icon(s.icon, s.hue)}${esc(s.title)}</a>`).join('')}</div>
 </div></section>
 
-<section class="aurora"><div class="wrap">
-  <div class="center reveal"><h2 class="kick">Start reading now</h2><p class="sub">Start any guide here. The app has every step and every picture, offline, read out loud.</p></div>
-  <div class="rows reveal">${popular.map(cardRow).join('')}</div>
+<section id="all-guides"><div class="wrap">
+  <div class="center reveal"><h2 class="kick">What do you need help with?</h2><p class="sub">Read any of the ${CARDS.length} guides right here, free.</p>${findBox('Try “burn” or “no water”')}
+    <div class="quick-picks">${RANK.slice(0, 6).map((id) => `<a href="${cardUrl(byId[id])}">${esc(byId[id].title)}</a>`).join('')}</div></div>
+  <div class="dir">${(() => {
+    // Every topic with its most needed guides, as a compact index. On phones each topic opens with a tap (site.js).
+    // All the links stay in the page, so search engines still reach every one of them from here in one hop.
+    const box = (h, links, all) => `<div class="fold"><h3>${esc(h)}</h3><ul>${links.map(([t, u]) => li(t, u)).join('')}${all ? `<li class="all"><a href="${all[1]}">${esc(all[0])}</a></li>` : ''}</ul></div>`;
+    const topic = (t) => { const all = CARDS.filter((c) => topicOf(c) === t.id); return box(t.title, all.filter((c, i) => i < 6 || popular.includes(c)).map((c) => [c.title, cardUrl(c)]), [`All ${all.length} guides`, `/guides/${t.id}/`]); };
+    const order = ['first-aid', 'power-outage', 'outdoor-survival', 'camping'];
+    return [
+      box('What’s happening?', d.SITUATIONS.map((x) => [x.title, sitUrl(x)]), ['Find the right steps', '/help/']),
+      ...order.map((id) => topic(TOPICS.find((t) => t.id === id))),
+      box('Disasters', d.HAZARDS.map((h) => [h.title, hazUrl(h)]), ['All disaster plans', '/disasters/']),
+      box('Checklists and kits', [...LISTS.map((l) => [LIST[l.id].h1, listUrl(l)]), ...PREP_PAGES.map((g) => [g.name, prepUrl(g)]), ['First-year survival plan', YEAR_URL]], ['All checklists', '/prep/']),
+      box('Grid down and cyberattacks', GRID_PAGES.map((g) => [g.name, gridUrl(g)]), ['All grid-down pages', GRID_HUB]),
+      ...TOPICS.filter((t) => !order.includes(t.id)).map(topic),
+      box('Skill paths', d.SKILL_PATHS.map((p) => [p.title, skillUrl(p)]), ['All skill paths', '/skills/']),
+    ].join('');
+  })()}</div>
   <div class="center"><a class="more-link" href="/guides/">See all ${CARDS.length} guides</a></div>
 </div></section>
-
 
 <section class="aurora" id="faq"><div class="wrap">
   <div class="center reveal"><h2 class="kick">Questions people ask</h2></div>
@@ -1583,30 +1625,36 @@ const home = `${head({
   <div class="center"><a class="more-link" href="/best-offline-survival-app/">Comparing apps? See the best offline survival apps for preppers</a></div>
 </div></section>
 
-<section id="all-guides"><div class="wrap">
-  <div class="center reveal"><h2 class="kick">Every guide, in one place</h2><p class="sub">Survival guides, help and tips to get you started.</p></div>
-  ${(() => {
-    const topic = (t) => { const all = CARDS.filter((c) => topicOf(c) === t.id); return `<div class="group"><h2><a href="/guides/${t.id}/" style="color:inherit;text-decoration:none">${esc(t.title)}</a></h2><div class="rows">${all.slice(0, 6).map((c) => row(c.icon, c.hue, c.title, '', cardUrl(c))).join('')}</div>${all.length > 6 ? `<a class="more-link" style="margin-top:14px" href="/guides/${t.id}/">See all ${all.length} ${lc(t.title)} guides</a>` : ''}</div>`; };
-    const disasters = `<div class="group"><h2>Disasters and prep lists</h2><div class="rows">${d.HAZARDS.map((h) => row(h.icon, h.hue, h.title, '', hazUrl(h))).join('')}${LISTS.map((l) => row(l.icon, l.hue, LIST[l.id].h1, '', listUrl(l))).join('')}${PREP_PAGES.map((g) => row(g.icon, g.hue, g.name, '', prepUrl(g))).join('')}${row('calendar-month', 'green', 'First-year survival plan', '', YEAR_URL)}</div></div>`;
-    const order = ['first-aid', 'power-outage', 'outdoor-survival', 'camping'];
-    const first = order.map((id) => TOPICS.find((t) => t.id === id)).filter(Boolean);
-    const rest = TOPICS.filter((t) => !order.includes(t.id));
-    // Skill paths and "what's happening" pages get a direct homepage link too, so search engines reach them in one hop.
-    const skills = `<div class="group"><h2><a href="/skills/" style="color:inherit;text-decoration:none">Skill paths</a></h2><div class="rows">${d.SKILL_PATHS.map((p) => row(p.icon, p.hue, p.title, '', skillUrl(p))).join('')}</div></div>`;
-    const happening = `<div class="group"><h2><a href="/help/" style="color:inherit;text-decoration:none">What’s happening?</a></h2><div class="rows">${d.SITUATIONS.map((s) => row(s.icon, s.hue, s.title, '', sitUrl(s))).join('')}</div></div>`;
-    const grid = `<div class="group"><h2><a href="${GRID_HUB}" style="color:inherit;text-decoration:none">Grid down and cyberattacks</a></h2><div class="rows">${GRID_PAGES.map((g) => row(g.icon, 'green', g.name, '', gridUrl(g))).join('')}</div></div>`;
-    return first.map(topic).join('') + disasters + grid + skills + happening + rest.map(topic).join('');
-  })()}
-</div></section>
 </main>
 ${closer('dusk')}
 ${footer()}
+${stick(['Last App for iPhone', 'Free to download'])}
 <script src="/site.js?v=${ver('site.js')}" defer></script>
 </body></html>`;
 write('index.html', home);
 pages.unshift({ url: '/', title: 'Last App: Offline Survival Guide for iPhone', desc: homeDesc, priority: 1 });
 
 for (const u of prepLinks) if (!pages.some((p) => p.url === u.split('#')[0])) throw new Error(`prep-pages.mjs links to a page that does not exist: ${u}`);
+
+// ---------- site search ----------
+// One small file the search window loads the first time it opens: [name, one line about it, address, extra words].
+{
+  const words = (...x) => [...new Set(x.flat().filter(Boolean).join(' ').toLowerCase().replace(/[’']/g, '').split(/[^a-z0-9]+/).filter((w) => w.length > 2))].join(' ');
+  // The app's own "everyday word -> the words guides use" list. Read as text, because search.ts pulls in phone-only code.
+  const SYNONYMS = Function('return ' + fs.readFileSync(path.join(root, 'src/lib/search.ts'), 'utf8').match(/export const SYNONYMS[^=]*= (\{[\s\S]*?\n\});/)[1])();
+  const items = [
+    ...CARDS.map((c) => [h1Of(c), c.when, cardUrl(c), words(c.title, topicOf(c), STEP_TITLES[c.id], c.danger)]),
+    ...d.SITUATIONS.map((x) => [SIT[x.id].h1, x.blurb, sitUrl(x), words(x.title)]),
+    ...d.HAZARDS.map((h) => [HAZ[h.id]?.h1 || h.title, h.blurb, hazUrl(h), words(h.title, 'disaster storm plan')]),
+    ...LISTS.map((l) => [LIST[l.id].h1, l.blurb, listUrl(l), 'prep kit supplies']),
+    ...PREP_PAGES.map((g) => [g.name, g.sub || g.blurb || '', prepUrl(g), 'prep kit supplies']),
+    ...GRID_PAGES.map((g) => [g.name, g.sub, gridUrl(g), 'blackout outage hack']),
+    ...TOOLS.map((t) => [t.title, t.blurb, t.url, 'calculator how much']),
+    ...TOPICS.map((t) => [t.h1, firstSentence(t.blurb), `/guides/${t.id}/`, words(t.title)]),
+  ];
+  for (const it of items) if (!pages.some((p) => p.url === it[2])) throw new Error(`Search lists a page that was not built: ${it[2]}`);
+  write('search.json', JSON.stringify({ words: SYNONYMS, top: d.SITUATIONS.map((x) => [x.title, x.blurb, sitUrl(x)]), items }));
+}
 
 // ---------- 404, robots, sitemap, llms.txt ----------
 write('404.html', `${head({ title: 'Page not found | Last App', desc: 'That page is not here.', url: '/404' })}<body class="page">${topbar()}<main><div class="wrap"><div class="hub-head"><h1>We couldn’t find that page</h1><p>Try the guides instead.</p></div><div class="rows" style="margin:30px 0 80px">${TOPICS.map((x) => row(x.icon, x.hue, x.title, x.blurb, `/guides/${x.id}/`)).join('')}</div></div></main>${footer()}<script src="/site.js?v=${ver('site.js')}" defer></script></body></html>`);
