@@ -183,4 +183,13 @@ export const SYMBOLS = {
   eye: 'visibility',
   'eye-off': 'visibility_off',
   layers: 'layers',
+  // Home, Emergency, the step guides and My plan (Dec 2026 redesign)
+  sos: 'sos',
+  question: 'help',
+  warning: 'warning',
+  timer: 'timer',
+  'ear-hearing': 'volume_up',
+  calendar: 'calendar_month',
+  checklist: 'checklist',
+  cog: 'settings',
 };

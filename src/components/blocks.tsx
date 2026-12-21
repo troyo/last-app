@@ -1,0 +1,283 @@
+// The larger building blocks the redesigned pages share: section headings, lists of rows in
+// one glass card, picture cards, the red help button and the sheet that slides up.
+import { Children, ReactNode } from 'react';
+import {
+  Image,
+  ImageSourcePropType,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleProp,
+  StyleSheet,
+  View,
+  ViewStyle,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { ALARM, AppIcon, Card, Gradient, IconName, IconTile, Text } from './ui';
+import { SHOW_ME } from '../lib/show-me';
+import { useTextScale } from '../lib/text-scale';
+import { useDark, useTheme } from '../lib/theme';
+
+/** The picture for a step of a guide (its first step unless told otherwise). */
+export function guidePicture(id: string, step = 0): number | undefined {
+  const pics = SHOW_ME[id]?.[step]?.pics;
+  return pics?.[pics.length - 1];
+}
+
+/** A section heading, with an optional link on the right. */
+export function Heading(props: { children: ReactNode; action?: string; onAction?: () => void }) {
+  const t = useTheme();
+  return (
+    <View style={s.head}>
+      <Text accessibilityRole="header" style={[s.h2, { color: t.text }]}>
+        {props.children}
+      </Text>
+      {!!props.action && (
+        <Pressable onPress={props.onAction} hitSlop={12} accessibilityRole="button">
+          <Text style={{ color: t.accent, fontSize: 16, fontWeight: '800' }}>{props.action}</Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+/** Rows in one glass card, with a thin line between them. */
+export function Rows(props: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const t = useTheme();
+  return (
+    <Card style={[{ paddingVertical: 2 }, props.style]}>
+      {Children.toArray(props.children).map((child, i) => (
+        <View
+          key={i}
+          style={
+            i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.border }
+          }
+        >
+          {child}
+        </View>
+      ))}
+    </Card>
+  );
+}
+
+export function Row(props: {
+  icon: IconName;
+  title: string;
+  sub?: string;
+  red?: boolean;
+  /** Shown instead of the arrow. */
+  end?: ReactNode;
+  onPress?: () => void;
+  label?: string;
+}) {
+  const t = useTheme();
+  return (
+    <Pressable
+      onPress={props.onPress}
+      disabled={!props.onPress}
+      accessibilityRole={props.onPress ? 'button' : undefined}
+      accessibilityLabel={props.label}
+      style={({ pressed }) => [s.row, pressed && { opacity: 0.6 }]}
+    >
+      <IconTile name={props.icon} hue={props.red ? 'red' : 'green'} size={42} />
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: t.text, fontSize: 17, fontWeight: '700', lineHeight: 22 }}>
+          {props.title}
+        </Text>
+        {!!props.sub && (
+          <Text style={{ color: t.muted, fontSize: 15, lineHeight: 20 }}>{props.sub}</Text>
+        )}
+      </View>
+      {props.end ?? <Ionicons name="chevron-forward" size={20} color={t.muted} />}
+    </Pressable>
+  );
+}
+
+/** Equal boxes side by side, `across` to a row. With bigger text three become two. */
+export function Tiles(props: { across?: 2 | 3; children: ReactNode }) {
+  const big = useTextScale() > 1.2;
+  const across = big ? 2 : (props.across ?? 3);
+  return (
+    <View style={s.tiles}>
+      {Children.toArray(props.children).map((child, i) => (
+        <View key={i} style={{ width: across === 2 ? '50%' : '33.333%', padding: 5 }}>
+          {child}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** A guide's own picture beside its name. */
+export function PhotoRow(props: {
+  picture?: ImageSourcePropType;
+  title: string;
+  sub?: string;
+  onPress: () => void;
+  /** Green outline, for something waiting for you. */
+  strong?: boolean;
+}) {
+  const t = useTheme();
+  return (
+    <Card
+      onPress={props.onPress}
+      style={[s.photoRow, props.strong && { borderColor: t.accent, borderWidth: 2 }]}
+    >
+      <Picture source={props.picture} style={s.photo} />
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: t.text, fontSize: 18, fontWeight: '800', lineHeight: 23 }}>
+          {props.title}
+        </Text>
+        {!!props.sub && (
+          <Text style={{ color: t.muted, fontSize: 15, lineHeight: 20, marginTop: 2 }}>
+            {props.sub}
+          </Text>
+        )}
+      </View>
+      <Ionicons name="chevron-forward" size={20} color={t.muted} />
+    </Card>
+  );
+}
+
+/** A guide drawing on its light panel, dimmed a little in the dark so it doesn't glare. */
+export function Picture(props: {
+  source?: ImageSourcePropType;
+  style?: StyleProp<ViewStyle>;
+  label?: string;
+}) {
+  const dark = useDark();
+  return (
+    <View style={[s.picture, dark && { backgroundColor: '#C9D1CB' }, props.style]}>
+      {!!props.source && (
+        <Image
+          source={props.source}
+          accessibilityLabel={props.label}
+          accessibilityIgnoresInvertColors
+          style={{ width: '100%', height: '100%', opacity: dark ? 0.86 : 1 }}
+          resizeMode="cover"
+        />
+      )}
+    </View>
+  );
+}
+
+/** The one red button on Home. */
+export function HelpButton(props: {
+  title: string;
+  sub: string;
+  icon: IconName;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={props.onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [s.help, pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] }]}
+    >
+      <Gradient colors={ALARM} radius={24} />
+      <View>
+        <AppIcon name={props.icon} size={36} color="#FFFFFF" />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={s.helpTitle}>{props.title}</Text>
+        <Text style={s.helpSub}>{props.sub}</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={24} color="#FFFFFF" />
+    </Pressable>
+  );
+}
+
+/** A panel that slides up over the page. Tap outside it, or swipe back, to put it away. */
+export function Sheet(props: { open: boolean; onClose: () => void; children: ReactNode }) {
+  const t = useTheme();
+  const { bottom } = useSafeAreaInsets();
+  return (
+    <Modal
+      visible={props.open}
+      transparent
+      animationType="slide"
+      onRequestClose={props.onClose}
+      statusBarTranslucent
+      supportedOrientations={['portrait', 'landscape']}
+    >
+      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+        <Pressable
+          onPress={props.onClose}
+          accessibilityLabel="Close"
+          style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(5,15,12,0.45)' }]}
+        />
+        <View
+          accessibilityViewIsModal
+          style={[s.sheet, { backgroundColor: t.sheet, borderColor: t.cardEdge }]}
+        >
+          <ScrollView
+            bounces={false}
+            contentContainerStyle={{ padding: 20, gap: 12, paddingBottom: Math.max(bottom, 14) + 8 }}
+          >
+            {props.children}
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const s = StyleSheet.create({
+  head: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: 10,
+    marginTop: 14,
+  },
+  h2: { fontSize: 21, fontWeight: '800', lineHeight: 27, letterSpacing: -0.4, flex: 1 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 13,
+    minHeight: 60,
+    paddingVertical: 9,
+  },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', margin: -5 },
+  photoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    padding: 8,
+    paddingRight: 14,
+  },
+  photo: { width: 116, borderRadius: 16 },
+  picture: {
+    width: '100%',
+    aspectRatio: 720 / 520,
+    borderRadius: 24,
+    overflow: 'hidden',
+    backgroundColor: '#EAF3EC',
+  },
+  help: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    minHeight: 80,
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+    borderRadius: 24,
+    shadowColor: '#B8231A',
+    shadowOpacity: 0.28,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 8 },
+  },
+  helpTitle: { color: '#FFFFFF', fontSize: 23, fontWeight: '800', lineHeight: 28 },
+  helpSub: { color: '#FFFFFF', fontSize: 16, lineHeight: 21 },
+  sheet: {
+    maxHeight: '88%',
+    width: '100%',
+    maxWidth: 560,
+    alignSelf: 'center',
+    borderTopLeftRadius: 30,
+    borderTopRightRadius: 30,
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
+  },
+});

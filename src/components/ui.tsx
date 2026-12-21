@@ -19,6 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { SYMBOL_NAME, SYMBOL_PATH } from '../lib/symbol-paths';
 import { BOOK_EDGE, SPINE, useBook, useBookPages } from './Book';
+import { TabName, TabSwipe } from './TabSwipe';
 import { useTextScale } from '../lib/text-scale';
 import { GRADIENTS, Hue, hueOf, useDark, useNight, useTheme } from '../lib/theme';
 
@@ -115,6 +116,8 @@ export function Card(props: {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
   onPress?: () => void;
+  /** What a screen reader says, when the words inside aren't enough. */
+  label?: string;
 }) {
   const t = useTheme();
   const isDark = useDark();
@@ -129,6 +132,8 @@ export function Card(props: {
   return (
     <Pressable
       onPress={props.onPress}
+      accessibilityRole="button"
+      accessibilityLabel={props.label}
       style={({ pressed }) => [
         ...style,
         pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] },
@@ -170,9 +175,13 @@ export const AppIcon = memo(function AppIcon(props: {
   );
 });
 
+/** The deep red of the few buttons that are about staying alive. White words read well on it. */
+export const ALARM: [string, string] = ['#D8392E', '#B8231A'];
+
 /**
- * An icon on a bright rounded square, like an app icon. `color`/`tint` (or `hue`) pick the
- * gradient, so every call site from before keeps its color.
+ * An icon on a soft rounded square. One calm green everywhere, and red only for the red hue,
+ * so color means something: red is urgent, everything else is not. `color`/`tint` still say
+ * which hue a card has, so call sites didn't have to change.
  */
 export const IconTile = memo(function IconTile(props: {
   name: IconName;
@@ -181,32 +190,23 @@ export const IconTile = memo(function IconTile(props: {
   hue?: Hue;
   size?: number;
 }) {
+  const t = useTheme();
   const size = props.size ?? 48;
   const hue = props.hue ?? hueOf(props.color ?? '') ?? hueOf(props.tint ?? '') ?? 'green';
-  const night = useNight();
-  const [top, bottom] = night ? NIGHT_FILL : GRADIENTS[hue];
-  // Unique per drawing: on the web, ids are shared by the whole page.
-  const id = `g${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  const red = hue === 'red';
   return (
     <View
       style={[
         s.tile,
-        { width: size, height: size, borderRadius: size * 0.3, shadowColor: bottom },
-        night && { shadowOpacity: 0 },
+        {
+          width: size,
+          height: size,
+          borderRadius: size * 0.3,
+          backgroundColor: red ? t.dangerTint : t.soft,
+        },
       ]}
     >
-      <Svg style={StyleSheet.absoluteFill} width={size} height={size}>
-        <Defs>
-          <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={top} />
-            <Stop offset="1" stopColor={bottom} />
-          </LinearGradient>
-        </Defs>
-        <Rect width={size} height={size} rx={size * 0.3} fill={`url(#${id})`} />
-      </Svg>
-      <View>
-        <AppIcon name={props.name} size={size * 0.6} color="#FFFFFF" />
-      </View>
+      <AppIcon name={props.name} size={size * 0.6} color={red ? t.bad : t.accent} />
     </View>
   );
 });
@@ -214,14 +214,19 @@ export const IconTile = memo(function IconTile(props: {
 /**
  * A glass tile with its icon centered on top and the label centered underneath.
  * Used for every grid of choices (emergencies, situations, topics) so they all line up.
+ * `alarm` fills it red, for the few things that can't wait.
  */
 export function Tile(props: {
   icon: IconName;
-  hue: Hue;
+  hue?: Hue;
   title: string;
   sub?: string;
   onPress: () => void;
   small?: boolean;
+  alarm?: boolean;
+  /** Says "Unlimited" under the name. */
+  locked?: boolean;
+  label?: string;
   style?: StyleProp<ViewStyle>;
 }) {
   const t = useTheme();
@@ -229,29 +234,37 @@ export function Tile(props: {
   // becomes a floor instead: the tile grows to hold its words, and the others in its row
   // stretch to match, so nothing spills out or gets cut.
   const scale = useTextScale();
-  const line = props.small ? 19 : 21;
-  const taller = Math.ceil((scale - 1) * (line * 2 + (props.sub ? 20 : 0)));
+  const line = props.small ? 19 : 22;
+  const extra = props.sub || props.locked ? 20 : 0;
+  const base = (props.small ? 110 : 122) + extra;
+  const taller = Math.ceil((scale - 1) * (line * 2 + extra));
+  const color = props.alarm ? '#FFFFFF' : t.text;
   return (
     <Card
       onPress={props.onPress}
+      label={props.label}
       style={[
         props.small ? s.tileSmall : s.tileBig,
-        taller > 0 && {
-          height: undefined,
-          minHeight: (props.small ? 118 : 132) + taller,
-          flexGrow: 1,
-          paddingBottom: 12,
-        },
+        { height: base },
+        taller > 0 && { height: undefined, minHeight: base + taller, flexGrow: 1 },
+        props.alarm && s.tileAlarm,
         props.style,
       ]}
     >
-      <IconTile name={props.icon} hue={props.hue} size={props.small ? 40 : 46} />
+      {props.alarm && <Gradient colors={ALARM} radius={props.small ? 21 : 23} />}
+      <View>
+        <AppIcon
+          name={props.icon}
+          size={props.alarm ? 40 : 34}
+          color={props.alarm ? '#FFFFFF' : t.accent}
+        />
+      </View>
       <Text
         style={{
-          color: t.text,
-          fontSize: props.small ? 15 : 16.5,
-          fontWeight: '700',
-          lineHeight: props.small ? 19 : 21,
+          color,
+          fontSize: props.small ? 15 : 17,
+          fontWeight: props.alarm ? '800' : '700',
+          lineHeight: line,
           textAlign: 'center',
         }}
         numberOfLines={2}
@@ -261,9 +274,17 @@ export function Tile(props: {
       >
         {props.title}
       </Text>
-      {!!props.sub && (
-        <Text style={{ color: t.muted, fontSize: 15, textAlign: 'center' }} numberOfLines={1}>
-          {props.sub}
+      {(!!props.sub || props.locked) && (
+        <Text
+          style={{
+            color: props.locked ? t.accent : t.muted,
+            fontSize: 15,
+            fontWeight: props.locked ? '700' : '400',
+            textAlign: 'center',
+          }}
+          numberOfLines={1}
+        >
+          {props.locked ? 'Unlimited' : props.sub}
         </Text>
       )}
     </Card>
@@ -352,15 +373,21 @@ export function PageTitle(props: { children: ReactNode; style?: StyleProp<TextSt
 // A closed folding phone puts its clock and the tabs in a column down the right side: the
 // page stays out from under it, and the backdrop still runs to the edge behind them. (An
 // open book makes its own room.)
-export function TabPage({ children }: { children: ReactNode }) {
+//
+// `tab` is the page's own name: swipe left or right anywhere on it for the tab beside it.
+// The map leaves it out, because a swipe there moves the map.
+export function TabPage({ children, tab }: { children: ReactNode; tab?: TabName }) {
   const { left, right } = useSafeAreaInsets();
   const book = useBook();
+  const page = (
+    <View style={[{ flex: 1 }, !book && { paddingLeft: left, paddingRight: right }]}>
+      {children}
+    </View>
+  );
   return (
     <View style={{ flex: 1 }}>
       <Backdrop />
-      <View style={[{ flex: 1 }, !book && { paddingLeft: left, paddingRight: right }]}>
-        {children}
-      </View>
+      {tab ? <TabSwipe tab={tab}>{page}</TabSwipe> : page}
     </View>
   );
 }
@@ -657,32 +684,31 @@ const s = StyleSheet.create({
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
   },
-  tile: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowOpacity: 0.25,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 3 },
-  },
-  // Icons sit at the same height in every tile of a row, names start right under them.
+  tile: { alignItems: 'center', justifyContent: 'center' },
+  // Centered, so one-line and two-line names both sit well.
   tileBig: {
     alignItems: 'center',
-    justifyContent: 'flex-start',
-    paddingTop: 20,
-    gap: 10,
-    // A fixed height (room for a two-line name) so every tile in a grid lines up.
-    height: 132,
+    justifyContent: 'center',
+    gap: 9,
+    padding: 0,
+    paddingVertical: 10,
     paddingHorizontal: 10,
     borderRadius: 24,
   },
   tileSmall: {
     alignItems: 'center',
-    justifyContent: 'flex-start',
-    paddingTop: 18,
+    justifyContent: 'center',
     gap: 8,
-    height: 118,
-    paddingHorizontal: 6,
+    padding: 0,
+    paddingVertical: 10,
+    paddingHorizontal: 5,
     borderRadius: 22,
+  },
+  tileAlarm: {
+    borderColor: 'rgba(255,255,255,0.35)',
+    shadowColor: '#B8231A',
+    shadowOpacity: 0.28,
+    shadowOffset: { width: 0, height: 8 },
   },
   bar: {
     flexDirection: 'row',

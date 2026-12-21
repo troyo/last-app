@@ -18,7 +18,8 @@ const tap = () => {
   if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
 };
 
-// One step per screen: a big moving picture, a few words, and a voice.
+// Hands-free: one step per screen, a big moving picture, a few words, and a voice that reads
+// them. Tap anywhere on the picture or the words to go on, with an elbow or a knuckle if need be.
 export default function ShowMe() {
   const t = useTheme();
   const book = useBook();
@@ -111,8 +112,13 @@ export default function ShowMe() {
       </Pressable>
     </View>
   );
+  const go = () => (last ? router.back() : setAt((n) => n + 1));
   const picture = (
-    <View style={[s.picture, dark && { backgroundColor: '#C9D1CB' }]}>
+    <Pressable
+      onPress={go}
+      accessibilityRole="button"
+      accessibilityLabel={last ? 'Done' : 'Next step'}
+      style={[s.picture, dark && { backgroundColor: '#C9D1CB' }]}>
       <Image
         source={pic}
         style={{ width: '100%', height: '100%', opacity: dark ? 0.86 : 1 }}
@@ -127,18 +133,32 @@ export default function ShowMe() {
           <Text style={{ color: t.accentText, fontSize: 34, fontWeight: '800' }}>{counted}</Text>
         </View>
       )}
-    </View>
+    </Pressable>
   );
   const words = (
     <>
-      <View style={s.words}>
+      <Pressable onPress={go} style={s.words}>
         <View style={[s.num, { backgroundColor: t.accent }]}>
           <Text style={{ color: t.accentText, fontSize: 20, fontWeight: '800' }}>{at + 1}</Text>
         </View>
         <Text style={[s.say, { color: t.text }, book && { fontSize: 29, lineHeight: 37 }]}>
           {step.say}
         </Text>
-      </View>
+      </Pressable>
+      {voice && (
+        <Pressable
+          onPress={() => {
+            Speech.stop().catch(() => {});
+            Speech.speak(step.say, { rate: 0.92, language: 'en-US' });
+          }}
+          accessibilityRole="button"
+          hitSlop={8}
+          style={[s.again, { backgroundColor: t.soft }]}
+        >
+          <Ionicons name="refresh" size={22} color={t.accent} />
+          <Text style={{ color: t.accent, fontSize: 17, fontWeight: '800' }}>Say it again</Text>
+        </Pressable>
+      )}
       {step.minutes ? <StepTimer key={at} minutes={step.minutes} /> : null}
     </>
   );
@@ -153,7 +173,7 @@ export default function ShowMe() {
         <Ionicons name="arrow-back" size={28} color={t.text} />
       </Pressable>
       <Pressable
-        onPress={() => (last ? router.back() : setAt((n) => n + 1))}
+        onPress={go}
         accessibilityRole="button"
         style={({ pressed }) => [
           s.next,
@@ -161,7 +181,7 @@ export default function ShowMe() {
           pressed && { opacity: 0.85 },
         ]}
       >
-        <Text style={{ color: t.accentText, fontSize: 21, fontWeight: '800' }}>
+        <Text style={{ color: t.accentText, fontSize: 24, fontWeight: '800' }}>
           {last ? 'Done' : 'Next'}
         </Text>
         <Ionicons name={last ? 'checkmark' : 'arrow-forward'} size={26} color={t.accentText} />
@@ -243,14 +263,23 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 10,
   },
+  again: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 8,
+    minHeight: 48,
+    paddingHorizontal: 18,
+    borderRadius: 24,
+  },
   words: { flexDirection: 'row', gap: 14, alignItems: 'flex-start' },
   num: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   say: { flex: 1, fontSize: 25, lineHeight: 33, fontWeight: '800' },
   nav: { flexDirection: 'row', gap: 12, paddingHorizontal: 18, paddingBottom: 12, paddingTop: 8 },
-  back: { width: 68, height: 68, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  back: { width: 84, height: 92, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   next: {
     flex: 1,
-    height: 68,
+    height: 92,
     borderRadius: 24,
     flexDirection: 'row',
     alignItems: 'center',
