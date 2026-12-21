@@ -266,7 +266,7 @@ export function UpgradeNudge(props: { where: 'home' | 'guides'; from?: PaywallSo
     const line =
       props.where === 'home'
         ? `Save your ${n} guides`
-        : `You have Unlimited\nSave ${n} more guides`;
+        : `You have Unlimited\nSave up to ${n} more guides`;
     return (
       <Pressable
         onPress={() => router.push('/packs')}
@@ -280,7 +280,14 @@ export function UpgradeNudge(props: { where: 'home' | 'guides'; from?: PaywallSo
         <Gradient hue="green" />
         <Image source={MORE_GUIDES_ART} style={s.nudgeArt} resizeMode="contain" />
         <Text
-          style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '800', lineHeight: 22, flex: 1 }}
+          style={{
+            color: '#FFFFFF',
+            // The two-line version is longer, so it runs a touch smaller to stay on two lines.
+            fontSize: props.where === 'home' ? 17 : 16,
+            fontWeight: '800',
+            lineHeight: 22,
+            flex: 1,
+          }}
         >
           {line}
         </Text>
