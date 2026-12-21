@@ -1,4 +1,4 @@
-import * as Updates from 'expo-updates';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -21,9 +21,6 @@ import {
 // expo-splash-screen), so nothing jumps when this takes over.
 const BG = '#0A1830';
 const NAME = 600;
-// Versions up to 1.0.8 were built with the old green launch screen. An update sent to those
-// phones starts from that green, so there's no flash between the two.
-const OLD_GREEN = Updates.runtimeVersion === '1.0.8';
 
 // How long the show runs before it fades away to the app.
 const SHOW_MS = 1150;
@@ -130,7 +127,7 @@ export function LaunchAnimation({ onDone, onReady }: { onDone: () => void; onRea
   const w = Math.max(width, height * ASPECT);
   const h = w / ASPECT;
   const k = h / GRID;
-  const scene = { left: (width - w) / 2, top: -(h - height) * 0.47, width: w, height: h };
+  const scene = { left: (width - w) / 2, top: -(h - height) * 0.41, width: w, height: h };
   /** A spot on the grid, in points inside the scene. */
   const at = (x: number, y: number, wide: number, high: number) => ({
     position: 'absolute' as const,
@@ -180,6 +177,8 @@ export function LaunchAnimation({ onDone, onReady }: { onDone: () => void; onRea
       style={[StyleSheet.absoluteFill, s.wrap, { opacity: out }]}
       pointerEvents={leaving ? 'none' : 'auto'}
     >
+      {/* White clock and battery over the night sky, until Home takes over. */}
+      {!leaving && <StatusBar style="light" />}
       <Pressable style={s.fill} onPress={() => leave(120)} accessibilityLabel="Last App is opening">
         <Animated.View style={[s.scene, scene, { opacity: span(0, 0.12, 0, 1) }]}>
           {picture(last)}
@@ -220,21 +219,12 @@ export function LaunchAnimation({ onDone, onReady }: { onDone: () => void; onRea
             ]}
           />
         </Animated.View>
-        {OLD_GREEN && (
-          <Animated.View style={[s.green, { opacity: span(0, 0.16, 1, 0) }]}>
-            <Animated.Image
-              source={require('../../assets/launch-base.png')}
-              fadeDuration={0}
-              style={{ width: 230, height: 230 }}
-            />
-          </Animated.View>
-        )}
         <Animated.Image
           source={require('../../assets/open/name.png')}
           onLoad={loaded}
           onError={loaded}
           fadeDuration={0}
-          style={[s.name, OLD_GREEN && { opacity: span(0.12, 0.3, 0, 1) }]}
+          style={s.name}
         />
       </Pressable>
     </Animated.View>
@@ -246,15 +236,5 @@ const s = StyleSheet.create({
   fill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   scene: { position: 'absolute' },
   sun: { backgroundColor: '#FFF4CD' },
-  green: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: '#0F5C42',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   name: { width: NAME, height: NAME, flexShrink: 0 },
 });

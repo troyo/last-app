@@ -49,6 +49,9 @@ export function Scene(props: { children: ReactNode; page?: number; dim?: number 
       <View
         style={[StyleSheet.absoluteFill, s.film, book && { right: '50%' }]}
         pointerEvents="none"
+        // Screen readers skip the film: the page itself says what it shows.
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
       >
         <View style={[StyleSheet.absoluteFill, { top: -lift, bottom: lift }]}>
           {props.page === undefined ? <Sunrise /> : <Film page={props.page} />}
