@@ -64,6 +64,9 @@ export const TESTS = {
   // d and e only exist from PR 86 on: older app code never deals them, so their words may use
   // newer blanks like {next} without old phones showing the raw blank.
   copy: ['a', 'b', 'c', 'd', 'e'],
+  // How Lifetime is offered on the lean paywall: a quiet text link under Yearly, or both plans
+  // as full rows (Yearly still picked first). New in 1.0.9; older apps never deal it.
+  plans: ['link', 'rows'],
 } as const;
 export type TestName = keyof typeof TESTS;
 type Odds = Partial<Record<TestName, Record<string, number>>>;
@@ -77,6 +80,7 @@ const DEFAULT_ODDS: Odds = {
   look: { plain: 0, cabin: 1 },
   offer: { trial: 1, setup: 0, gap: 0, simple: 0, classic: 0 },
   copy: { a: 1, b: 0, c: 0, d: 0, e: 0 },
+  plans: { link: 1, rows: 1 },
 };
 
 type State = {
@@ -190,6 +194,7 @@ function tags(source: PaywallSource): Record<string, string | number> {
     look: variant('look'),
     offer: variant('offer'),
     copy: variant('copy'),
+    plans: variant('plans'),
     views: st.views[source] ?? 0,
     seen_total: Object.values(st.views).reduce((a, b) => a + b, 0),
     first_source: st.firstSource ?? source,

@@ -6,9 +6,11 @@
 // (real numbers and real books from the catalog) and open the paywall, each telling it where
 // it was tapped so the paywall's headline fits. Never shown to people who have everything.
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { Image, Linking, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { openPaywall, PaywallSource } from '../lib/paywall';
 import { guideCount } from '../lib/card-tiers';
+import { useLibrary } from '../lib/LibraryContext';
 import { dismissGiftEnded, priceOf, trialDays, usePlan, useTier } from '../lib/purchases';
 import { useTheme } from '../lib/theme';
 import { Pitch, pitchFor } from '../lib/upgrade';
@@ -257,7 +259,44 @@ export function Chips({
 export function UpgradeNudge(props: { where: 'home' | 'guides'; from?: PaywallSource }) {
   const t = useTheme();
   const tier = useTier();
+  const waiting = useWaiting();
   const p = pitchFor(tier);
+  if (waiting > 0) {
+    const n = waiting.toLocaleString();
+    const line =
+      props.where === 'home'
+        ? `Save your ${n} guides`
+        : `You have Unlimited\nSave up to ${n} more guides`;
+    return (
+      <Pressable
+        onPress={() => router.push('/packs')}
+        accessibilityRole="button"
+        accessibilityLabel={`${line.replace('\n', '. ')}. Opens My library.`}
+        style={({ pressed }) => [
+          s.nudge,
+          pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
+        ]}
+      >
+        <Gradient hue="green" />
+        <Image source={MORE_GUIDES_ART} style={s.nudgeArt} resizeMode="contain" />
+        <Text
+          style={{
+            color: '#FFFFFF',
+            // The two-line version is longer, so it runs a touch smaller to stay on two lines.
+            fontSize: props.where === 'home' ? 17 : 16,
+            fontWeight: '800',
+            lineHeight: 22,
+            flex: 1,
+          }}
+        >
+          {line}
+        </Text>
+        <View style={[s.nudgeGo, { backgroundColor: '#FFFFFF' }]}>
+          <Ionicons name="arrow-down" size={18} color="#109060" />
+        </View>
+      </Pressable>
+    );
+  }
   if (!p || p.extra === 0) return null;
   // Say what it is and that it's free to try: "Want more guides?" alone never named the offer.
   const days = trialDays();
@@ -289,6 +328,18 @@ export function UpgradeNudge(props: { where: 'home' | 'guides'; from?: PaywallSo
 }
 
 /**
+ * Guides this person already has the right to (Unlimited, or a free trial of it) but has not
+ * saved to the phone yet. Until they are saved they do nothing offline, and a trial that was
+ * never filled up feels the same as the free plan. 0 for everyone else.
+ */
+function useWaiting(): number {
+  const tier = useTier();
+  const { state, downloading } = useLibrary();
+  if (tier !== 'large' || !state.pack || state.pack === 'large' || downloading) return 0;
+  return Math.max(0, guideCount('large') - guideCount(state.pack));
+}
+
+/**
  * The upgrade card at the top of Home for people on the free plan: how many guides they have
  * out of the whole library, and one green button. Calm on purpose: no meter (the plan card
  * right under it has one) and no loud colors.
@@ -296,7 +347,27 @@ export function UpgradeNudge(props: { where: 'home' | 'guides'; from?: PaywallSo
 export function UpgradeHero() {
   const t = useTheme();
   const tier = useTier();
+  const waiting = useWaiting();
   const p = pitchFor(tier);
+  if (waiting > 0)
+    return (
+      <Card
+        onPress={() => router.push('/packs')}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 }}
+      >
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={{ color: t.text, fontWeight: '800', fontSize: 18, lineHeight: 23 }}>
+            You have Unlimited
+          </Text>
+          <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>
+            {waiting.toLocaleString()} guides are waiting.
+          </Text>
+        </View>
+        <View style={[s.heroPill, { backgroundColor: t.accent }]}>
+          <Text style={{ color: t.accentText, fontWeight: '800', fontSize: 15 }}>Save them</Text>
+        </View>
+      </Card>
+    );
   if (!p || p.extra === 0) return null;
   const days = trialDays();
   const all = guideCount('large');
