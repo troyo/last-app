@@ -221,7 +221,7 @@ export function HelpCard({
           ) : null
         ) : (
           <>
-            {minutesIn(h.steps[i]) !== null && <StepTimer minutes={minutesIn(h.steps[i])!} />}
+            {minutesIn(h.steps[i]) !== null && <StepTimer id={h.id} minutes={minutesIn(h.steps[i])!} />}
             {h.pictures?.[i] ? (
               <Diagram id={h.pictures[i]} />
             ) : stepPicture(h.id, i) ? (
@@ -440,7 +440,7 @@ function ShowStepView({ step, n }: { step: ShowStep; n: number }) {
       {step.beat ? (
         <Beat perMinute={step.beat} count={step.count ?? 30} />
       ) : step.minutes ? (
-        <StepTimer minutes={step.minutes} />
+        <StepTimer id={id} minutes={step.minutes} />
       ) : null}
     </View>
   );

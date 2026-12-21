@@ -14,15 +14,93 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { ALARM, AppIcon, Card, Gradient, IconName, IconTile, Text } from './ui';
+import { ALARM, AppIcon, Card, Gradient, IconName, IconTile, PageTitle, Text } from './ui';
 import { SHOW_ME } from '../lib/show-me';
 import { useTextScale } from '../lib/text-scale';
 import { useDark, useTheme } from '../lib/theme';
+import { useWayBack } from '../lib/way-back';
 
 /** The picture for a step of a guide (its first step unless told otherwise). */
 export function guidePicture(id: string, step = 0): number | undefined {
   const pics = SHOW_ME[id]?.[step]?.pics;
   return pics?.[pics.length - 1];
+}
+
+/** The round button at the top of a page: back, or settings. */
+export function RoundButton(props: {
+  icon: 'chevron-back' | 'settings-sharp';
+  label: string;
+  onPress: () => void;
+  /** On a picture: solid white, whatever the theme. */
+  solid?: boolean;
+}) {
+  const t = useTheme();
+  return (
+    <Pressable
+      onPress={props.onPress}
+      accessibilityRole="button"
+      accessibilityLabel={props.label}
+      hitSlop={10}
+      style={({ pressed }) => [
+        s.round,
+        props.solid
+          ? { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' }
+          : { backgroundColor: t.card, borderColor: t.cardEdge },
+        pressed && { opacity: 0.7 },
+      ]}
+    >
+      <Ionicons
+        name={props.icon}
+        size={props.icon === 'chevron-back' ? 24 : 22}
+        color={props.solid ? '#0B1A15' : t.text}
+      />
+    </Pressable>
+  );
+}
+
+/** The title of a tab page. Opened from a button instead of the tab bar, it has a way back. */
+export function TabHead(props: { path: string; title: string; right?: ReactNode }) {
+  const back = useWayBack(props.path);
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      {back && <RoundButton icon="chevron-back" label="Back" onPress={back} />}
+      <PageTitle style={[{ flex: 1 }, !!back && { fontSize: 31, lineHeight: 37 }]}>
+        {props.title}
+      </PageTitle>
+      {props.right}
+    </View>
+  );
+}
+
+/** A box with a real guide picture on top and its name under it. */
+export function PhotoTile(props: {
+  picture?: ImageSourcePropType;
+  /** Drawn in place of a picture. */
+  art?: ReactNode;
+  title: string;
+  onPress: () => void;
+  label?: string;
+}) {
+  const t = useTheme();
+  return (
+    <Card onPress={props.onPress} label={props.label} style={s.photoTile}>
+      {props.art ?? <Picture source={props.picture} style={{ borderRadius: 0 }} />}
+      <View style={s.photoTileName}>
+        <Text
+          style={{
+            color: t.text,
+            fontSize: 15,
+            fontWeight: '700',
+            lineHeight: 19,
+            textAlign: 'center',
+          }}
+          numberOfLines={3}
+        >
+          {props.title}
+        </Text>
+      </View>
+    </Card>
+  );
 }
 
 /** A section heading, with an optional link on the right. */
@@ -224,6 +302,23 @@ export function Sheet(props: { open: boolean; onClose: () => void; children: Rea
 }
 
 const s = StyleSheet.create({
+  round: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  photoTile: { padding: 0, overflow: 'hidden', borderRadius: 20, flexGrow: 1 },
+  photoTileName: {
+    flexGrow: 1,
+    minHeight: 52,
+    paddingHorizontal: 6,
+    paddingVertical: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   head: {
     flexDirection: 'row',
     alignItems: 'baseline',

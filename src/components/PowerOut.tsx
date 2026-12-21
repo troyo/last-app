@@ -8,6 +8,7 @@ import { AppIcon, Button, Card, IconName, Text, Tile } from './ui';
 import {
   FREEZER_HOURS,
   FRIDGE_HOURS,
+  moveOutage,
   Outage,
   outageTasks,
   startOutage,
@@ -16,6 +17,7 @@ import {
   useOutage,
 } from '../lib/power-out';
 import { useTheme } from '../lib/theme';
+import { say } from './Floats';
 
 const WHEN: [string, number][] = [
   ['Just now', 0],
@@ -24,17 +26,21 @@ const WHEN: [string, number][] = [
   ['Yesterday', 24],
 ];
 
-const Ask = createContext<() => void>(() => {});
-/** Opens "When did the power go out?", or goes to the list if that is already answered. */
+const Ask = createContext({ ask: () => {}, change: () => {} });
+/** `ask` opens "When did the power go out?", or the list if that is already answered.
+ *  `change` opens the question again to fix the time. */
 export const usePowerOut = () => useContext(Ask);
 
 export function PowerOutProvider({ children }: { children: ReactNode }) {
   const t = useTheme();
   const outage = useOutage();
   const [open, setOpen] = useState(false);
-  const ask = () => (outage ? router.navigate('/') : setOpen(true));
+  const actions = {
+    ask: () => (outage ? router.navigate('/') : setOpen(true)),
+    change: () => setOpen(true),
+  };
   return (
-    <Ask.Provider value={ask}>
+    <Ask.Provider value={actions}>
       {children}
       <Sheet open={open} onClose={() => setOpen(false)}>
         <Text style={{ color: t.text, fontSize: 24, fontWeight: '800', lineHeight: 30 }}>
@@ -50,12 +56,13 @@ export function PowerOutProvider({ children }: { children: ReactNode }) {
             kind="secondary"
             onPress={() => {
               setOpen(false);
-              startOutage(hours);
+              if (outage) moveOutage(hours);
+              else startOutage(hours);
               router.navigate('/');
             }}
           />
         ))}
-        <Button label="Not now" kind="quiet" onPress={() => setOpen(false)} />
+        <Button label={outage ? 'Leave it as it is' : 'Not now'} kind="quiet" onPress={() => setOpen(false)} />
       </Sheet>
     </Ask.Provider>
   );
@@ -104,7 +111,10 @@ export function OutageList({ outage }: { outage: Outage }) {
             <Text style={{ color: t.text, fontSize: 18, lineHeight: 25 }}>{next.why}</Text>
             <Button
               label="I did it"
-              onPress={() => toggleTask(next.id)}
+              onPress={() => {
+                toggleTask(next.id);
+                say('Done. One less thing.', () => toggleTask(next.id));
+              }}
               style={{ marginTop: 8 }}
             />
             <Button

@@ -8,6 +8,8 @@ import { StatusBar } from 'expo-status-bar';
 import { LaunchAnimation } from '../components/LaunchAnimation';
 import { BatteryPrompt, NightBar, NightWash } from '../components/NightMode';
 import { ComeBackHost } from '../components/ComeBack';
+import { Floats } from '../components/Floats';
+import { PowerOutProvider } from '../components/PowerOut';
 import { PackPopupHost } from '../components/PackPopup';
 import { SharePopupHost } from '../components/SharePrompt';
 import { LibraryProvider } from '../lib/LibraryContext';
@@ -89,6 +91,7 @@ export default function RootLayout() {
     <LibraryProvider>
       <ScreenTracker />
       <StatusBar style="auto" />
+      <PowerOutProvider>
       {/* The pages take all the room; night mode's "turn off" strip sits under them. */}
       <View style={{ flex: 1 }}>
         <Stack
@@ -138,6 +141,9 @@ export default function RootLayout() {
           <Stack.Screen name="group" options={{ title: 'Your group' }} />
           <Stack.Screen name="skills/[id]" options={{ title: 'Skill path' }} />
           <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+          <Stack.Screen name="text-size" options={{ title: 'Text size' }} />
+          <Stack.Screen name="cards/[id]" options={{ title: '' }} />
+          <Stack.Screen name="closest" options={{ title: 'Closest help' }} />
           <Stack.Screen name="tools/index" options={{ title: 'Tools' }} />
           <Stack.Screen name="tools/[id]" options={{ title: 'Tools' }} />
           <Stack.Screen name="packs" options={{ title: 'My library' }} />
@@ -160,7 +166,9 @@ export default function RootLayout() {
           <Stack.Screen name="map-download" options={{ headerShown: false }} />
           <Stack.Screen name="map-view" options={{ headerShown: false }} />
         </Stack>
+        <Floats />
       </View>
+      </PowerOutProvider>
       <NightBar />
       {/* Now and then, after someone leaves a guide: "there's more in the library". */}
       <PackPopupHost />

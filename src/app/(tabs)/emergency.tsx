@@ -3,9 +3,10 @@ import { router, useFocusEffect, useScrollToTop } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Heading, Row, Rows, Tiles } from '../../components/blocks';
+import { Heading, Row, Rows, TabHead, Tiles } from '../../components/blocks';
+import { PickUp } from '../../components/PickUp';
 import { usePowerOut } from '../../components/PowerOut';
-import { AppIcon, IconName, PageTitle, TAB_PAGE, TabPage, Text, Tile } from '../../components/ui';
+import { AppIcon, IconName, TAB_PAGE, TabPage, Text, Tile } from '../../components/ui';
 import { Book, BookPage, useBook } from '../../components/Book';
 import {
   ALONE,
@@ -17,8 +18,10 @@ import {
 } from '../../lib/emergency-tiles';
 import { HAZARDS } from '../../lib/hazards';
 import { getProfile } from '../../lib/place';
+import { useLeftOff } from '../../lib/left-off';
 import { findQuickHelp } from '../../lib/quick-help';
 import { useTheme } from '../../lib/theme';
+import { useHop } from '../../lib/way-back';
 import { HelpCard } from '../help/[id]';
 
 const iconOf = (c: EmergencyTile): IconName => c.icon ?? findQuickHelp(c.id)?.icon ?? 'medical-bag';
@@ -29,7 +32,9 @@ const iconOf = (c: EmergencyTile): IconName => c.icon ?? findQuickHelp(c.id)?.ic
 export default function Emergency() {
   const t = useTheme();
   const book = useBook();
-  const powerOut = usePowerOut();
+  const powerOut = usePowerOut().ask;
+  const hop = useHop();
+  const left = useLeftOff();
   // Open like a book, a guide you tap opens on the right page and this list stays on the left.
   const [picked, setPicked] = useState<string | null>(null);
   const open = (id: string) => (book ? setPicked(id) : router.push(`/help/${id}`));
@@ -67,7 +72,8 @@ export default function Emergency() {
 
   const now = (
     <>
-      <PageTitle>What’s happening?</PageTitle>
+      <TabHead path="/emergency" title="What’s happening?" />
+      <PickUp left={left} onPress={open} />
       <Tiles>{tiles(URGENT, true)}</Tiles>
       <Rows>
         <Row
@@ -149,8 +155,8 @@ export default function Emergency() {
         <Row
           icon="hospital-box"
           title="Closest hospital or shelter"
-          sub="On your saved map"
-          onPress={() => router.navigate('/maps')}
+          sub="Works with no signal"
+          onPress={() => router.push('/closest')}
         />
         <Row
           icon="sos"
@@ -164,7 +170,7 @@ export default function Emergency() {
       <Heading>If no one is coming for a while</Heading>
       <Rows>{rows(ALONE)}</Rows>
       <Pressable
-        onPress={() => router.navigate({ pathname: '/search', params: { focus: '1' } })}
+        onPress={() => hop({ pathname: '/search', params: { focus: '1' } })}
         accessibilityRole="button"
         style={({ pressed }) => [
           s.find,

@@ -159,7 +159,7 @@ export default function ShowMe() {
           <Text style={{ color: t.accent, fontSize: 17, fontWeight: '800' }}>Say it again</Text>
         </Pressable>
       )}
-      {step.minutes ? <StepTimer key={at} minutes={step.minutes} /> : null}
+      {step.minutes ? <StepTimer key={at} id={id} minutes={step.minutes} /> : null}
     </>
   );
   const nav = (

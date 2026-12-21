@@ -1,7 +1,14 @@
+// The React Compiler skips this file: the time left is read from the clock while drawing,
+// and the compiler would keep showing the first answer. See docs/react-compiler.md.
+'use no memo';
+
 import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Vibration, View } from 'react-native';
+import { usePathname } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { findQuickHelp } from '../lib/quick-help';
 import { useTheme } from '../lib/theme';
+import { clock, secondsLeft, startTimer, stopTimer, useSecondsLeft, useTimer } from '../lib/timers';
 import { Text } from './ui';
 
 /** Finds "10 minutes" or "1 minute" in a step, so the step can offer a timer. */
@@ -10,38 +17,21 @@ export function minutesIn(step: string): number | null {
   return m ? Number(m[1]) : null;
 }
 
-const clock = (seconds: number) =>
-  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-
-// A one-tap countdown for steps like "keep pressing for 10 minutes". It works
-// from the finish time, so it stays right even if the phone naps for a moment.
-export function StepTimer({ minutes }: { minutes: number }) {
+// A one-tap countdown for steps like "keep pressing for 10 minutes". It works from the finish
+// time, so it stays right even if the phone naps for a moment, and it keeps going if they
+// leave the page (components/Floats shows it on every other page).
+export function StepTimer({ minutes, id }: { minutes: number; id: string }) {
   const t = useTheme();
-  const [endsAt, setEndsAt] = useState<number | null>(null);
-  const [left, setLeft] = useState(0);
-  const [done, setDone] = useState(false);
-
-  useEffect(() => {
-    if (endsAt === null) return;
-    const tick = () => {
-      const remaining = Math.max(0, Math.round((endsAt - Date.now()) / 1000));
-      setLeft(remaining);
-      if (remaining === 0) {
-        setEndsAt(null);
-        setDone(true);
-        Vibration.vibrate([0, 600, 300, 600]);
-      }
-    };
-    tick();
-    const id = setInterval(tick, 500);
-    return () => clearInterval(id);
-  }, [endsAt]);
-
-  const running = endsAt !== null;
-  const start = () => {
-    setDone(false);
-    setEndsAt(Date.now() + minutes * 60000);
-  };
+  const path = usePathname();
+  const timer = useTimer();
+  const [, redraw] = useState(0);
+  const key = `${id}|${minutes}`;
+  const mine = timer?.key === key ? timer : null;
+  const running = !!mine && !mine.done;
+  const done = !!mine?.done;
+  useSecondsLeft(() => redraw((n) => n + 1), running);
+  const left = mine ? secondsLeft(mine) : 0;
+  const start = () => startTimer({ key, minutes, href: path, title: findQuickHelp(id)?.title ?? 'Your timer' });
 
   const total = minutes * 60;
   const gone = running ? 1 - left / total : 0;
@@ -49,7 +39,7 @@ export function StepTimer({ minutes }: { minutes: number }) {
   // Part of the step it belongs to: a small clock face, what it will do, and one round button.
   return (
     <Pressable
-      onPress={running ? () => setEndsAt(null) : start}
+      onPress={running ? stopTimer : start}
       accessibilityRole="button"
       accessibilityLabel={
         running ? `${clock(left)} left. Stop timer` : `Start ${minutes}-minute timer`

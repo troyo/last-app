@@ -35,7 +35,16 @@ function save(next: Outage | null) {
 
 export const startOutage = (hoursAgo: number) =>
   save({ since: Date.now() - hoursAgo * 3600000, done: [] });
-export const endOutage = () => save(null);
+/** They picked the wrong time: fix it and keep what is ticked. */
+export const moveOutage = (hoursAgo: number) =>
+  save({ since: Date.now() - hoursAgo * 3600000, done: load()?.done ?? [] });
+/** Returns what it ended, so "It's back on" can be taken back. */
+export function endOutage(): Outage | null {
+  const was = load();
+  save(null);
+  return was;
+}
+export const resumeOutage = (o: Outage) => save(o);
 export function toggleTask(id: string) {
   const o = load();
   if (!o) return;
