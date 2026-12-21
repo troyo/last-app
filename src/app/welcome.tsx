@@ -1,207 +1,237 @@
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
-  NativeScrollEvent,
-  NativeSyntheticEvent,
+  AccessibilityInfo,
+  Animated,
+  Easing,
+  PanResponder,
   Pressable,
-  ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Glass, ON, Scene, SceneSpread, SceneButton, SceneDots } from '../components/Scene';
-import { AppIcon, FadeIn, IconName, Text } from '../components/ui';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useBook } from '../components/Book';
+import { useCalm } from '../components/Film';
+import { Scene, SceneButton, SceneDots, SceneSpread } from '../components/Scene';
+import { Text } from '../components/ui';
 import { hasAgreed } from '../lib/agreement';
 import { markWelcomeSeen } from '../lib/welcome';
 
-// Every page is the film with words on top, like the first one. No boxed pictures: the
-// scene itself is the picture. `tags` are small glass labels that sit above the headline;
-// `gets` is a short list of what the app gives you (never prices).
-type Line = { icon: IconName; label: string };
-const SLIDES: { title: string; body: string; tags: Line[]; gets?: Line[] }[] = [
+// The words for each page of the film (never prices). `wait` is how long the headline holds
+// back so the scene lands first; `bodyWait` holds the next lines back a little longer.
+type Page = {
+  title: string;
+  body: string[];
+  cta: string;
+  size?: number;
+  wait: number;
+  bodyWait: number;
+  /** What the picture shows, for people who can't see it. */
+  picture: string;
+};
+const PAGES: Page[] = [
   {
-    title: 'Ready for anything',
-    body: 'The guide you’ll want when the power, the phones and the shops are all down. Calm, clear steps for a bad night or a bad year.',
-    tags: [],
+    title: 'When the\nlights go out',
+    body: ['No power. No signal. No internet.', 'Last App still works.'],
+    cta: 'Get started',
+    wait: 550,
+    bodyWait: 2900,
+    picture: 'A town by a lake loses power and the stars come out.',
   },
   {
-    title: 'Works with zero signal',
-    body: 'Your first guides are already on this phone. Everything opens instantly, even in airplane mode, with no internet and no account.',
-    tags: [
-      { icon: 'signal-off', label: 'No signal' },
-      { icon: 'wifi-off', label: 'No Wi-Fi' },
-      { icon: 'account-off', label: 'No account' },
-    ],
+    title: 'Your guide\nstays on',
+    body: ['It lives on your phone, so it opens with no signal and no Wi-Fi.'],
+    cta: 'Next',
+    wait: 1800,
+    bodyWait: 400,
+    picture: 'A family and their dog sit by a campfire, reading the guide on a phone.',
   },
   {
-    title: 'Everything in\none place',
-    body: '',
-    tags: [],
-    gets: [
-      { icon: 'medical-bag', label: 'First aid steps for when no help is coming' },
-      { icon: 'forum', label: 'Ask any question and get an answer, offline' },
-      { icon: 'clipboard-check', label: 'Checklists sized for your home and family' },
-      { icon: 'map', label: 'Offline maps with hospitals, shelters and water' },
-      { icon: 'weather-hurricane', label: 'Plans for the disasters where you live' },
-      { icon: 'bookshelf', label: 'A library of survival guides and field manuals' },
-    ],
+    title: 'Help for whatever\ncomes next',
+    body: ['Calm, clear steps you can follow.'],
+    cta: 'Next',
+    size: 33,
+    wait: 700,
+    bodyWait: 400,
+    picture: 'The stars draw first aid, clean water, shelter, fire and offline maps.',
+  },
+  {
+    title: 'Ready for\nanything',
+    body: ['A few quick questions, then it’s set up for you and where you live.'],
+    cta: 'Let’s get you set up',
+    wait: 2100,
+    bodyWait: 400,
+    picture: 'The sun comes up over the lake.',
   },
 ];
+const LAST = PAGES.length - 1;
 
-// The first-launch explainer: three swipeable pages over the opening film (night turning
-// to morning over a cabin). The film ships inside the app, so it plays with no internet,
-// and it keeps playing behind every step of setup (see Scene.tsx).
+// The first-launch explainer: four pages over one continuous film (see Film.tsx).
 export default function Welcome() {
-  const full = useWindowDimensions().width;
-  // The room the slides really have: the whole screen on a phone, one page on an open fold.
-  const [width, setWide] = useState(full);
-  const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const book = useBook();
   const [page, setPage] = useState(0);
-  const [tall, setTall] = useState(0); // height of the swiping area, so pages can center
-  const last = page === SLIDES.length - 1;
+  const [back, setBack] = useState(false); // came here by going back, so the scene is settled
 
   const finish = () => {
     markWelcomeSeen();
     // Next stop: the safety terms. Home sends people there until they agree.
     router.replace(hasAgreed() ? '/' : '/agree');
   };
-  const goal = useRef(0); // the page we're heading to, so two quick taps move two pages
-  const next = () => {
-    if (goal.current >= SLIDES.length - 1) return finish();
-    goal.current += 1;
-    scroller.current?.scrollTo({ x: width * goal.current, animated: true });
+  const move = (by: 1 | -1) => {
+    setBack(by < 0);
+    setPage((p) => Math.min(LAST, Math.max(0, p + by)));
   };
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) =>
-    setPage(Math.round(e.nativeEvent.contentOffset.x / width));
-  const onSettled = (e: NativeSyntheticEvent<NativeScrollEvent>) =>
-    (goal.current = Math.round(e.nativeEvent.contentOffset.x / width));
+
+  // Swipe left for the next page, right for the one before.
+  const swipe = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 14 && Math.abs(g.dx) > Math.abs(g.dy),
+      onPanResponderRelease: (_, g) => {
+        if (Math.abs(g.dx) < 40) return;
+        move(g.dx < 0 ? 1 : -1);
+      },
+    })
+  ).current;
+
+  // Someone listening instead of looking hears the new page as soon as it opens.
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    const p = PAGES[page];
+    AccessibilityInfo.announceForAccessibility(
+      `${p.title.replace('\n', ' ')}. ${p.body.join(' ')} ${p.picture}`
+    );
+  }, [page]);
 
   return (
-    <Scene>
-      <SceneSpread>
-        <SafeAreaView style={{ flex: 1 }}>
-          <View style={s.skipRow}>
-            {!last && (
-              <Pressable
-                onPress={finish}
-                hitSlop={12}
-                accessibilityRole="button"
-                style={s.skipPill}
-              >
-                <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '700' }}>Skip</Text>
-              </Pressable>
-            )}
-          </View>
-          <ScrollView
-            ref={scroller}
-            horizontal
-            pagingEnabled
-            showsHorizontalScrollIndicator={false}
-            onScroll={onScroll}
-            scrollEventThrottle={16}
-            onMomentumScrollEnd={onSettled}
-            onLayout={(e) => {
-              setTall(e.nativeEvent.layout.height);
-              setWide(e.nativeEvent.layout.width);
-            }}
-            style={{ flex: 1 }}
+    <Scene page={page}>
+      <SceneSpread bare>
+        <View style={{ flex: 1 }} {...swipe.panHandlers}>
+          {page < LAST && (
+            <Pressable
+              onPress={finish}
+              hitSlop={12}
+              accessibilityRole="button"
+              style={[
+                s.skip,
+                {
+                  top: Math.max(insets.top, 14) + 4,
+                  right: (book ? 0 : insets.right) + 18,
+                },
+              ]}
+            >
+              <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '700' }}>Skip</Text>
+            </Pressable>
+          )}
+          <View
+            style={[
+              s.words,
+              {
+                // The film keeps its bottom third dark for the words. If they need more room
+                // (bigger text), they grow upward instead of being cut off.
+                paddingBottom: Math.max(insets.bottom, 18),
+                paddingRight: 24 + (book ? 0 : insets.right),
+              },
+              book
+                ? { justifyContent: 'center', flex: 1 }
+                : { justifyContent: 'flex-end', flex: 1 },
+            ]}
           >
-            {SLIDES.map((slide, i) => (
-              <ScrollView
-                key={slide.title}
-                // On a short screen (the Duo closed) a full slide can be taller than the room
-                // there is, so each slide can scroll instead of being cut off.
-                style={{ width, height: tall || undefined }}
-                contentContainerStyle={[s.slide, { minHeight: tall }]}
-                showsVerticalScrollIndicator={false}
-              >
-                <FadeIn delay={i === 0 ? 600 : 0}>
-                  {slide.tags.length > 0 && (
-                    <View style={s.tags}>
-                      {slide.tags.map((tag) => (
-                        <View key={tag.label} style={s.tag}>
-                          <AppIcon name={tag.icon} size={18} color="#FFFFFF" />
-                          <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700' }}>
-                            {tag.label}
-                          </Text>
-                        </View>
-                      ))}
-                    </View>
-                  )}
-                  <Text style={s.title}>{slide.title}</Text>
-                  {!!slide.body && <Text style={s.body}>{slide.body}</Text>}
-                  {slide.gets && (
-                    <Glass style={s.gets}>
-                      {slide.gets.map((g) => (
-                        <View key={g.label} style={s.get}>
-                          <AppIcon name={g.icon} size={22} color={ON.glow} />
-                          <Text style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 22, flex: 1 }}>
-                            {g.label}
-                          </Text>
-                        </View>
-                      ))}
-                    </Glass>
-                  )}
-                </FadeIn>
-              </ScrollView>
-            ))}
-          </ScrollView>
-          <View style={{ paddingVertical: 16 }}>
-            <SceneDots count={SLIDES.length} at={page} />
-          </View>
-          <View style={s.footer}>
+            <Words key={page} page={PAGES[page]} height={height} back={back} />
+            <SceneDots count={PAGES.length} at={page} />
             <SceneButton
-              label={page === 0 ? 'Get started' : last ? 'Let’s get you set up' : 'Next'}
-              onPress={next}
+              label={PAGES[page].cta}
+              onPress={() => (page === LAST ? finish() : move(1))}
+              style={s.cta}
             />
           </View>
-        </SafeAreaView>
+        </View>
       </SceneSpread>
     </Scene>
   );
 }
 
+/** A page's headline, then its lines one after another, each rising gently into place. */
+function Words(props: { page: Page; height: number; back: boolean }) {
+  const { page: p, height, back } = props;
+  // Sized with the picture, so the words keep to the dark part on every phone.
+  const k = Math.min(1.08, Math.max(0.8, height / 844));
+  const start = back ? 350 : p.wait;
+  const next = back ? 300 : p.bodyWait;
+  return (
+    <View style={s.block}>
+      <Rise wait={start}>
+        <Text
+          accessibilityRole="header"
+          accessibilityLabel={p.title.replace('\n', ' ')}
+          style={[s.title, { fontSize: Math.round((p.size ?? 38) * k) }]}
+        >
+          {p.title}
+        </Text>
+      </Rise>
+      <View>
+        {p.body.map((line, i) => (
+          <Rise key={line} wait={start + next + i * (back ? 150 : 900)}>
+            <Text style={[s.body, { fontSize: Math.max(16, Math.round(17.5 * k)) }]}>{line}</Text>
+          </Rise>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function Rise(props: { children: React.ReactNode; wait: number }) {
+  const calm = useCalm();
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const a = Animated.timing(v, {
+      toValue: 1,
+      duration: 650,
+      delay: calm ? 0 : props.wait,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    });
+    a.start();
+    return () => a.stop();
+  }, [v, calm, props.wait]);
+  return (
+    <Animated.View
+      style={{
+        opacity: v,
+        transform: [
+          {
+            translateY: calm ? 0 : v.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }),
+          },
+        ],
+      }}
+    >
+      {props.children}
+    </Animated.View>
+  );
+}
+
 const s = StyleSheet.create({
-  skipRow: {
-    height: 48,
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-    paddingHorizontal: 22,
-  },
-  slide: {
-    paddingHorizontal: 24,
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    paddingBottom: 8,
-    gap: 8,
-  },
-  gets: { gap: 12, marginTop: 16, alignSelf: 'stretch' },
-  get: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
-  tag: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    height: 36,
-    paddingHorizontal: 12,
-    borderRadius: 18,
-    backgroundColor: 'rgba(8, 28, 22, 0.5)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.28)',
-  },
-  title: {
+  words: { paddingHorizontal: 24 },
+  block: { gap: 6, marginBottom: 18 },
+  title: { color: '#FFFFFF', fontWeight: '800', textAlign: 'center' },
+  body: {
     color: '#FFFFFF',
-    fontSize: 38,
-    fontWeight: '800',
-    lineHeight: 44,
+    fontWeight: '600',
     textAlign: 'center',
-    marginTop: 12,
+    alignSelf: 'center',
+    maxWidth: 340,
   },
-  body: { color: '#FFFFFF', fontSize: 18, lineHeight: 26, textAlign: 'center', marginTop: 10 },
-  footer: { paddingHorizontal: 24, paddingBottom: 12 },
-  skipPill: {
-    backgroundColor: 'rgba(8, 28, 22, 0.45)',
+  cta: { marginTop: 18 },
+  skip: {
+    position: 'absolute',
+    zIndex: 1,
+    backgroundColor: 'rgba(8, 20, 32, 0.5)',
     paddingHorizontal: 16,
     paddingVertical: 7,
     borderRadius: 999,

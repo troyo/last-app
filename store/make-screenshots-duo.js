@@ -16,7 +16,7 @@ if (!fs.existsSync(`${FR}/s9.png`)) {
   fs.mkdirSync(FR, { recursive: true });
   for (let i = 0; i < 10; i++) {
     execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-ss', String(0.2 + i * 0.75), '-i',
-      `${__dirname}/../assets/video/opening-loop.mp4`, '-frames:v', '1', `${FR}/s${i}.png`]);
+      `${__dirname}/film/opening-loop.mp4`, '-frames:v', '1', `${FR}/s${i}.png`]);
   }
 }
 
