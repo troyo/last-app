@@ -19,8 +19,8 @@ export const SEO = {
     desc: 'First aid, disaster plans, offline maps and {lib} how-to guides that work with no power and no signal. Read {guides} guides free on this site.',
   },
   '/best-offline-survival-app/': {
-    title: 'Best Offline Survival Apps for Preppers, Compared',
-    desc: 'Which survival apps still work in Airplane Mode? First aid, disaster plans and offline maps compared, plus a 2-minute test to run before you need one.',
+    title: 'Best Survival Apps That Work Offline, Compared',
+    desc: 'Survival apps that still work in Airplane Mode: first aid, disaster plans and offline maps compared, plus a 2-minute test to run before you need one.',
   },
   '/offline-ai-survival-app/': {
     title: 'Offline AI Survival Apps: What Works With No Signal',
@@ -32,8 +32,8 @@ export const SEO = {
     desc: 'Plain plans for hurricanes, tornadoes, earthquakes, wildfires, floods, winter storms and extreme heat: what to do before, during and after.',
   },
   '/best-offline-map-app-for-emergencies/': {
-    title: 'Offline Map Apps for Emergencies and Power Outages',
-    desc: 'Which map apps work with no cell service, which mark hospitals and shelters, and how to set one up before a storm or blackout.',
+    title: 'Offline Maps for iPhone: Best Apps for Emergencies',
+    desc: 'Offline maps for iPhone that work with no cell service: which apps mark hospitals and shelters, and how to set one up before a storm.',
   },
 
   '/iphone-duo-survival-app/': {

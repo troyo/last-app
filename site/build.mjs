@@ -1082,6 +1082,7 @@ page({
   const otherSrc = OTHERS.map((o) => ({ by: 'Apple App Store', title: `${o.name} app listing`, url: o.url }));
   // Pages built around searches people make around "best survival app". Each points back to the main comparison.
   const RELATED = [
+    ['/offline-survival-manual/', 'Offline survival manual for iPhone', 'A manual that opens with no signal'],
     ['/offline-ai-survival-app/', 'Offline AI survival apps', 'What AI can and can’t do with no signal'],
     ['/best-offline-map-app-for-emergencies/', 'Best offline map apps for emergencies', 'Maps that work when the network is down'],
     ['/apps-to-download-before-a-hurricane/', 'Apps to download before a hurricane or blackout', 'And what to set up on your phone first'],
@@ -1203,6 +1204,43 @@ page({
         ${sourcesBlock(otherSrc.slice(0, 2), 'What we checked for this page:')}
       </article><div class="side">${appCard('Ask Last App a question with no signal. It answers from its own sourced guides.')}</div></div></div>`,
       lds: [faqLd({ faq }), articleLdB('Offline AI survival apps: what works with no signal', desc, url, otherSrc.slice(0, 2))],
+    });
+  }
+  // ---- Offline survival manual ----
+  // Facts about the Army manual come from the manual itself (FM 3-05.70, May 2002). No claims about other apps here.
+  {
+    const url = '/offline-survival-manual/';
+    const src = [
+      { by: 'U.S. Army', title: 'FM 3-05.70 Survival (field manual, May 2002)', url: 'https://fas.org/publication/army_field_manual_on_survival/' },
+      { by: 'Ready.gov (FEMA)', title: 'Build a kit', url: 'https://www.ready.gov/kit' },
+    ];
+    const faq = [
+      ['What is an offline survival manual?', 'A survival manual saved on your phone, or printed, so you can read it with no internet. A good one covers first aid, water, fire, shelter, food and what to do in a disaster, and opens with no signal at all.'],
+      ['Is there a free offline survival manual for iPhone?', `Yes. Last App is free to download and ${CARDS.length} guides work offline from the moment you install it, first aid included. The Unlimited Plan saves up to ${LIB} how-to guides on the phone.`],
+      ['Is the Army survival manual free?', 'Yes. The U.S. Army field manual on survival, FM 3-05.70, is a public government document that you can download and read for free. It was written for soldiers cut off in the wild, so it is long and says little about storms, blackouts or caring for a family at home.'],
+      ['Is a PDF survival manual good enough?', 'It is much better than nothing. The catch is that a manual of several hundred pages is slow to search when you are scared, and a PDF has no maps. Keep one as a backup, and keep short step-by-step guides for the first minutes.'],
+      ['Should I still keep a printed survival manual?', 'Yes. A phone can break or run flat. Keep a printed first aid guide and a paper map of your area with your supplies.'],
+    ];
+    const desc = 'An offline survival manual for iPhone: first aid, water, fire, shelter and disaster plans saved on your phone, so they open with no signal. Free to start.';
+    page({
+      url, title: 'Offline Survival Manual for iPhone | Last App', priority: 0.8, desc,
+      trail: [['Home', '/'], ['Best survival apps', BEST_URL], ['Offline survival manual', url]],
+      body: `<div class="wrap"><div class="head"><h1>Offline survival manual for iPhone</h1><p class="when">A survival manual only helps if it opens when the internet is gone. Here is what a good one has, how the usual options compare, and how to set one up today.</p>${byline(src)}</div>
+      <div class="cols"><article>
+        <p class="intro">We make Last App, so we are not neutral. We have tried to be fair about the free options too, and you should keep more than one.</p>
+        <div class="answer"><h2>The short answer</h2><p>An offline survival manual is a set of survival guides saved on your phone, so it opens with no internet and no cell service. Last App is one for iPhone: first aid, water, fire, shelter and ${d.HAZARDS.length} disaster plans as short steps with pictures. Keep a printed first aid guide too.</p></div>
+        <div class="block"><h2>What a good survival manual covers</h2><p class="lead">Tap any of these to read the guides free on this site.</p><div class="rows">${TOPICS.map((t) => row(t.icon, t.hue, t.title, t.blurb, `/guides/${t.id}/`)).join('')}${row('weather-hurricane', 'green', 'Disaster plans', 'What to do before, during and after', '/disasters/')}${row('clipboard-list-outline', 'green', 'Prep checklists', 'From 3 days to a full year', '/prep/')}</div></div>
+        <div class="block"><h2>Four kinds of survival manual</h2><ul class="plain"><li><b>A printed book.</b> Needs no battery and never crashes. It is heavy, you can’t search it, and it is not much use if it is at home and you are not.</li><li><b>The Army survival manual.</b> FM 3-05.70 is free and thorough. It was written for soldiers alone in the wild, so it runs to hundreds of pages and has little on storms, blackouts or family first aid at home.</li><li><b>A PDF or e-book on your phone.</b> Works offline once it is saved. Long pages are hard to search in a hurry, and there are no maps.</li><li><b>A survival guide app.</b> Short steps, pictures, search and maps in one place. Many need the internet, so test yours in Airplane Mode first.</li></ul></div>
+        <div class="block"><h2>How Last App works as a manual</h2><ul class="plain"><li>${CARDS.length} guides work offline as soon as you install it, and up to ${LIB} with the Unlimited Plan</li><li>Each guide is a few short steps, with a picture for each step</li><li>Search by what is wrong, in your own words</li><li>Every medical guide lists its sources</li><li>Offline maps of your area, with hospitals and shelters marked</li><li>No account and no ads</li></ul></div>
+        <div class="block"><h2>Where it is not the right pick</h2><ul class="plain"><li>You use Android. Last App is for iPhone only.</li><li>You want one long book to read cover to cover. The Army manual or a printed handbook suits that better.</li><li>You want live weather alerts. Last App is built for when there is no signal.</li></ul></div>
+        <div class="block"><h2>Set up your offline manual today</h2><ol class="steps"><li>Install it while you still have signal, and let the guides finish saving.</li><li>Save a map of your home area.</li><li>Turn on Airplane Mode and turn off Wi-Fi.</li><li>Open a first aid guide, such as <a href="${cardUrl(byId.bleeding)}">how to stop bad bleeding</a>. Do the steps and the pictures load?</li><li>Search for something. Does search work with no signal?</li><li>Put a printed first aid guide and a paper map with your supplies as a backup.</li></ol></div>
+        ${lockBox(['Works in Airplane Mode: guides, pictures, search and maps', `${CARDS.length} built-in guides, and up to ${LIB} with the Unlimited Plan`, 'Offline maps of your town with walking directions', 'Prep lists sized for your household'], 'manual')}
+        ${faqBlock({ faq })}
+        <div class="block"><h2>Start with these guides</h2><div class="rows">${['bleeding', 'cpr', 'water', 'fire', 'shelter'].filter((id) => byId[id]).map((id) => cardRow(byId[id])).join('')}${row('calendar-month', 'green', 'First-year survival plan', 'What to do in the first hour, day, week and year', YEAR_URL)}</div></div>
+        ${relatedBlock(url)}
+        ${sourcesBlock(src, 'What we checked for this page:')}
+      </article><div class="side">${appCard('Try it in Airplane Mode. Last App keeps working with no signal at all.')}</div></div></div>`,
+      lds: [faqLd({ faq }), articleLdB('Offline survival manual for iPhone', desc, url, src)],
     });
   }
   // ---- Offline maps ----
@@ -1593,7 +1631,7 @@ ${sect('Disaster guides', (u) => u.startsWith('/disasters/'))}
 ${sect('Prep lists and plans', (u) => u.startsWith('/prep/'))}
 ${sect('Situations and skill paths', (u) => u.startsWith('/help/') || u.startsWith('/skills/'))}
 ${sect('Grid down, cyberattack and no internet', (u) => u.startsWith(GRID_HUB))}
-${sect('Choosing an app, calculators and reference', (u) => ['/best-offline-survival-app/', '/offline-ai-survival-app/', '/best-offline-map-app-for-emergencies/', '/apps-to-download-before-a-hurricane/', DUO_URL, '/glossary/', '/sources/', '/how-we-write/'].includes(u) || u.startsWith('/tools/'))}
+${sect('Choosing an app, calculators and reference', (u) => ['/best-offline-survival-app/', '/offline-survival-manual/', '/offline-ai-survival-app/', '/best-offline-map-app-for-emergencies/', '/apps-to-download-before-a-hurricane/', DUO_URL, '/glossary/', '/sources/', '/how-we-write/'].includes(u) || u.startsWith('/tools/'))}
 ${sect('About', (u) => u === '/' || u.startsWith('/about') || u.startsWith('/privacy') || u.startsWith('/support') || u.startsWith('/terms'))}`);
 
 // Search snippet check: every title and description must fit whole in Google and be unique.
