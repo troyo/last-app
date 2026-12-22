@@ -224,7 +224,7 @@ const MORE = {
 for (const [id, names] of Object.entries(MORE)) STEP_TITLES[id] = [...(STEP_TITLES[id] || []), ...names];
 
 export const NUMBERS = {
-  bleeding: [['10 minutes', 'of hard pressing, at least. Do not lift to peek.'], ['2 to 3 inches', 'above the wound for a belt or strip of cloth, not on a joint.']],
+  bleeding: [['10 minutes', 'of hard pressing, at least. Do not lift to peek.'], ['2 to 3 inches', 'above the wound for a strong strip of cloth about 2 inches wide, not on a joint.']],
   cpr: [['2 inches', 'deep for each push, around 2 pushes every second.'], ['30 pushes', 'then 2 breaths, if you are able. If not, just keep pushing.'], ['2 minutes', 'then swap with another person so you don’t tire out.']],
   choking: [['5 slaps', 'between the shoulder blades, leaning them forward.'], ['5 pulls', 'sharply in and up, with a fist just above the belly button.']],
   burn: [['20 minutes', 'of cool, clean water on the burn.']],

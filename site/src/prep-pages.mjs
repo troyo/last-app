@@ -14,6 +14,8 @@
 //
 // Block kinds: steps (numbered, HTML allowed), plain (dots, HTML allowed), dont (red, HTML allowed),
 // check (tick boxes: plain text, or [text, why] for a line with a reason under it).
+// `pic: [file in assets/show/ai, alt]` puts one of the app's checked pictures under a block's title.
+// `pdf` names the page's printable list: its tick boxes, plus any block marked `print: true`. After changing a list that has one, run: node make-pdf.mjs
 
 export const PREP_SRC = {
   readyKit: { by: 'Ready.gov (FEMA)', title: 'Build a kit', url: 'https://www.ready.gov/kit' },
@@ -26,6 +28,13 @@ export const PREP_SRC = {
   readyAlerts: { by: 'Ready.gov (FEMA)', title: 'Emergency alerts', url: 'https://www.ready.gov/alerts' },
   redCrossKit: { by: 'American Red Cross', title: 'Survival kit supplies', url: 'https://www.redcross.org/get-help/how-to-prepare-for-emergencies/survival-kit-supplies.html' },
   cdcPower: { by: 'Centers for Disease Control and Prevention (CDC)', title: 'What to do to protect yourself during a power outage', url: 'https://www.cdc.gov/natural-disasters/response/what-to-do-protect-yourself-during-a-power-outage.html' },
+  readyHurricane: { by: 'Ready.gov (FEMA)', title: 'Hurricanes', url: 'https://www.ready.gov/hurricanes' },
+  femaWinter: { by: 'FEMA', title: 'Get ready for winter weather', url: 'https://www.fema.gov/blog/get-ready-winter-weather' },
+  redCrossHurricane: { by: 'American Red Cross', title: 'Hurricane supply list', url: 'https://www.redcross.org/take-a-class/resources/articles/hurricane-supply-list' },
+  cdcWinter: { by: 'Centers for Disease Control and Prevention (CDC)', title: 'Winter weather safety', url: 'https://www.cdc.gov/winter-weather/safety/index.html' },
+  cdcWinterStorm: { by: 'Centers for Disease Control and Prevention (CDC)', title: 'Safety during and after a winter storm', url: 'https://www.cdc.gov/winter-weather/safety/stay-safe-during-after-a-winter-storm-safety.html' },
+  nwsWinterTerms: { by: 'National Weather Service', title: 'Winter weather terms', url: 'https://www.weather.gov/btv/winter_terms' },
+  nwsHurricaneGuide: { by: 'National Weather Service', title: 'Hurricane guide (2026)', url: 'https://www.weather.gov/media/hgx/hurricanes/2026HurricaneGuide/HurricaneGuide2026.pdf' },
   foodSafety: { by: 'FoodSafety.gov', title: 'Food safety during a power outage', url: 'https://www.foodsafety.gov/food-safety-charts/food-safety-during-power-outage' },
 };
 
@@ -35,6 +44,7 @@ export const PREP_PAGES = [
   // ---------- bug out bag ----------
   {
     slug: 'bug-out-bag-list',
+    pdf: 'bug-out-bag-checklist',
     name: 'Bug out bag list',
     sub: 'What to pack in a go bag you can grab and carry',
     icon: 'bag-personal',
@@ -203,6 +213,7 @@ export const PREP_PAGES = [
   // ---------- power outage ----------
   {
     slug: 'power-outage-checklist',
+    pdf: 'power-outage-checklist',
     name: 'Power outage checklist',
     sub: 'Before, during and after a blackout',
     icon: 'power-off',
@@ -227,7 +238,7 @@ export const PREP_PAGES = [
         'Keep the car’s fuel tank at least half full',
         ['A plan for anyone who uses a powered medical device or medicine that must stay cold', 'Sort it out before the outage, not on day three.'],
       ] },
-      { h: 'The first hour', lead: 'Do these in order.', kind: 'steps', items: [
+      { h: 'The first hour', lead: 'Do these in order.', kind: 'steps', print: true, items: [
         '<b>Use flashlights, not candles.</b>',
         '<b>Keep the fridge and freezer shut.</b> A closed fridge keeps food safe for about 4 hours. A full freezer lasts about 2 days, a half-full one about 1 day.',
         '<b>Fill pots, bottles and the bathtub with water</b> while the taps still run. <a href="{store-water}">How to save water before the taps stop</a>.',
@@ -246,7 +257,7 @@ export const PREP_PAGES = [
         '<b>Check the food.</b> Throw out meat, milk, eggs and leftovers that were in a fridge without power for more than 4 hours and are no longer cold. Frozen food that still has ice crystals or feels fridge-cold can be cooked or frozen again. Check with the <a href="/tools/power-outage-food-safety/">power outage food checker</a>.',
         '<b>Restock</b> the flashlights, batteries, water and food you used, so you are ready for the next one.',
       ] },
-      { h: 'Never do these', kind: 'dont', items: [
+      { h: 'Never do these', kind: 'dont', print: true, items: [
         CO_DONT,
         'Never heat the house with a gas oven or stove.',
         'Never plug a generator into a wall socket. It can send power back down the lines and kill a repair worker.',
@@ -259,6 +270,7 @@ export const PREP_PAGES = [
     links: [['/help/power-is-out/', 'power-off', 'violet', 'Power’s out: what to do, in order', 'The steps for right now'], ['/grid-down/what-to-do-if-the-power-grid-goes-down/', 'power-off', 'green', 'If the power grid goes down', 'The first hour, the first day and the days after'], ['/tools/power-outage-food-safety/', 'fridge', 'blue', 'Power outage food checker', 'Is the food in your fridge still safe?']],
     lock: ['Every step and picture for these guides, saved offline', 'A prep list sized for your household', 'Offline maps with walking directions, plus an arrow to the closest hospital', 'Ask a question in your own words, with no signal'],
     faq: [
+      ['How do I prepare for a power outage?', 'Get light, water, food and phone power sorted before it happens: a flashlight for each person, 1 gallon of water per person per day for 3 days, food that needs no cooking, charged power banks and a battery radio. Save the guides and maps you may need on your phone, and plan ahead for any medical device that needs power.'],
       ['What should I do first in a power outage?', 'Use flashlights, not candles. Keep the fridge and freezer shut. Fill containers with water while the taps still run, unplug TVs and computers, and put your phone in Low Power Mode.'],
       ['How long does food last in the fridge without power?', 'About 4 hours if the door stays shut. A full freezer holds for about 2 days and a half-full one for about 1 day.'],
       ['What should I have ready for a power outage?', 'A flashlight for each person, spare batteries, a battery or hand-crank radio, charged power banks, 3 days of water and no-cook food, a cooler, a battery carbon monoxide alarm and some cash.'],
@@ -267,6 +279,177 @@ export const PREP_PAGES = [
     ],
     src: ['readyPower', 'cdcPower', 'foodSafety', 'readyWater'],
     side: 'Keep the power outage guides on your iPhone, where they open with no power and no internet.',
+  },
+
+  // ---------- winter storm ----------
+  {
+    slug: 'winter-storm-checklist',
+    name: 'Winter storm checklist',
+    sub: 'Home, car and what to do when the heat goes out',
+    icon: 'snowflake-alert',
+    hue: 'blue',
+    pdf: 'winter-storm-checklist',
+    h1: 'Winter storm checklist: home, car and power',
+    title: 'Winter Storm Checklist: Home, Car and Supplies',
+    desc: 'A winter storm checklist for your home and car: heat, water, food, pipes and what to do if the power goes out. With a free one-page PDF to print.',
+    when: 'What to have ready before the snow or ice comes, and what to do if the heat goes out.',
+    intro: 'A winter storm is two problems at once: cold, and no way to go out and buy what you forgot. Ice can also bring down power lines, and most furnaces need electricity to run. So this list covers staying warm with no power first, then water, food, your home and your car.',
+    answer: 'Have a way to stay warm with no power, a battery carbon monoxide alarm, and water and food for several days. Keep a flashlight for each person, a battery radio and a week of any medicine. Drip taps to protect pipes, fill the gas tank, and put blankets, food, water and a shovel in the car.',
+    nums: [['3 blankets', 'or a sleeping bag for each person'], ['1 gallon', 'of water per person, per day'], ['20 feet', 'keep a generator this far from the house'], ['10 minutes', 'an hour: how long to run a stuck car’s engine']],
+    blocks: [
+      { h: 'Staying warm with no power', kind: 'check', items: [
+        ['A sleeping bag or 3 blankets for each person', 'Plus hats, gloves and wool socks.'],
+        ['A way to heat one room that is safe to use indoors', 'A fireplace or wood stove works if the chimney was checked this year. Never use a grill, camp stove, oven or generator for heat.'],
+        ['Dry firewood or other fuel for at least 2 weeks, if you heat with it', 'Roads may stay closed, and wet wood barely burns.'],
+        ['A battery carbon monoxide alarm', 'The fumes from heaters, fires and generators have no smell. Test it before the storm.'],
+        ['Pick your one warm room now', 'A small room is easiest to keep warm. Have spare blankets ready to hang over its windows and door.'],
+      ] },
+      { h: 'Water, food and medicine', kind: 'check', items: [
+        ['Water: 1 gallon per person per day, for at least 3 days', 'Pipes freeze and burst, and some wells stop with the power.'],
+        ['Several days of food that needs no cooking, and a manual can opener', 'Food is fuel for body heat, so eat regularly.'],
+        ['7 days of any prescription medicine', 'Pharmacies close and deliveries stop when roads are iced over.'],
+        'Baby formula, diapers and pet food, if you need them',
+      ] },
+      { h: 'Light, power and news', kind: 'check', items: [
+        ['A flashlight or headlamp for each person, with spare batteries', 'Safer than candles, which start house fires.'],
+        'A battery or hand-crank radio',
+        'Charged phones and power banks',
+        ['Your guides and maps saved on your phone', 'Ice can take out cell service too. Do this while you still have signal.'],
+      ] },
+      { h: 'Your home', kind: 'check', items: [
+        ['A snow shovel, and rock salt or sand', 'Sand gives grip on ice. Salt melts it.'],
+        ['Wrap water pipes that run along outside walls', 'They are the ones most likely to freeze.'],
+        ['Find your main water shut-off', 'If a pipe bursts, closing it fast saves your floors.'],
+        'Seal drafts around windows and doors',
+        'Bring pets inside',
+      ] },
+      { h: 'Your car', kind: 'check', items: [
+        ['A nearly full gas tank', 'It keeps you warm if you get stuck, and gas pumps need power.'],
+        ['Blankets, water and snacks', 'Enough for everyone who rides with you.'],
+        ['An ice scraper, a shovel and a bag of sand or cat litter', 'Pour the sand or litter under the tires for grip.'],
+        'Jumper cables',
+        'A flashlight and a phone charger',
+      ] },
+      { h: 'When the storm hits', lead: 'Stay home and off the roads if you can.', kind: 'steps', pic: ['winter-fort.webp', 'A family sitting together inside a blanket-covered tent in their living room'], items: [
+        '<b>Let taps drip</b> and open the cabinet doors under sinks, so pipes don’t freeze.',
+        '<b>Power out? Move into one small room.</b> Close the doors and hang blankets over windows and doorways. <a href="{warm}">How to stay warm with no heat</a>.',
+        '<b>Sleep together in a tent or blanket fort</b> inside that room. Body heat adds up.',
+        '<b>Wear layers and a hat,</b> even in bed. Change out of damp clothes.',
+        '<b>Eat and drink regularly.</b> Out of water? Melt snow and boil it for 1 minute. That kills germs, but it does not remove chemicals.',
+        '<b>Check on older neighbors.</b> They get cold without noticing.',
+      ] },
+      { h: 'If you get stuck in your car', kind: 'steps', pic: ['winter-car.webp', 'A person wrapped in a blanket in a car stuck in snow, with a bright cloth on the antenna'], items: [
+        '<b>Stay with the car.</b> It is shelter, and it is easier to find than a person.',
+        '<b>Clear snow from the tailpipe first,</b> and check it again each time you start the engine.',
+        '<b>Run the engine 10 minutes each hour</b> for heat, with a window open a crack.',
+        '<b>Tie something bright</b> to the antenna or a window so you can be seen.',
+      ] },
+      { h: 'Never do these', kind: 'dont', print: true, items: [
+        CO_DONT,
+        'Never heat the house with a gas oven or stove.',
+        'Don’t put a space heater within 3 feet of anything that can burn, like bedding or curtains.',
+        'Don’t drink alcohol to warm up. It cools you faster.',
+        'Don’t shovel for long stretches. Heavy snow shoveling causes heart attacks.',
+        'Don’t eat snow for water. Melt it first.',
+      ] },
+    ],
+    peeks: [['warm', 'How to keep one room warm with no heat.'], ['cold', 'What to do if someone gets too cold.'], ['generator', 'Generator safety, step by step.']],
+    rows: ['store-water', 'food-cold', 'car-stuck', 'firewood'],
+    links: [['/disasters/winter-storm/', 'snowflake-alert', 'blue', 'Winter storm and blizzard survival', 'Before, during and after the storm'], ['/prep/power-outage-checklist/', 'power-off', 'violet', 'Power outage checklist', 'Before, during and after a blackout'], ['/prep/what-size-generator-do-i-need/', 'lightning-bolt', 'sun', 'What size generator do I need?', 'A calculator for your home']],
+    lock: ['Every step and picture for these guides, saved offline', 'A prep list sized for your household, with deep-cold supplies for your area', 'Offline maps with walking directions, plus an arrow to the closest hospital', 'Tick items off as you go, saved on your phone'],
+    faq: [
+      ['What should I have for a winter storm?', 'A sleeping bag or 3 blankets for each person, a safe way to heat one room, a battery carbon monoxide alarm, at least 3 days of water, several days of no-cook food, flashlights, a battery radio, a week of medicine, a snow shovel and rock salt or sand.'],
+      ['What is the difference between a winter storm watch and a warning?', 'A watch means heavy snow or ice is possible in the next 24 to 72 hours, so finish getting ready. A warning means it is expected in the next 12 to 36 hours, so be home and stay off the roads.'],
+      ['What should I keep in my car in winter?', 'Blankets, water, snacks, an ice scraper, a shovel, sand or cat litter for grip, jumper cables, a flashlight and a phone charger. Keep the gas tank nearly full.'],
+      ['How do I keep my pipes from freezing when the power is out?', 'Let the taps drip and open the cabinet doors under the sinks. If a pipe bursts, shut off the main water valve.'],
+      ['Can I drink melted snow?', 'Melt it, then boil it for 1 minute. Boiling kills most germs but does not remove chemicals, so use stored water first.'],
+      ['Can I use a gas stove to heat my house?', 'No. A gas stove, oven, grill or camp stove used for heat can fill the house with carbon monoxide. It has no smell and it kills.'],
+    ],
+    src: ['cdcWinter', 'cdcWinterStorm', 'femaWinter', 'nwsWinterTerms', 'redCrossKit'],
+    side: 'Keep the winter storm plan and the cold first aid steps on your iPhone, where they open with no power.',
+    inline: ['Get ready before the ice takes out the signal', 'Last App saves its winter storm plan, checklists and maps on your iPhone, so they open with no power, no Wi-Fi and no cell service.'],
+  },
+
+  // ---------- hurricane kit ----------
+  {
+    slug: 'hurricane-kit-checklist',
+    name: 'Hurricane kit checklist',
+    sub: 'Supplies for staying home and for leaving early',
+    icon: 'weather-hurricane',
+    hue: 'blue',
+    pdf: 'hurricane-kit-checklist',
+    h1: 'Hurricane kit checklist: what to have before the storm',
+    title: 'Hurricane Kit Checklist: Supplies to Stay or Leave',
+    desc: 'A hurricane kit checklist for staying home or leaving early: water, food, light, papers and your windows. With a free one-page PDF to print.',
+    when: 'The supplies to gather before hurricane season, for riding it out at home or leaving in a hurry.',
+    intro: 'You need two kits for a hurricane. One is a big one that stays at home and gets you through weeks with no power and no safe tap water. The other is small enough to grab if you have to leave. Put them together before a storm has a name, because shops empty days before it lands.',
+    answer: 'Store 2 weeks of water and no-cook food at home: 1 gallon of water per person per day. Add flashlights, a battery radio, power banks, a first aid kit, 7 days of medicine, cash and a way to treat water. Keep a 3-day go bag with your papers by the door. Have shutters or cut plywood ready for windows.',
+    nums: [['2 weeks', 'of water and food to have at home'], ['14 gallons', 'of water per person for 2 weeks'], ['3 days', 'of supplies in the bag you take with you'], ['7 days', 'of prescription medicine']],
+    blocks: [
+      { h: 'Water and food', kind: 'check', items: [
+        ['Water: 1 gallon per person per day, for 2 weeks', 'That is 14 gallons each. Start with 3 days and add to it.'],
+        ['A way to make water safe: plain unscented bleach, or a pot and a camp stove to use outside', 'Treat tap water as unsafe after the storm until you are told it is fine.'],
+        ['2 weeks of food that needs no cooking', 'Cans, peanut butter, crackers, dried fruit and bars.'],
+        'A manual can opener',
+        ['A cooler, and frozen water bottles in the freezer', 'They keep food cold longer, and you can drink the water as it melts.'],
+      ] },
+      { h: 'Light, power and news', kind: 'check', items: [
+        'A flashlight or headlamp for each person, with spare batteries',
+        ['A battery or hand-crank radio', 'In the US, get one with the NOAA weather band.'],
+        'Charged power banks and phone cables',
+        ['A map of your area and your guides, saved on your phone', 'Towers often go down with the wind. See the apps to download before a hurricane.'],
+      ] },
+      { h: 'Health and cleaning up', kind: 'check', items: [
+        'A first aid kit',
+        '7 days of any prescription medicine, and a written list of it',
+        'Soap, hand sanitizer, toilet paper and heavy trash bags',
+        ['Boots and work gloves', 'Small cuts get infected fast in floodwater.'],
+        'Bug spray and sunscreen',
+      ] },
+      { h: 'Protect the house', kind: 'check', items: [
+        ['Storm shutters, or plywood already cut to fit each window', 'Label each piece with its window. There is no time to measure once a storm is named.'],
+        ['Plastic sheeting, a tarp and duct tape', 'To keep rain out of a damaged roof or window until it is fixed.'],
+        ['Bring in or tie down anything outside', 'Chairs, bins and toys become flying objects.'],
+        ['Photos of every room, for insurance', 'Take them now, and save a copy somewhere else.'],
+      ] },
+      { h: 'The bag you take if you leave', lead: 'See the bug out bag list for everything that goes in it.', kind: 'check', items: [
+        ['3 days of water, food and clothes', 'Light enough to carry.'],
+        ['ID, insurance and medical papers in a waterproof bag', 'You will need them for aid and insurance claims.'],
+        ['Cash in small bills', 'Card machines need power and internet.'],
+        ['A paper map with two ways out marked', 'And the address of where you would stay inland.'],
+        ['A full tank of gas', 'Fill up as soon as a storm is named. Gas pumps need power.'],
+        'Baby supplies, and pet food, a leash and a carrier',
+      ] },
+      { h: 'When a storm is on the way', lead: 'Do these in order.', kind: 'steps', pic: ['save-tub.webp', 'A person filling a bathtub with water before a storm'], items: [
+        '<b>Decide early if you are leaving.</b> If you live near the coast, in a flood zone or in a mobile home, or if you are told to go, go early.',
+        '<b>Fill the car,</b> charge every phone and power bank, and get cash.',
+        '<b>Cover the windows</b> and clear the yard.',
+        '<b>Turn the fridge and freezer to coldest</b> and keep them shut.',
+        '<b>Fill bathtubs, pots and bottles with water.</b> Use the tub water for washing and flushing. <a href="{store-water}">How to save water before the taps stop</a>.',
+        '<b>Save your maps and guides</b> while you have signal. <a href="{app}" data-cta="text">Last App</a> keeps a hurricane plan, first aid steps and a map of your town on your iPhone.',
+      ] },
+      { h: 'Mistakes to avoid', kind: 'dont', items: [
+        'Don’t wait for the last moment to leave. Roads jam and flood.',
+        'Don’t drive or walk through moving water.',
+        'Don’t go out when it suddenly turns calm. That can be the eye, and the wind comes back from the other side.',
+        CO_DONT,
+      ] },
+    ],
+    peeks: [['store-water', 'The job to do while the taps still run.'], ['water', 'How to make tap water safe after the storm.'], ['generator', 'Generator safety, step by step.']],
+    rows: ['food-cold', 'roof-tarp', 'mold', 'chainsaw'],
+    links: [['/disasters/hurricane/', 'weather-hurricane', 'blue', 'Hurricane preparedness', 'Before, during and after the storm'], ['/apps-to-download-before-a-hurricane/', 'cellphone', 'green', 'Apps to download before a hurricane', 'What to put on your phone while you have signal'], ['/prep/bug-out-bag-list/', 'bag-personal', 'coral', 'Bug out bag list', 'What to pack if you have to leave'], ['/tools/water-storage-calculator/', 'water', 'blue', 'Water storage calculator', 'How many gallons your household needs']],
+    lock: ['A hurricane plan and every guide on this page, saved offline', 'This list sized for the number of people in your home', 'Offline maps with walking directions, plus an arrow to the closest hospital', 'Tick items off as you go, saved on your phone'],
+    faq: [
+      ['What should be in a hurricane kit?', 'Water, food that needs no cooking, a manual can opener, flashlights, a battery or hand-crank radio, power banks, a first aid kit, 7 days of medicine, cleaning supplies, cash, and your papers in a waterproof bag.'],
+      ['How much water do I need for a hurricane?', '1 gallon per person per day. Aim for 2 weeks, which is 14 gallons each, or 56 gallons for a family of four. Fill bathtubs too, for washing and flushing.'],
+      ['When should I put my hurricane kit together?', 'Before the season starts. The Atlantic season runs from June 1 to November 30. Shops empty days before a storm lands.'],
+      ['What food should I buy for a hurricane?', 'Food your family already eats that needs no fridge and no cooking: canned meat, beans, fruit and vegetables, peanut butter, crackers, dried fruit and bars.'],
+      ['Should I tape my windows for a hurricane?', 'No. The National Weather Service says tape gives no protection. Use storm shutters, or plywood cut to fit.'],
+      ['What should I take if I have to evacuate?', 'A 3-day bag for each person with water, food, clothes, medicine, papers and cash, plus phones, chargers and anything babies and pets need.'],
+    ],
+    src: ['redCrossHurricane', 'redCrossKit', 'nwsHurricaneGuide', 'readyHurricane', 'readyWater'],
+    side: 'Keep the hurricane plan and a map of your town on your iPhone, where they open with no signal.',
+    inline: ['Get your phone ready before the towers go down', 'Last App saves its hurricane plan, checklists and maps on your iPhone, so they open with no power, no Wi-Fi and no cell service.'],
   },
 
   // ---------- prepper checklist (items come from the app's own lists) ----------

@@ -26,6 +26,11 @@ const S = {
     title: 'How to prepare for emergencies',
     url: 'https://www.redcross.org/get-help/how-to-prepare-for-emergencies.html',
   },
+  clevelandTourniquet: {
+    by: 'Cleveland Clinic',
+    title: 'Tourniquets',
+    url: 'https://my.clevelandclinic.org/health/treatments/tourniquet',
+  },
   stopTheBleed: {
     by: 'American College of Surgeons',
     title: 'Stop the Bleed',
@@ -597,7 +602,7 @@ type Key = keyof typeof S;
 /** Sources for each built-in card, most useful first. */
 const CARDS: Record<string, Key[]> = {
   // Someone's hurt
-  bleeding: ['stopTheBleed', 'redcrossFirstAid', 'medBleeding', 'armyFirstAid'],
+  bleeding: ['stopTheBleed', 'clevelandTourniquet', 'redcrossFirstAid', 'medBleeding'],
   cpr: ['ahaCpr', 'ahaGuidelines2025', 'redcrossFirstAid', 'medCpr'],
   choking: ['ahaGuidelines2025', 'redcrossFirstAid', 'medChoking', 'armyFirstAid'],
   burn: ['redcrossFirstAid', 'medBurns', 'whoBasicCare'],

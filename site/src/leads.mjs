@@ -18,5 +18,7 @@ export const LEADS = {
   '/prep/bug-out-bag-list/': { pic: 'bug-out.webp', alt: 'A family with backpacks walking from their house to their car', share: 'Bug out bag list' },
   '/prep/emergency-preparedness-checklist/': { pic: 'kit.webp', alt: 'A hand-crank radio, a flashlight, batteries and a power bank on a table', share: 'Emergency preparedness checklist' },
   '/prep/power-outage-checklist/': { pic: 'grid-down.webp', alt: 'A person lighting a dark room with a flashlight and a lantern', share: 'Power outage checklist' },
+  '/prep/winter-storm-checklist/': { pic: 'winter.webp', alt: 'A car in deep snow with a person inside wrapped in a blanket and a bright cloth on the antenna', share: 'Winter storm checklist' },
+  '/prep/hurricane-kit-checklist/': { pic: 'hurricane.webp', alt: 'A family sitting together in an inside room while a storm blows outside', share: 'Hurricane kit checklist' },
   '/prep/prepper-checklist/': { pic: 'supplies.webp', alt: 'A person putting a water jug on a shelf stocked with water and food', share: 'Prepper checklist' },
 };

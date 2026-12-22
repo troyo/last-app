@@ -46,6 +46,71 @@ export const HAZARD_SOURCES = {
 const LIST_SOURCES = [S.readyKit, S.readyWater, S.readyFood, S.redCrossKit];
 
 export const EXTRAS = {
+  // ---------- questions for guides that had none (Semrush research, December 2026). Answers are the guide's own words. ----------
+  'camp-pack': {
+    faq: [
+      ['What are the 10 essentials?', 'A map and compass, a headlamp, sun protection, extra clothes, a first aid kit, a way to start a fire, a knife or multi-tool, extra food, water with a way to make more safe, and an emergency shelter.'],
+      ['Do I need the 10 essentials for a day hike?', 'Yes. Short trips are when people get caught out. Even for one day, bring a warm layer, a rain jacket, a light, extra food and water, and a space blanket.'],
+      ['Can I use my phone as my map?', 'As one of your maps, yes, if you save the area before you go. Phones run flat and break, so carry a paper map and compass too, and learn to use them before you leave.'],
+      ['How much extra food should I bring?', 'One more day than you plan to be out, in food that needs no cooking: nuts, bars and dried fruit.'],
+    ],
+  },
+  'flat-tire': {
+    faq: [
+      ['Do you loosen the lug nuts before or after jacking up the car?', 'Before. While the tire is still on the ground, turn each nut to the left a quarter to half a turn. Take them off only once the car is lifted.'],
+      ['Where does the jack go?', 'Under the metal lifting point next to the flat tire. Look for a notch or a mark under the door edge. Never jack on plastic, and never get under the car while it is on the jack.'],
+      ['What order do you tighten lug nuts in?', 'A star pattern: tighten one, then jump to the nut across from it, not the one next door. Tighten them by hand first, then hard with the wrench once the tire touches the ground.'],
+      ['How far can I drive on a donut spare?', 'Short trips only, and under 50 miles an hour. Check its air as soon as you can. Small spares usually need 60 psi, more than a normal tire.'],
+      ['Can a flat tire be fixed?', 'Often, yes. A nail hole in the flat part of the tread can be plugged with a tire plug kit and pumped up again.'],
+    ],
+  },
+  'jump-start': {
+    faq: [
+      ['Which jumper cable goes on first?', 'Red to the plus (+) post of the dead battery. Then red to plus on the good battery, black to minus (−) on the good battery, and the last black clamp to bare metal on the dead car.'],
+      ['Why not put the last black clamp on the dead battery?', 'Batteries can give off a gas that a spark sets on fire. Clip it to bare, unpainted metal away from the battery, such as a big bolt on the engine.'],
+      ['How long should I let the good car run?', '3 to 5 minutes before you try to start the dead car. If it only turns slowly, wait 5 more minutes and try again.'],
+      ['How long should I drive after a jump-start?', '20 to 30 minutes, so the battery fills back up. If the car dies again soon after, the battery or the part that charges it may have failed.'],
+      ['Can I jump-start a hybrid or electric car?', 'Not unless its manual says how, and don’t use one to jump another car either.'],
+      ['Can I jump-start a car without another car?', 'Yes, with a charged jump pack. It works the same way: red to plus, black to bare metal.'],
+    ],
+  },
+  nuclear: {
+    faq: [
+      ['How long do I have to get inside after a nuclear blast?', 'About ten minutes before fallout, the radioactive dust, starts coming down. Get into the nearest solid building. Brick, concrete and basements are best.'],
+      ['How long should I stay inside?', 'At least 24 hours, unless you are told to leave. Fallout is most dangerous in the first hours. Use a battery or crank radio to learn when it is safe.'],
+      ['Where is the safest place in the house?', 'The basement. If there isn’t one, the middle of the building, as far from the outside walls and roof as you can get.'],
+      ['Should I go and get my children from school?', 'No. Stay where you are. Schools and hospitals have plans to keep people inside, and going out puts you both at risk.'],
+      ['Should I take potassium iodide (KI) pills?', 'Only if health officials tell you to. They protect the thyroid, and only from one kind of fallout.'],
+      ['Is the food and water in my house safe?', 'Food and drinks that were inside are safe. Wipe sealed cans and boxes that were outside with a damp cloth before you open them. Don’t eat anything that was uncovered outside.'],
+    ],
+  },
+  well: {
+    faq: [
+      ['How deep can you dig a well by hand?', 'Stop at about 20 feet, or as deep as your ladder reaches. If a test hole doesn’t hit wet sand or gravel within about 15 feet, try another spot.'],
+      ['Is it dangerous to dig a well by hand?', 'Yes. The walls can cave in, and bad air with no smell can collect at the bottom. Never dig alone, keep a rope on the digger, line the walls every 3 feet, and climb out at the first crack or dizzy spell. If you can collect rain or carry water instead, do that first.'],
+      ['How far should a well be from a toilet?', 'At least 200 feet, about 70 big steps, and uphill from it. The same goes for animal pens and graves.'],
+      ['Is water from a hand-dug well safe to drink?', 'Boil it first. If the well turns cloudy after heavy rain, dirty surface water is getting in, so fix the top and the slope around it.'],
+    ],
+  },
+  'save-seed': {
+    faq: [
+      ['How long do saved seeds last?', 'Most stay good for 2 to 4 years if you keep them cool and dry. Onion and parsnip seed lasts only about a year, so grow those every season.'],
+      ['What is the best way to store seeds?', 'Dry them fully first. Then keep them in paper or cloth inside a jar or tin with a tight lid, somewhere cool, dark and dry. Write the plant and the year on each packet.'],
+      ['Can I keep seeds in the fridge or freezer?', 'Yes, if they are fully dry and sealed in a jar or can. Below 40°F is ideal. Damp seed molds or dies.'],
+      ['Which seeds are easiest to save?', 'Beans, peas, tomatoes, lettuce and peppers. Beans and peas are the simplest: leave the pods on the plant until they are brown, dry and rattle.'],
+      ['Can I save seeds from store-bought vegetables?', 'You can try, but many are hybrids, and their seed may not grow into the same plant.'],
+    ],
+    src: [{ by: 'Colorado State University Extension', title: 'Storing vegetable and flower seeds', url: 'https://extension.colostate.edu/resource/storing-vegetable-and-flower-seeds/' }],
+  },
+  remedies: {
+    faq: [
+      ['Can you put honey on a wound?', 'On a small, clean wound or burn, yes, if there is nothing better. Use plain honey from a clean, closed jar, cover it, and change it every day. It does not replace cleaning the wound first.'],
+      ['How do you make a drink for diarrhea at home?', 'Mix 6 level teaspoons of sugar and half a teaspoon of salt into 1 quart of boiled, cooled water. Measure carefully and sip it all day.'],
+      ['What helps a sore throat with no medicine?', 'Stir half a teaspoon of salt into a cup of boiled, warm water. Gargle and spit, several times a day.'],
+      ['Is willow bark safe?', 'It works like a weak aspirin, so it is for adults only. Don’t give it to children or teenagers, or to anyone who is pregnant, bleeds easily, takes aspirin or blood thinners, or reacts badly to aspirin.'],
+      ['Who should never have honey?', 'Babies under one year old. It can make them dangerously sick.'],
+    ],
+  },
   // ---------- power outage ----------
   power: {
     intro: 'Most power outages end within a few hours, but storms and grid failures can last days. The first hour matters most: you protect your food, your phone battery and your home from fire, then settle in. These steps work whether the outage lasts one evening or two weeks.',
@@ -91,6 +156,7 @@ export const EXTRAS = {
       ['Where is the coolest place in the house?', 'The lowest floor on the shady side. A basement is best. Heat rises, so upstairs rooms get hottest.'],
       ['How much water should I drink in the heat?', 'Sip all day, before you feel thirsty. Dark yellow pee means you need more. Skip alcohol, which dries you out.'],
       ['Does a wet cloth really help?', 'Yes. Wet your neck, wrists and head, and wet your shirt. As the water dries it carries heat away from your body. Wet it again when it dries.'],
+      ['How do I sleep with no AC?', 'Sleep on the lowest floor, or outside in the shade, on a thin sheet and not a thick mattress. Open windows on both sides of the house so air moves through, and put a wet cloth on your neck and wrists.'],
       ['When is heat an emergency?', 'When someone is hot and confused, stops sweating, or passes out. That person needs cooling right now. See our guide to cooling someone down fast.'],
     ],
     src: [{ by: 'Ready.gov (FEMA)', title: 'Extreme heat', url: 'https://www.ready.gov/heat' }],
@@ -123,11 +189,13 @@ export const EXTRAS = {
     intro: 'When the water stops, the toilet becomes a health problem within a day. Most sickness after a disaster comes from dirty hands and dirty water, so this matters more than it looks. You can keep using your own bathroom with a bucket of water, or with two trash bags and something dry to cover the waste.',
     have: ['Heavy trash bags and ties', 'A sturdy bucket with a lid', 'Sawdust, cat litter, ash or dry dirt', 'Soap and water, or hand sanitizer', 'Toilet paper', 'A lidded bin outside for full bags'],
     faq: [
+      ['Can you flush the toilet when the power is out?', 'Usually, yes. Most home toilets flush with gravity, so they work as long as water is coming in. If you have a well, the pump stops, so you only have what is left in the tank. Toilets with an electric pump may not flush, and tall apartment buildings can lose water. After that, use a bucket.'],
       ['Can I flush a toilet with a bucket of water?', 'Yes. Pour a bucket of water straight into the bowl and it will flush. Use water that is not for drinking, such as water from the bathtub. Do not flush if sewage is backing up or you were told the sewer is broken.'],
       ['How do I make an emergency toilet?', 'Lift the seat, line the dry bowl or a sturdy bucket with two trash bags, and put the seat back down. After every use, cover the waste with a cup of sawdust, dry dirt, ash, shredded paper or cat litter.'],
       ['How do I stop a bucket toilet from smelling?', 'Cover the waste after every use and keep a lid on. If you can, use one bucket for pee and one for poo. Keeping them apart cuts the smell a lot.'],
       ['Where does the waste go?', 'Tie the bag when it is half full and put it in a bin with a tight lid, outside and away from water. In a long outage, bury the contents in a hole 2 feet deep, at least 200 feet from any well, stream or lake.'],
     ],
+    src: [{ by: 'Bob Vila', title: 'Can you flush the toilet when the power is out?', url: 'https://www.bobvila.com/articles/can-you-flush-the-toilet-when-the-power-is-out/' }],
   },
   phone: {
     intro: 'In an outage your phone is your light, your map and your guide, so every percent of battery counts. A few settings can make one charge last for days instead of hours. Keeping the phone at a comfortable temperature matters almost as much.',
@@ -148,9 +216,10 @@ export const EXTRAS = {
       ['Can I drink the water in my water heater?', 'Yes. A water heater holds 30 to 80 gallons of clean water. Turn off its power or gas and let it cool, shut the cold water valve on top, then open the tap at the bottom into a bucket. Do not turn the power or gas back on until the tank is full again.'],
       ['Can I drink water from the bathtub?', 'Use tub water for washing and flushing. If you need to drink it, treat it first by boiling or with plain bleach.'],
       ['What should I not store water in?', 'Anything that held chemicals, fuel or bleach. Use clean food and drink containers, and cover them.'],
+      ['How long can you store tap water?', 'Replace it every 6 months. Keep it in clean, food-grade containers with tight lids, somewhere cool and out of the sun.'],
       ['What water in the house is not safe to drink?', 'Water from a waterbed, a radiator, a pool or a toilet bowl. Melted ice from the freezer and the liquid in canned fruit and vegetables are safe.'],
     ],
-    src: [S.readyWater, S.cdcWater],
+    src: [S.readyWater, S.cdcWater, { by: 'Centers for Disease Control and Prevention (CDC)', title: 'How to create an emergency water supply', url: 'https://www.cdc.gov/water-emergency/about/how-to-create-and-store-an-emergency-water-supply.html' }],
   },
 
   // ---------- water, fire, shelter, rescue ----------
