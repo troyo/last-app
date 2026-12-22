@@ -1,0 +1,322 @@
+// Joining someone's trusted circle: from the link in their text, or by pasting it after getting
+// the app. Your home, your first name, and you can find each other.
+import * as Clipboard from 'expo-clipboard';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
+import { HomeSteps } from '../../components/circle/HomeSteps';
+import { NameStep } from '../../components/circle/NameStep';
+import { Face, Guess, MapWindow, NightPage } from '../../components/circle/parts';
+import { ON, SceneButton } from '../../components/Scene';
+import { goBack } from '../../components/ScenePage';
+import { hasAgreed } from '../../lib/agreement';
+import {
+  farWords,
+  firstName,
+  getCircle,
+  milesTo,
+  MOST_PEOPLE,
+  Person,
+  saveCircle,
+  WALK_MILES,
+  walkWords,
+  whereIs,
+} from '../../lib/circle';
+import { holdInvite, inviteDone, keyIn } from '../../lib/circle-join';
+import { Invite, joinCircle, openInvite } from '../../lib/circle-share';
+import { formatMiles } from '../../lib/places-db';
+
+type Step = 'paste' | 'opening' | 'hello' | 'home' | 'name' | 'joining' | 'done' | 'stuck';
+type Trouble = 'gone' | 'used' | 'offline' | 'bad' | 'mine' | 'full' | 'lost' | 'send';
+
+export default function JoinCircle() {
+  const { k, first, lost } = useLocalSearchParams<{ k?: string; first?: string; lost?: string }>();
+  const [step, setStep] = useState<Step>(k ? 'opening' : lost ? 'stuck' : 'paste');
+  const [why, setWhy] = useState<Trouble>('lost');
+  const [invite, setInvite] = useState<Invite | null>(null);
+  const [person, setPerson] = useState<Person | null>(null);
+  const [wrong, setWrong] = useState(false);
+  const last = useRef(k ?? '');
+  const agreed = hasAgreed();
+
+  const stuck = (reason: Trouble) => {
+    setWhy(reason);
+    setStep('stuck');
+  };
+  const open = async (key: string, pasted: boolean) => {
+    last.current = key;
+    setStep('opening');
+    const got = await openInvite(key);
+    if (!got.ok) return stuck(got.why);
+    if (getCircle().people.length >= MOST_PEOPLE) return stuck('full');
+    setInvite(got.invite);
+    // The web page they pasted from has already said whose circle this is.
+    setStep(pasted ? 'home' : 'hello');
+  };
+  useEffect(() => {
+    if (!agreed) {
+      if (k) holdInvite(k);
+      return;
+    }
+    if (k) open(k, false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [k]);
+  // Setup first: Home sends them through the terms, then straight back here.
+  if (!agreed) return <Redirect href="/" />;
+
+  const leave = () => {
+    inviteDone();
+    if (first) router.replace('/');
+    else goBack();
+  };
+  const paste = (text: string) => {
+    const key = keyIn(text);
+    setWrong(!key);
+    if (key) open(key, true);
+  };
+  const join = async () => {
+    if (!invite) return;
+    setStep('joining');
+    const who = await joinCircle(invite);
+    if (!who) return stuck('send');
+    saveCircle({ seen: true });
+    inviteDone();
+    setPerson(who);
+    setStep('done');
+  };
+  const them = firstName(invite?.card.name ?? '');
+  const face = (size: number) => (
+    <Face letters={them.charAt(0).toUpperCase()} color="#C94F12" size={size} style={s.ring} />
+  );
+
+  if (step === 'paste')
+    return (
+      <NightPage
+        title={'Did someone\ninvite you?'}
+        lead={
+          wrong
+            ? 'That isn’t an invite. Open your friend’s text, tap the link, then come back here.'
+            : 'Tap Paste to open your invite.'
+        }
+        onBack={first ? undefined : leave}
+        art={
+          <MapWindow>
+            <Guess letters="?" color="#C94F12" />
+          </MapWindow>
+        }
+        footer={
+          <>
+            {Platform.OS === 'ios' && Clipboard.isPasteButtonAvailable ? (
+              // Apple's own button: a tap on it is the permission, so there's no question after.
+              <Clipboard.ClipboardPasteButton
+                style={{ height: 56 }}
+                acceptedContentTypes={['url', 'plain-text']}
+                cornerStyle="capsule"
+                displayMode="labelOnly"
+                backgroundColor="#FFFFFF"
+                foregroundColor={ON.ink}
+                onPress={(got) => got.type === 'text' && paste(got.text)}
+              />
+            ) : (
+              <SceneButton
+                label="Paste"
+                onPress={async () => paste(await Clipboard.getStringAsync().catch(() => ''))}
+              />
+            )}
+            <SceneButton
+              label={first ? 'No, nobody invited me' : 'Not now'}
+              kind="quiet"
+              onPress={leave}
+            />
+          </>
+        }
+      />
+    );
+  if (step === 'hello')
+    return (
+      <NightPage
+        title={`Join ${them}’s\ntrusted circle`}
+        lead={'If phones go down, you’ll know\nwhere to find each other.'}
+        onBack={first ? undefined : leave}
+        art={
+          <MapWindow>
+            <View>{face(64)}</View>
+          </MapWindow>
+        }
+        footer={
+          <>
+            <SceneButton
+              label="Join"
+              onPress={() => {
+                const c = getCircle();
+                setStep(!c.home ? 'home' : !c.name ? 'name' : 'joining');
+                if (c.home && c.name) join();
+              }}
+            />
+            <SceneButton label="Not now" kind="quiet" onPress={leave} />
+          </>
+        }
+      />
+    );
+  if (step === 'home')
+    return (
+      <HomeSteps
+        title={`Show ${them}\nwhere you live`}
+        lead={'Only people in your\ntrusted circle can see it.'}
+        skip="Skip for now"
+        old={getCircle().home}
+        onBack={() => setStep(k ? 'hello' : 'paste')}
+        onDone={(home) => {
+          if (home) saveCircle({ home });
+          setStep('name');
+        }}
+      />
+    );
+  if (step === 'name')
+    return (
+      <NameStep
+        lead={`It’s what ${them} will see.`}
+        onBack={() => setStep(getCircle().home && k ? 'hello' : 'home')}
+        onDone={(name) => {
+          saveCircle({ name });
+          join();
+        }}
+      />
+    );
+  if (step === 'done' && person) return <Joined person={person} first={!!first} />;
+  if (step === 'stuck') {
+    const [title, lead] = TROUBLE[why];
+    const again = why === 'offline' || why === 'send';
+    return (
+      <NightPage
+        title={title}
+        lead={lead}
+        onBack={first ? undefined : leave}
+        art={
+          <MapWindow>
+            <Guess letters="?" color="#C94F12" />
+          </MapWindow>
+        }
+        footer={
+          again ? (
+            <>
+              <SceneButton
+                label="Try again"
+                onPress={() => (why === 'send' ? join() : open(last.current, !k))}
+              />
+              <SceneButton label="Not now" kind="quiet" onPress={leave} />
+            </>
+          ) : (
+            <SceneButton label={first ? 'Keep going' : 'OK'} onPress={leave} />
+          )
+        }
+      />
+    );
+  }
+  return (
+    <NightPage
+      title={step === 'joining' ? 'Joining…' : 'Opening your invite…'}
+      footer={<View style={{ height: 56 }} />}
+      art={
+        <MapWindow>
+          <View style={s.wait}>
+            <ActivityIndicator size="large" color={ON.ink} />
+          </View>
+        </MapWindow>
+      }
+    />
+  );
+}
+
+const TROUBLE: Record<Trouble, [string, string]> = {
+  gone: ['This invite has\nrun out', 'Ask your friend to send you a new one.'],
+  used: [
+    'This invite was\nalready used',
+    'Each invite is for one person. Ask your friend for a new one.',
+  ],
+  offline: [
+    'No internet\nright now',
+    'Your invite needs it just this once. After that, it all works with no signal.',
+  ],
+  send: ['No internet\nright now', 'You’re almost in. Try again when you’re back online.'],
+  bad: [
+    'This invite\nisn’t complete',
+    'Part of the link is missing. Ask your friend to send it again.',
+  ],
+  lost: [
+    'This invite\nisn’t complete',
+    'Part of the link is missing. Ask your friend to send it again.',
+  ],
+  mine: ['This is an invite\nyou made', 'It’s for your friend to open on their own phone.'],
+  full: [
+    'Your circle\nis full',
+    `It holds ${MOST_PEOPLE} people. Remove someone, then open this invite again.`,
+  ],
+};
+
+function Joined(props: { person: Person; first: boolean }) {
+  const { person } = props;
+  const name = firstName(person.name);
+  const home = getCircle().home;
+  const at = whereIs(person.card);
+  const miles = milesTo(home, at);
+  const next = () => (props.first ? router.replace('/') : router.replace('/circle'));
+  return (
+    <NightPage
+      title={`You and ${name} can\nfind each other`}
+      lead={
+        miles === null
+          ? !home
+            ? `Add your home anytime, so ${name} can find you too.`
+            : `${name}’s home shows up here once it’s shared.`
+          : miles < 0.03
+            ? 'You live in the same place.'
+            : miles <= WALK_MILES
+              ? `You live ${formatMiles(miles)} apart, a ${walkWords(miles)}.`
+              : `You live ${formatMiles(miles)} apart. ${farWords(null, at!) ? `${name} is in ${at!.town || at!.label}.` : ''}`
+      }
+      art={
+        <MapWindow>
+          <Face
+            person={person}
+            size={58}
+            style={[s.ring, { position: 'absolute', left: 32, top: 34 }]}
+          />
+          <Face
+            letters="You"
+            size={58}
+            style={[s.ring, { position: 'absolute', right: 32, bottom: 34 }]}
+          />
+        </MapWindow>
+      }
+      footer={
+        <>
+          {props.first ? (
+            <SceneButton label="Keep going" onPress={next} />
+          ) : (
+            <>
+              <SceneButton label="See my circle" onPress={next} />
+              <SceneButton
+                label="Add my own people"
+                kind="quiet"
+                onPress={() => router.replace('/circle/start?at=people')}
+              />
+            </>
+          )}
+        </>
+      }
+    />
+  );
+}
+
+const s = StyleSheet.create({
+  ring: { borderWidth: 3, borderColor: '#FFFFFF' },
+  wait: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

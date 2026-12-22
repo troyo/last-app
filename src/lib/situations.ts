@@ -18,8 +18,6 @@ export type Situation = {
   /** A few things to do first, before opening any card. */
   first?: string[];
   links: Link[];
-  /** When there is no time at all: the signs that mean go this second. */
-  now?: string;
   /** Ask a few yes/no questions first (used for "Someone's hurt"). */
   triage?: boolean;
 };
@@ -37,15 +35,26 @@ export const SITUATIONS: Situation[] = [
     triage: true,
     links: help(
       'choking',
+      'drowning',
       'burn',
       'broken-bone',
       'wound',
       'seizure',
+      'stroke',
+      'head-injury',
+      'asthma',
+      'low-sugar',
+      'poison',
+      'eye-injury',
+      'co-poison',
       'allergy',
       'dehydration',
       'heat',
       'cold',
       'snake-bite',
+      'sick',
+      'tooth',
+      'birth',
     ),
   },
   {
@@ -55,7 +64,7 @@ export const SITUATIONS: Situation[] = [
     title: 'Power’s out',
     blurb: 'Light, food, heat and your phone, with what’s in the house.',
     links: [
-      ...help('power', 'light', 'food-cold', 'cook', 'phone', 'warm', 'cool', 'store-water'),
+      ...help('power', 'light', 'food-cold', 'insulin', 'cook', 'phone', 'no-phones', 'no-cards', 'car-charge', 'generator', 'warm', 'cool', 'store-water', 'baby-feed'),
       { kind: 'checklist', id: '3-days' },
     ],
   },
@@ -65,22 +74,7 @@ export const SITUATIONS: Situation[] = [
     hue: 'blue',
     title: 'No water',
     blurb: 'The taps are dry, or the water isn’t safe.',
-    links: help('store-water', 'water', 'find-water', 'toilet'),
-  },
-  {
-    id: 'no-signal',
-    icon: 'signal-off',
-    hue: 'green',
-    title: 'No signal',
-    blurb: 'Phones are down. How to reach your people and get news.',
-    first: [
-      'Text, don’t call. A short text can get through when a call can’t. Send it once, then wait.',
-      'iPhone 14 or newer: go outside under open sky and open Messages. Follow the prompt to text by satellite. In an emergency, call 911. If the call won’t connect, tap “Emergency Text via Satellite”.',
-      'Save your battery. A phone hunting for signal drains fast. Use airplane mode, and check for signal for a few minutes each hour.',
-      'Get news from a radio. A car radio works. Try AM stations first.',
-      'Try higher ground or an open area. Hills, upper floors and open fields can pick up a far-off tower.',
-    ],
-    links: help('phone', 'radio-listen', 'signal', 'car-charge', 'walkie', 'solar-phone'),
+    links: help('store-water', 'water', 'find-water', 'toilet', 'well-flood', 'dehydration'),
   },
   {
     id: 'storm',
@@ -97,7 +91,7 @@ export const SITUATIONS: Situation[] = [
     ],
     links: [
       ...hazard('hurricane', 'tornado', 'flood', 'winter'),
-      ...help('store-water', 'phone'),
+      ...help('store-water', 'phone', 'no-phones', 'generator', 'tree-line', 'gas-smell', 'pets'),
       { kind: 'checklist', id: '3-days' },
     ],
   },
@@ -107,7 +101,7 @@ export const SITUATIONS: Situation[] = [
     hue: 'sun',
     title: 'Too hot or too cold',
     blurb: 'For a person in trouble, or a house with no heat or AC.',
-    links: [...help('heat', 'cold', 'cool', 'warm'), ...hazard('heat', 'winter')],
+    links: [...help('heat', 'cold', 'cool', 'warm', 'baby-care'), ...hazard('heat', 'winter')],
   },
   {
     id: 'leave',
@@ -115,7 +109,6 @@ export const SITUATIONS: Situation[] = [
     hue: 'coral',
     title: 'Need to leave',
     blurb: 'Fire, flood or an order to go. Leave early, not late.',
-    now: 'Told to go, flames, rising water or a gas smell',
     first: [
       'Go now if you are told to, or if you see flames, rising water or smell gas. Things can be replaced.',
       'Grab: water, medicine, phone and charger, papers and cash, warm clothes, sturdy shoes.',
@@ -124,7 +117,7 @@ export const SITUATIONS: Situation[] = [
       'Leave a note on the door saying where you went and when.',
       'Take roads you know. Never drive or walk through moving water.',
     ],
-    links: [...hazard('wildfire', 'flood', 'hurricane'), ...help('signal', 'shelter', 'lost')],
+    links: [...hazard('wildfire', 'flood', 'hurricane'), ...help('house-fire', 'car-water', 'pets', 'find-way', 'signal', 'shelter', 'lost')],
   },
 ];
 

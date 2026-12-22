@@ -11,6 +11,8 @@
 //   - no advertising ID (app.config.js turns Google's ad ID support off), so this is not
 //     "tracking" in Apple's sense and doesn't depend on the tracking question
 //   - no search words, questions asked or places typed: only which guide or screen
+//   - nothing from the family plan, the checklists or the setup answers, and never where
+//     someone is or which area a saved map covers
 //   - nothing that names the person
 // Events are queued on the phone and sent when there's a connection, so offline use is
 // counted later, not lost.
@@ -18,7 +20,13 @@
 // The web preview uses analytics.web.ts, where all of this does nothing. Every call here is
 // wrapped so measurement can never break the app.
 
-import { getAnalytics, logEvent, logScreenView } from '@react-native-firebase/analytics';
+import {
+  getAnalytics,
+  logEvent,
+  logScreenView,
+  setUserProperties,
+} from '@react-native-firebase/analytics';
+import type { Use } from './analytics-events';
 
 function send(fn: (a: ReturnType<typeof getAnalytics>) => unknown) {
   try {
@@ -126,4 +134,15 @@ export function trackAskFeedback(r: { helpful: boolean; ai: boolean; top: string
       top_answer: cut(r.top),
     }),
   );
+}
+
+/** A part of the app was used. Every event and what it may carry is listed in
+ * analytics-events.ts, so nothing personal can be added by accident. */
+export function trackUse<K extends keyof Use>(name: K, tags: Use[K]) {
+  send((a) => logEvent(a, name as string, tags as Record<string, string | number>));
+}
+
+/** What kind of plan and library this phone has, so use can be compared between them. */
+export function trackWho(plan: string, library: string) {
+  send((a) => setUserProperties(a, { member_plan: cut(plan), library_size: cut(library) }));
 }

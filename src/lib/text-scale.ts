@@ -1,12 +1,14 @@
 // "Bigger text" for the whole app (Settings). Separate from the A- / A+ buttons inside a
 // guide, which only change that guide's reading size.
-import { useSyncExternalStore } from 'react';
+import { createContext, useContext, useSyncExternalStore } from 'react';
 import { File, Paths } from './fs';
 
 export const TEXT_SCALES = [
   { name: 'Regular', by: 1 },
   { name: 'Large', by: 1.12 },
   { name: 'Extra large', by: 1.25 },
+  { name: 'Huge', by: 1.45 },
+  { name: 'Largest', by: 1.7 },
 ];
 
 const FILE = new File(Paths.document, 'text-scale.json');
@@ -41,7 +43,13 @@ const watch = (f: () => void) => {
   return () => subs.delete(f);
 };
 
+/** Which size is picked: its place in TEXT_SCALES. Redraws whoever asks when it changes. */
+export const useTextSize = (): number => useSyncExternalStore(watch, getTextScale, getTextScale);
+
+/** The most a page lets text grow, for one whose words have to stay side by side. */
+export const MostText = createContext(Infinity);
+
 /** How much to multiply every text size by. Redraws whoever asks when it changes. */
 export function useTextScale(): number {
-  return TEXT_SCALES[useSyncExternalStore(watch, getTextScale, getTextScale)].by;
+  return Math.min(TEXT_SCALES[useTextSize()].by, useContext(MostText));
 }

@@ -64,13 +64,29 @@ export const DEMO_CATALOG = demoCatalog as Catalog;
 // published one once the phone has fetched it (see library.ts).
 let current: Catalog = DEMO_CATALOG;
 export const getCatalog = () => current;
-export const setCatalog = (c: Catalog) => {
+/**
+ * Bump when looksEnglish changes, so answers remembered on the phone (see library.ts) are
+ * worked out again.
+ */
+export const ENGLISH_RULE = 1;
+/**
+ * Puts a catalog in use. Checking every guide for English is the slow part (most of the
+ * time it takes to load the list when the app opens), and the answer never changes for the
+ * same list. So the ids that failed are handed back, and can be passed in next time as
+ * `notEnglish` to skip the check.
+ */
+export const setCatalog = (c: Catalog, notEnglish?: readonly string[]): string[] => {
+  const hidden = notEnglish
+    ? [...notEnglish]
+    : c.items.filter((i) => !looksEnglish(i)).map((i) => i.id);
+  const hide = new Set(hidden);
   current = {
     ...c,
-    items: c.items.filter((i) => !isRetired(i.id) && looksEnglish(i)).map(tidyTitle),
+    items: c.items.filter((i) => !isRetired(i.id) && !hide.has(i.id)).map(tidyTitle),
     // A retired book is one file, with the same id as the book.
     downloads: c.downloads.filter((d) => !isRetired(d.id)),
   };
+  return hidden;
 };
 
 // Screens ask the same questions about the catalog over and over ("what is

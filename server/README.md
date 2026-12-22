@@ -31,34 +31,33 @@ the phone. `/i/<CODE>` is the page an invite link opens (get the app, then use t
   (new subscribers, free for 1 month). When set, a friend who joins is offered it and the app
   says "Your friend gets 30 days free". Leave it unset until the code exists in App Store Connect.
 
-## Short invite links for group plans (`api/plan.js`, `api/plan-sweep.js`)
+## Trusted circle (`api/plan.js`, `api/plan-sweep.js`)
 
-The app locks a group's emergency plan on the phone (AES-256-GCM) and parks the locked copy
-here, so the invite link is short: `trylastapp.com/p#<key>`. The key rides after the `#`,
-which never reaches a server, so this server cannot read a plan. The spot a copy is parked at
-is a one-way sum of the key (22 letters), so the link doesn't carry it and it can't be guessed.
+Phones in a trusted circle leave each other locked notes here: an invite, or one person's home and
+last check-in. The app locks each note on the phone (AES-256-GCM, `src/lib/circle-share.ts`). An
+invite link is `trylastapp.com/p#<key>`, and the part after the `#` never reaches a server, so this
+server cannot read a note. The spot a note is parked at is a one-way sum of its key.
 
-- Stored: the locked plan, a hash of the write pass, and a time. No names, numbers or accounts.
-- Only someone holding the link can replace or wipe a copy (the write pass comes from the key).
-- A copy is wiped 30 days after it was last saved: on read, and by the daily `plan-sweep` cron
+- Stored: the locked note, a hash of the write pass, and a time. No names, numbers or accounts.
+- Only a phone that holds the key can replace or wipe a note.
+- A note is wiped 90 days after it was last saved: on read, and by the daily `plan-sweep` cron
   (see `vercel.json`). Set env `CRON_SECRET` so only Vercel can trigger the sweep.
-- Per network address per day: 30 new plans, 300 saves, 40 wrong codes.
+- Per network address per day: 120 new notes, 600 saves, 60 wrong codes.
 - The website needs its rewrite (`site/vercel.json`: `/p` to `/plan/`) published too.
 
 ## One-tap invite texts (`api/text.js`)
 
-The app can ask this server to text each person their group invite from Last App's own
-number, so nobody has to press Send per person. It is OFF until these env variables are set
-in Vercel; while off, the app opens the phone's own Messages as before.
+The app can ask this server to text each person their invite from Last App's own number, so nobody
+has to press Send per person. It is OFF until these env variables are set in Vercel; while off, the
+app opens the phone's own Messages.
 
-- `TEXT_PROVIDER`: `twilio` or `telnyx`
+- `TEXT_PROVIDER`: `telnyx` (Troy's pick, 2026-12-22) or `twilio`
 - `TEXT_FROM`: the sending number (`+1...`), or a Twilio Messaging Service id (`MG...`)
-- `TWILIO_SID` + `TWILIO_TOKEN`, or `TELNYX_KEY`
+- `TELNYX_KEY`, or `TWILIO_SID` + `TWILIO_TOKEN`
 - `TEXT_SALT`: a long random string (phone numbers are only ever stored as a salted hash)
 - `TEXT_DAILY_MAX` (optional): most texts a day for everyone together, 300 if unset
 
-Before turning it on: register the number with the carriers (A2P 10DLC brand + campaign, or
-toll-free verification), and turn on message redaction at the provider, because each text
-holds an invite link. The limits (one text per number per plan, 15 numbers per plan, 3 a
-month per number, daily caps) are at the top of `api/text.js`. US and Canada numbers only.
-The real provider calls have not been run against Twilio or Telnyx yet: send a test first.
+Before turning it on: verify the number with the carriers (toll-free verification, or A2P 10DLC
+brand + campaign), and turn on message redaction at the provider, because each text holds an invite
+link. The limits (one text per invite, 3 a month per number, daily caps) are at the top of
+`api/text.js`. US numbers only. The real provider calls have not been run yet: send a test first.

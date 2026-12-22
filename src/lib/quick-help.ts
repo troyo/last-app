@@ -1,4 +1,7 @@
+import { CAMP_CARDS } from './camp-cards';
 import { CLEANUP_CARDS, CRISIS_CARDS, DROWNING, FAMILY_CARDS } from './crisis-cards';
+import { CYBER_CARDS } from './cyber-cards';
+import { HOME_DANGER_CARDS, INSULIN, MORE_FIRST_AID } from './more-cards';
 import { REBUILD_CARDS } from './rebuild-cards';
 import { TECH_CARDS } from './tech-cards';
 import type { DiagramId } from './diagrams';
@@ -40,13 +43,14 @@ export type QuickHelp = {
    * 'vehicle' = cars, fuel and bicycles. 'electric' = batteries, solar, generators and radios.
    * 'crisis' = nuclear fallout, a spreading disease, riots. 'family' = babies and pets.
    * 'cleanup' = staying safe while cleaning up after a storm or flood.
+   * 'camp' = camping with no cell service, and living outdoors when you have to.
    * Each is shown as its own group.
    */
-  group?: 'outage' | 'long' | 'rebuild' | 'vehicle' | 'electric' | 'crisis' | 'family' | 'cleanup';
+  group?: 'outage' | 'long' | 'rebuild' | 'vehicle' | 'electric' | 'crisis' | 'family' | 'cleanup' | 'camp';
   /** How much it asks of you. Basic: anyone, today, with what is around. Advanced: practice, special tools or a helper. */
   level?: 'basic' | 'advanced';
-  /** A short safety warning. Kept apart from the level: "Basic" never means "safe". */
-  risky?: string;
+  /** One safety warning: what to do in a few words, then why in a line. Kept apart from the level: "Basic" never means "safe". */
+  risky?: { title: string; why: string };
 };
 
 const CARDS: QuickHelp[] = [
@@ -60,20 +64,21 @@ const CARDS: QuickHelp[] = [
       'Press hard, right on the wound, with a clean cloth or your bare hand.',
       'Keep pressing for at least 10 minutes. Do not lift to peek.',
       'If blood soaks through, put more cloth on top and press harder.',
-      'Arm or leg still pouring blood? Tie a belt or strip of cloth 2 to 3 inches above the wound, not on a joint. Twist it tight with a stick until the bleeding stops. Write down the time.',
+      'Arm or leg still pouring blood? Tie a strong strip of cloth, about 2 inches wide, 2 to 3 inches above the wound, not on a joint. Twist it tight with a stick until the bleeding stops, then tie the stick in place. Write down the time.',
       'Lay them down and keep them warm.',
     ],
     pictures: { 3: 'tourniquet' },
     next: [
       'Once it stops, leave the cloth in place and wrap it firmly with a bandage or strips of fabric.',
-      'Check the fingers or toes below the wrap. If they turn cold, blue or numb, loosen it slightly.',
+      'No tourniquet? Check the fingers or toes below the bandage. If they turn cold, blue or numb, loosen the bandage slightly.',
       'After a day, rinse the wound gently with boiled, cooled water and put on a clean covering. Do this daily.',
       'Give water to drink in small sips. Rest for at least a day.',
     ],
     dont: [
       'Don’t remove the first cloth.',
       'Don’t pull out anything stuck deep in the wound. Pad around it.',
-      'Don’t loosen a tight belt or tourniquet once the bleeding has stopped.',
+      'Don’t use a belt, wire or cord as a tourniquet. It isn’t likely to work.',
+      'Don’t loosen a tourniquet once the bleeding has stopped.',
     ],
     danger: [
       'A tourniquet was needed',
@@ -194,7 +199,7 @@ const CARDS: QuickHelp[] = [
       'Rest in the cool for the rest of the day. No hard work in the heat tomorrow either.',
     ],
     dont: ['Don’t give drinks to someone who is confused or sleepy.'],
-    danger: ['Confused, fainting or having a fit', 'Still very hot after 30 minutes of cooling'],
+    danger: ['Confused, fainting or having a seizure', 'Still very hot after 30 minutes of cooling'],
   },
   {
     id: 'cold',
@@ -286,7 +291,7 @@ const CARDS: QuickHelp[] = [
     ],
     dont: [
       'Never run a generator, grill or camp stove indoors or in a garage. The fumes can kill.',
-      'Throw out meat, milk, eggs and leftovers once the fridge has been off more than 4 hours and they’re no longer cold.',
+      'Don’t eat meat, milk, eggs or leftovers once the fridge has been off more than 4 hours, unless ice kept them cold. Throw them out, even if they look and smell fine.',
     ],
   },
   {
@@ -358,7 +363,7 @@ const CARDS: QuickHelp[] = [
       'Flowing water is better than still water. Clear is better than cloudy. Take it upstream of camps, roads and animals.',
       'No surface water? Dig a hole in a damp, low spot or on the outside bend of a dry stream. Wait for it to fill.',
       'At dawn, wipe dew off grass with a cloth and wring it into a cup.',
-      'Treat it before drinking. See the card “Make water safe to drink”.',
+      'Treat it before drinking. Open the “Make water safe to drink” card.',
     ],
     next: [
       'Each person needs about 1 gallon a day for drinking and cooking. More in heat.',
@@ -994,7 +999,7 @@ const CARDS: QuickHelp[] = [
       'Feet, bottom or an arm comes first.',
       'Hard pushing for 2 hours with no progress.',
       'The afterbirth has not come after 1 hour.',
-      'Before or after the birth: fits, a very bad headache, or blurred sight.',
+      'Before or after the birth: seizures, a very bad headache, or blurred sight.',
       'In the days after: fever, bad-smelling fluid, or belly pain getting worse.',
       'A baby who won’t feed, feels cold or hot, or breathes fast.',
     ],
@@ -1209,7 +1214,7 @@ const CARDS: QuickHelp[] = [
       'Don’t drink pine tea if you are pregnant. Never use yew, which has flat needles and red berries.',
     ],
     danger: [
-      'After eating a wild plant: a numb or burning mouth, vomiting, bad cramps, fits or confusion.',
+      'After eating a wild plant: a numb or burning mouth, vomiting, bad cramps, seizures or confusion.',
       'Stop eating it and keep a piece of the plant. Give sips of water. Do whatever it takes to reach help.',
     ],
     know: 'Wild plants add vitamins and stretch your store. They rarely give enough calories to live on by themselves.',
@@ -1320,7 +1325,7 @@ const CARDS: QuickHelp[] = [
     when: 'You have to travel and have no compass or signal.',
     steps: [
       'Before you leave, tell someone where you are going and when you will be back. Go in pairs.',
-      'Use the sun. It rises in the east and sets in the west. In the United States it is in the south at midday, so midday shadows point north.',
+      'Use the sun. It rises in the east and sets in the west. North of the equator, like in the US, it is in the south at midday, so midday shadows point north.',
       'For a better fix, push a straight stick upright into flat ground. Put a stone at the tip of its shadow.',
       'Wait 15 minutes. Put a second stone at the new tip of the shadow.',
       'Stand with the first stone by your left foot and the second by your right. You are facing north.',
@@ -1333,7 +1338,7 @@ const CARDS: QuickHelp[] = [
       'Count your steps to judge distance. About 2,000 steps is 1 mile.',
       'Draw your own map as you learn the area: water, shelter, danger and neighbors.',
       'South of the equator the midday sun is in the north, and the North Star can’t be seen.',
-      'Lost anyway? Stop, stay put and use the Lost outdoors card.',
+      'Lost anyway? Stop, stay put and open the “Lost outdoors” card.',
     ],
     dont: [
       'Don’t travel at night unless you must.',
@@ -1405,14 +1410,71 @@ const FIRST = CARDS.flatMap((c) => (c.id === 'choking' ? [c, DROWNING] : [c]));
 
 export const QUICK_HELP: QuickHelp[] = [
   ...FIRST.map((c) => (LEVELS[c.id] ? { ...c, level: LEVELS[c.id] } : c)),
+  ...MORE_FIRST_AID,
+  INSULIN,
+  ...HOME_DANGER_CARDS,
+  ...CYBER_CARDS,
   ...CRISIS_CARDS,
   ...FAMILY_CARDS,
   ...CLEANUP_CARDS,
+  ...CAMP_CARDS,
   ...REBUILD_CARDS,
   ...TECH_CARDS,
 ];
 
 const WORDS: Record<string, string> = {
+  'head-injury': 'concussion hit my head bump on the head knocked out skull fell on head brain injury head trauma dazed',
+  stroke: 'face drooping droop slurred speech arm weak numb one side fast mini stroke tia brain',
+  poison:
+    'poisoned poisoning swallowed drank ate bleach cleaner chemicals detergent pod pills overdose button battery magnet toxic mushroom berries antifreeze gasoline',
+  'eye-injury':
+    'eye eyes something in my eye chemical splash bleach in eye scratched eye poked in the eye hit in the eye metal in eye contact lens',
+  asthma: 'asthma attack inhaler wheezing wheeze can’t breathe cant breathe short of breath tight chest puffer spacer albuterol',
+  'low-sugar':
+    'low blood sugar hypoglycemia diabetes diabetic sugar crash shaky glucagon glucose hypo insulin too much',
+  'co-poison':
+    'carbon monoxide co poisoning alarm beeping fumes headache generator indoors heater exhaust car garage gas leak dizzy',
+  insulin: 'insulin diabetes diabetic medicine fridge refrigerate medication cold cooler warm insulin spoiled',
+  'house-fire':
+    'house fire home fire on fire flames smoke alarm smoke detector escape trapped kitchen fire grease fire pan fire oven fire electrical fire clothes on fire stop drop roll apartment fire',
+  'car-water':
+    'car sinking sinking car in water underwater submerged drove into lake river canal flood trapped in car seat belt window',
+  cyberattack:
+    'cyberattack cyber attack hacked hackers hacking ransomware malware computer attack grid attack infrastructure attack banks down everything down digital blackout scam phishing',
+  'cyber-ready':
+    'prepare for cyberattack cyber attack get ready hackers protect accounts password two step sign in two factor backup cash paper copies safe word credit freeze identity theft',
+  'no-phones':
+    'no cell service phones down phone lines down internet down internet outage wifi down no wifi no bars no service sos only can’t call cant call can’t text reach family satellite text network down',
+  'no-cards':
+    'cards don’t work card declined atm down atms down bank down banks down bank app no cash money bank outage credit card debit card payment failed payday paycheck',
+  'money-gone':
+    'money missing money gone money stolen bank account hacked account drained unauthorized charge payment i didn’t make fraud scammed zelle debit card stolen report theft identity stolen claim number',
+  'lock-accounts':
+    'protect accounts password passwords two step sign in two factor passkey sim swap phone number stolen credit freeze identity theft irs pin alerts safe word code word ai scam password manager',
+  'paper-backup':
+    'paper copies phone numbers on paper household sheet emergency contacts bills autopay bank statement documents print list important papers go bag',
+  'gas-smell':
+    'gas leak smell gas rotten eggs natural gas propane hissing turn off gas shut off gas meter valve tank',
+  'tree-line':
+    'power line down downed line wire fallen tree on wires electric line live wire storm hanging wire car on power line',
+  'well-flood':
+    'well water flood flooded well contaminated bleach shock chlorinate disinfect private well safe brown water',
+  'camp-start':
+    'camping camp no signal no cell service no service no reception backcountry wilderness hiking trip outdoors woods tent camping trip off grid',
+  'camp-plan': 'trip plan tell someone where going itinerary return time hiking plan emergency contact search and rescue',
+  'camp-pack':
+    'ten essentials 10 essentials packing list what to pack camping gear hiking gear backpack checklist',
+  'camp-site': 'campsite where to camp pitch tent set up camp dead trees widowmaker flash flood camp spot',
+  'camp-animals':
+    'bear bears grizzly black bear mountain lion cougar puma wild animal attack bear spray wildlife encounter',
+  'camp-food': 'bear bag bear canister hang food food storage animals raccoon mice critters smell scent camp kitchen',
+  'camp-lightning': 'lightning thunder thunderstorm storm struck by lightning camping storm tent lightning',
+  'camp-stream': 'cross river cross stream creek ford wading river crossing swift water current',
+  'camp-sleep': 'cold night sleeping bag sleep warm tent cold camping freezing night sleeping pad',
+  'camp-ticks': 'tick ticks tick bite lyme poison ivy poison oak rash itchy plant bug bite',
+  'camp-feet': 'blister blisters sore feet foot pain hiking feet moleskin hot spot',
+  'camp-toilet': 'toilet outdoors poop in the woods bathroom cathole cat hole pee no toilet camping',
+  'camp-long': 'living outdoors long term camp bug out camp homeless shelter grid down camp weeks wilderness living',
   drowning:
     'drown drowning drowned swimming pool lake river sea ocean water rescue pulled from water near drowning life ring',
   nuclear:
@@ -1554,4 +1616,13 @@ const WORDS: Record<string, string> = {
 /** Everything a card can be found by: its title, when to use it, and everyday words. */
 export const helpText = (h: QuickHelp) => `${h.title} ${h.when} ${WORDS[h.id] ?? ''}`;
 
-export const findQuickHelp = (id: string) => QUICK_HELP.find((h) => h.id === id);
+// Looked up by id all over the app (lists, counts, links), so keep an index instead of
+// walking the whole list each time. The first card with an id wins, as before.
+let byId: Map<string, QuickHelp> | null = null;
+export const findQuickHelp = (id: string): QuickHelp | undefined => {
+  if (!byId) {
+    byId = new Map();
+    for (const h of QUICK_HELP) if (!byId.has(h.id)) byId.set(h.id, h);
+  }
+  return byId.get(id);
+};

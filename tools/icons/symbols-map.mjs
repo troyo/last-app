@@ -12,6 +12,15 @@ export const SYMBOLS = {
   'baby-bottle': 'water_bottle',
   'saw-blade': 'carpenter',
   'water-alert': 'water_damage',
+  // The 11 guides added after the December 2026 audit.
+  brain: 'neurology',
+  skull: 'skull',
+  glucose: 'glucose',
+  'smoke-detector': 'detector_co',
+  'propane-tank': 'propane_tank',
+  'flash-off': 'flash_off',
+  // Camping with no signal.
+  waves: 'waves',
   // Vehicles and fuel; power, batteries and radio.
   'car-off': 'key_off',
   'car-battery': 'battery_alert',
@@ -153,6 +162,11 @@ export const SYMBOLS = {
   'ticket-percent': 'confirmation_number',
   'wifi-off': 'wifi_off',
   'shield-check': 'verified_user',
+  'shield-alert': 'gpp_maybe',
+  'bank-alert': 'money_off',
+  'account-lock': 'lock_person',
+  'signal-off': 'signal_disconnected',
+  'credit-card-off': 'credit_card_off',
   information: 'info',
   'alert-circle': 'error',
   'check-circle': 'check_circle',
@@ -181,4 +195,13 @@ export const SYMBOLS = {
   eye: 'visibility',
   'eye-off': 'visibility_off',
   layers: 'layers',
+  // Home, Emergency, the step guides and My plan (Dec 2026 redesign)
+  sos: 'sos',
+  question: 'help',
+  warning: 'warning',
+  timer: 'timer',
+  'ear-hearing': 'volume_up',
+  calendar: 'calendar_month',
+  checklist: 'checklist',
+  cog: 'settings',
 };

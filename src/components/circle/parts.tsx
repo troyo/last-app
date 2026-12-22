@@ -1,0 +1,447 @@
+// The pieces every trusted circle page is made of.
+import { Ionicons } from '@expo/vector-icons';
+import { StatusBar } from 'expo-status-bar';
+import { useIsFocused } from 'expo-router';
+import { ReactNode, useId } from 'react';
+import {
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleProp,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  ViewStyle,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { colorOf, firstName, Person, useCircle } from '../../lib/circle';
+import { useTheme } from '../../lib/theme';
+import { RoundButton } from '../blocks';
+import { Book, BookPage, useBook } from '../Book';
+import { ON, SceneSafe, SceneSpread, sceneType } from '../Scene';
+import { goBack } from '../ScenePage';
+import { Text } from '../ui';
+import { CircleMap } from './CircleMap';
+
+export const YOU = '#1C8361';
+
+/** Someone's first letter on their own color. */
+export function Face(props: {
+  person?: Person;
+  /** In place of a person: the letters and the color. */
+  letters?: string;
+  color?: string;
+  size?: number;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const { person, size = 46 } = props;
+  const letters =
+    props.letters ??
+    firstName(person?.name ?? '?')
+      .charAt(0)
+      .toUpperCase();
+  return (
+    <View
+      style={[
+        s.face,
+        {
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: props.color ?? (person ? colorOf(person) : YOU),
+        },
+        props.style,
+      ]}
+    >
+      <Text
+        maxFontSizeMultiplier={1}
+        style={{
+          color: '#FFFFFF',
+          fontSize: size * (letters.length > 1 ? 0.32 : 0.42),
+          fontWeight: '800',
+        }}
+      >
+        {letters}
+      </Text>
+    </View>
+  );
+}
+
+/** A quiet choice under the main button: words only, with plenty of room to tap. */
+export function Quiet(props: {
+  label: string;
+  onPress: () => void;
+  color?: string;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const t = useTheme();
+  return (
+    <Pressable
+      onPress={props.onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [s.quiet, props.style, pressed && { opacity: 0.6 }]}
+    >
+      <Text
+        style={{
+          color: props.color ?? t.accent,
+          fontSize: 17,
+          fontWeight: '800',
+          textAlign: 'center',
+        }}
+      >
+        {props.label}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** The one button that takes something away, solid red so nobody taps it by accident. */
+export function RedButton(props: { label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={props.onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [s.red, pressed && { opacity: 0.8 }]}
+    >
+      <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '800', textAlign: 'center' }}>
+        {props.label}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** The night sky behind the explainer and every setup question. */
+export function NightSky() {
+  const id = useId();
+  return (
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: '#08202B' }]} pointerEvents="none">
+      <Svg width="100%" height="100%">
+        <Defs>
+          <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset={0} stopColor="#0A2140" />
+            <Stop offset={0.55} stopColor="#08202B" />
+            <Stop offset={1} stopColor="#0B1D18" />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill={`url(#${id})`} />
+      </Svg>
+    </View>
+  );
+}
+
+/** One question on the night sky: what it asks up top, the answer in the buttons at the bottom. */
+export function NightPage(props: {
+  title: string;
+  lead?: string;
+  onBack?: () => void;
+  /** A picture over the title. */
+  art?: ReactNode;
+  children?: ReactNode;
+  footer: ReactNode;
+  /** For a long list, which scrolls by itself under the title. */
+  list?: boolean;
+}) {
+  const focused = useIsFocused();
+  const { height } = useWindowDimensions();
+  const short = height < 700;
+  const head = (
+    <>
+      {props.art && <View style={{ alignItems: 'center', marginBottom: 22 }}>{props.art}</View>}
+      <Text accessibilityRole="header" style={[sceneType.title, !props.list && s.middle]}>
+        {props.title}
+      </Text>
+      {!!props.lead && (
+        <Text style={[sceneType.lead, !props.list && s.middle, { fontSize: 18, lineHeight: 26 }]}>
+          {props.lead}
+        </Text>
+      )}
+    </>
+  );
+  return (
+    <View style={{ flex: 1 }}>
+      {focused && <StatusBar style="light" />}
+      <NightSky />
+      <SceneSpread>
+        <SceneSafe>
+          <KeyboardAvoidingView
+            style={{ flex: 1 }}
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          >
+            <View style={s.top}>
+              {props.onBack && (
+                <RoundButton solid icon="chevron-back" label="Back" onPress={props.onBack} />
+              )}
+            </View>
+            {props.list ? (
+              <View style={{ flex: 1, paddingHorizontal: 22, gap: 12, paddingTop: 12 }}>
+                {head}
+                {props.children}
+              </View>
+            ) : (
+              <ScrollView
+                bounces={false}
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={[s.page, { paddingTop: short ? 8 : 34 }]}
+              >
+                {head}
+                {props.children}
+              </ScrollView>
+            )}
+            <View style={s.foot}>{props.footer}</View>
+          </KeyboardAvoidingView>
+        </SceneSafe>
+      </SceneSpread>
+    </View>
+  );
+}
+
+/** The round window onto a map over a setup question. */
+export function MapWindow(props: { children?: ReactNode }) {
+  const { height } = useWindowDimensions();
+  const size = height < 700 ? 150 : 210;
+  return (
+    <View
+      style={[s.window, { width: size, height: size, borderRadius: size / 2 }]}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <Image
+        source={require('../../../assets/circle/map.jpg')}
+        style={{ width: 408, height: 360, position: 'absolute', left: -80, top: -60 }}
+      />
+      {props.children}
+    </View>
+  );
+}
+/** "You?": a spot that isn't filled in yet. */
+export const Guess = (props: { letters: string; color?: string }) => (
+  <View style={[s.guess, { borderColor: props.color ?? YOU }]}>
+    <Text
+      maxFontSizeMultiplier={1}
+      style={{ color: props.color ?? YOU, fontSize: 17, fontWeight: '800' }}
+    >
+      {props.letters}
+    </Text>
+  </View>
+);
+
+/** A page about people: the map up top, what it says under it, and the buttons always in sight. */
+export function MapPage(props: {
+  /** The map, told how much room it has. Leave out for a page with no map. */
+  map?: (width: number, height: number) => ReactNode;
+  children: ReactNode;
+  footer?: ReactNode;
+}) {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const book = useBook();
+  const c = useCircle();
+  const { width, height } = useWindowDimensions();
+  const focused = useIsFocused();
+  const back = (
+    <View style={[s.back, { top: insets.top + 8, left: 16 + insets.left }]}>
+      <RoundButton solid icon="chevron-back" label="Back" onPress={goBack} />
+    </View>
+  );
+  const footer = !!props.footer && (
+    <View
+      style={[
+        s.pageFoot,
+        { borderTopColor: t.border, paddingBottom: book ? 6 : Math.max(insets.bottom, 12) },
+      ]}
+    >
+      {props.footer}
+    </View>
+  );
+  // Open like a book there are two pages to fill, so everyone's map takes the left one.
+  const map =
+    props.map ??
+    (book && c.home
+      ? (w: number, h: number) => (
+          <CircleMap circle={c} width={w} height={h} top={insets.top} meet={false} />
+        )
+      : undefined);
+  if (book && map)
+    return (
+      <View style={{ flex: 1, flexDirection: 'row', backgroundColor: t.solid }}>
+        <View style={{ width: width / 2 }}>
+          {map(width / 2, height)}
+          {back}
+        </View>
+        <View style={{ flex: 1, paddingRight: insets.right }}>
+          <ScrollView
+            bounces={false}
+            contentContainerStyle={[s.words, { paddingTop: Math.max(insets.top, 24) }]}
+          >
+            {props.children}
+          </ScrollView>
+          {footer}
+        </View>
+      </View>
+    );
+  if (book)
+    return (
+      <Book
+        left={
+          <BookPage>
+            <RoundButton icon="chevron-back" label="Back" onPress={goBack} />
+          </BookPage>
+        }
+        right={
+          <View style={{ flex: 1 }}>
+            <ScrollView bounces={false} contentContainerStyle={[s.words, { paddingTop: 24 }]}>
+              {props.children}
+            </ScrollView>
+            {footer}
+          </View>
+        }
+      />
+    );
+  const tall = Math.round(Math.min(430, height * 0.43)) + insets.top * 0.4;
+  return (
+    <View style={{ flex: 1, backgroundColor: t.solid }}>
+      {/* The map is light in both themes, so the clock over it stays dark. */}
+      {focused && !!props.map && <StatusBar style="dark" />}
+      <ScrollView bounces={false} contentInsetAdjustmentBehavior="never" style={{ flex: 1 }}>
+        {props.map ? (
+          <View style={{ height: tall }}>{props.map(width, tall)}</View>
+        ) : (
+          <View style={{ height: insets.top + 60 }} />
+        )}
+        <View
+          style={[
+            s.words,
+            { paddingLeft: 18 + insets.left, paddingRight: 18 + insets.right },
+            !!props.map && [s.sheet, { backgroundColor: t.solid }],
+          ]}
+        >
+          {props.children}
+        </View>
+      </ScrollView>
+      {footer}
+      {back}
+    </View>
+  );
+}
+
+export function Title(props: { children: string }) {
+  const t = useTheme();
+  return (
+    <Text accessibilityRole="header" style={[s.title, { color: t.text }]}>
+      {props.children}
+    </Text>
+  );
+}
+export function Says(props: {
+  children: ReactNode;
+  strong?: boolean;
+  color?: string;
+  middle?: boolean;
+}) {
+  const t = useTheme();
+  return (
+    <Text
+      style={{
+        color: props.color ?? t.text,
+        fontSize: 18,
+        lineHeight: 26,
+        fontWeight: props.strong ? '800' : '400',
+        textAlign: props.middle ? 'center' : undefined,
+      }}
+    >
+      {props.children}
+    </Text>
+  );
+}
+export const Go = () => {
+  const t = useTheme();
+  return <Ionicons name="chevron-forward" size={22} color={t.accent} />;
+};
+
+/** One person, or one place, in a list. No lines between: the faces keep them apart. */
+export function PersonRow(props: {
+  lead: ReactNode;
+  title: string;
+  sub?: string;
+  subColor?: string;
+  end?: ReactNode;
+  onPress: () => void;
+}) {
+  const t = useTheme();
+  return (
+    <Pressable
+      onPress={props.onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [s.person, pressed && { opacity: 0.6 }]}
+    >
+      {props.lead}
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: t.text, fontSize: 18, fontWeight: '800', lineHeight: 24 }}>
+          {props.title}
+        </Text>
+        {!!props.sub && (
+          <Text style={{ color: props.subColor ?? t.muted, fontSize: 16, lineHeight: 22 }}>
+            {props.sub}
+          </Text>
+        )}
+      </View>
+      {props.end ?? <Go />}
+    </Pressable>
+  );
+}
+
+const s = StyleSheet.create({
+  face: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  red: {
+    minHeight: 52,
+    borderRadius: 26,
+    paddingHorizontal: 20,
+    justifyContent: 'center',
+    backgroundColor: '#B3311F',
+  },
+  quiet: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 12 },
+  top: { minHeight: 52, paddingHorizontal: 16, paddingTop: 8 },
+  page: { flexGrow: 1, paddingHorizontal: 24, paddingBottom: 20, gap: 12 },
+  middle: { textAlign: 'center' },
+  foot: { paddingHorizontal: 22, paddingTop: 10, paddingBottom: 12, gap: 8 },
+  window: {
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 4,
+    borderColor: ON.edge,
+  },
+  guess: {
+    width: 62,
+    height: 62,
+    borderRadius: 31,
+    borderWidth: 3,
+    borderStyle: 'dashed',
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  back: { position: 'absolute' },
+  sheet: { marginTop: -24, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 22 },
+  words: { paddingHorizontal: 18, paddingBottom: 26, gap: 10 },
+  pageFoot: {
+    paddingHorizontal: 18,
+    paddingTop: 12,
+    gap: 6,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  title: { fontSize: 31, fontWeight: '800', lineHeight: 37, letterSpacing: -0.6 },
+  person: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    minHeight: 64,
+    paddingVertical: 6,
+  },
+});

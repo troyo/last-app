@@ -8,6 +8,7 @@ import {
   TransformRequestManager,
 } from '@maplibre/maplibre-react-native';
 import { useEffect, useSyncExternalStore } from 'react';
+import { trackUse } from './analytics';
 import { Bounds, MAP_STYLE, planDownload } from './map-areas';
 import { getWalkRoutes, removeWalkRoutes } from './walk-routes';
 
@@ -29,6 +30,8 @@ export type Area = {
   maxZoom: number; // the finest detail downloaded
   state: AreaState;
   percent: number;
+  /** The map this one takes the place of. That one goes once this one is fully saved. */
+  replaces?: string;
 };
 
 let areas: Area[] = [];
@@ -40,6 +43,10 @@ const update = (id: string, change: Partial<Area>) => {
   emit();
 };
 
+/** What the map engine says a finished map takes, in MB. The guess from before is only a guess. */
+const realSize = (st: { completedResourceSize?: number } | null) =>
+  Math.round(Number(st?.completedResourceSize ?? 0) / 1e6);
+
 function toArea(p: OfflinePack, percent: number, state: AreaState): Area {
   const bounds = p.bounds as Bounds;
   return {
@@ -50,7 +57,15 @@ function toArea(p: OfflinePack, percent: number, state: AreaState): Area {
     maxZoom: Number(p.metadata?.maxZoom ?? planDownload(bounds).maxZoom),
     state,
     percent,
+    replaces: p.metadata?.replaces ? String(p.metadata.replaces) : undefined,
   };
+}
+
+/** Swapping maps: the old one stays until the new one is safely on the phone, then goes. */
+function dropReplaced() {
+  for (const a of areas)
+    if (a.state === 'done' && a.replaces && areas.some((x) => x.id === a.replaces))
+      removeArea(a.replaces);
 }
 
 /** Read the list again from the map engine. */
@@ -70,26 +85,38 @@ export async function refreshAreas() {
             : mine?.state === 'downloading' || status.state === 'active'
               ? 'downloading'
               : 'paused';
-        return toArea(p, Math.min(percent, 100), state);
+        const area = toArea(p, Math.min(percent, 100), state);
+        const size = state === 'done' ? realSize(status) : 0;
+        return size ? { ...area, megabytes: size } : area;
       }),
     );
     areas = next;
     loaded = true;
     emit();
+    dropReplaced();
   } catch {
     // the map engine isn't ready yet; try again next time
   }
 }
 
-const onProgress = (pack: OfflinePack, status: { percentage: number; state: string }) => {
+const onProgress = (
+  pack: OfflinePack,
+  status: { percentage: number; state: string; completedResourceSize?: number },
+) => {
   const percent = Math.min(100, Math.floor(Number(status.percentage) || 0));
-  if (status.state === 'complete' || percent >= 100)
-    update(pack.id, { state: 'done', percent: 100 });
-  else update(pack.id, { state: 'downloading', percent });
+  if (status.state === 'complete' || percent >= 100) {
+    // The map engine can say "done" more than once: count the first.
+    if (areas.find((a) => a.id === pack.id)?.state === 'downloading')
+      trackUse('map_download', { status: 'finished' });
+    const size = realSize(status);
+    update(pack.id, { state: 'done', percent: 100, ...(size && { megabytes: size }) });
+    dropReplaced();
+  } else update(pack.id, { state: 'downloading', percent });
 };
 let onStopped: ((area: Area) => void) | null = null;
 const onError = (pack: OfflinePack) => {
   const a = areas.find((x) => x.id === pack.id);
+  if (a?.state === 'downloading') trackUse('map_download', { status: 'stopped' });
   update(pack.id, { state: 'paused' });
   if (a) onStopped?.(a);
 };
@@ -97,7 +124,11 @@ const onError = (pack: OfflinePack) => {
 export const setStoppedHandler = (fn: (area: Area) => void) => (onStopped = fn);
 
 /** Start downloading an area. Resolves once the download has started. */
-export async function downloadArea(bounds: Bounds, name: string, opts: { walk?: boolean } = {}) {
+export async function downloadArea(
+  bounds: Bounds,
+  name: string,
+  opts: { walk?: boolean; replaces?: string } = {},
+) {
   const plan = planDownload(bounds);
   const pack = await OfflineManager.createPack(
     {
@@ -105,12 +136,18 @@ export async function downloadArea(bounds: Bounds, name: string, opts: { walk?: 
       bounds,
       minZoom: plan.minZoom,
       maxZoom: plan.maxZoom,
-      metadata: { name, megabytes: plan.megabytes, maxZoom: plan.maxZoom },
+      metadata: {
+        name,
+        megabytes: plan.megabytes,
+        maxZoom: plan.maxZoom,
+        ...(opts.replaces && { replaces: opts.replaces }),
+      },
     },
     onProgress,
     onError,
   );
   areas = [...areas.filter((a) => a.id !== pack.id), toArea(pack, 0, 'downloading')];
+  trackUse('map_download', { status: 'started' });
   emit();
   // Its streets and footpaths too, for walking directions with no internet.
   if (opts.walk !== false) getWalkRoutes(pack.id, bounds);
@@ -139,6 +176,8 @@ export async function removeArea(id: string) {
 
 /** Every downloaded (or downloading) area, newest last. */
 export function useAreas(): { areas: Area[]; loaded: boolean } {
+  // `loaded` is module state; the React Compiler would cache its first value.
+  'use no memo';
   useEffect(() => {
     if (!loaded) refreshAreas();
   }, []);

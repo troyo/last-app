@@ -2,7 +2,7 @@
   "tests": {
     "lead": {
       "yearly": 1,
-      "lifetime": 1
+      "lifetime": 0
     },
     "onboarding": {
       "paywall": 1,
@@ -13,12 +13,97 @@
       "benefits": 0
     },
     "second": {
-      "on": 1,
-      "off": 0
+      "on": 0,
+      "off": 1
     },
     "look": {
       "plain": 0,
       "cabin": 1
+    },
+    "offer": {
+      "trial": 1,
+      "setup": 0,
+      "gap": 0,
+      "simple": 0,
+      "classic": 0,
+      "plan": 1
+    },
+    "copy": {
+      "a": 1,
+      "b": 0,
+      "c": 0,
+      "d": 0,
+      "e": 0
+    },
+    "plans": {
+      "link": 1,
+      "rows": 0
     }
+  },
+  "text": {
+    "title": "Works with no signal",
+    "lead": "Maps, guides and tools\nwhen the grid goes down.",
+    "lines": [
+      [
+        "All {total} guides",
+        "saved on your phone"
+      ],
+      [
+        "Offline maps",
+        "with walking directions"
+      ],
+      [
+        "First aid steps",
+        "you can do yourself"
+      ]
+    ],
+    "yearlyNote": "Nothing to pay today.",
+    "timeline": [
+      [
+        "Today",
+        "Full access, free"
+      ],
+      [
+        "Day {remind}",
+        "We remind you"
+      ],
+      [
+        "Day {days}",
+        "{yearly} a year starts"
+      ]
+    ],
+    "lifetime": "Rather pay once?",
+    "cta": "Start {days}-day free trial",
+    "under": "Then {yearly} a year. Cancel anytime.",
+    "blocks": [
+      "lines",
+      "plan",
+      "lifetime"
+    ],
+    "setup": {
+      "title": "Before the next\n{next}",
+      "lead": "You’re planning for {goal}.\nHere’s what you’d have."
+    },
+    "again": {
+      "title": "Good to see you back",
+      "lead": "You have {have} guides saved. The other {more} can only be saved while you have internet.",
+      "cta": "See what you’d get"
+    },
+    "back": {
+      "title": "Still want to try it free?",
+      "lead": "Get everything for {days} days. If it’s not for you, cancel and pay nothing.",
+      "line": [
+        "All {total} guides",
+        "and unlimited maps"
+      ]
+    },
+    "variants": {
+      "d": {
+        "title": "Before the next {next}"
+      }
+    }
+  },
+  "features": {
+    "invites": 0
   }
 }

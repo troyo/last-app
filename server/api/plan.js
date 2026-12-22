@@ -1,39 +1,41 @@
-// Short invite links for a group's emergency plan (Troy, 2026-12-19: "i hate how long the URL
-// is", "i want security and offline ability to be top of mind").
+// The locked notes that phones in a trusted circle leave for each other (Troy, 2026-12-19: "i want
+// security and offline ability to be top of mind").
 //
-// The whole plan used to ride inside the link, which made it about 330 letters long. Now the
-// phone LOCKS the plan (AES-256-GCM, done on the phone) and parks the locked copy here. The
-// link is just the key:  trylastapp.com/p#<key>. Where the copy is parked (`code` below) is
-// worked out from the key by a one-way sum, so the link doesn't need to carry it.
-// Browsers and phones never send the part after "#" to any server, so this server never sees
-// the key and cannot read a plan. A break-in here leaks only scrambled bytes.
+// A phone LOCKS a note (AES-256-GCM, done on the phone) and parks the locked copy here for the
+// other phone to pick up: an invite, or one person's home and last check-in. Where a copy is
+// parked (`code` below) is worked out from its key by a one-way sum. The key itself is in the
+// invite link after the "#", or is made by the two phones together. Browsers and phones never send
+// the part after "#" to any server, so this server never sees a key and cannot read a note. A
+// break-in here leaks only scrambled bytes. The app's side is src/lib/circle-share.ts.
 //
-// GET    /api/plan?code=<spot>            -> { d, at }   the locked plan, or 404
-// PUT    /api/plan  { w, d, code }       -> { code }    park a new locked plan, or replace one
-// DELETE /api/plan  { w, code }          -> { ok }      wipe it now ("Delete group")
+// GET    /api/plan?code=<spot>            -> { d, at }   the locked note, or 404
+// PUT    /api/plan  { w, d, code }       -> { code }    park a new locked note, or replace one
+// DELETE /api/plan  { w, code }          -> { ok }      wipe it now
 //
-// `d` is the locked plan (base64url). `w` is a write pass that the phone works out from the
-// key, so only people who hold the link can replace or wipe the copy. The server keeps a hash
+// `d` is the locked note (base64url). `w` is a write pass that the phone works out from the
+// key, so only phones that hold the key can replace or wipe the copy. The server keeps a hash
 // of the pass, never the pass.
 //
 // Storage (the same private Vercel Blob store as codes.js and invite.js):
-//   plan/d/<CODE>               { h, d, at }  one locked plan
+//   plan/d/<CODE>               { h, d, at }  one locked note
 //   plan/ip/<hash>/<day>/<kind>/<n>   slots that cap how much one network address can do a day
 //
 // Nothing personal is stored: no names, numbers or accounts, and addresses are hashed.
-// A plan is wiped 30 days after it was last saved (api/plan-sweep.js, plus a check on every
-// read). It only has to live here long enough for people to join: after that it is on phones.
+// A note is wiped 90 days after it was last saved (api/plan-sweep.js, plus a check on every
+// read). Phones save theirs again every month they are used, and everything they have already
+// picked up stays on them.
 
 import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
 import { del, get, put } from '@vercel/blob';
 
-export const KEEP_MS = 30 * 24 * 3600 * 1000;
+export const KEEP_MS = 90 * 24 * 3600 * 1000;
 const MAX_DATA = 8000;
 // Per network address, per day.
-const NEW_PER_DAY = 30;
-const MISS_PER_DAY = 40;
-const SAVE_PER_DAY = 300;
-// The spot a plan is parked at: 22 letters the phone works out from the key (one way, so the
+// A whole circle can sit behind one home Wi-Fi, and phone companies share addresses too.
+const NEW_PER_DAY = 120;
+const MISS_PER_DAY = 60;
+const SAVE_PER_DAY = 600;
+// The spot a note is parked at: 22 letters the phone works out from the key (one way, so the
 // spot can't give the key back). Far too long to guess.
 const CODE_OK = /^[A-Za-z0-9_-]{22}$/;
 const PASS_OK = /^[A-Za-z0-9_-]{43}$/;
@@ -108,7 +110,7 @@ async function body(req) {
 }
 
 export default async function handler(req, res) {
-  // The locked plan is useless without the key, so any page may fetch it (the invite page on
+  // A locked note is useless without the key, so any page may fetch it (the invite page on
   // trylastapp.com does, to greet the friend by name on their own phone).
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, PUT, DELETE, OPTIONS');
@@ -164,7 +166,7 @@ export default async function handler(req, res) {
         await write(code, record, false);
         return res.status(200).json({ code });
       }
-      // The copy ran out (30 days): the same code comes back, so links already sent still work.
+      // New here, or the copy ran out (90 days) and its phone is parking it again.
       if (!(await room(req, 'new', NEW_PER_DAY)))
         return res.status(429).json({ error: 'slow down' });
       if (await write(code, record, true)) return res.status(200).json({ code });

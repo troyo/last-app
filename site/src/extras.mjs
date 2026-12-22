@@ -46,6 +46,71 @@ export const HAZARD_SOURCES = {
 const LIST_SOURCES = [S.readyKit, S.readyWater, S.readyFood, S.redCrossKit];
 
 export const EXTRAS = {
+  // ---------- questions for guides that had none (Semrush research, December 2026). Answers are the guide's own words. ----------
+  'camp-pack': {
+    faq: [
+      ['What are the 10 essentials?', 'A map and compass, a headlamp, sun protection, extra clothes, a first aid kit, a way to start a fire, a knife or multi-tool, extra food, water with a way to make more safe, and an emergency shelter.'],
+      ['Do I need the 10 essentials for a day hike?', 'Yes. Short trips are when people get caught out. Even for one day, bring a warm layer, a rain jacket, a light, extra food and water, and a space blanket.'],
+      ['Can I use my phone as my map?', 'As one of your maps, yes, if you save the area before you go. Phones run flat and break, so carry a paper map and compass too, and learn to use them before you leave.'],
+      ['How much extra food should I bring?', 'One more day than you plan to be out, in food that needs no cooking: nuts, bars and dried fruit.'],
+    ],
+  },
+  'flat-tire': {
+    faq: [
+      ['Do you loosen the lug nuts before or after jacking up the car?', 'Before. While the tire is still on the ground, turn each nut to the left a quarter to half a turn. Take them off only once the car is lifted.'],
+      ['Where does the jack go?', 'Under the metal lifting point next to the flat tire. Look for a notch or a mark under the door edge. Never jack on plastic, and never get under the car while it is on the jack.'],
+      ['What order do you tighten lug nuts in?', 'A star pattern: tighten one, then jump to the nut across from it, not the one next door. Tighten them by hand first, then hard with the wrench once the tire touches the ground.'],
+      ['How far can I drive on a donut spare?', 'Short trips only, and under 50 miles an hour. Check its air as soon as you can. Small spares usually need 60 psi, more than a normal tire.'],
+      ['Can a flat tire be fixed?', 'Often, yes. A nail hole in the flat part of the tread can be plugged with a tire plug kit and pumped up again.'],
+    ],
+  },
+  'jump-start': {
+    faq: [
+      ['Which jumper cable goes on first?', 'Red to the plus (+) post of the dead battery. Then red to plus on the good battery, black to minus (−) on the good battery, and the last black clamp to bare metal on the dead car.'],
+      ['Why not put the last black clamp on the dead battery?', 'Batteries can give off a gas that a spark sets on fire. Clip it to bare, unpainted metal away from the battery, such as a big bolt on the engine.'],
+      ['How long should I let the good car run?', '3 to 5 minutes before you try to start the dead car. If it only turns slowly, wait 5 more minutes and try again.'],
+      ['How long should I drive after a jump-start?', '20 to 30 minutes, so the battery fills back up. If the car dies again soon after, the battery or the part that charges it may have failed.'],
+      ['Can I jump-start a hybrid or electric car?', 'Not unless its manual says how, and don’t use one to jump another car either.'],
+      ['Can I jump-start a car without another car?', 'Yes, with a charged jump pack. It works the same way: red to plus, black to bare metal.'],
+    ],
+  },
+  nuclear: {
+    faq: [
+      ['How long do I have to get inside after a nuclear blast?', 'About ten minutes before fallout, the radioactive dust, starts coming down. Get into the nearest solid building. Brick, concrete and basements are best.'],
+      ['How long should I stay inside?', 'At least 24 hours, unless you are told to leave. Fallout is most dangerous in the first hours. Use a battery or crank radio to learn when it is safe.'],
+      ['Where is the safest place in the house?', 'The basement. If there isn’t one, the middle of the building, as far from the outside walls and roof as you can get.'],
+      ['Should I go and get my children from school?', 'No. Stay where you are. Schools and hospitals have plans to keep people inside, and going out puts you both at risk.'],
+      ['Should I take potassium iodide (KI) pills?', 'Only if health officials tell you to. They protect the thyroid, and only from one kind of fallout.'],
+      ['Is the food and water in my house safe?', 'Food and drinks that were inside are safe. Wipe sealed cans and boxes that were outside with a damp cloth before you open them. Don’t eat anything that was uncovered outside.'],
+    ],
+  },
+  well: {
+    faq: [
+      ['How deep can you dig a well by hand?', 'Stop at about 20 feet, or as deep as your ladder reaches. If a test hole doesn’t hit wet sand or gravel within about 15 feet, try another spot.'],
+      ['Is it dangerous to dig a well by hand?', 'Yes. The walls can cave in, and bad air with no smell can collect at the bottom. Never dig alone, keep a rope on the digger, line the walls every 3 feet, and climb out at the first crack or dizzy spell. If you can collect rain or carry water instead, do that first.'],
+      ['How far should a well be from a toilet?', 'At least 200 feet, about 70 big steps, and uphill from it. The same goes for animal pens and graves.'],
+      ['Is water from a hand-dug well safe to drink?', 'Boil it first. If the well turns cloudy after heavy rain, dirty surface water is getting in, so fix the top and the slope around it.'],
+    ],
+  },
+  'save-seed': {
+    faq: [
+      ['How long do saved seeds last?', 'Most stay good for 2 to 4 years if you keep them cool and dry. Onion and parsnip seed lasts only about a year, so grow those every season.'],
+      ['What is the best way to store seeds?', 'Dry them fully first. Then keep them in paper or cloth inside a jar or tin with a tight lid, somewhere cool, dark and dry. Write the plant and the year on each packet.'],
+      ['Can I keep seeds in the fridge or freezer?', 'Yes, if they are fully dry and sealed in a jar or can. Below 40°F is ideal. Damp seed molds or dies.'],
+      ['Which seeds are easiest to save?', 'Beans, peas, tomatoes, lettuce and peppers. Beans and peas are the simplest: leave the pods on the plant until they are brown, dry and rattle.'],
+      ['Can I save seeds from store-bought vegetables?', 'You can try, but many are hybrids, and their seed may not grow into the same plant.'],
+    ],
+    src: [{ by: 'Colorado State University Extension', title: 'Storing vegetable and flower seeds', url: 'https://extension.colostate.edu/resource/storing-vegetable-and-flower-seeds/' }],
+  },
+  remedies: {
+    faq: [
+      ['Can you put honey on a wound?', 'On a small, clean wound or burn, yes, if there is nothing better. Use plain honey from a clean, closed jar, cover it, and change it every day. It does not replace cleaning the wound first.'],
+      ['How do you make a drink for diarrhea at home?', 'Mix 6 level teaspoons of sugar and half a teaspoon of salt into 1 quart of boiled, cooled water. Measure carefully and sip it all day.'],
+      ['What helps a sore throat with no medicine?', 'Stir half a teaspoon of salt into a cup of boiled, warm water. Gargle and spit, several times a day.'],
+      ['Is willow bark safe?', 'It works like a weak aspirin, so it is for adults only. Don’t give it to children or teenagers, or to anyone who is pregnant, bleeds easily, takes aspirin or blood thinners, or reacts badly to aspirin.'],
+      ['Who should never have honey?', 'Babies under one year old. It can make them dangerously sick.'],
+    ],
+  },
   // ---------- power outage ----------
   power: {
     intro: 'Most power outages end within a few hours, but storms and grid failures can last days. The first hour matters most: you protect your food, your phone battery and your home from fire, then settle in. These steps work whether the outage lasts one evening or two weeks.',
@@ -91,6 +156,7 @@ export const EXTRAS = {
       ['Where is the coolest place in the house?', 'The lowest floor on the shady side. A basement is best. Heat rises, so upstairs rooms get hottest.'],
       ['How much water should I drink in the heat?', 'Sip all day, before you feel thirsty. Dark yellow pee means you need more. Skip alcohol, which dries you out.'],
       ['Does a wet cloth really help?', 'Yes. Wet your neck, wrists and head, and wet your shirt. As the water dries it carries heat away from your body. Wet it again when it dries.'],
+      ['How do I sleep with no AC?', 'Sleep on the lowest floor, or outside in the shade, on a thin sheet and not a thick mattress. Open windows on both sides of the house so air moves through, and put a wet cloth on your neck and wrists.'],
       ['When is heat an emergency?', 'When someone is hot and confused, stops sweating, or passes out. That person needs cooling right now. See our guide to cooling someone down fast.'],
     ],
     src: [{ by: 'Ready.gov (FEMA)', title: 'Extreme heat', url: 'https://www.ready.gov/heat' }],
@@ -123,11 +189,13 @@ export const EXTRAS = {
     intro: 'When the water stops, the toilet becomes a health problem within a day. Most sickness after a disaster comes from dirty hands and dirty water, so this matters more than it looks. You can keep using your own bathroom with a bucket of water, or with two trash bags and something dry to cover the waste.',
     have: ['Heavy trash bags and ties', 'A sturdy bucket with a lid', 'Sawdust, cat litter, ash or dry dirt', 'Soap and water, or hand sanitizer', 'Toilet paper', 'A lidded bin outside for full bags'],
     faq: [
+      ['Can you flush the toilet when the power is out?', 'Usually, yes. Most home toilets flush with gravity, so they work as long as water is coming in. If you have a well, the pump stops, so you only have what is left in the tank. Toilets with an electric pump may not flush, and tall apartment buildings can lose water. After that, use a bucket.'],
       ['Can I flush a toilet with a bucket of water?', 'Yes. Pour a bucket of water straight into the bowl and it will flush. Use water that is not for drinking, such as water from the bathtub. Do not flush if sewage is backing up or you were told the sewer is broken.'],
       ['How do I make an emergency toilet?', 'Lift the seat, line the dry bowl or a sturdy bucket with two trash bags, and put the seat back down. After every use, cover the waste with a cup of sawdust, dry dirt, ash, shredded paper or cat litter.'],
       ['How do I stop a bucket toilet from smelling?', 'Cover the waste after every use and keep a lid on. If you can, use one bucket for pee and one for poo. Keeping them apart cuts the smell a lot.'],
       ['Where does the waste go?', 'Tie the bag when it is half full and put it in a bin with a tight lid, outside and away from water. In a long outage, bury the contents in a hole 2 feet deep, at least 200 feet from any well, stream or lake.'],
     ],
+    src: [{ by: 'Bob Vila', title: 'Can you flush the toilet when the power is out?', url: 'https://www.bobvila.com/articles/can-you-flush-the-toilet-when-the-power-is-out/' }],
   },
   phone: {
     intro: 'In an outage your phone is your light, your map and your guide, so every percent of battery counts. A few settings can make one charge last for days instead of hours. Keeping the phone at a comfortable temperature matters almost as much.',
@@ -148,9 +216,10 @@ export const EXTRAS = {
       ['Can I drink the water in my water heater?', 'Yes. A water heater holds 30 to 80 gallons of clean water. Turn off its power or gas and let it cool, shut the cold water valve on top, then open the tap at the bottom into a bucket. Do not turn the power or gas back on until the tank is full again.'],
       ['Can I drink water from the bathtub?', 'Use tub water for washing and flushing. If you need to drink it, treat it first by boiling or with plain bleach.'],
       ['What should I not store water in?', 'Anything that held chemicals, fuel or bleach. Use clean food and drink containers, and cover them.'],
+      ['How long can you store tap water?', 'Replace it every 6 months. Keep it in clean, food-grade containers with tight lids, somewhere cool and out of the sun.'],
       ['What water in the house is not safe to drink?', 'Water from a waterbed, a radiator, a pool or a toilet bowl. Melted ice from the freezer and the liquid in canned fruit and vegetables are safe.'],
     ],
-    src: [S.readyWater, S.cdcWater],
+    src: [S.readyWater, S.cdcWater, { by: 'Centers for Disease Control and Prevention (CDC)', title: 'How to create an emergency water supply', url: 'https://www.cdc.gov/water-emergency/about/how-to-create-and-store-an-emergency-water-supply.html' }],
   },
 
   // ---------- water, fire, shelter, rescue ----------
@@ -164,6 +233,7 @@ export const EXTRAS = {
       ['Does boiling remove chemicals?', 'No. Boiling and bleach kill germs. They do not remove chemicals or fuel. Do not drink flood water or water that smells of fuel.'],
       ['What if the water is cloudy?', 'Let it settle, then pour it through a clean cloth or coffee filter before you boil or treat it.'],
       ['Is rainwater safe to drink?', 'Rain you catch yourself in clean pots is the safest wild water, but treat it the same way before drinking.'],
+      ['How do I purify water with bleach?', 'Filter it first if it is cloudy. Add 8 drops of plain 6% bleach per gallon, or 6 drops of 8.25% bleach, and double that for cloudy water. Stir and wait 30 minutes before you drink it.'],
     ],
   },
   'find-water': {
@@ -198,6 +268,8 @@ export const EXTRAS = {
       ['Why should I not sleep on the ground?', 'The cold ground pulls heat out of you faster than the air does. Make a bed of dry leaves, grass or branches at least a hand’s length thick before anything else.'],
       ['Where should I not build a shelter?', 'Under dead trees, below cliffs, on river banks that can flood, in a dry riverbed, or at the very bottom of a valley where water and cold air collect.'],
       ['Can I have a fire inside my shelter?', 'No. Do not burn anything inside a small shelter. Put the fire outside the opening.'],
+      ['How do I build an emergency shelter with a tarp?', 'Tie a line between two trees, hang the tarp over it and weigh down the edges with rocks or logs. A poncho or trash bags work too. Then make a thick bed of leaves under you.'],
+      ['How long before dark should I start building?', 'At least 2 hours. Look for something to improve first, such as a rock overhang, a fallen tree or a thick evergreen, because that is faster than building from nothing.'],
     ],
   },
   signal: {
@@ -227,6 +299,7 @@ export const EXTRAS = {
   'list:3-days': {
     intro: 'Three days is the place to start. It covers the most common emergencies: a storm, a blackout or a boil-water notice. Most of this is already in your home. The job is to gather it in one place and fill the gaps.',
     faq: [
+      ['Is a 72-hour kit the same as a 3-day emergency kit?', 'Yes. 72 hours is 3 days. Both names mean the supplies to get your household through the first 3 days of a storm, blackout or other emergency without outside help.'],
       ['How much water do I need for 3 days?', '3 gallons for each person: 1 gallon a day for drinking and cooking. A family of four needs 12 gallons. Add more for pets and hot weather.'],
       ['What food is best for a 3-day kit?', 'Food that needs no cooking and no fridge: cans, peanut butter, crackers and bars. Pack a manual can opener.'],
       ['Where should I keep my emergency kit?', 'Somewhere cool, dry and easy to grab, like a hall closet. Make sure everyone in the house knows where it is.'],
@@ -290,6 +363,8 @@ export const HAZARD_EXTRAS = {
       ['What is the eye of the storm?', 'The calm in the middle. The sky can clear and the wind can drop, then the wind comes back from the other side. Stay inside until the whole storm has passed.'],
       ['Is tap water safe after a hurricane?', 'Treat it as unsafe until you are told otherwise. Boil it for 1 minute or treat it with plain bleach.'],
       ['What kills people after the storm has passed?', 'Floodwater, generators run indoors or too close to the house, and cleanup injuries. Stay out of floodwater, run generators outside far from windows, and wear boots and gloves.'],
+      ['How do I prepare my house for a hurricane?', 'Cut plywood to fit your windows or fit storm shutters, and bring in anything the wind could throw. Store 2 weeks of water and food, fill the car, and put cash, medicine and papers in one waterproof bag.'],
+      ['How do I stay safe during a hurricane?', 'Stay in an inside room or hallway, away from windows, until the whole storm has passed. If water rises inside, go up, and take a tool that can break through the roof.'],
     ],
   },
   tornado: {
@@ -301,6 +376,8 @@ export const HAZARD_EXTRAS = {
       ['What if I am in a car or outside?', 'Get into a sturdy building if you can. With no shelter, lie flat in a ditch or low spot and cover your head. Do not shelter under a highway bridge, and do not try to outrun it through traffic.'],
       ['Is a mobile home safe in a tornado?', 'No. Find a sturdy building nearby that you can run to, and go as soon as a warning is given.'],
       ['What are the signs a tornado is close?', 'A loud roar like a train, a dark green sky, large hail or a sudden calm.'],
+      ['How do I prepare for a tornado?', 'Pick your safe spot today and practice getting everyone there in under a minute. Keep shoes, a flashlight, a whistle and a helmet for each person in it, and get a battery or hand-crank weather radio.'],
+      ['What should I do right after a tornado?', 'Wait for the roar to pass fully, because another can follow. Put on sturdy shoes, stay away from fallen wires, and get out if you smell gas. Then check on your neighbors.'],
     ],
   },
   earthquake: {
@@ -322,6 +399,8 @@ export const HAZARD_EXTRAS = {
       ['What should I wear when leaving a wildfire?', 'Long cotton or wool clothes, sturdy shoes, and a mask or dry cloth over your nose. Do not wear synthetic clothes, which melt.'],
       ['What if I am trapped by a wildfire in my car?', 'Park in a clear area away from brush, close the windows and vents, and lie on the floor under a wool blanket or coat.'],
       ['Is it safe to go home after a wildfire?', 'Wait until it is fully burned out, because fires flare up again in wind. Watch for smoking stumps and ash pits, wet ash down before sweeping, and do not drink tap water until you know it is clean.'],
+      ['What should be on a wildfire evacuation checklist?', 'Water, masks, medicine, papers and sturdy shoes in a go bag by the door. The car facing out with at least half a tank. As you leave, shut all windows and doors and turn off the gas.'],
+      ['How do I make a wildfire evacuation plan?', 'Know two ways out by car and one on foot, and agree on a meeting place outside the area. Then leave as soon as you see or smell fire close by.'],
     ],
   },
   flood: {
@@ -369,11 +448,12 @@ export const GLOSSARY = [
   ['Deep pantry', 'A larger stock of the ordinary food your family already eats, used and replaced as you go.'],
   ['EDC (everyday carry)', 'The few useful things you carry every day, like a small flashlight, a knife or multi-tool, and a lighter.'],
   ['FIFO (first in, first out)', 'Eating your oldest stored food first and putting new food at the back, so nothing goes out of date.'],
+  ['Generator', 'A machine that makes electricity from gasoline, propane or natural gas. Run it outside only, at least 20 feet from the house.', '/prep/generator-for-power-outage/'],
   ['Get home bag', 'A small bag kept at work or in the car with what you need to walk home if roads and transport stop.'],
   ['Go bag', 'Another name for a bug out bag: a packed bag by the door for leaving in a hurry.', '/prep/3-day-emergency-kit/'],
   ['Grid down', 'A long, wide power outage. When the grid is down, water pumps, fuel pumps, card payments and phone networks often stop too.', '/guides/power-is-out-what-to-do-first/'],
   ['Heirloom seeds', 'Open-pollinated seeds. You can save seed from the plants and grow the same crop next year, which you cannot rely on with hybrid seeds.'],
-  ['MRE (meal, ready to eat)', 'A sealed military-style meal that keeps for years and needs no cooking.'],
+  ['MRE (meal, ready to eat)', 'A sealed military-style meal that keeps for years in a cool place and needs no cooking.', '/prep/mre-guide/'],
   ['Mylar bags', 'Foil-lined bags used with oxygen absorbers inside food-grade buckets to keep dry food like rice and beans for many years.', '/prep/1-year-prepper-supply-list/'],
   ['NOAA weather radio', 'A radio that picks up the National Weather Service’s round-the-clock broadcasts and alerts. Battery and hand-crank models work when power and phones are out.'],
   ['Off-grid', 'Living without public power, water or sewer, using your own sources instead.'],
@@ -480,6 +560,7 @@ export const SIT_EXTRAS = {
     intro: 'When someone is hurt, the hardest part is knowing where to start. Check the two things that cannot wait first: bad bleeding, and whether they are awake and breathing. After that, match what you see to a guide below. Each one gives big, plain steps, one action at a time.',
     faq: [
       ['What should I check first when someone is hurt?', 'Bad bleeding and breathing. If blood is flowing, spurting or soaking through, press hard on the wound. If they will not wake up and are not breathing normally, start CPR. Everything else can wait a moment.'],
+      ['What are the basic first aid steps?', 'Stop bad bleeding first by pressing hard on the wound. Next, check that they are awake and breathing, and start CPR if they are not. Then treat what is left, such as burns, cuts and broken bones, and keep them warm.'],
       ['What if I am not sure what is wrong?', 'Go by what you can see: blood, a burn, a limb that looks bent, trouble breathing, hard shivering or someone who is far too hot. Pick the guide that matches. If you can reach 911 or a doctor, do that first.'],
       ['Can I use these guides without internet?', 'On this website you need a connection. In the Last App iPhone app, every guide is saved on the phone and works with no signal, with a picture for each step.'],
     ],
@@ -527,6 +608,7 @@ export const SIT_EXTRAS = {
     intro: 'Leaving early is almost always safer than leaving late. Fire, flood water and traffic all move faster than people expect. If you are told to go, or you see flames, rising water or smell gas, go now. The list below is what to grab, and the guides after it cover the trip itself.',
     faq: [
       ['What should I take if I have to leave fast?', 'Water, medicine, phone and charger, papers and cash, warm clothes and sturdy shoes. Take pets, with their food and a leash or carrier.'],
+      ['How do I make an emergency evacuation plan?', 'Decide where you would go and pick two ways to get there. Agree on a meeting place outside your area, keep a go bag by the door, and keep the car at least half full. Then practice it once with everyone at home.'],
       ['Should I turn off the gas, water and power before I go?', 'Only if there is time and you know how. Do not delay leaving to do it. Leave a note on the door saying where you went and when.'],
       ['Is it safe to drive through flood water?', 'No. Never walk or drive into moving water. Six inches can knock you over and 1 foot can float a car. Take roads you know, and do not drive around road barriers.'],
     ],
@@ -536,6 +618,17 @@ export const SIT_EXTRAS = {
 
 /** Topic pages (/guides/<topic>/). Facts come from the app's own cards in that topic. */
 export const TOPIC_EXTRAS = {
+  camping: {
+    intro: 'Most camping advice assumes you can call for help. Out past the last cell tower, you can’t. These guides are for that trip, and for anyone who ends up outside with no signal because they are lost, the grid is down or home is gone. Start with the trip plan and the 10 essentials before you leave, then read the campsite, lightning and bear guides. Fire, shelter, safe water, finding your way and signaling for help each have their own guide too.',
+    faq: [
+      ['What should I do before camping with no cell service?', 'Leave a trip plan with someone who is not going: where you will be, your route, your car and the day and time you will be back. Tell them to call the rangers or emergency services if you are late. Save a map of the area on your phone while you still have internet, and pack the 10 essentials.'],
+      ['What are the 10 essentials?', 'A map and compass, a headlamp or flashlight, sun protection, extra clothes, a first aid kit, fire starters, a knife and repair kit, an extra day of food, water and a way to make more safe, and emergency shelter such as a tent, tarp or space blanket.'],
+      ['Does my phone’s GPS work without cell service?', 'Yes. GPS works with no cell service, so a map you saved before the trip can still show where you are. An iPhone 14 or newer can also text emergency services by satellite in many countries, when you are outside with a clear view of the sky.'],
+      ['Is a tent safe in a thunderstorm?', 'No. A tent gives no protection from lightning. Get into a car with a hard roof or a building if one is close. If not, get off hilltops and ridges, stay away from tall lone trees and water, spread out, and wait 30 minutes after the last thunder.'],
+      ['What do I do if I meet a bear?', 'Stay calm and don’t run. Talk in a calm voice, stand your ground and slowly wave your arms. If it is not moving, back away slowly and sideways. If a grizzly attacks, play dead on your stomach. If a black bear attacks, fight back.'],
+      ['How far from water should I camp?', 'At least 200 feet, about 70 big steps, from lakes and streams. Stay out of low ground next to streams and out of dry streambeds, which can flood in minutes from rain miles away.'],
+    ],
+  },
   'first-aid': {
     intro: 'Most first aid advice ends with "call for help". These guides are for the times you cannot: the lines are down, the roads are closed or help is hours away. Each one gives a single action per step, with a picture, in the order to do them. Read the first three now, while things are calm.',
     faq: [
@@ -599,5 +692,71 @@ export const TOPIC_EXTRAS = {
       ['How does a group make fair decisions?', 'Meet on the same day every week, where everyone old enough to work may speak. Pick someone to run the meeting and someone to write down what is decided, and change them every month.'],
       ['Do these guides need power or special tools?', 'No. They are written for no power and few tools. Some, such as the forge and charcoal guides, need a steel drum, scrap steel and a lot of care.'],
     ],
+  },
+  // Storm cleanup. Google shows this page for "storm damage cleanup", so it is written as one checklist in a safe order.
+  // Every line comes from the app's own cards (chainsaw, roof tarp, flooded house, generator, electricity, food, water, cuts),
+  // from the "afterwards" lists on the disaster pages, or from FEMA's FloodSmart page on documenting damage.
+  // {card-id} becomes a link to that guide.
+  'storm-cleanup': {
+    intro: 'The storm has passed, but the cleanup is when many people get hurt: chainsaw cuts, falls from roofs and ladders, live wires, generator fumes and mold. This storm damage cleanup checklist puts the jobs in a safe order. Check for danger, take photos for insurance, stop more rain getting in, then dry the house within 1 to 2 days. It works after a hurricane, tornado, flood or wind storm, and it is written for when power and phones are still down.',
+    blocks: [
+      { h: 'Before you touch anything: the safety check', kind: 'check', lead: 'Walk around the outside first, in daylight. Do not start work until every line here is clear.', items: [
+        'Stay at least 35 feet, about three car lengths, from any power line that is down or sagging, and from anything it touches. <a href="{elec-safe}">Electricity safety rules</a>',
+        'Treat every wire as live, even in a blackout. Power can come back with no warning, or from a neighbor’s generator.',
+        'Smell gas or hear hissing? Get out, and shut it off at the meter if you can.',
+        'Stay out of floodwater. It hides holes, live wires, sewage and snakes.',
+        'Roof sagging, cracking or creaking? Stay off it, and keep everyone out of the rooms below.',
+        'Go inside by daylight. Leave at once if you hear cracking or creaking.',
+        'Wet wires or outlets? Turn the power off at the main switch first, but only if you can reach it without standing in water.',
+        'Put on sturdy shoes or boots and heavy gloves before you move anything. There will be glass and nails, and small cuts get infected fast in floodwater.',
+      ] },
+      { h: 'Take photos for insurance before you clean', kind: 'check', lead: 'Do this before you move, fix or throw out anything. These steps come from FEMA’s flood insurance guidance. Your own insurer may ask for more, so check with them when you can reach them.', items: [
+        'Take clear photos and videos of everything damaged before you clean it, fix it or throw it out. Take wide shots of each room, then close-ups.',
+        'Photograph the water lines on walls, furniture and appliances, and any damage to floors, ceilings and the foundation.',
+        'Write down the serial numbers of damaged electronics and appliances.',
+        'Keep small samples of damaged carpet, drywall and insulation to show the insurance agent.',
+        'Once it is photographed, throw away anything that is a health risk right away, like spoiled food and moldy clothes, cushions and pillows.',
+        'Contact your insurance company as soon as you can.',
+        'Save every receipt for repairs and for things you buy to replace what was lost.',
+        'Talk to your insurer before you sign a contract with a repair company or pay one.',
+      ] },
+      { h: 'Storm damage cleanup, in order', kind: 'steps', lead: 'Work from what can hurt you today to what will cost you next week.', items: [
+        'Clear only what blocks your way. Leave trees resting on wires, or big trees on the house, alone: they can fall or shift without warning. For the rest, see <a href="{chainsaw}">how to use a chainsaw safely after a storm</a>. Never cut alone, above your shoulders or from a ladder.',
+        'Stop more rain getting in. If you can stop a leak from inside the attic or from the ground, do that. If not, wait for a dry, calm day and <a href="{roof-tarp}">cover the damaged roof with a tarp</a>. Never work on a roof alone.',
+        'Running a generator? Put it outside, at least 20 feet from the house, with the exhaust pointing away from every window, door and vent. <a href="{generator}">How to run a generator safely</a>',
+        'Start drying the house within 1 to 2 days. Mold starts growing that fast. Open the doors and windows, and run fans that blow out a window if you have power.',
+        'Throw out what can’t be cleaned and dried fast: mattresses, carpet and its pad, rugs, couches, pillows, stuffed toys, books and paper.',
+        'Cut out wet drywall and insulation that floodwater touched.',
+        'Scrub hard surfaces with soap and water. For mold, use no more than 1 cup of bleach in 1 gallon of water. Then rinse and let everything dry completely. <a href="{mold}">How to clean up a flooded house and stop mold</a>',
+        'Check your food. A closed fridge keeps food safe for about 4 hours, a full freezer for about 2 days. Throw out any food that touched floodwater. <a href="{food-cold}">How to keep food from spoiling</a>',
+        'Treat tap water as unsafe until you know the supply is clean. Boil it for 1 minute or use bleach. <a href="{water}">How to make water safe to drink</a>',
+        'Look after yourself. Take breaks, because tired hands slip. Wash your hands when you finish, and <a href="{wound}">clean any cuts</a> with soap and water and keep them covered.',
+      ] },
+      { h: 'What to wear', kind: 'check', lead: 'None of it? Do the jobs you can do safely without it and leave the rest.', items: [
+        'For wet, moldy rooms: an N95 mask, rubber or nitrile gloves, goggles that seal around your eyes, and rubber boots.',
+        'For a chainsaw: hard hat, safety glasses, ear protection, heavy gloves, boots that cover the ankle, and chainsaw chaps if you have them.',
+        'For a roof: soft, grippy shoes, and a helper to hold the ladder.',
+      ] },
+      { h: 'What not to do', kind: 'dont', items: [
+        'Don’t run a generator, pressure washer or grill inside, in a garage or near windows.',
+        'Don’t mix bleach with ammonia or any other cleaner. It makes a poison gas.',
+        'Don’t cut near power lines or anything touching them.',
+        'Don’t go up on a roof in rain or wind, or onto a wet or sagging roof.',
+        'Don’t switch the power back on if wiring got wet.',
+        'Don’t taste food to check it. When in doubt, throw it out.',
+        'Don’t clean mold if you have asthma, allergies, lung disease or a weak immune system. Let someone else do it.',
+        'Don’t lift more than 50 pounds on your own. Lift heavy things with a partner.',
+      ] },
+    ],
+    faq: [
+      ['What should I do first after storm damage?', 'Check for danger before anything else: downed power lines, the smell of gas, floodwater and a roof or walls that sag or creak. Then take photos of the damage for insurance, stop more rain getting in, and start drying the house within 1 to 2 days.'],
+      ['Should I take photos before cleaning up storm damage?', 'Yes. Take clear photos and videos of everything damaged before you clean it, fix it or throw it out, including the water lines on walls. Write down the serial numbers of damaged appliances, keep small samples of damaged carpet and drywall, and save every receipt.'],
+      ['How soon does mold start after a flood or a roof leak?', 'Within 1 to 2 days. Getting things dry fast matters more than any cleaner. Open the house up, pull out wet carpet, and cut out wet drywall and insulation that floodwater touched.'],
+      ['How far should I stay from a downed power line?', 'At least 35 feet, about three car lengths, and the same from anything the line touches. The ground around it can be live. Treat every wire as live, even in a blackout.'],
+      ['Is it safe to run a generator in the garage while I clean up?', 'No. Never run a generator inside a house, garage, basement, shed or porch, even with the doors open. Put it outside, at least 20 feet from the house, with the exhaust pointing away from windows, doors and vents.'],
+      ['What should I throw away after a flood?', 'Anything that can’t be cleaned and dried fast: mattresses, carpet and its pad, rugs, couches, pillows, stuffed toys, books and paper. Throw out any food that touched floodwater, and cut out wet drywall and insulation.'],
+      ['Can I clear fallen trees myself?', 'Small ones, with care: wear a hard hat, safety glasses, ear protection, gloves and boots, cut at waist height or lower, and never cut alone. Leave trees resting on wires, or big trees on the house, alone.'],
+    ],
+    src: [{ by: 'FloodSmart (FEMA, National Flood Insurance Program)', title: 'Document damage', url: 'https://www.floodsmart.gov/recover/document-damage' }],
   },
 };

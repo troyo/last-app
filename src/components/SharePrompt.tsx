@@ -1,3 +1,7 @@
+// The React Compiler skips this file: it reads the invite switch straight from storage while
+// drawing, and the compiler would keep showing the first answer. See docs/react-compiler.md.
+'use no memo';
+
 // Asking people to pass Last App on: the card at the top of More, and the occasional pop-up
 // for free users (rules in lib/share-popup.ts).
 import { usePathname } from 'expo-router';
@@ -7,6 +11,7 @@ import { hasAgreed } from '../lib/agreement';
 import { useTier } from '../lib/purchases';
 import { fetchMyCodes } from '../lib/friend-codes';
 import { confirmJoin, fetchInvite, getInvite } from '../lib/invite';
+import { invitesOn } from '../lib/paywall';
 import { appMessage, FRIEND_OFFER, sendFriendCode, shareSheet } from '../lib/share';
 import { noteAppLeft, noteAppOpened, noteShareClosed, noteShareTapped } from '../lib/share-popup';
 import { useDark, useTheme } from '../lib/theme';
@@ -47,7 +52,7 @@ export function ShareAppCard() {
 }
 
 // Pages where a pop-up must never appear: emergencies and the setup steps.
-const QUIET = /^\/(help|show|hazard|situation|agree|welcome|place|first-pack|ready)\b/;
+const QUIET = /^\/(help|show|hazard|situation|agree|welcome|place|first-pack|ready|circle)\b/;
 
 /** Put once in the root layout. */
 export function SharePopupHost() {
@@ -57,6 +62,15 @@ export function SharePopupHost() {
   const path = usePathname();
   const { width } = useWindowDimensions();
   const [open, setOpen] = useState(false);
+  // What to do once the pop-up has fully closed (the share sheet). iPhone can't open the share
+  // sheet while this pop-up is still closing: doing both at once made the app vanish
+  // (Troy, 2026-12-16). So the pop-up closes first, then the share sheet opens.
+  const after = useRef<null | (() => void)>(null);
+  const runAfter = () => {
+    const go = after.current;
+    after.current = null;
+    go?.();
+  };
   // The newest values, for the app-state listener below.
   const now = useRef({ tier, path });
   now.current = { tier, path };
@@ -71,6 +85,8 @@ export function SharePopupHost() {
     if (FRIEND_OFFER.ready) fetchMyCodes();
     // Someone who has sent invites: pick up new friends (and free months) now and then.
     const invites = () => {
+      // Invites ship switched off (see invitesOn in paywall.ts): then nothing is asked of the server.
+      if (!invitesOn()) return;
       if (getInvite().code) fetchInvite();
       // A friend who joined and has since started Unlimited: count them for their inviter.
       confirmJoin();
@@ -90,7 +106,6 @@ export function SharePopupHost() {
     };
   }, []);
 
-  if (!open) return null;
   const p = sharePitch();
   const close = () => {
     noteShareClosed();
@@ -98,11 +113,21 @@ export function SharePopupHost() {
   };
   const send = () => {
     noteShareTapped();
+    after.current = () => {
+      Promise.resolve(p.send()).catch(() => {});
+    };
     setOpen(false);
-    p.send();
+    // Backup in case the phone never reports the pop-up as closed.
+    setTimeout(runAfter, 700);
   };
   return (
-    <Modal transparent animationType="fade" visible onRequestClose={close}>
+    <Modal
+      transparent
+      animationType="fade"
+      visible={open}
+      onRequestClose={close}
+      onDismiss={runAfter}
+    >
       <Pressable
         style={[StyleSheet.absoluteFill, s.dim]}
         onPress={close}

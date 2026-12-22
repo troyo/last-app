@@ -12,6 +12,7 @@ export type Area = {
   maxZoom: number;
   state: AreaState;
   percent: number;
+  replaces?: string;
 };
 
 const demo = (
@@ -33,12 +34,18 @@ let areas: Area[] = [
   demo('2', 'Family · Region', 40, 'downloading', 42, [-82.46, 27.95]),
   demo('3', 'Way out · Wide area', 120, 'paused', 63, [-81.38, 28.54]),
 ];
+// `localStorage['demo-maps'] = 1` previews someone with one map.
+areas = areas.slice(0, Number(globalThis.localStorage?.getItem('demo-maps')) || areas.length);
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
 export async function refreshAreas() {}
 export const setStoppedHandler = (_fn: (area: Area) => void) => {};
-export async function downloadArea(_bounds: Bounds, _name: string, _opts?: { walk?: boolean }) {}
+export async function downloadArea(
+  _bounds: Bounds,
+  _name: string,
+  _opts?: { walk?: boolean; replaces?: string },
+) {}
 export async function resumeArea(id: string) {
   areas = areas.map((a) => (a.id === id ? { ...a, state: 'downloading' as const } : a));
   emit();

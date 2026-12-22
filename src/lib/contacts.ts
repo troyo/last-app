@@ -1,6 +1,6 @@
 // The phone's address book, for picking people instead of typing them.
-// Read only when the person taps "Pick from my contacts" and says yes to the phone's question.
-// Names and numbers stay on this phone: they are never sent to us.
+// Read only after they say yes to the phone's question. The list stays on this phone. Only the
+// people someone picks go any further: a first name and a number, to text them their invite.
 // Loaded carefully, so an app build from before this was added reports "not available".
 
 export type Person = { id: string; name: string; phone: string };
@@ -48,25 +48,14 @@ type Sms = typeof import('expo-sms');
 /**
  * Opens the phone's own Messages screen, addressed to these numbers with the words filled in.
  * The person still taps Send: phones do not let an app send texts on its own.
- * Returns false when this phone can't text (an iPad, or an older app build).
+ * False when they closed it without sending, or this phone can't text.
  */
-export async function textPeople(
-  phones: string[],
-  message: string,
-  /** An image file to send with the words (the meeting place on a map). */
-  picture?: string,
-): Promise<boolean> {
+export async function textPeople(phones: string[], message: string): Promise<boolean> {
   try {
     const sms = require('expo-sms') as Sms;
     if (!(await sms.isAvailableAsync())) return false;
-    await sms.sendSMSAsync(
-      phones,
-      message,
-      picture
-        ? { attachments: { uri: picture, mimeType: 'image/png', filename: 'meeting-place.png' } }
-        : undefined,
-    );
-    return true;
+    // Android can't tell whether it was sent, and says "unknown".
+    return (await sms.sendSMSAsync(phones, message)).result !== 'cancelled';
   } catch {
     return false;
   }

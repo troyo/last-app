@@ -1,15 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Spread } from '../../components/Book';
 import { AppIcon, Gradient, Text, Tile } from '../../components/ui';
 import { TOOLS } from '../../lib/tools';
 
-// Tools: things the phone itself can do with no signal.
+// Tools: things the phone itself can do with no signal. Open like a book, SOS is the left
+// page and the other tools are the right page.
 // SOS is the one that can't wait, so it is the big red button on top. The rest are the same
 // tiles as everywhere else in the app: a picture and a name, nothing more.
 export default function Tools() {
   return (
-    <ScrollView contentContainerStyle={s.wrap}>
+    <Spread contentContainerStyle={s.wrap} split={1}>
       <Pressable
         onPress={() => router.push('/tools/sos')}
         accessibilityRole="button"
@@ -31,15 +33,14 @@ export default function Tools() {
         {TOOLS.map((tool) => (
           <View key={tool.id} style={s.half}>
             <Tile
-              icon={tool.icon}
-              hue={tool.hue}
+              art={tool.art}
               title={tool.title}
               onPress={() => router.push(`/tools/${tool.id}`)}
             />
           </View>
         ))}
       </View>
-    </ScrollView>
+    </Spread>
   );
 }
 

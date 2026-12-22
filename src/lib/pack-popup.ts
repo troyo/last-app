@@ -28,6 +28,7 @@ import { POPUP_CONFIG_URL } from './config';
 import { File, Paths } from './fs';
 import { logPopup as metaPopup } from './meta-ads';
 import { trackPopup } from './analytics';
+import { askedThisVisit } from './paywall';
 import { Tier } from './purchases';
 import { whatPackAdds } from './upgrade';
 
@@ -186,6 +187,8 @@ export function onPopup(fn: Listener) {
 export function canShow(tier: Tier, item: Pick<Item, 'topic'>, now = Date.now()): boolean {
   if (tier === 'large') return false;
   if (QUIET_TOPICS.has(item.topic)) return false;
+  // They already saw the paywall or the come-back sheet this visit: once is enough.
+  if (askedThisVisit(now)) return false;
   const st = load();
   if (st.closes >= MAX_CLOSES) return false;
   if (!st.firstVisit) {

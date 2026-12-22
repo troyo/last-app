@@ -9,11 +9,14 @@ import { Bounds, boundsAround, MAP_STYLE, tilesAt } from './map-areas';
 import {
   buildGraph,
   findRoute,
+  pack,
   prepare,
   RawMark,
   RawName,
   RawWay,
   ReadyGraph,
+  SavedGraph,
+  unpack,
   WalkGraph,
   WalkRoute,
 } from './walk-graph';
@@ -25,6 +28,8 @@ type LonLat = [number, number];
 // maps get routes for their middle part: nobody walks across a whole region.
 const REACH_MILES = 15;
 const MAX_TILES = 1600;
+// What one tile of a busy city comes to once saved. Quiet places take far less.
+const TILE_MB = 0.045;
 
 const DIR = new Directory(Paths.document, 'walk');
 const safe = (id: string) => id.replace(/[^a-zA-Z0-9_-]/g, '_');
@@ -80,6 +85,8 @@ function stateOf(id: string): WalkState {
 
 /** Whether a map has walking routes yet. Updates as they're fetched. */
 export function useWalkState(id: string | undefined): WalkState {
+  // stateOf() reads module state; the React Compiler would cache its first answer.
+  'use no memo';
   useSyncExternalStore(
     (l) => {
       listeners.add(l);
@@ -125,9 +132,26 @@ async function fetchTile(url: string, tries = 3): Promise<ArrayBuffer | null> {
 
 const running = new Set<string>();
 
+/** How far walking directions reach from the middle, in miles, or null if they cover the whole map. */
+export function walkReach(area: Bounds): number | null {
+  const b = routeBounds(area);
+  if (b[1] <= area[1] && b[3] >= area[3] && b[0] <= area[0] && b[2] >= area[2]) return null;
+  return Math.round(((b[3] - b[1]) / 2) * 69);
+}
+
+/** What a saved map's walking directions really take on the phone, in MB. */
+export function walkSize(id: string) {
+  try {
+    const f = fileFor(id);
+    return f.exists ? (f.size ?? 0) / 1e6 : 0;
+  } catch {
+    return 0;
+  }
+}
+
 /** Rough size of a map's walking directions on the phone, in MB (for the save panel). */
 export function walkMegabytes(area: Bounds) {
-  return Math.max(1, Math.round(tilesAt(routeBounds(area), Z) * 0.006));
+  return Math.max(1, Math.round(tilesAt(routeBounds(area), Z) * TILE_MB));
 }
 
 /** Fetch and save walking routes for a map. Needs internet; safe to call twice. */
@@ -170,7 +194,7 @@ export async function getWalkRoutes(id: string, area: Bounds): Promise<boolean> 
       () => new Promise((r) => setTimeout(r, 0)),
     );
     if (!DIR.exists) DIR.create({ intermediates: true });
-    fileFor(id).writeSync(JSON.stringify(graph));
+    fileFor(id).writeSync(JSON.stringify(pack(graph)));
     metaFor(id).writeSync(JSON.stringify({ bounds: b, builtAt: new Date().toISOString() }));
     loaded = { id, graph: prepare(graph) };
     set(id, { state: 'ready', bounds: b });
@@ -205,7 +229,7 @@ function graphFor(id: string): ReadyGraph | null {
   try {
     const f = fileFor(id);
     if (!f.exists) return null;
-    const g = JSON.parse(f.textSync()) as WalkGraph;
+    const g = unpack(JSON.parse(f.textSync()) as WalkGraph | SavedGraph);
     loaded = { id, graph: prepare(g) };
     return loaded.graph;
   } catch {

@@ -5,6 +5,7 @@
 // Apple still decides whether the pop-up really shows (at most three times a year per person,
 // and never in TestFlight builds).
 import * as StoreReview from 'expo-store-review';
+import { trackUse } from './analytics';
 import { File, Paths } from './fs';
 import { lastPackPopupAt } from './pack-popup';
 
@@ -78,7 +79,10 @@ export function noteGuideReadForRating(topic: string, now = Date.now()) {
   // Wait for the guide to finish closing so the pop-up sits on top of a settled screen.
   setTimeout(async () => {
     try {
-      if (await StoreReview.isAvailableAsync()) await StoreReview.requestReview();
+      if (await StoreReview.isAvailableAsync()) {
+        trackUse('rating_prompt', { status: 'asked' });
+        await StoreReview.requestReview();
+      }
     } catch {
       // no store on this device, or Apple chose not to show it: nothing to do
     }

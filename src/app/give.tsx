@@ -1,8 +1,12 @@
-import { Ionicons } from '@expo/vector-icons';
+// The React Compiler skips this file: it reads the invite switch straight from storage while
+// drawing, and the compiler would keep showing the first answer. See docs/react-compiler.md.
+'use no memo';
+
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { Button, Card, IconTile, Text } from '../components/ui';
+import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
+import { Row, Rows } from '../components/blocks';
+import { Button, Card, ColorIcon, Text } from '../components/ui';
 import {
   confirmJoin,
   fetchInvite,
@@ -11,9 +15,11 @@ import {
   sendInvite,
   useInvite,
 } from '../lib/invite';
+import { invitesOn } from '../lib/paywall';
 import { usePlan } from '../lib/purchases';
 import { appMessage, openRedeem, shareSheet } from '../lib/share';
 import { useTheme } from '../lib/theme';
+import { Spread } from '../components/Book';
 
 const WHY: Record<Exclude<JoinResult, { ok: true }>['why'], string> = {
   bad: 'That code doesn’t look right. Check it and try again.',
@@ -30,6 +36,33 @@ const day = (at: number) =>
 // friend's invite, or use an App Store code. Low-key on purpose (Troy, 2026-12-11): reached
 // from Settings and More only.
 export default function Give() {
+  // Invites ship switched off (see invitesOn in paywall.ts). Until they are turned on this page
+  // only shares the app and takes App Store codes, the same as before invites existed.
+  return invitesOn() ? <Invites /> : <JustShare />;
+}
+
+function JustShare() {
+  const t = useTheme();
+  return (
+    <Spread contentContainerStyle={s.wrap} split={1}>
+      <Card style={{ gap: 14 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <ColorIcon name="family" size={64} />
+          <Text style={{ color: t.text, fontSize: 22, lineHeight: 28, fontWeight: '800', flex: 1 }}>
+            Get your people ready too
+          </Text>
+        </View>
+        <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>
+          Send it to them now, so it’s on their phone before they need it.
+        </Text>
+        <Button label="Send Last App" onPress={() => shareSheet(appMessage())} />
+      </Card>
+      <CodeRow />
+    </Spread>
+  );
+}
+
+function Invites() {
   const t = useTheme();
   const inv = useInvite();
   const plan = usePlan();
@@ -60,13 +93,13 @@ export default function Give() {
   const left = Math.max(0, inv.max - inv.months);
 
   return (
-    <ScrollView
+    <Spread
       style={{ backgroundColor: t.bg }}
       contentContainerStyle={s.wrap}
       keyboardShouldPersistTaps="handled"
     >
       <Card style={s.hero}>
-        <IconTile name="gift" hue="sun" size={64} />
+        <ColorIcon name="gift" size={76} />
         <Text style={[s.h1, { color: t.text }]}>
           {forLife ? 'Get your people ready too' : 'Invite a friend, get a free month'}
         </Text>
@@ -173,21 +206,29 @@ export default function Give() {
         </Card>
       )}
 
-      <Card onPress={() => openRedeem()} style={s.row}>
-        <IconTile name="ticket-percent" hue="green" size={44} />
-        <View style={{ flex: 1 }}>
-          <Text style={[s.rowText, { color: t.text }]}>Got an App Store code? Use it</Text>
-          <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
-            Opens the App Store. Needs internet.
-          </Text>
-        </View>
-        <Ionicons name="chevron-forward" size={18} color={t.muted} />
-      </Card>
-      <Text style={[s.note, { color: t.text }]}>
-        You can also send any first aid card, checklist or guide. Look for “Send this to someone” at
-        the bottom of a card, or the share button on a guide.
+      <CodeRow />
+    </Spread>
+  );
+}
+
+// Use an App Store code, and the reminder that any card or guide can be sent too.
+function CodeRow() {
+  const t = useTheme();
+  return (
+    <>
+      <Rows>
+        <Row
+          art="gift"
+          title="Got an App Store code?"
+          sub="Use it here. Needs internet."
+          onPress={() => openRedeem()}
+        />
+      </Rows>
+      <Text style={{ color: t.text, fontSize: 16, lineHeight: 23 }}>
+        You can send a single guide or checklist too. Look for “Send this to someone” at the bottom
+        of it.
       </Text>
-    </ScrollView>
+    </>
   );
 }
 
@@ -215,8 +256,5 @@ const s = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 2,
   },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  rowText: { fontSize: 16, fontWeight: '800', flex: 1 },
   head: { fontSize: 16, fontWeight: '800' },
-  note: { fontSize: 15, lineHeight: 21, paddingHorizontal: 4, marginTop: 4 },
 });

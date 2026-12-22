@@ -48,7 +48,7 @@ export function MapSwitcher(props: {
         >
           Your maps
         </Text>
-        <ScrollView style={{ maxHeight: 460 }}>
+        <ScrollView bounces={false} style={{ maxHeight: 460 }}>
           {list.map((a) => {
             const on = a.id === props.current;
             const far = howFar(a, props.me);

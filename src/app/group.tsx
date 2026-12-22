@@ -1,18 +1,28 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { router, Stack } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { Card, IconName, IconTile, Text, TitleBar } from '../components/ui';
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { Card, ColorIcon, Text } from '../components/ui';
+import type { Art } from '../lib/art';
 import { daysSince, getGroup, Group, JOBS, saveGroup, supply } from '../lib/group';
-import { HUES, useHues, useTheme } from '../lib/theme';
+import { useTheme } from '../lib/theme';
+import { Spread } from '../components/Book';
 
 const days = (n: number) => (n === 1 ? '1 day' : `${n} days`);
 
 // The leader's page: a quick, honest count of people, water, food, the sick and the jobs.
 export default function GroupScreen() {
   const t = useTheme();
-  const hues = useHues();
+  const { width } = useWindowDimensions();
   const [g, setG] = useState<Group>(() => getGroup());
   const [name, setName] = useState('');
   const [note, setNote] = useState('');
@@ -36,18 +46,29 @@ export default function GroupScreen() {
     setNote('');
   };
 
-  const Stepper = (p: { k: 'people' | 'water' | 'food'; big?: number; unit: string }) => (
-    <View style={s.stepper}>
-      {p.big ? <Step label={`−${p.big}`} onPress={() => bump(p.k, -p.big!)} /> : null}
-      <Step label="−1" onPress={() => bump(p.k, -1)} />
-      <View style={{ flex: 1, alignItems: 'center' }}>
+  // Narrow screens (a small phone, or half of a split screen) can't fit four buttons and
+  // the number on one line, so the number gets its own line above them.
+  const narrow = width < 360;
+  const Stepper = (p: { k: 'people' | 'water' | 'food'; big?: number; unit: string }) => {
+    const count = (
+      <View style={{ flex: narrow ? undefined : 1, alignItems: 'center' }}>
         <Text style={{ color: t.text, fontSize: 30, fontWeight: '800' }}>{g[p.k]}</Text>
-        <Text style={{ color: t.text, fontSize: 15 }}>{p.unit}</Text>
+        <Text style={{ color: t.text, fontSize: 15, textAlign: 'center' }}>{p.unit}</Text>
       </View>
-      <Step label="+1" onPress={() => bump(p.k, 1)} />
-      {p.big ? <Step label={`+${p.big}`} onPress={() => bump(p.k, p.big!)} /> : null}
-    </View>
-  );
+    );
+    return (
+      <View style={{ gap: 8 }}>
+        {narrow ? count : null}
+        <View style={[s.stepper, narrow && { justifyContent: 'center' }]}>
+          {p.big ? <Step label={`−${p.big}`} onPress={() => bump(p.k, -p.big!)} /> : null}
+          <Step label="−1" onPress={() => bump(p.k, -1)} />
+          {narrow ? null : count}
+          <Step label="+1" onPress={() => bump(p.k, 1)} />
+          {p.big ? <Step label={`+${p.big}`} onPress={() => bump(p.k, p.big!)} /> : null}
+        </View>
+      </View>
+    );
+  };
   const Step = (p: { label: string; onPress: () => void }) => (
     <Pressable
       onPress={p.onPress}
@@ -58,13 +79,15 @@ export default function GroupScreen() {
       <Text style={{ color: t.accent, fontSize: 17, fontWeight: '800' }}>{p.label}</Text>
     </Pressable>
   );
-  const Head = (p: { icon: IconName; hue: keyof typeof HUES; title: string; sub?: string }) => (
+  const Head = (p: { art: Art; title: string; sub?: string }) => (
     <View style={s.head}>
-      <IconTile name={p.icon} {...hues[p.hue]} size={44} />
+      <ColorIcon name={p.art} size={54} />
       <View style={{ flex: 1 }}>
-        <Text style={{ color: t.text, fontSize: 19, fontWeight: '800' }}>{p.title}</Text>
+        <Text style={{ color: t.text, fontSize: 20, fontWeight: '800', lineHeight: 26 }}>
+          {p.title}
+        </Text>
         {p.sub ? (
-          <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>{p.sub}</Text>
+          <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>{p.sub}</Text>
         ) : null}
       </View>
     </View>
@@ -73,12 +96,10 @@ export default function GroupScreen() {
     <Pressable
       onPress={() => router.push(p.href as never)}
       accessibilityRole="button"
-      hitSlop={6}
-      style={({ pressed }) => [s.link, { backgroundColor: t.soft }, pressed && { opacity: 0.7 }]}
+      style={({ pressed }) => [s.link, { borderTopColor: t.border }, pressed && { opacity: 0.6 }]}
     >
-      <Ionicons name="book" size={16} color={t.accent} />
-      <Text style={{ color: t.accent, fontSize: 15, fontWeight: '700' }}>{p.label}</Text>
-      <Ionicons name="chevron-forward" size={16} color={t.accent} />
+      <Text style={{ color: t.accent, fontSize: 17, fontWeight: '800', flex: 1 }}>{p.label}</Text>
+      <Ionicons name="chevron-forward" size={20} color={t.accent} />
     </Pressable>
   );
   const Result = (p: { text: string; low: boolean }) => (
@@ -98,17 +119,7 @@ export default function GroupScreen() {
 
   return (
     <>
-      <Stack.Screen
-        options={{
-          header: () => (
-            <TitleBar
-              title="Your group"
-              icon={<IconTile name="account-group" {...HUES.violet} size={44} />}
-            />
-          ),
-        }}
-      />
-      <ScrollView
+      <Spread
         style={{ flex: 1, backgroundColor: t.bg }}
         contentContainerStyle={s.wrap}
         keyboardShouldPersistTaps="handled"
@@ -120,14 +131,13 @@ export default function GroupScreen() {
         </Text>
 
         <Card style={s.card}>
-          <Head icon="account-group" hue="violet" title="People" sub="Count heads every day." />
+          <Head art="family" title="People" sub="Count heads every day." />
           <Stepper k="people" unit={g.people === 1 ? 'person' : 'people'} />
         </Card>
 
         <Card style={s.card}>
           <Head
-            icon="water"
-            hue="blue"
+            art="jug"
             title="Water"
             sub={`Safe water on hand. Each person needs about ${left.waterPerDay} gallon${left.waterPerDay === 1 ? '' : 's'} a day.`}
           />
@@ -142,7 +152,7 @@ export default function GroupScreen() {
               }
             />
           )}
-          <View style={s.links}>
+          <View>
             <Link label="Find water" href="/help/find-water" />
             <Link label="Make water safe" href="/help/water" />
           </View>
@@ -150,10 +160,9 @@ export default function GroupScreen() {
 
         <Card style={s.card}>
           <Head
-            icon="scale-balance"
-            hue="sun"
+            art="cans"
             title="Food"
-            sub="Days of food for one adult. One pound of dry rice, beans, flour or pasta is about one day. So is 2,000 calories on the labels."
+            sub="One pound of dry rice, beans, flour or pasta feeds an adult for a day. So does 2,000 calories on the labels."
           />
           <Stepper k="food" big={10} unit="days for one adult" />
           {g.food > 0 && (
@@ -174,7 +183,7 @@ export default function GroupScreen() {
               {stale ? ' Time to count again.' : ''}
             </Text>
           )}
-          <View style={s.links}>
+          <View>
             <Link label="Ration your food" href="/help/ration" />
             <Link label="Keep food without a fridge" href="/help/keep-food" />
           </View>
@@ -182,8 +191,7 @@ export default function GroupScreen() {
 
         <Card style={s.card}>
           <Head
-            icon="bed"
-            hue="red"
+            art="firstaid"
             title="Sick or hurt"
             sub={g.sick.length ? `${g.sick.length} on the list.` : 'Nobody on the list.'}
           />
@@ -240,21 +248,19 @@ export default function GroupScreen() {
               Add to the list
             </Text>
           </Pressable>
-          <View style={s.links}>
+          <View>
             <Link label="Care for someone sick" href="/help/sick" />
           </View>
         </Card>
 
         <Card style={s.card}>
           <Head
-            icon="clipboard-list-outline"
-            hue="teal"
+            art="list"
             title="Who does what"
             sub="Write a name by each job. Swap the hard ones around."
           />
           {JOBS.map((j) => (
             <View key={j.id} style={s.jobRow}>
-              <IconTile name={j.icon as IconName} {...hues.teal} size={36} />
               <View style={{ flex: 1, gap: 4 }}>
                 <Text style={{ color: t.text, fontSize: 16, fontWeight: '700' }}>{j.title}</Text>
                 <TextInput
@@ -268,11 +274,11 @@ export default function GroupScreen() {
               </View>
             </View>
           ))}
-          <View style={s.links}>
+          <View>
             <Link label="Night watch and group rules" href="/help/watch" />
           </View>
         </Card>
-      </ScrollView>
+      </Spread>
     </>
   );
 }
@@ -291,14 +297,11 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   result: { flexDirection: 'row', gap: 8, padding: 12, borderRadius: 16, alignItems: 'center' },
-  links: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   link: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    minHeight: 36,
-    paddingHorizontal: 12,
-    borderRadius: 18,
+    minHeight: 52,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   row: {
     flexDirection: 'row',

@@ -20,14 +20,13 @@ export const CODES_URL = 'https://last-app-codes.vercel.app/api/codes';
 export const INVITE_URL = 'https://last-app-codes.vercel.app/api/invite';
 /** The page a friend opens from an invite link: add the invite code to the end. */
 export const INVITE_PAGE = 'https://last-app-codes.vercel.app/i/';
-/** The page a family plan link opens. The plan itself rides after the "#", which is never sent to the site. */
-export const PLAN_PAGE = 'https://trylastapp.com/plan/';
-// Short invite links: the locked plan is parked on our server (server/api/plan.js) and the
-// link is this page + "#" + the key.
-export const PLAN_SHORT_PAGE = 'https://trylastapp.com/p';
-export const PLAN_STORE_URL = 'https://last-app-codes.vercel.app/api/plan';
-/** One-tap invites: our server texts each person their invite (server/api/text.js). */
-export const PLAN_TEXT_URL = 'https://last-app-codes.vercel.app/api/text';
+// Trusted circle invites (src/lib/circle-share.ts). The link is this page + "#" + a key, and the
+// part after the "#" is never sent to the site.
+export const CIRCLE_PAGE = 'https://trylastapp.com/p';
+/** Where locked notes wait for the other phone (server/api/plan.js). */
+export const CIRCLE_STORE_URL = 'https://last-app-codes.vercel.app/api/plan';
+/** One-tap invites: our server texts each person theirs (server/api/text.js). */
+export const CIRCLE_TEXT_URL = 'https://last-app-codes.vercel.app/api/text';
 
 // The support form in Settings (src/app/support.tsx) posts here. Web3Forms turns the post into
 // an email to the support inbox. The inbox address is set on their side and is never in the

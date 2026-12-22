@@ -1,8 +1,9 @@
 // Small shared building blocks so every screen looks and feels the same.
-import { ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { memo, ReactNode, useEffect, useId, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
+  Image,
   Platform,
   Pressable,
   StyleProp,
@@ -17,7 +18,10 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { Art, ART, ART_DARK } from '../lib/art';
 import { SYMBOL_NAME, SYMBOL_PATH } from '../lib/symbol-paths';
+import { BOOK_EDGE, SPINE, useBook, useBookPages } from './Book';
+import { TabName, TabSwipe } from './TabSwipe';
 import { useTextScale } from '../lib/text-scale';
 import { GRADIENTS, Hue, hueOf, useDark, useNight, useTheme } from '../lib/theme';
 
@@ -69,9 +73,19 @@ export function Button(props: {
   kind?: 'primary' | 'secondary' | 'quiet' | 'danger';
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
+  /** An icon before the words, e.g. 'download', so the button says what it does at a glance. */
+  icon?: IconName;
 }) {
   const t = useTheme();
   const kind = props.kind ?? 'primary';
+  const color =
+    kind === 'primary'
+      ? t.accentText
+      : kind === 'secondary'
+        ? t.text
+        : kind === 'danger'
+          ? t.bad
+          : t.muted;
   return (
     <Pressable
       onPress={props.onPress}
@@ -79,25 +93,18 @@ export function Button(props: {
       accessibilityRole="button"
       style={({ pressed }) => [
         s.btn,
+        props.icon && s.btnRow,
         kind === 'primary' && { backgroundColor: t.accent },
         kind === 'secondary' && { backgroundColor: t.soft },
         (pressed || props.disabled) && { opacity: props.disabled ? 0.4 : 0.8 },
         props.style,
       ]}
     >
+      {props.icon && <AppIcon name={props.icon} size={22} color={color} />}
       <Text
         style={[
           s.btnText,
-          {
-            color:
-              kind === 'primary'
-                ? t.accentText
-                : kind === 'secondary'
-                  ? t.text
-                  : kind === 'danger'
-                    ? t.bad
-                    : t.muted,
-          },
+          { color },
           (kind === 'quiet' || kind === 'danger') && { fontWeight: '700', fontSize: 16 },
         ]}
       >
@@ -111,6 +118,8 @@ export function Card(props: {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
   onPress?: () => void;
+  /** What a screen reader says, when the words inside aren't enough. */
+  label?: string;
 }) {
   const t = useTheme();
   const isDark = useDark();
@@ -125,6 +134,8 @@ export function Card(props: {
   return (
     <Pressable
       onPress={props.onPress}
+      accessibilityRole="button"
+      accessibilityLabel={props.label}
       style={({ pressed }) => [
         ...style,
         pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] },
@@ -140,7 +151,13 @@ export function Card(props: {
 export type IconName = keyof typeof MaterialCommunityIcons.glyphMap | (string & {});
 
 /** One icon, drawn the same way everywhere. */
-export function AppIcon(props: { name: IconName; size?: number; color: string }) {
+// Icons and color fills are drawn hundreds of times and only depend on what they are handed,
+// so each is remembered: when a screen redraws, the ones that didn't change are left alone.
+export const AppIcon = memo(function AppIcon(props: {
+  name: IconName;
+  size?: number;
+  color: string;
+}) {
   const size = props.size ?? 24;
   const ms = SYMBOL_NAME[props.name];
   const d = ms ? SYMBOL_PATH[ms] : undefined;
@@ -158,81 +175,167 @@ export function AppIcon(props: { name: IconName; size?: number; color: string })
       color={props.color}
     />
   );
-}
+});
+
+/** The deep red of the few buttons that are about staying alive. White words read well on it. */
+export const ALARM: [string, string] = ['#D8392E', '#B8231A'];
 
 /**
- * An icon on a bright rounded square, like an app icon. `color`/`tint` (or `hue`) pick the
- * gradient, so every call site from before keeps its color.
+ * An icon on a soft rounded square. One calm green everywhere, and red only for the red hue,
+ * so color means something: red is urgent, everything else is not. `color`/`tint` still say
+ * which hue a card has, so call sites didn't have to change.
  */
-export function IconTile(props: {
+export const IconTile = memo(function IconTile(props: {
   name: IconName;
   color?: string;
   tint?: string;
   hue?: Hue;
   size?: number;
 }) {
+  const t = useTheme();
   const size = props.size ?? 48;
   const hue = props.hue ?? hueOf(props.color ?? '') ?? hueOf(props.tint ?? '') ?? 'green';
-  const night = useNight();
-  const [top, bottom] = night ? NIGHT_FILL : GRADIENTS[hue];
-  // Unique per drawing: on the web, ids are shared by the whole page.
-  const id = `g${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  const red = hue === 'red';
   return (
     <View
       style={[
         s.tile,
-        { width: size, height: size, borderRadius: size * 0.3, shadowColor: bottom },
-        night && { shadowOpacity: 0 },
+        {
+          width: size,
+          height: size,
+          borderRadius: size * 0.3,
+          backgroundColor: red ? t.dangerTint : t.soft,
+        },
       ]}
     >
-      <Svg style={StyleSheet.absoluteFill} width={size} height={size}>
-        <Defs>
-          <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={top} />
-            <Stop offset="1" stopColor={bottom} />
-          </LinearGradient>
-        </Defs>
-        <Rect width={size} height={size} rx={size * 0.3} fill={`url(#${id})`} />
-      </Svg>
-      <View>
-        <AppIcon name={props.name} size={size * 0.6} color="#FFFFFF" />
-      </View>
+      <AppIcon name={props.name} size={size * 0.6} color={red ? t.bad : t.accent} />
     </View>
   );
-}
+});
+
+/** A small color picture: on a soft round light by day, straight on the tile in dark mode. */
+export const ColorIcon = memo(function ColorIcon(props: {
+  name: Art;
+  size?: number;
+  /** Just the picture, with no circle behind it. */
+  bare?: boolean;
+}) {
+  const isDark = useDark();
+  const night = useNight();
+  const size = props.size ?? 54;
+  const bare = props.bare || isDark || night;
+  return (
+    <View
+      style={[
+        s.tile,
+        {
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: bare ? 'transparent' : '#EAF6F0',
+        },
+      ]}
+    >
+      <Image
+        source={(isDark || night ? ART_DARK : ART)[props.name]}
+        accessibilityIgnoresInvertColors
+        // With no circle behind it, it can use the whole space.
+        style={{
+          width: size * (bare ? 0.98 : 0.84),
+          height: size * (bare ? 0.98 : 0.84),
+          opacity: night ? 0.75 : 1,
+        }}
+        resizeMode="contain"
+      />
+    </View>
+  );
+});
 
 /**
  * A glass tile with its icon centered on top and the label centered underneath.
  * Used for every grid of choices (emergencies, situations, topics) so they all line up.
+ * `alarm` fills it red, for the few things that can't wait.
  */
 export function Tile(props: {
-  icon: IconName;
-  hue: Hue;
+  /** Drawn when there is no color picture for it. */
+  icon?: IconName;
+  /** The small color picture, for everything but the red tiles. */
+  art?: Art;
+  hue?: Hue;
   title: string;
   sub?: string;
   onPress: () => void;
   small?: boolean;
+  alarm?: boolean;
+  /** Says "Unlimited" under the name. */
+  locked?: boolean;
+  label?: string;
   style?: StyleProp<ViewStyle>;
 }) {
   const t = useTheme();
+  // The tile has a fixed height so a grid lines up. With bigger text (Settings) that height
+  // becomes a floor instead: the tile grows to hold its words, and the others in its row
+  // stretch to match, so nothing spills out or gets cut.
+  const scale = useTextScale();
+  const line = props.small && !props.alarm ? 19 : 22;
+  const extra = props.sub || props.locked ? 20 : 0;
+  const base = (props.small ? (props.art ? 120 : 110) : 122) + extra;
+  const taller = Math.ceil((scale - 1) * (line * 2 + extra));
+  const color = props.alarm ? '#FFFFFF' : t.text;
+  const night = useNight();
   return (
-    <Card onPress={props.onPress} style={[props.small ? s.tileSmall : s.tileBig, props.style]}>
-      <IconTile name={props.icon} hue={props.hue} size={props.small ? 40 : 46} />
+    <Card
+      onPress={props.onPress}
+      label={props.label}
+      style={[
+        props.small ? s.tileSmall : s.tileBig,
+        { height: base },
+        taller > 0 && { height: undefined, minHeight: base + taller, flexGrow: 1 },
+        props.alarm && s.tileAlarm,
+        // Red on the button itself, so it is red even if nothing drawn on top of it shows up.
+        props.alarm && { backgroundColor: night ? NIGHT_FILL[1] : ALARM[1] },
+        props.style,
+      ]}
+    >
+      {props.alarm && <Gradient colors={ALARM} radius={props.small ? 21 : 23} />}
+      <View>
+        {props.art ? (
+          <ColorIcon name={props.art} />
+        ) : (
+          <AppIcon
+            name={props.icon ?? 'help'}
+            size={props.alarm ? 40 : 34}
+            color={props.alarm ? '#FFFFFF' : t.accent}
+          />
+        )}
+      </View>
       <Text
         style={{
-          color: t.text,
-          fontSize: props.small ? 15 : 16.5,
-          fontWeight: '700',
-          lineHeight: props.small ? 19 : 21,
+          color,
+          fontSize: props.alarm ? 18 : props.small ? 15 : 17,
+          fontWeight: props.alarm ? '800' : '700',
+          lineHeight: line,
           textAlign: 'center',
         }}
-        numberOfLines={2}
+        // One long word shrinks to fit its line: over two lines iOS would break it instead.
+        numberOfLines={props.title.includes(' ') ? 2 : 1}
+        // With bigger text on a small iPhone, shrink a touch before cutting a word off.
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
       >
         {props.title}
       </Text>
-      {!!props.sub && (
-        <Text style={{ color: t.muted, fontSize: 15, textAlign: 'center' }} numberOfLines={1}>
-          {props.sub}
+      {(!!props.sub || props.locked) && (
+        <Text
+          style={{
+            color: props.locked ? t.accent : t.muted,
+            fontSize: 15,
+            fontWeight: props.locked ? '700' : '400',
+            textAlign: 'center',
+          }}
+          numberOfLines={1}
+        >
+          {props.locked ? 'Unlimited' : props.sub}
         </Text>
       )}
     </Card>
@@ -243,12 +346,15 @@ export function Tile(props: {
  * Fills its parent exactly. Drawings are given their real size in points: on iPhone a
  * drawing sized in percent only fills the size it had on its very first frame.
  */
-function Fill(props: { children: (w: number, h: number) => ReactNode }) {
+function Fill(props: {
+  children: (w: number, h: number) => ReactNode;
+  style?: StyleProp<ViewStyle>;
+}) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   return (
     <View
       pointerEvents="none"
-      style={StyleSheet.absoluteFill}
+      style={[StyleSheet.absoluteFill, props.style]}
       onLayout={(e) => {
         const { width, height } = e.nativeEvent.layout;
         if (!size || size.w !== width || size.h !== height) setSize({ w: width, h: height });
@@ -263,13 +369,19 @@ function Fill(props: { children: (w: number, h: number) => ReactNode }) {
 // What colored fills become in night mode: nearly black, so the words on them stay clear.
 const NIGHT_FILL: [string, string] = ['#2A2A2A', '#1C1C1C'];
 
-export function Gradient(props: { hue?: Hue; colors?: [string, string]; radius?: number }) {
+export const Gradient = memo(function Gradient(props: {
+  hue?: Hue;
+  colors?: [string, string];
+  radius?: number;
+}) {
   // Night mode: a bright fill would wash out the white words on it, and cost battery.
   const night = useNight();
   const [top, bottom] = night ? NIGHT_FILL : (props.colors ?? GRADIENTS[props.hue ?? 'green']);
   const id = `w${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   return (
-    <Fill>
+    // The plain color underneath is what keeps white words readable: a phone can fail to draw
+    // the two-tone drawing on top (seen in build 28, red buttons came out white).
+    <Fill style={{ backgroundColor: bottom, borderRadius: props.radius ?? 0 }}>
       {(w, h) => (
         <Svg width={w} height={h}>
           <Defs>
@@ -283,7 +395,7 @@ export function Gradient(props: { hue?: Hue; colors?: [string, string]; radius?:
       )}
     </Fill>
   );
-}
+});
 
 /**
  * Extra room a tab page needs at its top and bottom. On iPhone the system already moves
@@ -313,16 +425,36 @@ export function PageTitle(props: { children: ReactNode; style?: StyleProp<TextSt
  */
 // Wraps a tab page so it has its own backdrop. On iPhone the system's tab container is
 // opaque, so the backdrop the root layout draws can't show through to tab pages.
-export function TabPage({ children }: { children: ReactNode }) {
+//
+// A closed folding phone puts its clock and the tabs in a column down the right side: the
+// page stays out from under it, and the backdrop still runs to the edge behind them. (An
+// open book makes its own room.)
+//
+// `tab` is the page's own name: swipe left or right anywhere on it for the tab beside it.
+// The map leaves it out, because a swipe there moves the map.
+export function TabPage(props: {
+  children: ReactNode;
+  tab?: TabName;
+  /** The page runs edge to edge and keeps its own words clear of the sides. */
+  wide?: boolean;
+}) {
+  const { children, tab, wide } = props;
+  const { left, right } = useSafeAreaInsets();
+  const book = useBook();
+  const page = (
+    <View style={[{ flex: 1 }, !book && !wide && { paddingLeft: left, paddingRight: right }]}>
+      {children}
+    </View>
+  );
   return (
     <View style={{ flex: 1 }}>
       <Backdrop />
-      {children}
+      {tab ? <TabSwipe tab={tab}>{page}</TabSwipe> : page}
     </View>
   );
 }
 
-export function Backdrop() {
+export const Backdrop = memo(function Backdrop() {
   const isDark = useDark();
   const night = useNight();
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
@@ -379,7 +511,7 @@ export function Backdrop() {
       </Fill>
     </View>
   );
-}
+});
 
 /**
  * The top of a page: back arrow, title and (optionally) the page's icon, all on one line,
@@ -387,29 +519,52 @@ export function Backdrop() {
  */
 export function TitleBar(props: { title: string; icon?: ReactNode }) {
   const t = useTheme();
-  const top = useSafeAreaInsets().top;
+  const { top, left, right } = useSafeAreaInsets();
+  // Open like a book, the title bar is printed on the pages: back button and title at the
+  // top of the left page (never across the fold), the icon at the top of the right page.
+  const book = useBook();
+  const pages = useBookPages();
+  const edge = book ? BOOK_EDGE : 0;
   return (
-    <View style={[s.bar, { paddingTop: top + 4 }]}>
-      <Pressable
-        onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-        accessibilityRole="button"
-        accessibilityLabel="Back"
-        hitSlop={8}
-        style={({ pressed }) => [
-          s.back,
-          { backgroundColor: t.card, borderColor: t.cardEdge },
-          pressed && { opacity: 0.7 },
+    // Sideways or opened out, the camera and the tab rail sit down one side: keep clear of them.
+    <View
+      style={[
+        s.bar,
+        {
+          paddingTop: Math.max(top, 18) + (book ? 8 : 4),
+          marginLeft: left + edge,
+          marginRight: right + edge,
+        },
+      ]}
+    >
+      <View
+        style={[
+          { flexDirection: 'row', alignItems: 'center', gap: 12 },
+          book ? { width: pages.left - 18 - SPINE } : { flex: 1 },
         ]}
       >
-        <Ionicons name="chevron-back" size={24} color={t.text} />
-      </Pressable>
-      <Text
-        style={{ color: t.text, fontSize: 24, fontWeight: '800', lineHeight: 29, flex: 1 }}
-        numberOfLines={2}
-        accessibilityRole="header"
-      >
-        {props.title}
-      </Text>
+        <Pressable
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          hitSlop={8}
+          style={({ pressed }) => [
+            s.back,
+            { backgroundColor: t.card, borderColor: t.cardEdge },
+            pressed && { opacity: 0.7 },
+          ]}
+        >
+          <Ionicons name="chevron-back" size={24} color={t.text} />
+        </Pressable>
+        <Text
+          style={{ color: t.text, fontSize: 24, fontWeight: '800', lineHeight: 29, flex: 1 }}
+          numberOfLines={2}
+          accessibilityRole="header"
+        >
+          {props.title}
+        </Text>
+      </View>
+      {book && <View style={{ flex: 1 }} />}
       {props.icon}
     </View>
   );
@@ -452,6 +607,42 @@ export function Steps(props: {
   });
   if (props.bare) return <View>{rows}</View>;
   return <Card style={{ paddingVertical: 18 }}>{rows}</Card>;
+}
+
+/** The one look for a safety warning: solid red like the Emergency buttons, what to do in big
+ * words, then why. Use it once on a page, for the thing that can badly hurt someone. */
+export function Warning(props: { title: string; why: string; onPress?: () => void }) {
+  const night = useNight();
+  const box = [s.warning, night && { backgroundColor: '#141414', borderColor: '#8A8A8A' }];
+  const inside = (
+    <>
+      <View style={{ flex: 1, gap: 4 }}>
+        <View style={{ flexDirection: 'row', gap: 9 }}>
+          <Ionicons name="warning" size={23} color="#FFFFFF" style={{ marginTop: 1 }} />
+          <Text style={s.warningTitle}>{props.title}</Text>
+        </View>
+        <Text style={s.warningWhy}>{props.why}</Text>
+      </View>
+    </>
+  );
+  const label = `Warning. ${props.title}. ${props.why}`;
+  if (!props.onPress)
+    return (
+      <View style={box} accessible accessibilityLabel={label}>
+        {inside}
+      </View>
+    );
+  return (
+    <Pressable
+      onPress={props.onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [...box, pressed && { opacity: 0.85 }]}
+    >
+      {inside}
+      <Ionicons name="chevron-forward" size={22} color="#FFFFFF" />
+    </Pressable>
+  );
 }
 
 const BULLET = {
@@ -579,6 +770,7 @@ const s = StyleSheet.create({
     borderRadius: 999,
     alignItems: 'center',
   },
+  btnRow: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
   btnText: { fontSize: 17, fontWeight: '800', textAlign: 'center' },
   card: {
     padding: 16,
@@ -590,32 +782,32 @@ const s = StyleSheet.create({
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
   },
-  tile: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowOpacity: 0.25,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 3 },
-  },
-  // Icons sit at the same height in every tile of a row, names start right under them.
+  tile: { alignItems: 'center', justifyContent: 'center' },
+  // Centered, so one-line and two-line names both sit well.
   tileBig: {
     alignItems: 'center',
-    justifyContent: 'flex-start',
-    paddingTop: 20,
-    gap: 10,
-    // A fixed height (room for a two-line name) so every tile in a grid lines up.
-    height: 132,
+    justifyContent: 'center',
+    gap: 9,
+    padding: 0,
+    paddingVertical: 10,
     paddingHorizontal: 10,
     borderRadius: 24,
   },
   tileSmall: {
     alignItems: 'center',
-    justifyContent: 'flex-start',
-    paddingTop: 18,
+    justifyContent: 'center',
     gap: 8,
-    height: 118,
-    paddingHorizontal: 6,
+    padding: 0,
+    paddingVertical: 10,
+    paddingHorizontal: 3,
     borderRadius: 22,
+  },
+  tileAlarm: {
+    borderColor: 'rgba(255,255,255,0.35)',
+    shadowColor: '#B8231A',
+    shadowOpacity: 0.28,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 8 },
   },
   bar: {
     flexDirection: 'row',
@@ -639,5 +831,18 @@ const s = StyleSheet.create({
   stepBody: { flex: 1, gap: 4 },
   stepLead: { fontSize: 18, fontWeight: '700', lineHeight: 26, paddingTop: 2 },
   stepRest: { fontSize: 17, lineHeight: 25 },
+  warning: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 18,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: 'transparent',
+    backgroundColor: '#B3311F',
+  },
+  warningTitle: { flex: 1, color: '#FFFFFF', fontSize: 20, fontWeight: '800', lineHeight: 25 },
+  warningWhy: { color: '#FFFFFF', fontSize: 17, lineHeight: 23 },
   bulletRow: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', paddingVertical: 10 },
 });

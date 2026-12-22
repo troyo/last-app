@@ -1,7 +1,8 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
-import { Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import {
+  Linking,
   Modal,
   Pressable,
   ScrollView,
@@ -11,7 +12,9 @@ import {
   View,
 } from 'react-native';
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
-import { AppIcon, Button, Card, Text } from '../../components/ui';
+import { guidePicture, Heading, PhotoTile, Picture, Tiles } from '../../components/blocks';
+import { Book, useBook } from '../../components/Book';
+import { Button, Card, ColorIcon, Text } from '../../components/ui';
 import { pointWords, useHeading } from '../../lib/compass';
 import { Fix, locate } from '../../lib/locate';
 import { flashes, toMorse } from '../../lib/morse';
@@ -29,6 +32,34 @@ import { clock, spanWords, sunTimes } from '../../lib/sun';
 import { useTheme } from '../../lib/theme';
 import { ToolId, toolTitle } from '../../lib/tools';
 
+// A tool's page. On a phone it is one scrolling page. Open like a book, the tool itself is
+// the left page and its tips are the right page.
+function Page(props: { children: ReactNode; tips?: ReactNode }) {
+  const book = useBook();
+  if (!book)
+    return (
+      <ScrollView
+        bounces={false}
+        contentContainerStyle={s.wrap}
+        keyboardShouldPersistTaps="handled"
+      >
+        {props.children}
+        {props.tips}
+      </ScrollView>
+    );
+  const page = (inside: ReactNode) => (
+    <ScrollView
+      bounces={false}
+      contentContainerStyle={s.wrap}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+    >
+      {inside}
+    </ScrollView>
+  );
+  return <Book left={page(props.children)} right={page(props.tips)} />;
+}
+
 // One page per tool. Each does one thing, says what it is doing in plain words,
 // and has one big button.
 export default function Tool() {
@@ -36,16 +67,14 @@ export default function Tool() {
   return (
     <>
       <Stack.Screen options={{ title: toolTitle(id) }} />
-      <ScrollView contentContainerStyle={s.wrap} keyboardShouldPersistTaps="handled">
-        {id === 'sos' && <Sos />}
-        {id === 'morse' && <Morse />}
-        {id === 'compass' && <Compass />}
-        {id === 'where' && <Where />}
-        {id === 'daylight' && <Daylight />}
-        {id === 'storm' && <Storm />}
-        {id === 'watch' && <Watch />}
-        {id === 'light' && <Light />}
-      </ScrollView>
+      {id === 'sos' && <Sos />}
+      {id === 'morse' && <Morse />}
+      {id === 'compass' && <Compass />}
+      {id === 'where' && <Where />}
+      {id === 'daylight' && <Daylight />}
+      {id === 'storm' && <Storm />}
+      {id === 'watch' && <Watch />}
+      {id === 'light' && <Light />}
     </>
   );
 }
@@ -158,20 +187,23 @@ function Light() {
     };
   }, [on]);
   return (
-    <>
+    <Page
+      tips={
+        <Card style={{ gap: 8 }}>
+          <Tip text="Turn your screen brightness all the way up for the most light." />
+          <Tip text="Stand the phone against a clear water bottle to spread the light around a room." />
+          <Tip text="It uses battery fast. Turn it off as soon as you’re done." />
+        </Card>
+      }
+    >
       <Card style={s.center}>
-        <AppIcon name="lightbulb-on" size={44} color={t.accent} />
+        <ColorIcon name="torch" size={64} />
         <Text style={{ color: t.text, fontSize: 17, lineHeight: 24, textAlign: 'center' }}>
           Turns your whole screen white, like a small lamp. Good for reading, finding things, or
           lighting a room a little.
         </Text>
       </Card>
       <Button label="Turn the light on" onPress={() => setOn(true)} />
-      <Card style={{ gap: 8 }}>
-        <Tip text="Turn your screen brightness all the way up for the most light." />
-        <Tip text="Stand the phone against a clear water bottle to spread the light around a room." />
-        <Tip text="It uses battery fast. Turn it off as soon as you’re done." />
-      </Card>
       {on && (
         <Modal animationType="fade" onRequestClose={() => setOn(false)} statusBarTranslucent>
           <Pressable
@@ -186,7 +218,7 @@ function Light() {
           </Pressable>
         </Modal>
       )}
-    </>
+    </Page>
   );
 }
 
@@ -194,7 +226,17 @@ function Sos() {
   const t = useTheme();
   const [running, setRunning] = useState(false);
   return (
-    <>
+    <Page
+      tips={
+        <Card style={{ gap: 8 }}>
+          <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>To be seen</Text>
+          <Tip text="Turn your screen brightness all the way up." />
+          <Tip text="Hold the screen toward where help may come from: a road, the sky, open water." />
+          <Tip text="It shows best at night. In daylight, wave something bright instead." />
+          <Tip text="It uses a lot of battery. Signal when you hear or see someone, then rest." />
+        </Card>
+      }
+    >
       <Card style={s.center}>
         <Text style={[s.big, { color: t.text }]}>· · · — — — · · ·</Text>
         <Text style={{ color: t.text, fontSize: 17, lineHeight: 24, textAlign: 'center' }}>
@@ -202,15 +244,8 @@ function Sos() {
         </Text>
       </Card>
       <Button label="Start flashing SOS" onPress={() => setRunning(true)} />
-      <Card style={{ gap: 8 }}>
-        <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>To be seen</Text>
-        <Tip text="Turn your screen brightness all the way up." />
-        <Tip text="Hold the screen toward where help may come from: a road, the sky, open water." />
-        <Tip text="It shows best at night. In daylight, wave something bright instead." />
-        <Tip text="It uses a lot of battery. Signal when you hear or see someone, then rest." />
-      </Card>
       {running && <Flasher morse="... --- ..." label="SOS" onStop={() => setRunning(false)} />}
-    </>
+    </Page>
   );
 }
 
@@ -220,7 +255,13 @@ function Morse() {
   const [running, setRunning] = useState(false);
   const morse = toMorse(words);
   return (
-    <>
+    <Page
+      tips={
+        <Text style={{ color: t.text, fontSize: 16, lineHeight: 23 }}>
+          Keep it short. Few people read Morse, so use SOS if you just need help.
+        </Text>
+      }
+    >
       <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>
         Type a short message. The screen will flash it in Morse code, over and over.
       </Text>
@@ -243,9 +284,6 @@ function Morse() {
         </Card>
       )}
       <Button label="Start flashing" disabled={!morse} onPress={() => setRunning(true)} />
-      <Text style={{ color: t.text, fontSize: 16, lineHeight: 23 }}>
-        Keep it short. Few people read Morse, so use SOS if you just need help.
-      </Text>
       {running && (
         <Flasher
           morse={morse}
@@ -253,32 +291,50 @@ function Morse() {
           onStop={() => setRunning(false)}
         />
       )}
-    </>
+    </Page>
   );
 }
 
 function Compass() {
   const t = useTheme();
   const { heading, missing } = useHeading();
+  // Some phones say they have a compass and then never answer. Don't leave anyone waiting.
+  const [slow, setSlow] = useState(false);
+  const waiting = heading === null;
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(() => setSlow(true), 8000);
+    return () => clearTimeout(timer);
+  }, [waiting]);
   const size = 280;
   const c = size / 2;
-  if (missing) {
+  if (missing || (waiting && slow)) {
     return (
-      <Card style={s.center}>
-        <AppIcon name="compass-off" size={44} color={t.muted} />
-        <Text style={{ color: t.text, fontSize: 19, fontWeight: '800', textAlign: 'center' }}>
-          This phone can’t show a compass
+      <Page>
+        <Picture source={guidePicture('find-way', 5)} style={{ borderRadius: 24 }} />
+        <Text style={[s.failed, { color: t.text }]}>
+          {missing ? 'This phone has no compass' : 'The compass isn’t working'}
         </Text>
-        <Text style={{ color: t.text, fontSize: 17, lineHeight: 24, textAlign: 'center' }}>
+        <Text style={[s.failedSay, { color: t.text }]}>
           You can still find north. The sun rises in the east and sets in the west. At midday in
           North America it sits to the south.
         </Text>
-      </Card>
+        <Button label="Find your way without it" onPress={() => router.push('/help/find-way')} />
+      </Page>
     );
   }
   const deg = heading ?? 0;
   return (
-    <>
+    <Page
+      tips={
+        <Card style={{ gap: 8 }}>
+          <Tip text="Hold the phone flat, like a plate." />
+          <Tip text="The red line points north. Turn until N is at the top to face north." />
+          <Tip text="Step away from cars, metal and magnets. They throw the needle off." />
+          <Tip text="If it looks wrong, wave the phone in a figure 8 a few times." />
+        </Card>
+      }
+    >
       <View style={s.center}>
         <Text style={{ color: t.text, fontSize: 40, fontWeight: '800' }}>
           {heading === null ? 'Finding north…' : pointWords(deg)}
@@ -330,13 +386,7 @@ function Compass() {
           <Circle cx={c} cy={c} r={7} fill={t.text} />
         </Svg>
       </View>
-      <Card style={{ gap: 8 }}>
-        <Tip text="Hold the phone flat, like a plate." />
-        <Tip text="The red line points north. Turn until N is at the top to face north." />
-        <Tip text="Step away from cars, metal and magnets. They pull the needle off." />
-        <Tip text="If it looks wrong, wave the phone in a figure 8 a few times." />
-      </Card>
-    </>
+    </Page>
   );
 }
 
@@ -354,8 +404,46 @@ function Where() {
       setState(f ? 'idle' : 'failed');
     });
   };
+  if (state === 'failed')
+    return (
+      <Page>
+        <Picture source={guidePicture('find-way', 5)} style={{ borderRadius: 24 }} />
+        <Text style={[s.failed, { color: t.text }]}>Can’t find you yet</Text>
+        <Text style={[s.failedSay, { color: t.text }]}>
+          Go outside, where you can see open sky. Hold still for a minute, then try again. No signal
+          is needed.
+        </Text>
+        <Button label="Try again" onPress={find} />
+        <Button
+          kind="secondary"
+          label="Check that Location is on"
+          onPress={() => Linking.openSettings().catch(() => {})}
+        />
+        <Heading>Without GPS</Heading>
+        <Tiles across={2}>
+          <PhotoTile
+            picture={guidePicture('lost')}
+            title="If you’re lost"
+            onPress={() => router.push('/help/lost')}
+          />
+          <PhotoTile
+            picture={guidePicture('find-way')}
+            title="Find your way"
+            onPress={() => router.push('/help/find-way')}
+          />
+        </Tiles>
+      </Page>
+    );
   return (
-    <>
+    <Page
+      tips={
+        <Card style={{ gap: 8 }}>
+          <Tip text="It works best outside, with open sky above you." />
+          <Tip text="The first time can take a minute or two. Hold still." />
+          <Tip text="If you’re moving, check again before you tell anyone." />
+        </Card>
+      }
+    >
       {fix ? (
         <Card style={s.center}>
           <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>You are at</Text>
@@ -372,11 +460,10 @@ function Where() {
         </Card>
       ) : (
         <Card style={s.center}>
-          <AppIcon name="crosshairs-gps" size={44} color={t.accent} />
+          <ColorIcon name="where" size={64} />
           <Text style={{ color: t.text, fontSize: 17, lineHeight: 24, textAlign: 'center' }}>
-            {state === 'failed'
-              ? 'Couldn’t find you yet. Go outside where you can see open sky, wait a minute, and try again.'
-              : 'Your phone can find where you are from satellites. It works with no cell signal and no Wi-Fi.'}
+            Your phone can find where you are from satellites. It works with no cell signal and no
+            Wi‑Fi.
           </Text>
         </Card>
       )}
@@ -400,12 +487,7 @@ function Where() {
         disabled={state === 'looking'}
         onPress={find}
       />
-      <Card style={{ gap: 8 }}>
-        <Tip text="It works best outside, with open sky above you." />
-        <Tip text="The first time can take a minute or two. Hold still." />
-        <Tip text="If you’re moving, check again before you tell anyone." />
-      </Card>
-    </>
+    </Page>
   );
 }
 
@@ -436,9 +518,9 @@ function Daylight() {
 
   if (!at || !today) {
     return (
-      <>
+      <Page>
         <Card style={s.center}>
-          <AppIcon name="weather-sunset" size={44} color={t.accent} />
+          <ColorIcon name="daylight" size={64} />
           <Text style={{ color: t.text, fontSize: 17, lineHeight: 24, textAlign: 'center' }}>
             To work out when it gets dark, the app needs to know roughly where you are.
           </Text>
@@ -448,7 +530,7 @@ function Daylight() {
           disabled={looking}
           onPress={useGps}
         />
-      </>
+      </Page>
     );
   }
 
@@ -457,7 +539,18 @@ function Daylight() {
   const tomorrow = sunTimes(at.lat, at.lon, new Date(now.getTime() + 86400000));
   const nextRise = rise && now < rise ? rise : tomorrow.rise;
   return (
-    <>
+    <Page
+      tips={
+        <Card style={{ gap: 8 }}>
+          <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>
+            Use the light you have
+          </Text>
+          <Tip text="Stop and set up shelter while you still have two hours of light." />
+          <Tip text="It stays light enough to see for about 30 minutes after sunset." />
+          <Tip text="No clock? Hold your hand out at arm’s length. Each finger between the sun and the horizon is about 15 minutes." />
+        </Card>
+      }
+    >
       <Card style={s.center}>
         {up && set ? (
           <>
@@ -501,15 +594,7 @@ function Daylight() {
           />
         </>
       )}
-      <Card style={{ gap: 8 }}>
-        <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>
-          Use the light you have
-        </Text>
-        <Tip text="Stop and set up shelter while you still have two hours of light." />
-        <Tip text="It stays light enough to see for about 30 minutes after sunset." />
-        <Tip text="No clock? Hold your hand out at arm’s length. Each finger between the sun and the horizon is about 15 minutes." />
-      </Card>
-    </>
+    </Page>
   );
 }
 
@@ -549,7 +634,18 @@ function Storm() {
       ? 'right on top of you'
       : `about ${whole} ${whole === 1 ? 'mile' : 'miles'} away`;
   return (
-    <>
+    <Page
+      tips={
+        <Card style={{ gap: 8 }}>
+          <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>Staying safe</Text>
+          <Tip text="If you can hear thunder at all, lightning can reach you." />
+          <Tip text="A building or a hard-top car with the windows up is safe. A tent or a porch is not." />
+          <Tip text="Stay in for 30 minutes after the last thunder you hear." />
+          <Tip text="Caught outside? Get away from tall trees, open fields, hilltops and water. Don’t lie flat." />
+          <Text style={{ color: t.text, fontSize: 15 }}>Source: US National Weather Service</Text>
+        </Card>
+      }
+    >
       <Card style={s.center}>
         {secs === null ? (
           <>
@@ -592,15 +688,7 @@ function Storm() {
       ) : (
         <Button label="Count again" onPress={() => setSecs(null)} />
       )}
-      <Card style={{ gap: 8 }}>
-        <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>Staying safe</Text>
-        <Tip text="If you can hear thunder at all, lightning can reach you." />
-        <Tip text="A building or a hard-top car with the windows up is safe. A tent or a porch is not." />
-        <Tip text="Stay in for 30 minutes after the last thunder you hear." />
-        <Tip text="Caught outside? Get away from tall trees, open fields, hilltops and water. Don’t lie flat." />
-        <Text style={{ color: t.text, fontSize: 15 }}>Source: US National Weather Service</Text>
-      </Card>
-    </>
+    </Page>
   );
 }
 
@@ -608,7 +696,7 @@ function Storm() {
 const WATCH: Record<TrendKind, { head: string; text: string; bad?: boolean }> = {
   wait: {
     head: 'Just started',
-    text: 'Open this again in about an hour. The change between readings is what tells you something.',
+    text: 'Open this again in about an hour. What matters is how it changes between readings.',
   },
   steady: {
     head: 'Steady',
@@ -645,22 +733,28 @@ function Watch() {
   }, [hpa === null, Math.floor(Date.now() / 600e3)]);
   if (missing) {
     return (
-      <Card style={{ gap: 8 }}>
-        <Text style={{ color: t.text, fontSize: 20, fontWeight: '800' }}>
-          This phone can’t read air pressure
-        </Text>
-        <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>
-          Watch the sky instead. Clouds getting lower and darker, a sudden cool wind, or the wind
-          swinging around all mean weather is coming.
-        </Text>
-      </Card>
+      <Page>
+        <Card style={{ gap: 8 }}>
+          <Text style={{ color: t.text, fontSize: 20, fontWeight: '800' }}>
+            This phone can’t read air pressure
+          </Text>
+          <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>
+            Watch the sky instead. Clouds getting lower and darker, a sudden cool wind, or the wind
+            swinging around all mean weather is coming.
+          </Text>
+        </Card>
+      </Page>
     );
   }
   if (hpa === null) {
     return (
-      <Card style={s.center}>
-        <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>Reading the air…</Text>
-      </Card>
+      <Page>
+        <Card style={s.center}>
+          <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>
+            Checking the air pressure…
+          </Text>
+        </Card>
+      </Page>
     );
   }
   const trend = trendOf(rows, { at: Date.now(), hpa });
@@ -668,7 +762,20 @@ function Watch() {
   const change = Math.abs(trend.per3h);
   const hours = Math.round(trend.spanMin / 6) / 10;
   return (
-    <>
+    <Page
+      tips={
+        <Card style={{ gap: 8 }}>
+          <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>Good to know</Text>
+          <Tip text="Works with no signal. It uses a sensor inside your phone." />
+          <Tip text="Your phone can only take a reading while Last App is open. Open the app every hour or so when the weather worries you." />
+          <Tip text="Stay at the same height. Going up a hill or a few floors drops the pressure too, and looks like a storm." />
+          <Tip text="This is a hint, not a forecast. A thunderstorm can build with no warning. Trust the sky and any official alert first." />
+          <Text style={{ color: t.text, fontSize: 15 }}>
+            Based on the 3-hour pressure bands used in marine weather forecasts (UK Met Office).
+          </Text>
+        </Card>
+      }
+    >
       <Card style={s.center}>
         <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>Air pressure is</Text>
         <Text style={[s.huge, { color: w.bad ? t.bad : t.text }]}>{w.head}</Text>
@@ -689,17 +796,7 @@ function Watch() {
           }
         />
       </View>
-      <Card style={{ gap: 8 }}>
-        <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>Good to know</Text>
-        <Tip text="Works with no signal. It uses a sensor inside your phone." />
-        <Tip text="Your phone can only take a reading while Last App is open. Open the app every hour or so when the weather worries you." />
-        <Tip text="Stay at the same height. Going up a hill or a few floors drops the pressure too, and looks like a storm." />
-        <Tip text="This is a hint, not a forecast. A thunderstorm can build with no warning. Trust the sky and any official alert first." />
-        <Text style={{ color: t.text, fontSize: 15 }}>
-          Based on the 3-hour pressure bands used in marine weather forecasts (UK Met Office).
-        </Text>
-      </Card>
-    </>
+    </Page>
   );
 }
 
@@ -716,6 +813,8 @@ function Tip({ text }: { text: string }) {
 const s = StyleSheet.create({
   wrap: { padding: 18, gap: 14, paddingBottom: 40 },
   center: { alignItems: 'center', gap: 8 },
+  failed: { fontSize: 28, fontWeight: '800', lineHeight: 34, textAlign: 'center' },
+  failedSay: { fontSize: 18, lineHeight: 26, textAlign: 'center' },
   times: { flexDirection: 'row', gap: 8 },
   big: { fontSize: 30, fontWeight: '800', letterSpacing: 1, textAlign: 'center' },
   huge: { fontSize: 38, fontWeight: '800', lineHeight: 46, textAlign: 'center' },

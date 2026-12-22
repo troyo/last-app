@@ -8,7 +8,35 @@
   "trailingSlash": true,
   "rewrites": [{ "source": "/p", "destination": "/plan/" }, { "source": "/p/", "destination": "/plan/" }],
   "headers": [
-    { "source": "/.well-known/apple-app-site-association", "headers": [{ "key": "Content-Type", "value": "application/json" }] },
-    { "source": "/(fonts|img)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=2592000" }] }
+    {
+      "source": "/.well-known/apple-app-site-association",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json"
+        }
+      ]
+    },
+    {
+      "source": "/(fonts|img)/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=2592000"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/skills/first-aid",
+      "destination": "/guides/first-aid/",
+      "statusCode": 301
+    },
+    {
+      "source": "/skills/first-aid/",
+      "destination": "/guides/first-aid/",
+      "statusCode": 301
+    }
   ]
 }

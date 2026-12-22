@@ -10,7 +10,11 @@ export type AppleHit = {
   lon: number;
 };
 
-type Native = { search(query: string, lat?: number, lon?: number): Promise<AppleHit[]> };
+type Native = {
+  search(query: string, lat?: number, lon?: number): Promise<AppleHit[]>;
+  /** The street address at a spot, or null with no internet. */
+  addressAt(lat: number, lon: number): Promise<AppleHit | null>;
+};
 
 /** Apple Maps search on iPhone; null where it isn't built in (Android, web, older builds). */
 export const ApplePlaceSearch = requireOptionalNativeModule<Native>('PlaceSearch');

@@ -26,6 +26,11 @@ const S = {
     title: 'How to prepare for emergencies',
     url: 'https://www.redcross.org/get-help/how-to-prepare-for-emergencies.html',
   },
+  clevelandTourniquet: {
+    by: 'Cleveland Clinic',
+    title: 'Tourniquets',
+    url: 'https://my.clevelandclinic.org/health/treatments/tourniquet',
+  },
   stopTheBleed: {
     by: 'American College of Surgeons',
     title: 'Stop the Bleed',
@@ -256,6 +261,66 @@ const S = {
     title: 'Wildfires',
     url: 'https://www.ready.gov/wildfires',
   },
+  usfaSmoke: {
+    by: 'US Fire Administration (FEMA)',
+    title: 'The dangers of smoke',
+    url: 'https://www.usfa.fema.gov/stories/the-dangers-of-smoke/',
+  },
+  usfaApartment: {
+    by: 'US Fire Administration (FEMA)',
+    title: 'Apartment fire safety',
+    url: 'https://www.usfa.fema.gov/downloads/fief/apartment_fire_safety.pdf',
+  },
+  usfaCookingFire: {
+    by: 'US Fire Administration (FEMA)',
+    title: 'Cooking fire safety',
+    url: 'https://www.usfa.fema.gov/downloads/fief/handouts/fief_cooking_safety_flyer.pdf',
+  },
+  usfaAfterFire: {
+    by: 'US Fire Administration (FEMA)',
+    title: 'After the fire',
+    url: 'https://www.usfa.fema.gov/downloads/pdf/publications/fa_46.pdf',
+  },
+  glosCutOff: {
+    by: 'Gloucestershire Fire and Rescue, UK',
+    title: 'If you are cut off by fire',
+    url: 'https://www.gloucestershire.gov.uk/glosfire/your-safety/stay-safe-from-fire/if-you-are-cut-off-by-fire',
+  },
+  clevelandSmoke: {
+    by: 'Cleveland Clinic',
+    title: 'Smoke inhalation',
+    url: 'https://my.clevelandclinic.org/health/diseases/smoke-inhalation',
+  },
+  mnFireFood: {
+    by: 'Minnesota Department of Health',
+    title: 'Food safety after a fire',
+    url: 'https://www.health.state.mn.us/people/foodsafety/emergency/fire.html',
+  },
+  edmontonExtinguisher: {
+    by: 'City of Edmonton Fire Rescue, Canada',
+    title: 'Portable fire extinguishers',
+    url: 'https://www.edmonton.ca/residential_neighbourhoods/fire_safety/portable-fire-extinguishers',
+  },
+  kidsCarsWater: {
+    by: 'Kids and Car Safety',
+    title: 'Surviving vehicle submersion in 60 seconds',
+    url: 'https://www.kidsandcars.org/vehicle-submersion/safety-tips',
+  },
+  giesbrechtSinking: {
+    by: 'Gordon Giesbrecht, University of Manitoba',
+    title: 'How to get out of a sinking vehicle (Annals of Emergency Dispatch & Response, 2016)',
+    url: 'https://www.jgllaw.com/wp-content/uploads/2025/08/AEDR-2016-v4.1-Giesbrecht-Sinking-Vehicle-1.pdf',
+  },
+  aaaEscapeTools: {
+    by: 'AAA',
+    title: 'Vehicle escape tools',
+    url: 'https://newsroom.aaa.com/auto/vehicle-escape-tools/',
+  },
+  mpiWater: {
+    by: 'Manitoba Public Insurance, Canada',
+    title: 'Driver’s handbook: vehicle in water',
+    url: 'https://apps.mpi.mb.ca/comms/drivershandbook/vehicle-water.html',
+  },
   readyFloods: {
     by: 'Ready.gov (FEMA)',
     title: 'Floods',
@@ -380,6 +445,167 @@ const S = {
     by: 'National Weather Service (NOAA)',
     title: 'NOAA Weather Radio',
     url: 'https://www.weather.gov/nwr/',
+  },
+  // The 11 guides added after the December 2026 audit (read 2026-12-21)
+  medHeadInjury: {
+    by: 'MedlinePlus, US National Library of Medicine',
+    title: 'Head injury: first aid',
+    url: 'https://medlineplus.gov/ency/article/000028.htm',
+  },
+  cdcConcussion: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Signs and symptoms of concussion',
+    url: 'https://www.cdc.gov/heads-up/signs-symptoms/',
+  },
+  cdcAfterConcussion: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'What to do after a mild brain injury or concussion',
+    url: 'https://www.cdc.gov/traumatic-brain-injury/response',
+  },
+  mayoHead: {
+    by: 'Mayo Clinic',
+    title: 'Head trauma: first aid',
+    url: 'https://www.mayoclinic.org/health/first-aid-head-trauma/FA00008',
+  },
+  cdcStroke: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Signs and symptoms of stroke',
+    url: 'https://www.cdc.gov/stroke/signs-symptoms',
+  },
+  redcrossStroke: {
+    by: 'American Red Cross',
+    title: 'Stroke: signs and first aid',
+    url: 'https://www.redcross.org/take-a-class/resources/learn-first-aid/stroke',
+  },
+  mgbStroke: {
+    by: 'Mass General Brigham',
+    title: 'What to do in a stroke emergency',
+    url: 'https://www.massgeneralbrigham.org/en/health-wellness/what-to-do-in-a-stroke-emergency',
+  },
+  poisonFirstAid: {
+    by: 'National Capital Poison Center',
+    title: 'First aid for poisonings: act fast',
+    url: 'https://www.poison.org/first-aid-for-poisonings-act-fast',
+  },
+  poisonBattery: {
+    by: 'National Capital Poison Center',
+    title: 'Button battery guideline',
+    url: 'https://www.poison.org/battery/guideline',
+  },
+  medPoison: {
+    by: 'MedlinePlus, US National Library of Medicine',
+    title: 'Poisoning first aid',
+    url: 'https://medlineplus.gov/ency/article/007579.htm',
+  },
+  mayoPoison: {
+    by: 'Mayo Clinic',
+    title: 'Poisoning: first aid',
+    url: 'https://www.mayoclinic.org/first-aid/first-aid-poisoning/basics/art-20056657',
+  },
+  medEye: {
+    by: 'MedlinePlus, US National Library of Medicine',
+    title: 'Eye emergencies',
+    url: 'https://medlineplus.gov/ency/article/000054.htm',
+  },
+  nhsAsthma: {
+    by: 'National Health Service (NHS), UK',
+    title: 'Asthma attack',
+    url: 'https://www.nhs.uk/conditions/asthma/asthma-attack',
+  },
+  sjaAsthma: {
+    by: 'St John Ambulance, UK',
+    title: 'Asthma attack',
+    url: 'https://www.sja.org.uk/first-aid-advice/asthma-attack/',
+  },
+  ahaFirstAid2024: {
+    by: 'American Heart Association and American Red Cross',
+    title: '2024 first aid guidelines',
+    url: 'https://cpr.heart.org/en/resuscitation-science/2024-first-aid-guidelines',
+  },
+  cdcLowSugar: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Treatment of low blood sugar',
+    url: 'https://www.cdc.gov/diabetes/treatment/treatment-low-blood-sugar-hypoglycemia.html',
+  },
+  nhsLowSugar: {
+    by: 'National Health Service (NHS), UK',
+    title: 'Low blood sugar',
+    url: 'https://www.nhs.uk/conditions/low-blood-sugar-hypoglycaemia/',
+  },
+  medCarbonMonoxide: {
+    by: 'MedlinePlus, US National Library of Medicine',
+    title: 'Carbon monoxide poisoning',
+    url: 'https://medlineplus.gov/ency/article/002804.htm',
+  },
+  mayoCarbonMonoxide: {
+    by: 'Mayo Clinic',
+    title: 'Carbon monoxide poisoning',
+    url: 'https://www.mayoclinic.org/health/carbon-monoxide/DS00648',
+  },
+  fdaInsulin: {
+    by: 'US Food and Drug Administration (FDA)',
+    title: 'Insulin storage in an emergency',
+    url: 'https://www.fda.gov/drugs/emergency-preparedness-drugs/information-regarding-insulin-storage-and-switching-between-products-emergency',
+  },
+  cdcInsulin: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Managing insulin in an emergency',
+    url: 'https://www.cdc.gov/diabetes/articles/managing-insulin-in-emergency.html',
+  },
+  medInsulin: {
+    by: 'MedlinePlus, US National Library of Medicine',
+    title: 'Insulin and syringes: storage and safety',
+    url: 'https://medlineplus.gov/ency/patientinstructions/000962.htm',
+  },
+  lifeForAChild: {
+    by: 'Life for a Child',
+    title: 'Keeping insulin cool with clay pots',
+    url: 'https://lifeforachild.org/2017/02/06/keeping-insulin-cool/',
+  },
+  phmsaGas: {
+    by: 'US Department of Transportation (PHMSA)',
+    title: 'Recognizing and responding to pipeline emergencies',
+    url: 'https://primis.phmsa.dot.gov/stakeholder-comms/emergencyresponse',
+  },
+  cpucGas: {
+    by: 'California Public Utilities Commission',
+    title: 'How to recognize a gas leak',
+    url: 'https://webproda.cpuc.ca.gov/regulatory-services/safety/gas-safety-and-reliability-branch/emergency-response',
+  },
+  socalGasShutOff: {
+    by: 'SoCalGas',
+    title: 'How to shut off natural gas',
+    url: 'https://www.socalgas.com/safety/emergency-information/shut-off-natural-gas',
+  },
+  propaneSafety: {
+    by: 'Propane Education and Research Council',
+    title: 'Important propane safety information',
+    url: 'https://propane.com/safety/important-propane-safety-information/',
+  },
+  esfiDowned: {
+    by: 'Electrical Safety Foundation (ESFI)',
+    title: 'Downed power lines',
+    url: 'https://www.esfi.org/downed-power-line-electrical-safety-downed-and-dangerous/',
+  },
+  oshaDowned: {
+    by: 'Occupational Safety and Health Administration (OSHA)',
+    title: 'Working safely around downed electrical wires',
+    url: 'https://www.osha.gov/sites/default/files/downed_electrical_wires.pdf',
+  },
+  hydroTrees: {
+    by: 'Manitoba Hydro',
+    title: 'After a storm: trees and branches on power lines',
+    url: 'https://www.hydro.mb.ca/safety/storms/after/',
+  },
+  gridDowned: {
+    by: 'National Grid',
+    title: 'Downed power line safety',
+    url: 'https://www.nationalgrid.com/us/ma/electric/home/safety-outages/electrical-safety/downed-power-line-safety',
+  },
+  cdcWells: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'How to disinfect wells after an emergency',
+    url: 'https://www.cdc.gov/water-emergency/about/how-to-disinfect-wells-after-an-emergency.html',
   },
   // Big emergencies, babies and pets, storm clean-up (2026-12-14)
   readyRadiation: {
@@ -522,6 +748,232 @@ const S = {
     title: 'Staying safe around buildings damaged after a disaster',
     url: 'https://www.cdc.gov/natural-disasters/psa-toolkit/staying-safe-around-buildings-damaged-after-a-disaster.html',
   },
+  // Camping with no signal
+  npsTenEssentials: {
+    by: 'National Park Service',
+    title: 'The 10 essentials',
+    url: 'https://www.nps.gov/articles/10essentials.htm',
+  },
+  npsTripPlan: {
+    by: 'National Park Service',
+    title: 'Trip planning guide and trip plan template',
+    url: 'https://www.nps.gov/subjects/healthandsafety/trip-planning-guide.htm',
+  },
+  npsBears: {
+    by: 'National Park Service',
+    title: 'Staying safe around bears',
+    url: 'https://www.nps.gov/subjects/bears/safety.htm',
+  },
+  npsLions: {
+    by: 'National Park Service',
+    title: 'Mountain lion safety',
+    url: 'https://www.nps.gov/articles/mountain-lion-safety.htm',
+  },
+  npsStoringFood: {
+    by: 'National Park Service',
+    title: 'Storing food in bear country',
+    url: 'https://www.nps.gov/subjects/bears/storingfood.htm',
+  },
+  npsFoodHang: {
+    by: 'National Park Service',
+    title: 'Food storage: hanging a bear bag (Shenandoah National Park)',
+    url: 'https://www.nps.gov/shen/planyourvisit/food-storage.htm',
+  },
+  npsRiverCrossing: {
+    by: 'National Park Service',
+    title: 'Safe river crossings',
+    url: 'https://www.nps.gov/articles/safe-river-crossings.htm',
+  },
+  npsSwiftWater: {
+    by: 'National Park Service',
+    title: 'Water safety: if you fall into swift water (Yosemite)',
+    url: 'https://www.nps.gov/yose/planyourvisit/watersafety.htm',
+  },
+  nwsLightningOutdoors: {
+    by: 'National Weather Service (NOAA)',
+    title: 'Lightning safety outdoors and when camping',
+    url: 'https://www.weather.gov/safety/lightning-outdoors',
+  },
+  cdcLightning: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Lightning safety and first aid',
+    url: 'https://www.cdc.gov/lightning/safety/',
+  },
+  nwsFloodCamping: {
+    by: 'National Weather Service (NOAA)',
+    title: 'Flood safety when camping and hiking',
+    url: 'https://www.weather.gov/rnk/outdoorsflooding',
+  },
+  fsHazardTrees: {
+    by: 'US Forest Service',
+    title: 'Hazard trees',
+    url: 'https://www.fs.usda.gov/visit/know-before-you-go/hazard-trees',
+  },
+  lntCamp: {
+    by: 'Leave No Trace',
+    title: 'Principle 2: travel and camp on durable surfaces',
+    url: 'https://lnt.org/why/7-principles/travel-camp-on-durable-surfaces/',
+  },
+  lntWaste: {
+    by: 'Leave No Trace',
+    title: 'Principle 3: dispose of waste properly',
+    url: 'https://lnt.org/learn/principle-3',
+  },
+  cdcTickBite: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'What to do after a tick bite',
+    url: 'https://www.cdc.gov/ticks/after-a-tick-bite/',
+  },
+  cdcTickPrevent: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Preventing tick bites',
+    url: 'https://www.cdc.gov/ticks/prevention/',
+  },
+  cdcPoisonPlants: {
+    by: 'Centers for Disease Control and Prevention (CDC / NIOSH)',
+    title: 'Poisonous plants',
+    url: 'https://www.cdc.gov/niosh/outdoor-workers/about/poisonous-plants.html',
+  },
+  aadBlisters: {
+    by: 'American Academy of Dermatology',
+    title: 'How to prevent and treat blisters',
+    url: 'https://www.aad.org/public/skin-hair-nails/injured-skin/blisters',
+  },
+  readyCyber: {
+    by: 'Ready.gov (FEMA)',
+    title: 'Cybersecurity',
+    url: 'https://www.ready.gov/cybersecurity',
+  },
+  readyMoney: {
+    by: 'Ready.gov (FEMA)',
+    title: 'Financial preparedness',
+    url: 'https://www.ready.gov/financial-preparedness',
+  },
+  canadaDisruption: {
+    by: 'Canadian Centre for Cyber Security',
+    title: 'Digital disruption checklist',
+    url: 'https://www.cyber.gc.ca/en/guidance/digital-disruption-checklist',
+  },
+  cisaFourWays: {
+    by: 'Cybersecurity and Infrastructure Security Agency (CISA)',
+    title: '4 easy ways to stay safe online',
+    url: 'https://www.cisa.gov/sites/default/files/2024-09/Secure-Our-World-4-Easy-Ways-Stay-Safe-Online-Tip-Sheet.pdf',
+  },
+  cisaBackups: {
+    by: 'Cybersecurity and Infrastructure Security Agency (CISA)',
+    title: 'Protecting against ransomware',
+    url: 'https://www.cisa.gov/news-events/news/protecting-against-ransomware',
+  },
+  ftcMoveMoney: {
+    by: 'Federal Trade Commission (FTC)',
+    title: 'Never move your money to “protect it.” That’s a scam',
+    url: 'https://consumer.ftc.gov/consumer-alerts/2024/03/never-move-your-money-protect-it-thats-scam',
+  },
+  ftcFreeze: {
+    by: 'Federal Trade Commission (FTC)',
+    title: 'Credit freezes and fraud alerts',
+    url: 'https://consumer.ftc.gov/articles/credit-freezes-and-fraud-alerts',
+  },
+  ftcSimSwap: {
+    by: 'Federal Trade Commission (FTC)',
+    title: 'SIM swap scams: how to protect yourself',
+    url: 'https://consumer.ftc.gov/consumer-alerts/2019/10/sim-swap-scams-how-protect-yourself',
+  },
+  cfpbOutage: {
+    by: 'Consumer Financial Protection Bureau (CFPB)',
+    title: 'What if my bank has an outage and I can’t access my account?',
+    url: 'https://www.consumerfinance.gov/ask-cfpb/what-happens-if-my-bank-or-credit-union-has-an-outage-and-i-cant-access-my-account-en-2143/',
+  },
+  cfpbRegE: {
+    by: 'Consumer Financial Protection Bureau (CFPB)',
+    title: 'Regulation E: what you can lose when money is taken without your OK',
+    url: 'https://www.consumerfinance.gov/rules-policy/regulations/1005/6/',
+  },
+  cfpbMissing: {
+    by: 'Consumer Financial Protection Bureau (CFPB)',
+    title: 'How do I get my money back after money goes missing from my bank account?',
+    url: 'https://www.consumerfinance.gov/ask-cfpb/how-do-i-get-my-money-back-after-i-discover-an-unauthorized-transaction-or-money-missing-from-my-bank-account-en-1017/',
+  },
+  cfpbWatch: {
+    by: 'Consumer Financial Protection Bureau (CFPB)',
+    title: 'Watch accounts closely when card data is hacked',
+    url: 'https://www.consumerfinance.gov/consumer-tools/bank-accounts/watch-accounts-closely-when-card-data-is-hacked/',
+  },
+  ftcHacked: {
+    by: 'Federal Trade Commission (FTC)',
+    title: 'How to recover your hacked email or social media account',
+    url: 'https://consumer.ftc.gov/articles/how-recover-your-hacked-email-or-social-media-account',
+  },
+  ftcScammed: {
+    by: 'Federal Trade Commission (FTC)',
+    title: 'What to do if you were scammed',
+    url: 'https://consumer.ftc.gov/articles/what-do-if-you-were-scammed',
+  },
+  ftcRecovery: {
+    by: 'Federal Trade Commission (FTC)',
+    title: 'Refund and recovery scams',
+    url: 'https://consumer.ftc.gov/articles/refund-and-recovery-scams',
+  },
+  fbiTakeover: {
+    by: 'FBI Internet Crime Complaint Center (IC3)',
+    title: 'Account takeover fraud',
+    url: 'https://www.ic3.gov/PSA/2025/PSA251125',
+  },
+  irsPin: {
+    by: 'Internal Revenue Service (IRS)',
+    title: 'Get an identity protection PIN',
+    url: 'https://www.irs.gov/identity-theft-fraud-scams/get-an-identity-protection-pin',
+  },
+  swedenCash: {
+    by: 'Swedish Civil Defence and Resilience Agency',
+    title: 'Payments and cash in times of crisis',
+    url: 'https://www.mcf.se/en/advice-for-individuals/home-preparedness--prepping-for-at-least-a-week/payments-and-cash-in-times-of-crisis/',
+  },
+  techcrunchAi: {
+    by: 'TechCrunch',
+    title: 'Banks say customers using AI agents are on their own',
+    url: 'https://techcrunch.com/2026/11/18/more-banks-says-customers-using-ai-agents-are-on-their-own-even-if-they-get-hacked/',
+  },
+  fdicCover: {
+    by: 'Federal Deposit Insurance Corporation (FDIC)',
+    title: 'Understanding deposit insurance',
+    url: 'https://www.fdic.gov/resources/deposit-insurance/understanding-deposit-insurance',
+  },
+  fbiSafeWord: {
+    by: 'FBI Internet Crime Complaint Center (IC3)',
+    title: 'Criminals use AI to facilitate financial fraud',
+    url: 'https://www.ic3.gov/PSA/2024/PSA241203',
+  },
+  cdcPrescriptions: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Prepare your health: prescriptions',
+    url: 'https://www.cdc.gov/prepare-your-health/take-action/prescriptions.html',
+  },
+  fccComms: {
+    by: 'Federal Communications Commission (FCC)',
+    title: 'FCC and FEMA: tips for communicating in an emergency',
+    url: 'https://www.fcc.gov/fcc-fema-emergency-tips',
+  },
+  memaComms: {
+    by: 'Maine Emergency Management Agency',
+    title: 'Communicating before, during and after disasters',
+    url: 'https://www.maine.gov/mema/maine-prepares/home-preparedness/make-plan/communication',
+  },
+  appleSos: {
+    by: 'Apple',
+    title: 'If you see SOS, No Service or Searching on your iPhone',
+    url: 'https://support.apple.com/en-us/120000',
+  },
+  appleMessagesSat: {
+    by: 'Apple',
+    title: 'About Messages via satellite',
+    url: 'https://support.apple.com/en-us/120930',
+  },
+  appleSatellite: {
+    by: 'Apple',
+    title: 'Connect to a satellite with your iPhone (Emergency SOS)',
+    url: 'https://support.apple.com/en-us/105097',
+  },
 } satisfies Record<string, Source>;
 
 type Key = keyof typeof S;
@@ -529,7 +981,7 @@ type Key = keyof typeof S;
 /** Sources for each built-in card, most useful first. */
 const CARDS: Record<string, Key[]> = {
   // Someone's hurt
-  bleeding: ['stopTheBleed', 'redcrossFirstAid', 'medBleeding', 'armyFirstAid'],
+  bleeding: ['stopTheBleed', 'clevelandTourniquet', 'redcrossFirstAid', 'medBleeding'],
   cpr: ['ahaCpr', 'ahaGuidelines2025', 'redcrossFirstAid', 'medCpr'],
   choking: ['ahaGuidelines2025', 'redcrossFirstAid', 'medChoking', 'armyFirstAid'],
   burn: ['redcrossFirstAid', 'medBurns', 'whoBasicCare'],
@@ -541,6 +993,26 @@ const CARDS: Record<string, Key[]> = {
   dehydration: ['medDehydration', 'hesperianDoctor', 'whoBasicCare'],
   wound: ['medWounds', 'hesperianDoctor', 'armyFirstAid'],
   allergy: ['medAnaphylaxis', 'redcrossFirstAid'],
+  'head-injury': ['medHeadInjury', 'mayoHead', 'cdcConcussion', 'cdcAfterConcussion'],
+  stroke: ['cdcStroke', 'redcrossStroke', 'mgbStroke', 'ahaFirstAid2024'],
+  poison: ['poisonFirstAid', 'poisonBattery', 'medPoison', 'mayoPoison'],
+  'eye-injury': ['medEye', 'poisonFirstAid', 'mayoPoison'],
+  asthma: ['nhsAsthma', 'sjaAsthma', 'ahaFirstAid2024'],
+  'low-sugar': ['cdcLowSugar', 'ahaFirstAid2024', 'nhsLowSugar'],
+  'co-poison': ['medCarbonMonoxide', 'mayoCarbonMonoxide', 'cdcCarbonMonoxide', 'medPoison'],
+  insulin: ['fdaInsulin', 'cdcInsulin', 'medInsulin', 'lifeForAChild'],
+  'house-fire': ['readyFire', 'usfaSmoke', 'usfaApartment', 'usfaCookingFire', 'edmontonExtinguisher', 'glosCutOff', 'clevelandSmoke', 'usfaAfterFire', 'mnFireFood'],
+  'car-water': ['kidsCarsWater', 'giesbrechtSinking', 'aaaEscapeTools', 'mpiWater', 'readyFloods'],
+  cyberattack: ['readyCyber', 'canadaDisruption', 'readyPower', 'cdcWater', 'ftcMoveMoney', 'memaComms'],
+  'cyber-ready': ['readyKit', 'readyWater', 'readyMoney', 'cisaFourWays', 'cisaBackups', 'canadaDisruption', 'swedenCash', 'cdcPrescriptions'],
+  'no-phones': ['fccComms', 'memaComms', 'appleSos', 'appleSatellite', 'appleMessagesSat', 'ftcSimSwap', 'nwsRadio'],
+  'no-cards': ['cfpbOutage', 'cfpbRegE', 'readyMoney', 'canadaDisruption', 'swedenCash', 'ftcMoveMoney', 'cdcPrescriptions'],
+  'money-gone': ['cfpbMissing', 'cfpbRegE', 'cfpbWatch', 'fbiTakeover', 'ftcScammed', 'ftcHacked', 'ftcRecovery', 'ftcMoveMoney', 'fdicCover'],
+  'lock-accounts': ['cisaFourWays', 'ftcSimSwap', 'ftcHacked', 'ftcFreeze', 'cfpbWatch', 'fbiSafeWord', 'fbiTakeover', 'irsPin', 'techcrunchAi'],
+  'paper-backup': ['canadaDisruption', 'readyMoney', 'readyKit'],
+  'gas-smell': ['phmsaGas', 'cpucGas', 'socalGasShutOff', 'propaneSafety'],
+  'tree-line': ['esfiDowned', 'oshaDowned', 'hydroTrees', 'gridDowned'],
+  'well-flood': ['cdcWells'],
   // Staying alive outdoors
   water: ['cdcWater', 'epaWater', 'readyWater'],
   'find-water': ['armySurvival', 'cdcWater', 'epaWater'],
@@ -608,7 +1080,13 @@ const CARDS: Record<string, Key[]> = {
   'radio-listen': ['nwsRadio', 'readyKit'],
   walkie: ['fccFrs'],
   // Big emergencies, babies and pets, storm clean-up
-  drowning: ['reachThrow', 'ahaDrowning', 'redcrossDrowningSigns', 'redcrossFirstAid', 'readyFloods'],
+  drowning: [
+    'reachThrow',
+    'ahaDrowning',
+    'redcrossDrowningSigns',
+    'redcrossFirstAid',
+    'readyFloods',
+  ],
   nuclear: ['readyRadiation', 'cdcGetInside', 'cdcPotassiumIodide'],
   'fallout-clean': ['cdcSelfDecon', 'readyRadiation', 'cdcGetInside'],
   pandemic: ['readyPandemic'],
@@ -618,9 +1096,36 @@ const CARDS: Record<string, Key[]> = {
   'baby-care': ['cdcSafeSleep', 'aapColdWeather', 'aapPowerOut'],
   pets: ['cdcPets', 'readyPets'],
   'pet-hurt': ['vetEmergency', 'vetHumanDrugs'],
-  chainsaw: ['cdcChainsaws', 'oshaChainsaws', 'oshaRoofs'],
+  chainsaw: ['cdcChainsaws', 'oshaChainsaws', 'oshaRoofs', 'esfiLines'],
   'roof-tarp': ['oshaRoofs', 'oshaLadders', 'doeTarps', 'cdcDamagedBuildings'],
   mold: ['cdcCleanup', 'cdcMold', 'cdcDamagedBuildings'],
+  // Camping with no signal
+  'camp-start': [
+    'npsTenEssentials',
+    'npsTripPlan',
+    'nwsFloodCamping',
+    'nwsLightningOutdoors',
+    'appleSatellite',
+    'forestLost',
+  ],
+  'camp-plan': ['npsTripPlan', 'npsTenEssentials'],
+  'camp-pack': ['npsTenEssentials'],
+  'camp-site': [
+    'fsHazardTrees',
+    'nwsFloodCamping',
+    'lntCamp',
+    'nwsLightningOutdoors',
+    'npsStoringFood',
+  ],
+  'camp-animals': ['npsBears', 'npsLions'],
+  'camp-food': ['npsStoringFood', 'npsFoodHang', 'npsBears', 'lntWaste'],
+  'camp-lightning': ['nwsLightningOutdoors', 'cdcLightning'],
+  'camp-stream': ['npsRiverCrossing', 'npsSwiftWater', 'nwsFloodCamping'],
+  'camp-sleep': ['armySurvival', 'cdcWinter', 'cdcCarbonMonoxide'],
+  'camp-ticks': ['cdcTickBite', 'cdcTickPrevent', 'cdcPoisonPlants'],
+  'camp-feet': ['aadBlisters'],
+  'camp-toilet': ['lntWaste'],
+  'camp-long': ['lntCamp', 'lntWaste', 'cdcHands', 'cdcWater', 'fsHazardTrees', 'armySurvival'],
   // What's happening?
   'situation:hurt': ['redcrossFirstAid', 'medFirstAid', 'whoBasicCare'],
   'situation:power': ['readyPower', 'cdcCarbonMonoxide', 'usdaFoodSafety'],

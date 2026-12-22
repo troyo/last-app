@@ -1,5 +1,5 @@
-// Runs once a day (see "crons" in vercel.json). Wipes every locked plan that was last saved
-// more than 30 days ago, the day-old slots that cap requests per network address, and the
+// Runs once a day (see "crons" in vercel.json). Wipes every locked note that was last saved
+// more than 90 days ago, the day-old slots that cap requests per network address, and the
 // old limit records of the invite texts (text.js).
 // Vercel calls it with "Authorization: Bearer <CRON_SECRET>" when that env variable is set;
 // set it, so nobody else can trigger a sweep. A sweep only ever deletes what is already old.
@@ -31,12 +31,12 @@ export default async function handler(req, res) {
   try {
     const plans = await sweep('plan/d/', KEEP_MS);
     const slots = await sweep('plan/ip/', 2 * DAY_MS);
-    // text.js: the daily caps, then the monthly per-number cap. "This plan already texted this
-    // number" is kept 90 days, well past a plan's own 30. Opt-outs (text/stop/) are kept for good.
+    // text.js: the daily caps, then the monthly per-number cap. "This invite was already
+    // texted" is kept 180 days, well past the 90 an invite lasts. Opt-outs (text/stop/) are kept for good.
     let texts = 0;
     for (const p of ['text/id/', 'text/ip/', 'text/day/']) texts += await sweep(p, 2 * DAY_MS);
     texts += await sweep('text/to/', 35 * DAY_MS);
-    texts += await sweep('text/plan/', 90 * DAY_MS);
+    texts += await sweep('text/plan/', 180 * DAY_MS);
     return res.status(200).json({ plans, slots, texts });
   } catch (e) {
     console.error(e);

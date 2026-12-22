@@ -1,4 +1,5 @@
 import ExpoModulesCore
+import CoreLocation
 import MapKit
 
 // Apple Maps search: the same landmarks, businesses and addresses as the Maps app.
@@ -35,6 +36,23 @@ public class PlaceSearchModule: Module {
           }
           promise.resolve(out)
         }
+      }
+    }
+
+    // The street address at a spot, for "Is this your home?". The spot goes only to Apple.
+    AsyncFunction("addressAt") { (lat: Double, lon: Double, promise: Promise) in
+      CLGeocoder().reverseGeocodeLocation(CLLocation(latitude: lat, longitude: lon)) { marks, _ in
+        guard let p = marks?.first else { return promise.resolve(nil) }
+        let street = [p.subThoroughfare, p.thoroughfare].compactMap { $0 }.joined(separator: " ")
+        let out: [String: Any] = [
+          "name": "",
+          "street": street,
+          "city": p.locality ?? p.subAdministrativeArea ?? "",
+          "state": p.administrativeArea ?? "",
+          "lat": lat,
+          "lon": lon,
+        ]
+        promise.resolve(out)
       }
     }
   }

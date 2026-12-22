@@ -1,7 +1,7 @@
 // Plain names for saved maps, worked out with no internet from a list of US towns that
 // ships inside the app. "Town · 11/17/2026" tells you nothing; "Miami, FL" does.
 import TOWNS from '../data/towns';
-import { AREA_NAMES, AREA_SIZES, Bounds, boundsAround } from './map-areas';
+import { AREA_NAMES, AREA_SIZES, Bounds } from './map-areas';
 import { milesBetween } from './places-db';
 
 type LonLat = [number, number];
@@ -32,6 +32,27 @@ function allTowns(): Town[] {
 export const middleOf = (b: Bounds): LonLat => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
 const inside = (b: Bounds, t: Town) =>
   t.lon >= b[0] && t.lon <= b[2] && t.lat >= b[1] && t.lat <= b[3];
+/** US towns and cities that match what someone typed, like "miami" or "Miami, FL". */
+export function searchTowns(typed: string, most = 12) {
+  const words = typed.toLowerCase().replace(/[.,]/g, ' ').trim().split(/\s+/).filter(Boolean);
+  if (words.join('').length < 2) return [];
+  const last = words[words.length - 1];
+  const all = words.join(' ');
+  // "miami fl": the last word may be the state, but a town can also end in two letters.
+  const name = words.length > 1 && last.length === 2 ? words.slice(0, -1).join(' ') : null;
+  const starts: Town[] = [];
+  const within: Town[] = [];
+  // Biggest first, so the one most people mean comes out on top.
+  for (const t of allTowns()) {
+    const n = t.name.toLowerCase().replace(/[.,]/g, ' ').replace(/\s+/g, ' ');
+    if (n.startsWith(all) || (name && t.state.toLowerCase() === last && n.startsWith(name)))
+      starts.push(t);
+    else if (within.length < most && n.includes(` ${all}`)) within.push(t);
+    if (starts.length >= most) break;
+  }
+  return [...starts, ...within].slice(0, most);
+}
+
 /** How far the box reaches from its middle, in miles (half its height). */
 export const reachOf = (b: Bounds) => Math.round(((b[3] - b[1]) * 69.05) / 2);
 
@@ -75,6 +96,10 @@ export function labelArea(bounds: Bounds, saved = ''): AreaLabel {
   let closest: Town | undefined;
   let closestMiles = Infinity;
   for (const t of list) {
+    // Most towns are far away in latitude alone: skip the exact sum for them. This runs
+    // each time the map stops moving on the save screen, over 16,000 towns.
+    const north = Math.abs(t.lat - mid[1]) * 69;
+    if (north >= closestMiles && (main || north > near)) continue;
     const d = milesBetween(mid, [t.lon, t.lat]);
     if (!main && d <= near) main = t;
     if (d < closestMiles) {
@@ -120,13 +145,4 @@ export function closestFirst<T extends { bounds: Bounds }>(list: T[], from: LonL
   const score = (a: T) =>
     milesToArea(a.bounds, from) * 1000 + milesBetween(from, middleOf(a.bounds));
   return [...list].sort((a, b) => score(a) - score(b));
-}
-
-/**
- * A name for a spot that has no address (pinned from GPS): "Near Miami, FL", from the towns
- * built into the app, so it works with no signal.
- */
-export function nearName(lat: number, lon: number): string {
-  const title = labelArea(boundsAround(lon, lat, 2)).title;
-  return title ? `Near ${title}` : 'Pinned on the map';
 }

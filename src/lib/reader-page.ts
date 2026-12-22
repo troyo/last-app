@@ -19,6 +19,8 @@ export type ReaderColors = {
   soft: string;
   border: string;
   sun: string;
+  /** Dark mode: turn the white behind photos and diagrams down so it doesn't glare. */
+  dark?: boolean;
 };
 
 const escapeHtml = (s: string) =>
@@ -39,7 +41,7 @@ const css = (px: number, c: ReaderColors) => `
   li::marker{color:${c.accent};font-weight:700}
   a{color:${c.accent};font-weight:700;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px}
   b,strong{font-weight:700}
-  img{max-width:100%;max-height:260px;width:auto;height:auto;border-radius:14px;display:block;margin:0 auto;background:#fff}
+  img{max-width:100%;max-height:260px;width:auto;height:auto;border-radius:14px;display:block;margin:0 auto;background:#fff${c.dark ? ';filter:brightness(.82)' : ''}}
   figure{margin:1.1em 0 1.3em;padding:0}
   figcaption,.thumbcaption,.gallerytext{font-size:.88em;line-height:1.4;color:${c.text};opacity:.8;margin-top:.5em;text-align:left}
   .gallery{list-style:none;padding:0;margin:1em 0} .gallery li{margin:0 0 1em;padding:0}
@@ -103,6 +105,17 @@ const css = (px: number, c: ReaderColors) => `
   mark{background:${c.sun};color:#1B1300;border-radius:4px;padding:0 1px}
   mark.now{background:#F08A24;outline:2px solid #F08A24}
   .credit{font-size:.82em;line-height:1.5;border-top:1px solid ${c.border};margin-top:2em;padding-top:1em}
+
+  /* Open like a book (folding phones): two pages, each scrolling on its own */
+  body.book{padding:0;height:100vh;overflow:hidden}
+  body.book #doc,body.book #pageR{position:fixed;top:0;bottom:0;box-sizing:border-box;
+       overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 20px 96px}
+  body.book #doc{left:0;width:var(--left,50%);padding-right:34px}
+  body.book #pageR{right:0;width:calc(100% - var(--left,50%));padding-left:34px;padding-top:16px}
+  /* The soft shadow where the pages dip into the spine */
+  body.book::after{content:'';position:fixed;top:0;bottom:0;left:calc(var(--left,50%) - 24px);width:48px;
+       pointer-events:none;background:linear-gradient(90deg,transparent,rgba(40,60,50,.11) 50%,transparent)}
+  body.book .credit{margin-top:1.4em}
 `;
 
 // Runs inside the guide's page. Plain old JavaScript so every phone's built-in
@@ -318,6 +331,51 @@ const SCRIPT = String.raw`
 
   swipeHints(root);
 
+  // ---- 3b. Open like a book ----
+  // On a folding phone held open, the page is wide with the fold down the middle. The
+  // opening and the "Jump to" list stay on the left page and the sections go on the right,
+  // each scrolling on its own, so nothing is read across the fold.
+  var pageR = null, moved = [];
+  var setBook = function (on) {
+    if (on === !!pageR) return;
+    if (on) {
+      var take = [], all = Array.prototype.slice.call(inner.children), k;
+      for (k = 0; k < all.length; k++)
+        if (/(^| )(sec|more)( |$)/.test(all[k].className)) take.push(all[k]);
+      if (!take.length) {
+        // No sections: the second half of the guide goes on the right page.
+        var total = inner.textContent.length, run = 0;
+        for (k = 0; k < all.length; k++) {
+          if (run >= total / 2 && k > 0) take.push(all[k]);
+          run += all[k].textContent.length;
+        }
+      }
+      if (!take.length) return;
+      var tail = document.querySelectorAll('body>.share,body>.credit');
+      for (k = 0; k < tail.length; k++) take.push(tail[k]);
+      pageR = document.createElement('div');
+      pageR.id = 'pageR';
+      moved = take.map(function (n) { return { n: n, home: n.parentNode }; });
+      take.forEach(function (n) { pageR.appendChild(n); });
+      document.body.appendChild(pageR);
+      document.body.className = 'book';
+    } else {
+      moved.forEach(function (m) { m.home.appendChild(m.n); });
+      moved = [];
+      document.body.removeChild(pageR);
+      pageR = null;
+      document.body.className = '';
+    }
+    swipeHints(document.body);
+  };
+  if (window.matchMedia) {
+    var wide = window.matchMedia('(min-width:700px) and (min-aspect-ratio:1/1) and (min-height:440px)');
+    setBook(wide.matches);
+    var onWide = function () { setBook(wide.matches); };
+    if (wide.addEventListener) wide.addEventListener('change', onWide);
+    else if (wide.addListener) wide.addListener(onWide);
+  }
+
   // ---- 4. Find in this guide ----
   var marks = [], at = -1;
   var clear = function () {
@@ -382,6 +440,13 @@ const SCRIPT = String.raw`
       if (cmd && cmd.reader) window.__reader(cmd);
     } catch (err) {}
   });
+
+  // ---- 6. Say when the page can be seen ----
+  // The page is laid out and (open like a book) split into two pages by now. Two frames later
+  // it has been drawn, so the app can take its "Opening the guide" cover away without a
+  // blank moment in between.
+  var raf = window.requestAnimationFrame || function (f) { setTimeout(f, 16); };
+  raf(function () { raf(function () { send({ type: 'ready' }); }); });
 })();
 `;
 
@@ -398,6 +463,11 @@ export function buildReaderPage(opts: {
   links?: { href: string; label: string; sub?: string; now?: boolean }[];
   /** Adds "Send this to someone" after the guide (the app handles lastapp://share). */
   share?: boolean;
+  /**
+   * Open like a book: how much of the width the left page takes, in percent. The phone's
+   * fold is not always in the middle of the page (the camera takes room on one side).
+   */
+  leftShare?: number;
 }): string {
   // Only our own script may run: anything else in a guide is refused.
   const body = opts.isSaved
@@ -423,7 +493,7 @@ export function buildReaderPage(opts: {
   return `<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'nonce-${nonce}'">
-<style>${css(opts.px, opts.colors)}</style></head><body><div id="doc"><h1>${escapeHtml(opts.title)}</h1>${act}${body}</div>${share}
+<style>${css(opts.px, opts.colors)}</style></head><body${opts.leftShare ? ` style="--left:${opts.leftShare.toFixed(2)}%"` : ''}><div id="doc"><h1>${escapeHtml(opts.title)}</h1>${act}${body}</div>${share}
 <p class="credit">Source: ${escapeHtml(opts.source)} · ${escapeHtml(opts.license)}.
 General information, not medical advice. If you can reach a doctor or emergency services, do that first.</p>
 <script nonce="${nonce}">${SCRIPT}</script></body></html>`;

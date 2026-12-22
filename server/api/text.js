@@ -1,4 +1,4 @@
-// One-tap group invites (Troy, 2026-12-20: "one-click tap to invite your friends without ever
+// One-tap trusted circle invites (Troy, 2026-12-20: "one-click tap to invite your friends without ever
 // having to actually send the text yourself. We invite through another number with Twilio or
 // whatever else on their behalf").
 //
@@ -11,8 +11,8 @@
 //   -> 503 { error: 'off' } while no texting provider is set up: the app then opens the
 //      phone's own Messages, exactly as before.
 //
-// `why` is one of: 'number' (not a US/Canada mobile number we can text), 'already' (this plan
-// already texted them once), 'stopped' (they replied STOP), 'limit', 'failed'. For every one of
+// `why` is one of: 'number' (not a US number we can text), 'already' (this invite
+// was already texted once), 'stopped' (they replied STOP), 'limit', 'failed'. For every one of
 // them the app falls back to the phone's own Messages for that person.
 //
 // THIS SERVER CAN SEND TEXTS THAT COST MONEY TO PEOPLE WHO NEVER ASKED FOR THEM, so it is
@@ -20,21 +20,22 @@
 //
 //   * The words are fixed here. The app sends two first names and a link, never the message.
 //     Names are cut to letters only (no digits, dots or slashes), so nobody can smuggle a web
-//     address or a sales pitch into them. The link must be a trylastapp.com plan link.
-//   * The link's key must open a plan that is really parked on this server (plan.js). No real
-//     plan, no texts.
-//   * One plan can text one number ONCE, ever, and 15 numbers in all. A reminder or a resend
-//     goes from the person's own phone.
+//     address or a sales pitch into them. The link must be a trylastapp.com invite link.
+//   * The link's key must belong to an invite that is really parked on this server (plan.js). No
+//     real invite, no text.
+//   * Every person has their own invite, and an invite is texted ONCE, ever. A reminder or a
+//     resend goes from the person's own phone.
 //   * One number gets at most 3 invite texts a month from all of Last App.
 //   * Caps per install (15 a day), per network address (40 a day) and for everyone together
 //     (TEXT_DAILY_MAX a day, 300 unless set), so a bug or an attack can't run up a bill.
 //   * Every text says who it is from and ends with "Reply STOP to opt out". The provider blocks
 //     numbers that replied STOP; we remember them too and stop trying.
-//   * US and Canada numbers only.
+//   * US numbers only (Troy, 2026-12-22). Canada and the Caribbean share the +1, so their area
+//     codes are turned away one by one.
 //
 // Privacy: phone numbers pass through here on their way to the texting provider and are not
 // stored. Only a salted hash is kept, for the limits above. Nothing is logged. The invite link
-// (which holds the plan's key) also passes through and is not stored; the provider keeps its
+// (which holds its key) also passes through and is not stored; the provider keeps its
 // own record of sent messages, so turn on message redaction there.
 //
 // Env (Vercel):
@@ -48,15 +49,14 @@
 //   TEXT_DAILY_MAX     optional, the most texts a day for everyone together
 
 import { createHash, randomInt } from 'node:crypto';
-import { get, list, put } from '@vercel/blob';
+import { get, put } from '@vercel/blob';
 
 const MAX_PEOPLE = 12;
-const PER_PLAN = 15;
 const PER_NUMBER_A_MONTH = 3;
 const PER_INSTALL_A_DAY = 15;
 const PER_ADDRESS_A_DAY = 40;
 const ID_OK = /^[a-zA-Z0-9-]{16,64}$/;
-const LINK_OK = /^https:\/\/trylastapp\.com\/p#([A-Za-z0-9_-]{16})([A-Za-z0-9]{2})?$/;
+const LINK_OK = /^https:\/\/trylastapp\.com\/p#([A-Za-z0-9_-]{16})$/;
 
 const sha = (text) => createHash('sha256').update(text).digest('hex');
 
@@ -78,14 +78,27 @@ export function cleanName(raw) {
   return name.slice(0, 24);
 }
 
-/** A US or Canada number as +1XXXXXXXXXX, or '' for anything else. */
+// +1 area codes that aren't in the US: Canada, then the Caribbean and Bermuda.
+const NOT_US = new Set(
+  (
+    '204 226 236 249 250 257 263 289 306 343 354 365 367 368 382 387 403 416 418 428 431 437 438 450 ' +
+    '460 468 474 506 514 519 537 548 568 579 581 584 587 604 613 639 647 672 683 705 709 742 753 778 ' +
+    '780 782 807 819 825 867 873 879 902 905 942 ' +
+    '242 246 264 268 284 345 441 473 649 658 664 721 758 767 784 809 829 849 868 869 876'
+  ).split(' '),
+);
+// Toll-free and pay-per-minute numbers are businesses, never somebody's phone.
+const NOT_A_PERSON = /^(8(00|33|44|55|66|77|88)|900|976|[2-9]11)/;
+
+/** A US number as +1XXXXXXXXXX, or '' for anything else. */
 export function cleanPhone(raw) {
   const text = String(raw ?? '');
   if (/[^\d\s().+-]/.test(text)) return '';
   let d = text.replace(/\D/g, '');
   if (d.length === 11 && d[0] === '1') d = d.slice(1);
   // Area codes and exchanges never start with 0 or 1.
-  return /^[2-9]\d{2}[2-9]\d{6}$/.test(d) ? `+1${d}` : '';
+  if (!/^[2-9]\d{2}[2-9]\d{6}$/.test(d)) return '';
+  return NOT_US.has(d.slice(0, 3)) || NOT_A_PERSON.test(d) ? '' : `+1${d}`;
 }
 
 /** The words of an invite. Fixed here so the server can't be used to send anything else. */
@@ -93,13 +106,11 @@ export function inviteWords(to, from, link) {
   const hi = to ? `${to}, ` : '';
   const end = `${link} Reply STOP to opt out`;
   // A text over 160 letters is billed as two, so long names get the short version.
-  const full = `${hi}${from} chose you for their emergency plan. If phones go down, find each other here: ${end}`;
-  return full.length <= 160
-    ? full
-    : `${hi}${from} chose you for their emergency plan on Last App: ${end}`;
+  const full = `${hi}${from} added you to their trusted circle. If phones go down, find each other: ${end}`;
+  return full.length <= 160 ? full : `${hi}${from} added you to their trusted circle: ${end}`;
 }
 
-/** Where a plan is parked, from its key: the same one-way sum the app uses (plan-share.ts). */
+/** Where an invite is parked, from its key: the same one-way sum the app uses (circle-share.ts). */
 function spotOf(key) {
   const bytes = Buffer.concat([
     Buffer.from('last-app plan v1 spot:'),
@@ -132,17 +143,6 @@ async function slot(prefix, max) {
   for (let tries = 0; tries < 8; tries++)
     if (await claim(`${prefix}/${randomInt(max)}`)) return true;
   return false;
-}
-
-async function countUnder(prefix) {
-  let n = 0;
-  let cursor;
-  do {
-    const page = await list({ prefix, cursor, limit: 1000 });
-    n += page.blobs.length;
-    cursor = page.hasMore ? page.cursor : undefined;
-  } while (cursor);
-  return n;
 }
 
 /** Sends one text. 'sent', 'stopped' (they opted out) or 'failed'. Never throws. */
@@ -209,13 +209,6 @@ export default async function handler(req, res) {
     if (!ID_OK.test(id) || !from || !people.length)
       return res.status(400).json({ error: 'bad request' });
 
-    // Every link must be for the same plan, and that plan must really be parked here.
-    const keys = new Set(people.map((p) => LINK_OK.exec(String(p?.l ?? ''))?.[1] ?? ''));
-    const key = [...keys][0];
-    if (keys.size !== 1 || !key) return res.status(400).json({ error: 'bad request' });
-    const spot = spotOf(key);
-    if (!(await exists(`plan/d/${spot}`))) return res.status(403).json({ error: 'no plan' });
-
     const day = new Date().toISOString().slice(0, 10);
     const month = day.slice(0, 7);
     const ip = String(req.headers['x-forwarded-for'] ?? '')
@@ -223,7 +216,6 @@ export default async function handler(req, res) {
       .trim();
     const address = sha(`last-app:${ip}`).slice(0, 24);
     const daily = Math.max(1, Number(process.env.TEXT_DAILY_MAX) || 300);
-    let planCount = await countUnder(`text/plan/${spot}/`);
 
     const results = [];
     for (const p of people) {
@@ -237,8 +229,10 @@ export default async function handler(req, res) {
         results.push({ ok: false, why: 'stopped' });
         continue;
       }
-      if (planCount >= PER_PLAN) {
-        results.push({ ok: false, why: 'limit' });
+      const key = LINK_OK.exec(String(p?.l ?? ''))?.[1];
+      const spot = key ? spotOf(key) : '';
+      if (!spot || !(await exists(`plan/d/${spot}`))) {
+        results.push({ ok: false, why: 'failed' });
         continue;
       }
       // The cheap, wide limits first, so a refused text doesn't use up the person's one invite.
@@ -251,12 +245,11 @@ export default async function handler(req, res) {
         results.push({ ok: false, why: 'limit' });
         continue;
       }
-      // One plan texts one number once, ever.
-      if (!(await claim(`text/plan/${spot}/${who}`))) {
+      // One invite is texted once, ever, whatever the number.
+      if (!(await claim(`text/plan/${spot}`))) {
         results.push({ ok: false, why: 'already' });
         continue;
       }
-      planCount++;
       const sent = await send(phone, inviteWords(cleanName(p?.n), from, String(p.l)));
       if (sent === 'stopped') await claim(`text/stop/${who}`);
       results.push(sent === 'sent' ? { ok: true } : { ok: false, why: sent });

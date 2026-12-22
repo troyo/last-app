@@ -8,7 +8,7 @@ import { ApplePlaceSearch, AppleHit } from '../../modules/place-search';
 import { getProfile } from './place';
 import { milesBetween, placesIn } from './places-db';
 
-export type Found = { title: string; sub: string; lat: number; lon: number };
+export type Found = { title: string; sub: string; town?: string; lat: number; lon: number };
 type Near = { lat: number; lon: number };
 
 const SEARCH = 'https://photon.komoot.io/api/';
@@ -25,7 +25,7 @@ const fromApple = (h: AppleHit): Found | null => {
   const sub = [h.name && h.name !== h.street ? h.street : '', h.city, h.state]
     .filter(Boolean)
     .join(', ');
-  return { title, sub, lat: h.lat, lon: h.lon };
+  return { title, sub, town: h.city, lat: h.lat, lon: h.lon };
 };
 
 async function online(q: string, near?: Near): Promise<Found[]> {
@@ -60,7 +60,7 @@ async function photon(q: string, near?: Near): Promise<Found[]> {
       const title = p.name || street;
       if (!title) continue;
       const sub = [p.name ? street : '', p.city || p.county, p.state].filter(Boolean).join(', ');
-      out.push({ title, sub, lat: c[1], lon: c[0] });
+      out.push({ title, sub, town: p.city || p.county, lat: c[1], lon: c[0] });
     }
     return out;
   } catch {
@@ -105,8 +105,15 @@ export async function searchPlaces(q: string, near?: Near): Promise<Found[]> {
     .slice(0, 6);
 }
 
-/** What goes in the box once a match is picked. */
-export const foundLabel = (f: Found) => {
-  const street = f.sub.split(', ')[0];
-  return street && /\d/.test(street) && street !== f.title ? `${f.title}, ${street}` : f.title;
-};
+/** The street address at a spot, from Apple. Null with no internet, or away from an iPhone. */
+export async function addressAt(lat: number, lon: number) {
+  try {
+    const hit = await Promise.race([
+      ApplePlaceSearch?.addressAt(lat, lon),
+      new Promise<null>((r) => setTimeout(() => r(null), 5000)),
+    ]);
+    return hit?.street ? { label: hit.street, town: hit.city } : null;
+  } catch {
+    return null;
+  }
+}

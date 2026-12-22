@@ -4,7 +4,7 @@ import { TabPage } from '../../components/ui';
 // The Maps tab: the downloaded-maps page (components/MapsScreen) on the colored wash.
 export default function Maps() {
   return (
-    <TabPage>
+    <TabPage tab="maps">
       <MapsScreen />
     </TabPage>
   );

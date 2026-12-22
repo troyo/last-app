@@ -2,10 +2,18 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Glass, ON, Scene, SceneButton, sceneType } from '../components/Scene';
+import {
+  Glass,
+  ON,
+  Scene,
+  SceneSafe,
+  SceneSpread,
+  SceneButton,
+  sceneType,
+} from '../components/Scene';
 import { FadeIn, Text } from '../components/ui';
 import { hasAgreed, recordAgreement } from '../lib/agreement';
+import { lookForInvite } from '../lib/circle-join';
 import { askTrackingPermission } from '../lib/meta-ads';
 
 const POINTS = [
@@ -29,56 +37,62 @@ export default function Agree() {
     // If iOS never comes back with an answer, nobody stays trapped on this page: after a
     // minute we move on anyway, and logging still starts whenever the answer does arrive.
     await Promise.race([askTrackingPermission(), new Promise((r) => setTimeout(r, 60_000))]);
+    // Someone sent here by a friend's invite joins them first (see circle-join.ts).
+    await lookForInvite();
     router.replace('/');
   };
 
   return (
     <Scene dim={0.6}>
-      <SafeAreaView style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={s.wrap}>
-          <FadeIn>
-            <Text style={[sceneType.title, { marginTop: 8 }]}>Before you start</Text>
-            <Text style={[sceneType.lead, { marginTop: 8 }]}>
-              We want you safe, so please read this first.
-            </Text>
-          </FadeIn>
+      <SceneSpread>
+        <SceneSafe>
+          <ScrollView bounces={false} contentContainerStyle={s.wrap}>
+            <FadeIn>
+              <Text style={[sceneType.title, { marginTop: 8 }]}>Before you start</Text>
+              <Text style={[sceneType.lead, { marginTop: 8 }]}>
+                We want you safe, so please read this first.
+              </Text>
+            </FadeIn>
 
-          <FadeIn delay={120}>
-            <Glass style={{ gap: 14 }}>
-              {POINTS.map((p) => (
-                <View key={p} style={s.point}>
-                  <Ionicons name="shield-checkmark" size={22} color={ON.glow} />
-                  <Text style={{ color: ON.text, fontSize: 16, lineHeight: 23, flex: 1 }}>{p}</Text>
-                </View>
-              ))}
-            </Glass>
-          </FadeIn>
+            <FadeIn delay={120}>
+              <Glass style={{ gap: 14 }}>
+                {POINTS.map((p) => (
+                  <View key={p} style={s.point}>
+                    <Ionicons name="shield-checkmark" size={22} color={ON.glow} />
+                    <Text style={{ color: ON.text, fontSize: 16, lineHeight: 23, flex: 1 }}>
+                      {p}
+                    </Text>
+                  </View>
+                ))}
+              </Glass>
+            </FadeIn>
 
-          <SceneButton
-            label="Read the full terms"
-            kind="quiet"
-            onPress={() => router.push('/legal')}
-          />
-        </ScrollView>
+            <SceneButton
+              label="Read the full terms"
+              kind="quiet"
+              onPress={() => router.push('/legal')}
+            />
+          </ScrollView>
 
-        <View style={s.footer}>
-          <Pressable
-            onPress={() => setChecked((c) => !c)}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked }}
-            hitSlop={8}
-            style={s.checkRow}
-          >
-            <View style={[s.box, { backgroundColor: checked ? '#FFFFFF' : 'transparent' }]}>
-              {checked && <Ionicons name="checkmark" size={20} color={ON.ink} />}
-            </View>
-            <Text style={{ color: ON.text, fontSize: 15, lineHeight: 21, flex: 1 }}>
-              I have read and agree to the terms, and I understand I use Last App at my own risk.
-            </Text>
-          </Pressable>
-          <SceneButton label="Agree and continue" onPress={go} disabled={!checked} />
-        </View>
-      </SafeAreaView>
+          <View style={s.footer}>
+            <Pressable
+              onPress={() => setChecked((c) => !c)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked }}
+              hitSlop={8}
+              style={s.checkRow}
+            >
+              <View style={[s.box, { backgroundColor: checked ? '#FFFFFF' : 'transparent' }]}>
+                {checked && <Ionicons name="checkmark" size={20} color={ON.ink} />}
+              </View>
+              <Text style={{ color: ON.text, fontSize: 15, lineHeight: 21, flex: 1 }}>
+                I have read and agree to the terms, and I understand I use Last App at my own risk.
+              </Text>
+            </Pressable>
+            <SceneButton label="Agree and continue" onPress={go} disabled={!checked} />
+          </View>
+        </SceneSafe>
+      </SceneSpread>
     </Scene>
   );
 }

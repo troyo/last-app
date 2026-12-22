@@ -3,6 +3,17 @@
 (function () {
   var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  // The pause button on the homepage photo: stops the sky, the smoke and the changing words. Not needed when nothing moves.
+  var hold = document.querySelector('.still-btn'), hero = hold && hold.closest('.stage');
+  var still = function () { return !!hero && hero.classList.contains('still'); };
+  if (hold && !calm) {
+    hold.hidden = false;
+    hold.addEventListener('click', function () {
+      var off = hero.classList.toggle('still');
+      hold.setAttribute('aria-label', off ? 'Play the moving picture and words' : 'Pause the moving picture and words');
+    });
+  }
+
   // Stars: scattered once per sky.
   document.querySelectorAll('.stars').forEach(function (box) {
     var n = Math.min(90, Math.round(window.innerWidth / 14));
@@ -24,9 +35,27 @@
       at = (i + phases.length) % phases.length;
       stage.dataset.phase = phases[at];
     };
-    var play = function () { clearInterval(timer); timer = setInterval(function () { show(at + 1); }, 7000); };
-    if (calm) show(2);
-    else { show(0); setTimeout(function () { show(1); play(); }, 2600); }
+    var play = function () { clearInterval(timer); timer = setInterval(function () { if (!still()) show(at + 1); }, 7000); };
+    // The later photos arrive after the page is ready, and the sky only moves on once the next one is there.
+    var late = function (done) {
+      var pics = Array.prototype.slice.call(stage.querySelectorAll('.ph')).filter(function (p) { return p.querySelector('img[data-src]'); });
+      var next = function (k) {
+        if (k >= pics.length) return;
+        var src = pics[k].querySelector('source'), img = pics[k].querySelector('img');
+        var on = function () { img.onload = img.onerror = null; done(k); next(k + 1); };
+        img.onload = img.onerror = on;
+        if (src && src.dataset.srcset) src.srcset = src.dataset.srcset;
+        img.src = img.dataset.src; img.removeAttribute('data-src');
+      };
+      next(0);
+    };
+    var ready = function () {
+      // Reduced motion: one still morning photo. Otherwise the sky starts moving once dawn has loaded.
+      if (calm) late(function (k) { if (k === 1) show(2); });
+      else late(function (k) { if (k === 0) setTimeout(function () { if (!still()) show(1); play(); }, 1500); });
+    };
+    show(0);
+    if (document.readyState === 'complete') ready(); else window.addEventListener('load', ready);
   }
 
   // "Are you prepared for ____?"
@@ -43,6 +72,7 @@
     var words = JSON.parse(swap.dataset.words);
     var w = 0;
     setInterval(function () {
+      if (still()) return;
       swap.classList.add('out');
       setTimeout(function () {
         w = (w + 1) % words.length;
@@ -65,10 +95,19 @@
     items.forEach(function (el) { io.observe(el); });
   } else items.forEach(function (el) { el.classList.add('in'); });
 
-  // Guide pages on phones: a small bar with the download button after a little scrolling.
+  // Phones: a small bar with the download button after a little scrolling. It steps aside while the page's own
+  // download button, or a calculator's answer, is on screen.
   var stick = document.querySelector('.stick');
   if (stick) {
-    var onScroll = function () { stick.classList.toggle('show', window.scrollY > 500); };
+    var home = document.querySelector('.hero'), busy = [];
+    var onScroll = function () { stick.classList.toggle('show', window.scrollY > (home ? home.offsetHeight * 0.9 : 500) && !busy.length); };
+    if ('IntersectionObserver' in window) {
+      var near = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { busy = busy.filter(function (x) { return x !== e.target; }); if (e.isIntersecting) busy.push(e.target); });
+        onScroll();
+      }, { rootMargin: '0px 0px -60px 0px' });
+      document.querySelectorAll('.closer, footer, .lock, .inline-app, .calc').forEach(function (el) { near.observe(el); });
+    }
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
   }
@@ -77,7 +116,30 @@
 // Click tracking for Google Analytics: every link tap, with App Store taps as their own event.
 (function () {
   var send = function (name, data) { if (typeof window.gtag === 'function') window.gtag('event', name, data); };
+  // Other scripts say "last-app-track" when something is used. Each kind counts once per page view, and
+  // only that it happened: never what was typed into search or a calculator, or which boxes were ticked.
+  var told = {};
+  document.addEventListener('last-app-track', function (e) {
+    var d = e.detail || {}, id = d.name + '|' + (d.once || '');
+    if (!d.name || told[id]) return;
+    told[id] = true;
+    var data = d.data || {}; data.page_path = location.pathname;
+    send(d.name, data);
+  });
+  // Visits sent by an AI assistant (ChatGPT, Claude, Perplexity and so on), counted once per visit as "ai_referral".
+  try {
+    var from = (document.referrer.match(/^https?:\/\/([^\/]+)/) || [])[1] || '';
+    var tagged = (location.search.match(/[?&]utm_source=([^&]+)/) || [])[1] || '';
+    var AI = [['chatgpt', /chatgpt\.com|chat\.openai\.com|openai/i], ['perplexity', /perplexity/i], ['claude', /claude\.ai|anthropic/i], ['gemini', /gemini\.google|bard\.google/i],
+      ['copilot', /copilot\.microsoft|copilot\.com/i], ['duckduckgo ai', /duck\.ai/i], ['mistral', /mistral\.ai/i], ['meta ai', /meta\.ai/i], ['grok', /grok\.com|x\.ai/i], ['deepseek', /deepseek/i], ['you.com', /(^|\.)you\.com/i]];
+    var hit = AI.filter(function (x) { return x[1].test(from) || x[1].test(tagged); })[0];
+    if (hit && !sessionStorage.getItem('ai_ref')) {
+      sessionStorage.setItem('ai_ref', hit[0]);
+      send('ai_referral', { ai_source: hit[0], page_path: location.pathname });
+    }
+  } catch (e) { /* private mode: skip */ }
   var where = function (a) {
+    if (a.closest('.finder')) return 'search';
     if (a.closest('.stick')) return 'sticky bar';
     if (a.closest('footer')) return 'footer';
     if (a.closest('.top')) return 'top bar';
@@ -104,6 +166,27 @@
     else if (a.host && a.host !== location.host) { data.outbound = true; send('outbound_click', data); }
     else send('link_click', data);
   }, true);
+
+  var tell = function (name, once, data) { document.dispatchEvent(new CustomEvent('last-app-track', { detail: { name: name, once: once, data: data } })); };
+  // Questions opened and the phone menu. The click comes first, so a closed one is about to open.
+  document.addEventListener('click', function (e) {
+    var top = e.target.closest && e.target.closest('summary'), box = top && top.parentNode;
+    if (!box || box.open) return;
+    var words = top.textContent.replace(/\s+/g, ' ').trim().slice(0, 100);
+    if (box.matches('.menu')) tell('menu_open');
+    else tell('faq_open', words, { faq_question: words });
+  }, true);
+  // How far down the page people get (Google counts 90% by itself).
+  var marks = [25, 50, 75], busy = false;
+  window.addEventListener('scroll', function () {
+    if (busy || !marks.length) return;
+    busy = true;
+    setTimeout(function () {
+      busy = false;
+      var full = document.documentElement.scrollHeight - window.innerHeight;
+      while (marks.length && full > 200 && (window.scrollY / full) * 100 >= marks[0]) { var m = marks.shift(); tell('scroll_depth', m, { percent_scrolled: m }); }
+    }, 250);
+  }, { passive: true });
 })();
 
 // Chimney smoke: wispy puffs that rise, curl and drift from the cabin's chimney, on top of the photo.
@@ -170,7 +253,7 @@
     };
     var step = function (t) {
       requestAnimationFrame(step);
-      if (!seen || !W) { last = t; return; }
+      if (!seen || !W || box.closest('.still')) { last = t; return; }
       tick(Math.min(60, t - last) / 1000); last = t;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
@@ -195,12 +278,25 @@
 })();
 
 // Common questions: only one answer open at a time. Opening one closes the last.
-document.querySelectorAll('.faq').forEach(function (box) {
+// The shared name on the questions does this in newer browsers. This covers older ones.
+document.querySelectorAll('.faq, .qa').forEach(function (box) {
   box.addEventListener('toggle', function (e) {
     var d = e.target;
     if (d.tagName !== 'DETAILS' || !d.open) return;
     box.querySelectorAll('details[open]').forEach(function (o) { if (o !== d) o.open = false; });
   }, true);
+});
+
+// Escape closes the phone menu and the scan code that pops up over the page.
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Escape') return;
+  var menu = document.querySelector('.menu[open]');
+  if (menu) { menu.open = false; menu.querySelector('summary').focus(); }
+  document.querySelectorAll('.scan').forEach(function (el) {
+    el.classList.add('hush');
+    el.addEventListener('mouseenter', function () { el.classList.remove('hush'); }, { once: true });
+    el.addEventListener('focusout', function () { el.classList.remove('hush'); }, { once: true });
+  });
 });
 
 // Guide pages: mark the part of the page being read in the "On this page" list.
@@ -225,16 +321,112 @@ document.querySelectorAll('.faq').forEach(function (box) {
   try { saved = JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) {}
   var keep = function () { try { localStorage.setItem(key, JSON.stringify(saved)); } catch (e) {} };
   items.forEach(function (li, i) {
-    li.setAttribute('role', 'checkbox');
-    li.setAttribute('tabindex', '0');
-    li.setAttribute('aria-checked', saved[i] ? 'true' : 'false');
+    // A real checkbox, so screen readers and keyboards treat it as one. The line itself stays a list item, and its links still work.
+    var tick = document.createElement('input');
+    li.id = li.id || 'tick-' + i;
+    tick.type = 'checkbox'; tick.checked = !!saved[i]; tick.setAttribute('aria-labelledby', li.id);
+    li.classList.add('tick'); li.classList.toggle('on', tick.checked);
+    li.insertBefore(tick, li.firstChild);
     var flip = function () {
-      var on = li.getAttribute('aria-checked') !== 'true';
-      li.setAttribute('aria-checked', on ? 'true' : 'false');
+      document.dispatchEvent(new CustomEvent('last-app-track', { detail: { name: 'checklist_use' } }));
+      var on = tick.checked;
+      li.classList.toggle('on', on);
       if (on) saved[i] = 1; else delete saved[i];
       keep();
     };
-    li.addEventListener('click', function (e) { if (!e.target.closest('a')) flip(); });
-    li.addEventListener('keydown', function (e) { if (e.key === ' ' || e.key === 'Enter') { if (e.target.closest('a')) return; e.preventDefault(); flip(); } });
+    tick.addEventListener('change', flip);
+    li.addEventListener('click', function (e) { if (e.target !== tick && !e.target.closest('a')) tick.click(); });
   });
+})();
+
+// Homepage on phones: a small "Scroll" hint appears after 2 seconds, and goes away once the reader scrolls.
+(function () {
+  var hero = document.querySelector('.hero.photo'), cue = hero && hero.querySelector('.scroll-cue');
+  if (!cue) return;
+  var gone = false;
+  var hide = function () { if (window.scrollY > 40) { gone = true; hero.classList.remove('cue'); window.removeEventListener('scroll', hide); } };
+  window.addEventListener('scroll', hide, { passive: true });
+  setTimeout(function () { if (!gone && window.scrollY <= 40) hero.classList.add('cue'); }, 2000);
+  cue.addEventListener('click', function () {
+    var next = document.querySelector('main');
+    if (next) next.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+})();
+
+// Search: a window over the page. The list of guides loads the first time it opens, and what you type stays on your device.
+(function () {
+  var links = document.querySelectorAll('[data-find]');
+  if (!links.length || !window.HTMLDialogElement) return;
+  var box, input, out, note, data, pause;
+  // Counts that search was used and whether anything matched, once typing stops. Never the words.
+  var count = function (found) {
+    clearTimeout(pause);
+    pause = setTimeout(function () { document.dispatchEvent(new CustomEvent('last-app-track', { detail: { name: 'site_search_use', once: found, data: { found: found } } })); }, 1500);
+  };
+  var STOP = ' a an the to of in on for my me our your his her and or with without how do does can what when if it is are am was i im to from at no not help need ';
+  var esc = function (t) { return t.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var norm = function (t) { return t.toLowerCase().replace(/[\u2019']/g, ''); };
+  var trim = function (w) { return w.length > 4 && /s$/.test(w) && !/ss$/.test(w) ? w.slice(0, -1) : w; };
+  // A typed word counts when a word in the text starts with it, so results show up while you type.
+  var has = function (text, w) { return (' ' + text.replace(/[^a-z0-9]+/g, ' ')).indexOf(' ' + w) !== -1; };
+  var row = function (x) { return '<a href="' + x[2] + '"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></a>'; };
+  var find = function (q) {
+    var all = norm(q).split(/[^a-z0-9]+/).filter(Boolean), ws = all.filter(function (w) { return w.length > 1 && STOP.indexOf(' ' + w + ' ') < 0; }).map(trim);
+    if (!ws.length) return [];
+    return data.items.map(function (x, i) {
+      var score = 0, met = 0;
+      ws.forEach(function (w) {
+        var s = has(x.t, w) ? 10 : has(x.s, w) ? 5 : has(x.k, w) ? 3 : 0;
+        if (s < 4) (data.words[w] || []).forEach(function (o) { s = Math.max(s, has(x.t, o) ? 4 : has(x.s, o) ? 2 : 0); });
+        if (s) met++; score += s;
+      });
+      if (all.length > 1 && has(x.t, all.join(' '))) score += 15;
+      return { x: x, s: met === ws.length ? score + 20 : score, m: score, i: i };
+    }).filter(function (r) { return r.m > 3; }).sort(function (a, b) { return b.s - a.s || a.i - b.i; }).slice(0, 8).map(function (r) { return r.x; });
+  };
+  var draw = function () {
+    if (!data) return;
+    var q = input.value.trim();
+    if (!q) { out.innerHTML = '<p>What\u2019s happening?</p>' + data.top.map(row).join(''); note.textContent = ''; return; }
+    var hits = find(q);
+    if (q.length > 2) count(hits.length ? 'yes' : 'no'); else clearTimeout(pause);
+    out.innerHTML = hits.length ? hits.map(row).join('') : '<p>No guide matches that. Try one simple word, like \u201cwater\u201d or \u201cburn\u201d, or start here.</p>' + data.top.map(row).join('') + '<a href="/guides/"><b>See every guide</b></a>';
+    note.textContent = hits.length ? hits.length + (hits.length === 1 ? ' guide found' : ' guides found') : 'No guide matches that';
+    out.scrollTop = 0;
+  };
+  var load = function () {
+    if (data) return draw();
+    fetch('/search.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
+      d.items.forEach(function (x) { x.t = norm(x[0]); x.s = norm(x[1]); x.k = x[3] || ''; });
+      data = d; draw();
+    }).catch(function () { out.innerHTML = '<p>Search didn\u2019t load.</p><a href="/guides/"><b>See every guide</b></a>'; });
+  };
+  var make = function () {
+    box = document.createElement('dialog');
+    box.className = 'finder'; box.setAttribute('aria-label', 'Search the guides');
+    box.innerHTML = '<form role="search">' + document.querySelector('[data-find] svg').outerHTML + '<input type="search" placeholder="Search the guides" aria-label="Search the guides" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button type="button" class="shut">Close</button></form><p class="sr" role="status"></p><div class="finder-out"></div>';
+    document.body.appendChild(box);
+    input = box.querySelector('input'); out = box.querySelector('.finder-out'); note = box.querySelector('[role=status]');
+    input.addEventListener('input', draw);
+    box.querySelector('.shut').addEventListener('click', function () { box.close(); });
+    box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
+    box.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      var a = out.querySelectorAll('a'); if (!a.length) return;
+      // Up from the first result goes back to the search box.
+      var at = [].indexOf.call(a, document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1);
+      e.preventDefault(); (at === -1 ? input : a[at < 0 ? a.length - 1 : Math.min(at, a.length - 1)]).focus();
+    });
+    box.querySelector('form').addEventListener('submit', function (e) { e.preventDefault(); var a = out.querySelectorAll('a'); if (input.value.trim() && a.length) a[0].click(); });
+  };
+  var open = function (e) {
+    if (e && (e.metaKey || e.ctrlKey || e.shiftKey)) return;
+    if (e) e.preventDefault();
+    if (!box) make();
+    if (!box.open) box.showModal();
+    input.focus(); input.select(); load();
+    if (typeof window.gtag === 'function') window.gtag('event', 'site_search_open', { page_path: location.pathname });
+  };
+  links.forEach(function (a) { a.addEventListener('click', open); });
+  document.addEventListener('keydown', function (e) { if (e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); open(); } });
 })();

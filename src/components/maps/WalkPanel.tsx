@@ -1,6 +1,6 @@
 // The bottom of the map while a walking route is showing: how far, how long, and each
 // turn in plain words. Everything here works with no internet.
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useTheme } from '../../lib/theme';
 import { formatWalk, Step, WalkRoute, walkTime } from '../../lib/walk-graph';
 import { AppIcon, Text } from '../ui';
@@ -30,15 +30,15 @@ export function WalkPanel(props: {
   return (
     <>
       <View style={s.head}>
-        <View style={[s.pin, { backgroundColor: t.accent }]}>
-          <AppIcon name="walk" size={24} color={t.accentText} />
-        </View>
         <View style={{ flex: 1 }}>
-          <Text style={{ color: t.text, fontSize: 19, fontWeight: '800' }} numberOfLines={1}>
-            {formatWalk(route.meters)} · {walkTime(route.meters)}
+          <Text
+            accessibilityRole="header"
+            style={{ color: t.text, fontSize: 22, fontWeight: '800', lineHeight: 28 }}
+          >
+            {walkTime(route.meters).replace('about', 'About')}, {formatWalk(route.meters)}
           </Text>
-          <Text style={{ color: t.text, fontSize: 15 }} numberOfLines={1}>
-            Walk to {props.to}, {props.fromWords}
+          <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }} numberOfLines={2}>
+            Walking to {props.to}, {props.fromWords}
           </Text>
         </View>
         <Pressable
@@ -51,11 +51,7 @@ export function WalkPanel(props: {
           <AppIcon name="close" size={20} color={t.text} />
         </Pressable>
       </View>
-      <ScrollView
-        style={{ maxHeight: 230 }}
-        contentContainerStyle={{ gap: 2 }}
-        showsVerticalScrollIndicator
-      >
+      <View>
         {steps.map((st, i) => (
           <View
             key={i}
@@ -64,9 +60,17 @@ export function WalkPanel(props: {
               i < steps.length - 1 && { borderBottomColor: t.soft, borderBottomWidth: 1 },
             ]}
           >
-            <AppIcon name={TURN_ICON[st.turn]} size={24} color={t.accent} />
+            <View style={[s.turn, { backgroundColor: i === 0 ? t.accent : t.soft }]}>
+              <AppIcon
+                name={TURN_ICON[st.turn]}
+                size={24}
+                color={i === 0 ? t.accentText : t.accent}
+              />
+            </View>
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={{ color: t.text, fontSize: 16, fontWeight: '600' }}>{st.text}</Text>
+              <Text style={{ color: t.text, fontSize: 17, fontWeight: '700', lineHeight: 22 }}>
+                {st.text}
+              </Text>
               {st.pass && (
                 <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
                   <AppIcon name="eye" size={16} color={t.accent} />
@@ -79,8 +83,8 @@ export function WalkPanel(props: {
             )}
           </View>
         ))}
-      </ScrollView>
-      <Text style={{ color: t.muted, fontSize: 13, lineHeight: 18 }}>
+      </View>
+      <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>
         A best guess from saved map data. Roads and paths can be blocked or unsafe, so trust what
         you see.
         {route.offStart > 150 || route.offEnd > 150
@@ -93,7 +97,7 @@ export function WalkPanel(props: {
 
 const s = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  pin: {
+  turn: {
     width: 44,
     height: 44,
     borderRadius: 22,
@@ -101,9 +105,9 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   close: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },

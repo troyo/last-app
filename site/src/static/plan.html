@@ -4,327 +4,139 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#16213f">
-<title>You're invited to an emergency plan | Last App</title>
-<meta property="og:title" content="You're invited to our emergency plan">
-<meta property="og:description" content="If phones ever go down, this is where we meet. Tap to join the group. It works with no signal.">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a2140">
+<title>Join a trusted circle | Last App</title>
+<meta property="og:title" content="Join my trusted circle">
+<meta property="og:description" content="If phones go down, we can still find each other.">
 <meta property="og:image" content="https://trylastapp.com/img/og.jpg">
 <link rel="icon" href="/favicon.png">
 <link rel="preload" href="/fonts/InterDisplay-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
 <style>
   @font-face { font-family: 'Inter Display'; src: url('/fonts/InterDisplay-ExtraBold.woff2') format('woff2'); font-weight: 800; font-display: swap; }
-  @font-face { font-family: 'Inter Display'; src: url('/fonts/InterDisplay-SemiBold.woff2') format('woff2'); font-weight: 600; font-display: swap; }
-  :root { --display: 'Inter Display', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif; --night: #0b1626; --red: #ff3b30; --halo: #ff6b5e; --glow: #7be3b4; --ink: #0e2a21; }
   * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
-  body { margin: 0; font: 18px/1.5 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif; background: var(--night); color: #fff; -webkit-font-smoothing: antialiased; }
-  h1, h2, h3 { font-family: var(--display); font-weight: 800; letter-spacing: -0.025em; line-height: 1.08; margin: 0; text-wrap: balance; }
-  p { margin: 0; text-wrap: pretty; }
-  .wrap { width: min(520px, 100% - 44px); margin-inline: auto; }
-
-  /* First screen: the cabin at dusk, the invitation over the sky. */
-  .hero { position: relative; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; isolation: isolate; overflow: hidden; }
-  .hero > .wrap { flex: 1; display: flex; flex-direction: column; }
-  .hero picture, .hero .shade { position: absolute; inset: 0; z-index: -1; }
-  .hero img.bg { width: 100%; height: 100%; object-fit: cover; object-position: 60% 100%; display: block; }
-  .hero .shade { background: linear-gradient(180deg, rgba(9, 16, 38, .84) 0%, rgba(9, 16, 38, .66) 40%, rgba(9, 16, 38, .2) 62%, rgba(9, 16, 38, .34) 80%, rgba(11, 22, 38, .92) 100%); }
-  .brand { display: flex; align-items: center; gap: 10px; padding: max(18px, env(safe-area-inset-top)) 0 0; font-family: var(--display); font-weight: 800; font-size: 19px; color: #fff; text-decoration: none; }
-  .brand img { width: 34px; height: 34px; border-radius: 9px; }
-  /* The invitation fills the first screen: words spread down it, buttons at the bottom. */
-  .invite { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 18px 0 max(18px, env(safe-area-inset-bottom)); text-align: center; }
-  .invite .words { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 14px; width: 100%; padding: 6px 0 14px; }
-  /* Words sit high on the photo; the group's circles sit low, just above the button. */
-  .invite .words > div:last-child { margin-top: auto; }
-  /* The same calm beacon as in the app: a steady light, a slow glow, soft rings. */
-  .beacon { position: relative; width: 84px; height: 84px; flex: none; }
-  .beacon i { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid var(--halo); background: rgba(255, 107, 94, .08); opacity: 0; animation: ring 3.6s cubic-bezier(.22, .61, .36, 1) infinite; }
-  .beacon i:nth-child(2) { animation-delay: 1.2s; }
-  .beacon i:nth-child(3) { animation-delay: 2.4s; }
-  .beacon u { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 107, 94, .55), rgba(255, 107, 94, 0) 70%); animation: breathe 3.6s ease-in-out infinite; }
-  .beacon b { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px; border-radius: 50%; background: radial-gradient(circle, #ffe3dc 0 22%, var(--red) 30%); box-shadow: 0 0 16px 4px rgba(255, 59, 48, .55); }
-  @keyframes breathe { 0%, 100% { transform: scale(.86); opacity: .7; } 50% { transform: scale(1.12); opacity: 1; } }
-  @keyframes ring { 0% { transform: scale(.22); opacity: 0; } 12% { opacity: .5; } 100% { transform: scale(1); opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .beacon i, .beacon u { animation: none; } .beacon i { opacity: .2; } .beacon i:nth-child(2) { transform: scale(.66); } .beacon i:nth-child(3) { transform: scale(.4); } }
-  h1 { font-size: clamp(34px, 9.2vw, 46px); margin: 0; text-shadow: 0 2px 24px rgba(5, 10, 30, .5); }
-  .lead { font-size: 19px; line-height: 1.5; color: rgba(255, 255, 255, .94); text-shadow: 0 1px 14px rgba(5, 10, 30, .6); }
-  .faces { display: flex; justify-content: center; align-items: center; }
-  .face { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-weight: 800; font-size: 16px; color: #fff; border: 2px solid #fff; margin-left: -9px; box-shadow: 0 4px 14px rgba(0, 0, 0, .3); }
-  .face:first-child { margin-left: 0; }
-  .who { margin: 6px 0 0; font-weight: 700; font-size: 15px; text-shadow: 0 1px 12px rgba(5, 10, 30, .7); }
-  .btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 18px 20px; border-radius: 999px; font-family: var(--display); font-weight: 800; font-size: 19px; text-decoration: none; }
-  .btn.main { background: #fff; color: var(--ink); box-shadow: 0 10px 34px rgba(0, 0, 0, .35); }
-  .btn.second { background: rgba(8, 20, 40, .55); color: #fff; border: 1.5px solid rgba(255, 255, 255, .4); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-  .btn svg { width: 22px; height: 22px; flex: none; }
-  .cta { width: 100%; display: grid; gap: 10px; }
-  .have { font-weight: 700; font-size: 17px; color: #fff; text-align: center; text-underline-offset: 3px; text-shadow: 0 1px 10px rgba(5, 10, 30, .7); padding: 4px 0; }
-  .fine { font-size: 15px; font-weight: 600; text-align: center; color: rgba(255, 255, 255, .92); text-shadow: 0 1px 10px rgba(5, 10, 30, .7); }
-
-  section { padding: 44px 0 0; }
-  h2 { font-size: 29px; margin: 0 0 16px; }
-  .card { background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .16); border-radius: 24px; padding: 20px; }
-  .row { display: flex; gap: 14px; padding: 0 0 16px; }
-  .row:last-child { padding: 0; }
-  .num { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-weight: 800; font-size: 17px; background: rgba(123, 227, 180, .16); color: var(--glow); }
-  .num.red { background: rgba(255, 107, 94, .18); color: #ff9c92; }
-  .t { font-size: 15px; font-weight: 700; color: rgba(255, 255, 255, .82); }
-  .v { font-size: 19px; font-weight: 700; line-height: 1.35; white-space: pre-line; overflow-wrap: anywhere; }
-  .steps .v { font-weight: 700; }
-  .steps .s { font-size: 17px; color: rgba(255, 255, 255, .86); }
-
-  .sell { display: grid; gap: 14px; }
-  .feat { display: flex; gap: 14px; align-items: flex-start; }
-  .feat svg { width: 26px; height: 26px; flex: none; margin-top: 2px; color: var(--glow); }
-  .feat b { display: block; font-size: 19px; }
-  .feat span { font-size: 17px; color: rgba(255, 255, 255, .86); }
-  .phones { display: flex; justify-content: center; gap: 14px; margin: 26px 0 0; }
-  .phones img { width: 46%; max-width: 220px; height: auto; border-radius: 26px; border: 5px solid #1b2738; box-shadow: 0 18px 50px rgba(0, 0, 0, .5); display: block; }
-  .phones img:last-child { margin-top: 34px; }
-  .end { padding: 44px 0 calc(120px + env(safe-area-inset-bottom)); text-align: center; }
-  .end p { color: rgba(255, 255, 255, .86); font-size: 16px; margin: 16px 0 0; }
-  .end a.link { color: #fff; }
-
-  /* A download bar that stays in reach once the first button has scrolled away. */
-  .stick { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: rgba(11, 22, 38, .9); border-top: 1px solid rgba(255, 255, 255, .14); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); display: flex; align-items: center; gap: 12px; transform: translateY(110%); transition: transform .3s ease; }
-  .stick.on { transform: none; }
-  .stick img { width: 44px; height: 44px; border-radius: 11px; flex: none; }
-  .stick div { flex: 1; min-width: 0; line-height: 1.25; }
-  .stick b { display: block; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .stick span { font-size: 14px; color: rgba(255, 255, 255, .86); }
-  .stick a { flex: none; padding: 11px 20px; border-radius: 999px; background: #fff; color: var(--ink); font-weight: 800; text-decoration: none; font-size: 16px; }
+  html { -webkit-text-size-adjust: 100%; background: #0b1d18; }
+  body { margin: 0; min-height: 100vh; min-height: 100svh; display: flex; font: 18px/1.45 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif; color: #fff; background: linear-gradient(180deg, #0a2140, #08202b 55%, #0b1d18); -webkit-font-smoothing: antialiased; }
+  main { width: min(440px, 100%); margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) 22px max(18px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; text-align: center; }
+  .words { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 8px 0 26px; }
+  .map { position: relative; width: min(52vw, 210px); aspect-ratio: 1; border-radius: 50%; border: 4px solid rgba(255, 255, 255, .22); background: #f7f3ee url(data:image/webp;base64,UklGRoQjAABXRUJQVlA4IHgjAADwGwGdASoIAggCPp1GnUslp6MipvDb8PATiWVuki2vO4e+VVTNwf/fJRSPP4Mwk8G55Pk0//6iC1ZpTxBr7G3MZzQ3VoMXp+rcl339B813p8c44+7HW6gzL7V3/O9fP/n9M70zel7+n9DpusXrcfwDp3PTtyTSfH5//j5EP5vw9+3Ce/rLeDtvoOtVQB9B6LTybj0AFnGZ99dePEtJMZYdqwvhopm1MI7BhO77PadHhe7FNtiD1NIpWr+mwZgqy30KsdcWqIJ/rLd/KwYttrC+SI6+25D4pm99dj7cGkuB9zc/ciVjzUx8FYRHUYHLUknEXOzC+KmIR66S4EoZ1ZRWnFue4zZa8ER4w+C/aOkYNsWLiMhtHFvvWcG1BDUnwbpW0Jah/iVUogFbfGGGVqflzviYeW3dm3dkIzx4dPpjChDxqru46iOa5Qd5rXmX6ZH+tLkeHcX3jMU3r1UHp/B6Z/hxkCxqjHopoKZW8bRpgZhzfn1MNz6KRfgfvlIa2KjqCKpuXMvzk0Fc7dZwfow8a0o78TIk/J15Kuw6feQuiSD5CrZSl9ygk6CLgx9jugZooLM2vcNWlrKXnlmyYI/CtFKtqlMkR/ZTt7LixNY+SlrpbOaIT0x3EXRArCCexkXIWRSyQjH7Ebkbj4lmA2Y0VXqpQntfMRc/O/MKMT588QqGSbw+bgH9Ytb/DwR3/JtxbyJFAtrg065ZMjn8IoAVZSw5ZIo9/yaxeDdP6oTtQz7UgHZ2qWUxbpTz1JCk31GtF7tuXzViFHjo0uNdaHiPmvruOXy9mMiRw2Kmy7OtmzHlFSG/avZCX0c2zt1hzlEnm79sNneFKAvilVqYku1oGGNCGKex1D9CAbrFFnYQkt34F478iQKP7rNM7mitj+KPYklhOkfF4EFpSZCdTJN+Eu9DKyeNHa2TeK2UX7cFcdnlud1baUdPQHgg/w9x6quGz1n15Jl3zgXQrIzOq13kc7/zJIjjBanyuPnK8IU4kW5ox2H6aIVxR5rQpDb4O0P12Yr3x1FOmC76vDss/6hIF8f0n+wUKS2c4s6Htkq8WAr/nBxFB1UuE0kE8WHXRx9drHN3ygr0J3gF9P3KN8OBdGwVOHzjw5RleMkclVv8VeN+FtXY0e1rUlc9PUWo5IEkFTXO8J7Ol8p+DUsDpUQPqTeo9hugFF117RD8vgNfU1B73+243NUw1SS4aRxrCQrBH273o2uvIrIK3TVRdocSneD63toqy2+MnHvhYblOtG/pG/u7HnwZWAQpx8nZDf3McGRX5XDloMykrNKunZZjk52oQng5RxsJzd52F6R4LuIxeJDrfbwHdJQ5029HeEHUdiToLkgdOPu6l6ozYphDgHPXGS77Uzc6XXhof80hMF5REouUL8Qr71EN4eOB7uI7XlHsIluKMdj/bHFCY5Ca2YEzdn/POIpDA8TyTFcdZlYoKn3rcSveg0p4Gwp2RdWZrG5Znndm94JvgMqyEBylXT3D9/hdiiqSGvzGZKSJbtTNaZWYEppSxsuc0l54L4X1mOyeX6jc+ddFmyULs/kCdWecv8SFwgZrIJUdB7OPsSMOEtJcPYQszHXM2gCm6ZZ8Mm7rbuBnry7OgJQ10y5N826Rze5aOYzYlI9hp3gteJ2OpLrGXWhLab24B7Lv5bjX3BX0ZS2M4tE6PBjiTXfAoAY+6AUyqnwkcQ2KXJVYiKa92mULv2vxvaE8roylxMON/nBlYKG2Gu/tfpg7GXG4CiB41nvIbLz5DCwc4yn8hzNaR2ol0FKvpDcICd2F3azhBUdzwJLSXRtAEuFXTrvUB/smKlW1zMT3YFmUmrctAZ6zJYlafwsMBE3TAsAEBAPnEeiyvOVSTXG4X6kforJlHbiKhIj6ZlrBDCHO9Yh7a61dSyXMiiWOa3s8M5usj5O+rbwL+aOImpTLjCOW4Fe9PAPPljloFHh/1e8s85Yq136m+PzjEKuqWGsMoTI8BZISCC8qtZgMzw8upgO0dN1sUmXU9oZSZMOFEVZLSrvUTHfuI/g7VqNjMOlXRucMqwiaFDcIG0XEXm2/XDeQ2h18WeajaD9J9ui9DrHNfsUf7G5w5+aQio55ho5iZh1Hpx5BC7wtrMSgtXz6Mho5w1Rh8da7uAijRRZ57Z5oh/nQNB3pU3m1vIk+3eWidbnk9SkGEFwIzgUUNBiwfY3msKka68xcRs/Aup8AnDfmwAho9ZkD24gNovK4jtzEbiOhBk/Kn6NuQz1vhShCb+BxiLl8h+psdaSeXgriWWjSi7OzUn40EfbXEBFw03acC4Xcc27B+eNRo8MTGTDDs+jA30XIzTo8pmKfKFuuwOhEMNJKTo8MPNvuQQ1+swCKJIEeHaqgItGaldSdjGrdyCecBusgdqOgGGCdi0kcqi74NZhedIfe72/Ix4N8T1+h3T8yzoJGlAa14CV6AfVECcM/ph1tReQi48DeBmp7ixSBAhJ4G258z7up52+j48XRyTn7g2roOUtGexA/knL9aEa9YU1VfQLp90JBi7s5fN7u6b/9RK+fDf2M+2gtyasB1Oq51VV1zsSD0Y5pg4pB1mUBjSAXw1POGZeP+0RqoXfytcnXnm9OkD00D8BJa4eXmK+ph18+k5FHL5iRZs+XhoH4TJtSGi+n6GlxYE07ICAdXCEABhaKtJiBCJrRWE3fUhi0Ky7I0qPLO+dRKpwdxdRybN9aC1q7Wbtnl4VfzXZp/eFvk2Ho5byqqwObtPY+xDdkgXJGaYOXpM48XEOnW00bb6dnp17S7oSNq+RXY5UsJPfebieZlzKUugJ08BLJeY9tLTHWKabOT2MXc3OGPuX3SLAwQP0woq1B6+HTnvByHmVR/1AgD3vKeEMLkp/GJbT0eBH28+Rq5YM2S7XmbiWUBd+MozJNgdxByAbTdIqPPNAQxbHOBgcDDZMxqg1E1OIkEQ4iOH7fLSKuhIKkVMpphJf4VSzYOkqLQ8n0eESPc3TQxiCu+6D4F4aLiSRb+FVpXK6+W3XwacXOIW4mCKBlMnZke97EebG7hoAA/voq46AjhCGqs4jYynxLfvDFi0F6F871Pdm0vs4JDF9gbyIPLLA5ANrXlqJz52Uyjp459g7pafxaf4jSp9gw6nofMKxJdFSxo1Wp5Y94jzyYv7CRPZzxZ9fIsESmKwfL7iFlqiUXbZaQhkNRG0V9xCzqIVnoQ3bpi0zN+AOscxJH1QXdIV/9RhR+PKgozKkqZ7m5dznlqZzQsT0T7hoMVWGHabZxUQaIc5P/aTSH7ddlUgwLX7joQVM8K8Zov90JqBvCyrariqcbEWP6d/XPrReKngfwo/FDFKPpZo2AqMUCSy9V4/tP+gVumJJqGd0C89qgye8GoMT9v/ePQi1BzFkdb2ZQc2KLxVwS/5pF7UOAqFII766w9Oq/Sr/UACO4nhsf7/fWYg/GJeN2+/fTl65ugJ4sWmkgGgGcgUv6WNBGuPigQoE9Nf5plFPfEQCrI6yVQYdyjd3qS6zXBKKxFisAGgOu8PPYsP8tg5gXxVNiKKHmzJeshArpTAlhsK57RBTbfqlFwX2QFOg5StSJvFvRrWUFZ+ApLgdSfpWdRlQq8BNHVTSZJDUsH1wEr2z1RblzjIFvDfaYKae+5SyMlTGyhMc4a/T81Nua7w83LC+o9LsAKuvDxJX50E1AVwG1UJr2LPv4eoHRoyUTsbBvemWZ9jdFKNla9SJMZ8UePIGA3fjZwJGBxXfquxS7lFH2faJjX2rUn/mb8fPCruXXvmzGz9+3AbKG9+G5FQL5U5SLhPddoPnuE2amu20qy0CE81U7Ev9yRroAF8fSuHw69uFJgyM6ihJCVq7KgcVir8LvHXU7zBbY6IzZj1pyhKeGY2kKn4f12s4XqOGFOxGLFIbGHkA9BMBXNSWDP7RWdTq0y11061MvPUJ8JDRJPuHdpf6q8WS8vszM4YdXedeXIggCMastQopprTwEyYlmI0XYFIF+ygEuwU47JVVdwt84WQCAI5WcuadO/GoljCA4IyYbz6h66jxsl+sp6eMWQC2CqZz45f9GzQwM0jeeR9CbrUzgwR+0hO0LhtEUuzQddrjNqYiywQ5NNZrvSF5B0wOEcIPj/tS+tzmCYeOdhU2w4g+DhWeL4q8qXleQjT/y//mJ+XXUnSEBHHiqVKkt53JD9qnDOKCUPcQ/a+jL9kn06XdbwVAWBK7qfi/72MVvTS8whDSF54ZHL0J952kZYX4S/OuiFCKKFP/4KDAcTfMxNzT5YIw/tg57Z7v4AYU5EvAS7udjktCtE7Aux0jp2QJBr+D7h17A6g1eUtqMcnS/7R3lhz+dbC4z8Kfb7ld72kd6LCvXYGuZDtyGOETC4Zhd9gmqbuBHPSMsCkKuF0PC0yC0ca7NMrHv3g7Ebvki/z571yiRy0fH08jLtdE5FwKxiug/nxZwyT989bmdMmwtQn3M0ytCjTXWRYrSM9kEe5vtFLZEl2GKvzYtuWhAeJJEMLIXlDiOrKB/+ho5GG5ABBLQzKUNHVsohhBqv6xPi+nP9MWo51PSphjtQXb1H8EeCMnGkmmmY27BYjC0tBgEMGOCweK7a3HAXYyuODqdd72nHQfPuTPqZfkMQQ7qYuRx5nNvz9UIp53fK2JRz/MlmhMFoksZFhgWIuTutvhhzTAaW/gYLWLmEcKMIvxkEZUZnzJwURG77LKW3HsSyu1Yp9soX0ynWCdwz64pNHVV90MvaVvvnu2P/PV5Y252HAfzNxCQEAIW2V8UaASXxUex4WMV4UpjsRRdDgtEItraJwPqEZ13zDIfOwdzbvCc6S1cLimIu3CYqtbry/2kuIjWpeZWoHQY+wEPFxz0rqt7efnumwFvTSuGsZx61krcuVY4737hI1KqaZyiXW67Dum+jvBp/026bHvAX3TcbwJP6C93axus0QGAcPlwDxIV+LJ0s0vp/ssN0abRn+iZ934wJWKRDFIhikQwvMA5u9EculB7d4Jdb0YIB9x3NrUfNieJXBnoz1P9rT+F0yRfRH95eCYvgPJ+GxxzD9jpIL7hUHTAAvwzzKrJZwk7HzguQ2MMEUW1a/ZW6AOxigCcwOONxWZ76VlyGXeYYD/UIwsMOJHekj32mD1MUQCDTpiCRGEHRbNOLT76cN9tlImvuJVWq1bAuB/E/4kcDymPeP0revLlKvQV9t6kHpDeOUU0+nVHTPQ0PefwQUrdeh9zKTGu5R7FnhHbkrdaTJpXv7ri3gFo18EmGADjHTAw4spkzGIfP+MAXyUH6KYth4Utpzv07i8SNfTUksNDODzB/m4JYQEA0emsA2wx6yhIE+iWzf5oGgiawgH8ruakw2sushgU0ouqtUQx9ENYVRm3+IbECmMQHHS2r1Q0MKoXXSTQHx4ei+uE2P1+Nza0eyX2MxwZ14+Uc0FiGLDWXT1ZDRr+lSUyxTLmUcwLCQojyzP1lMGLQDKjJCY0tsCpRBuEOS1Qo245mYmZQiiEF5eHhT+DZCsYZ9KafLw0yCIOY5K+IdgiIaVvIXKsAVPu02vQUVReQJkBH+FX7nkoiFc0vyxzmLQLoCNi5QXRfZULq9CWMBdWDdE1imRLurdSNApOZG8LOdaoP6OYi/xQFPtg20mPkgfnG7XCo5+wwfS/uUHj3n8PQSxdghmij0e0Q/vSm6/FDMt8+23mSd1ZLE5HceHBgTLlfxbdKh2KZExzqwL0rfqoNbAAiz4ExasFLaICexVBysebSK3rncZ+t5cWLTzZx3EtJ2lXpRxmKLV5LpddkgLPuVoES/2QmQhkc8a3Imzc5e7mhWjRv2UB6BkEPER51A4zPxnCb+YGxpeMSTcC4vMyDSfx2G5QlOnABMwPMORbHBGPZUh72R6CmBqa5USme3dAAQS517GEni/7d0T73RM/ACwVAwNl0yLzniC3f/7Mq9CMQFzyKHuFXOqpzafyHy/lR8GYpK1FNU7Pbxci8S2y0YYGAVoaRrsdW8AzRSOtY3y5PpCauSKYaVES9lHaeA1F2nNTMLTx51zskw7baZTPdRxKfkj1lqOkw3dim1/BmEsTEQvqIU0FFJZtX3B9cOXGcmL9dAdO2nP6oFWC6K6xrETQJsZk4dtLq8gRUlcRJxXh6loBFxq1VYEHFajOa+COZKTsnpP0zppKxN0+lo+E7N+bDavx8q0P/BMeFqDbECOxiao5xp5olHR7byQXQQbiWIY4Bim8jy24vD3WwLCDANuRpf7HEA7Awv2iAHrbuEd9cYJLe9RhpM0cnlmFXaf14R4K+o2yVPl7jhJClIIY3SeCwlpwAzwZjKchM7O06XLPGwV952WiH0RY7sA4L5WRS5rdTW01vYLBlR2omeZmFTPsZ2dtjO1k0gaY68lJQq3s2imL3W8NE2NA+o9Nb9fGyFS1mzjFH2AmYViCl8DAUL2V+hA0Fh+7vVbqryZ51Vgr1mvuFeEjVVJwBkm8xSa1b83mXtNrHsoIBEQTE6Hhvm/Bju93QKufjoOgOKg2HhF8BITbj40oPcyp8AMHYqwguFNNWDkmKXfwSWc/jOvM7dWBXVrll727o49MsK1bFQCWRKEXfFDfv9aT+Pzha0GW5dO6IUODLU7w9PhD4tD+SyghopP3lIeQ/nx8cAD/HuaQDhjg2cX9y0BXRlqpJJ/7ORQm9RyNocV3s6o9V2oWDTxrLSpVn1Z+772cMLrb5nBRsH2vrtNV7tM61jzkCdIzBO0l3SQ7Ke9yco/sqVIDOcguw9Fl7zNSg5iME+2fARO9IoOmEsVre+2SbyP1zoHfJKs8kFy7fNiwBr/1Az9D5vOAoEXr8PiC9Xaifr5zE+AB1TntaUd48Malin+hwSjHaP4XqoJ1e/AO59IWE4DXetaAtZ19owH+0QRkDJ0QVSfy8XegCouf/nWhlkOI7/Zy00/aE0Oeg/bFwiWdzKmzqQLx1FqbidcokXDFg42jkPtfxYVv6PnpovyrhbML4ltvckyVxcYpmKmuG41jF6VskhTOvWDLg5ue5Bjd44gr/EaIeQ5a7F4B2+7a5An01gDWqcvQDnZ70ZL2riB9JxCg1QEO8u0L4zOzYNv87iN4+k3W1a5Sg/0Q3DhYWT1OJrOS6rp0ST98DJBWIcKUlpvELUAHedBut8KJOeY3KJDBYk1ihoc0ts29c3kMQzYkvOA59Qu08CKxn6eONA1A48mMJxgta3piFFk5OmKPyUdySlcT0ZTyx8Un7YVI/3nI8VKqfbqCUsx1onipV0pKpQm85DqhlQ1PY6QkRiiFG7QSXeOO6YqpbrBHJTVdDG4U4TLfpz/exeqYUVbVB9ed8hLobSsLq5BCjbyuQJoGNKZNKdk2S+DqqMSzA3HbPWGJ01irkRMPb3Z5f9v6VH6e8tl5NpB00KYBdZfj4J7zYd59s7CqE755gw8SMdP9IKPkXlTpDUkCgW4W40C6sX8dO3rwqFjnWQAiZK6JQg59PyPv9/arcfIp1xhixlLOXAtlAJT5i/UeoOdAqY4L7UyJ6DhatSQwXsVNWetWyvUnIMQlt1Mc/PM3pGTjIlBTBc29bDXO2zI2CpR+8fSxWx2yU3gxLV2Ve9StDkOqSn8WHrFtreRV7zQtOj+gIOXZ4RVOvwx4t8jecsrAk0tvi8mULPRIThmZNsxMOFDVW4w+BJKjUW6H1cs8jc7F/et6cxKlKnf4p6dX6sILbgcRF2SoH39PHN2ZKdfbdrATVEU52ytpRTnG3pNJQMAZpObS5CXgV4Euxp7Rh1jhHBTbtsRpTXBQcepTgglGHs3EAQJZDW+A7D6vBFsqRPERW0dhVMg3r+yC4i0Dut0adecUgoG46gS5JMImudQ9Dm7tevyQU3b9ZL3sLx1UXdjP/3NengEzbtAiP+v4F1nfBm54FD97I3Bg0d4vwGKtJTb1eCjyqpLP0bEdcJRvl628KJdOm3+Jc2ytn98vvdpLvWXcN0upAjqCebOieXbRBV3kG6yRnJihVY5Tj0Hi+ohtS1sN7a/Lo5hsW4IHRXJ4k4qThR9Fu6JDBHnruGwo9exRe+YU7bBuCPZW3n3XI76G1pSJqyZ/jei8D4rVRsQ6Dkn5ub8lwJesXCkJh9BA8tU/G49JVCtXVDxZeidYnqrh7vyfrsHYPSDN6bHkNarQ7Rmr7H/EFOXndMg1p6I7+GRlsf50pilM5lH5T6YDBgpU2faGT6J5X+OwV8Uu1v+huc35Sbe5w3VEMRZZ8fsmX/8EGZi+dciw7cIOkN2EuN76q0XVHHrMbeqBNfI2RJOKr0SuJNcgKPL5etIkbMoCjo7Dq0//8mreMEFC+EholKwM1viVqWwtfgptokt84RQxhmrPjOM95HOfLVp0KYAil37JQpWeJ6+GYp1eMPOmfltMpszgV3GqW12YgDu36FI0in+qnW/J9edWB3XiKilHFZMFiCz70wo4U1pQ1F2tzXo70AMm2X3+FYhgJzVYlxIsQC6YkxAi1nzGTgOB+kW6yuDDGNXMxy4saJlmuruaQLUNFQQsAoA6Vsc9Jw51mAB9hJlBnbPcIOa2YZ4znOQz4bSmmzHnKp+W18sQdGMO+HmrFidgLaSPLmATIT/1/4wLu6GwNIhDfsB9umuLwZO6BtAS/WRbFfqZTcg+7Mog/ZxVk1QHthjJx2gD7DYVviXO7YisqgT5XwUdyoqeLh6sus5EQISN/JPHa/4mXGBh8ZHW1FpMPTP3ChhYqAdGArLlmoQA0tmFVolTAjZnv6liUsEJgnQOE+0KnEWtviqJODjDFdXgEkvC1+P4eufH97ZeDDBBpDYmiwo/817sYXupr61TbsyljIIdyKLjeSUzgJT7m9c0Dagx0X2Cnpk6/jPJPjVlsxxMC3sxwFYe4h8Fj6u1YyBV690JW/tU0zaIp+9TVEOlCMkgtYxMWItfInPZpT7xUYWNVHs7EVviNX/MGqeijMJD8qfRhXedIjhB1+jr6vIBaw8hqzg/4KWzSSaGnVGrzf+p86b+iJd/MLtHN3j/A083U6bWlaepjcAhGFrCFrVOzfoXWV2Eh505ZqHNexnfq3W5+/oZ/69qYs6mRnIq32EuJ6YdMUzHyVa7mPBzgTNoGna+79qt15FRXWZQPdFPlj+rIhH5Yt9X80scItVWuF1QV62VBX9jVL4bUkQ+I810ZspZaMY5iV8kb093ULMIyB4hBQmp5t8ASA72wXKEROk25khEXhZvreL211+ucIqTfOM8h/NNwqdXfChxaTQJL5Cj/f+jsXdEeNf3Rft9kgsNiM0mJGZ6iVFU8LzyaYImNQSwhjMLTSgfTeGO1Luntc9bIZORWb1eAmxgQ/BJdHuslRt/2XNm1RpCaMHcAn+t3eAVHwFU+9OF33Gqzwc67g6ZhsRjUcaEKzsS3iL95g7iLDP5lzEPZy9I4dc9Oajw9v6KGZ3928qlRyKtFufASNCI8XhDXeR3MUo3awd2R88zCIlx5orduVeKfEnVURdSW6TLaVRYm9jtFRLMe91fmQgW8PjbO0TiicB2+EhMnXfcZx6iUBdOz0dAfYptayBDrQHLE/2EAQGEwcaYUzAFHeOe4wBZWLb4I40p7rSLpoxoaylGYPs21zmE2oaw3RAInMr4AygPREb6aoikfivoxH1RO78aK26UHxvpo8aiSNaopD/QRGrmqG/Kp0IDYu+QaWZH0WeMuee5l+ozHZ+3tN0vyfelgU4dGTgRvLhn4gEvL3nvBZBo+m0uX6cTGPcpi8d+z2uA5X0EUmkLzgy5JSo+g6N93G6eyAwgexcSyjNyoiQhUu3+b6Z/QyP7ftMk45oGAbpYfd4wNrHvpJu4xTA9A15wJkEP22ItEEgQWuw/0WetUbeb4hQIwmIUhovBx3RtwKaZkTDU0xC3fctUs9CMjBMHWBsF2A09L/c2xxmofD3SE0noVcwcZuAflRGwPpDWJMLuEKAbUPYxsgGhsoPRTL1Y27npig9UFPoQFPFrN6it+SWu8Sz348c9G6FnizdorY9weVyw/XajCboMG/xd/n3bO+eDjF9199Bi7bp1A5y3W4Q1LlTBpt5bkI2OUGh0GNncpwdEfn0/tQIFm7Q1fzbW9/INFQ72dOHhXgJmjSTR8yEbPquA2vzKThUsyOpKbTIC/UbkUypev4RqI0i+2/YatcERen9qlwohfkUrC7oFQbIso9m/9Y0Q7zto7Wlsl2sJICJQDL4eAvYLzmNX98/I08P0QkrgaWIGjzMZo+honInbzBMlXYEndfjcctzbf8fhHKhnnZflH1JoaBz0zMX1PsNNNE3DgSA3gGGFt2amUDSl++eCl4M963SuwmOPKCcB90IqZi0phMuJPwT5Qxg66cCFQTl3f9I9YvtYL+ebhU/L2xku/aDPOQLnh8JbI9eeb4C4qZgc1UueI0PlIWYmnn87uZZl/UscHC0XvgX4It9oSpPpKlV6hWIQ2z7PDwDEYYbQiqVYqSU2U9UhqlbrUQAM1TZOuseHkF82gNLtojhylGnflIGPeQcY29PNMZv/DWKyeqel/8hOERpI1LrhMKsPzj23BilAHYgdt4RPdePOD6KwR2x/6KIRwUoVlNpAM/GByy6NV6+4x9t0S995IwpMKPDCyvPmp2zdAsda/Zx1VEnNrGtgOw/Slnt1s7zJA9KU1Pj7YpMk+HxSKfhceH8w+I/wDiooCF1tIEbdmNM4eQE7gpp3EQBSw5TnwrqmmFPLQBSt0V/SvFcU1Hu1EGQhKrhR0vzdFuez0FmcUM4lWnhJsy0zRNmtlh4bUUXQRX0ifo3yzIEmugS7ADYB0xv3Q1v4xW0L6uPNm2HiMqqEBn4jATv0cz6U7GXWTQnpkkgl813j209P1uW6ZeAClEJSGNJFXIds0Of88phyjyT3Tnt1e+V/vFfywDtnpwfPUJX6HribDGVIb74ODmBir6Bq6gAXE4QqQUsJrZnWVxRsPLM09AutniniG047Zjo3yIE2IpYFMRbkLszSgBYNq2q48pAY+nSzrLIkiQXim4x6Rqy5ogf2Z56xUtvOOWSpd71TNNa3qWQt9IdovrMo0NpRgGJ5QKPEGwTT/wTTxID9Exph1rRK2dqI73i6xF6b0EQvxHa3T0A+GDVRTl3so/U6iV4lmH9/cUij8dnKq7pla7YU0r1PVJSpl9pDdxJQJdxal33LJeP9Bs0twL4eomc1MAeA7IYP/idfqqQKfJfJN1E7o1UK+huO+SHi7wLMmJthnPECEwhgIZosdhYUFAvwsSBBCvHLJWH7XefVkxZZlraLgcRhBVgg/N0JUtd1OvJqR1XUBY9DXVJiKvjODA94BJyRDBMOsqZyZvCHeupfl/qIRgNGC1mXHPr8G2Qq0DKsmxqwQLBISvT6EEmvafoL4HoQ/Xv1zvcjqXBMN6IhPWsUaZIWKwzFXmw8CVVFVYR2OfBPmsywjS+lNt/HHVsfaL3hzXm+B1EjMSRxSFZiflrx7ZZX4n6PNNmE+EJC3LtJNmBfVKMY8FW5cSUUcUzV88BDtGgYaGeIZOubsBONoGoHAuIwt5PgxB64NgZSv054ZS2KDVZQX4ZxFyizMGgjbil+098vqIWW3IZJWKkL7SJnVWSAjYQxUDEkNF04WLhTwLgE+33x8O2U8s1aVvgBkgr3H9UqVy3H7hiFh0EjU5jAuv2cmhgyyEgbxHSXhANEVXAMFiJ4FnacU1JFjS0ZRMLXtdrTkvDxRUWYbuuXlyEwX6tFiaF9wHqorMhwAjg7RRb2auX/mAbSYBwrk7/+VVFLyJVVqqgUoAM4Ayy4ubEfzb/B/WmiiD7Lzbl+KohZttTDEPYhGdYl66st23qF6FQxDHYZpmvvjjeC1PHfSGSvwltVhDvC9gePPnenrZwq3Nd1K+Ukec7+eSs6pxTabD2E8u7+7F8R3wYa+nt0WPCPHGzDJLMjbfEJJt7SG5ncdHKlGPeyzW9OCF7n98+oESswJpIrWBb3nJK1BNoQwVR1Mv/CgUNW8Vovv4cKa2jsVmVxtuxHTEUibwS3giXL1jtNF8hWUaxLjWySWTxaV/ieba9Q00SsDNUftF/zc4Un3RQz1lTy7ws+6Ere68IRinGjWqhlxXIkXtcrutZSUZF/+qhqXEW9YCXALIwBdFuR4851pl8+4AAAAA==) center / cover; display: grid; place-items: center; margin-bottom: 10px; }
+  .face { width: 66px; height: 66px; border-radius: 50%; display: grid; place-items: center; font: 800 28px 'Inter Display', -apple-system, sans-serif; background: #c94f12; border: 3px solid #fff; box-shadow: 0 3px 8px rgba(0, 0, 0, .3); }
+  h1 { font: 800 clamp(30px, 8.6vw, 38px)/1.14 'Inter Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; letter-spacing: -.02em; margin: 0; text-wrap: balance; }
+  p { margin: 0; font-size: 19px; text-wrap: balance; }
+  .home { font-weight: 800; font-size: 22px; user-select: text; }
+  .go { display: grid; gap: 10px; }
+  .fine { font-size: 17px; font-weight: 700; }
+  .btn, .quiet { font: 800 18px/1.2 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; border: 0; cursor: pointer; text-decoration: none; }
+  .btn { display: block; padding: 18px 20px; border-radius: 999px; background: #fff; color: #0e2a21; }
+  .quiet { display: block; padding: 13px; background: none; color: #fff; }
+  :focus-visible { outline: 3px solid #7be3b4; outline-offset: 3px; }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
-<div class="hero">
-  <picture>
-    <source media="(min-width: 761px)" srcset="/img/hero/dusk.webp">
-    <img class="bg" src="/img/hero/dusk-m.webp" alt="" fetchpriority="high">
-  </picture>
-  <div class="shade"></div>
-  <div class="wrap">
-    <a class="brand" href="/"><img src="/img/icon-96.png" alt="" width="34" height="34">Last App</a>
-    <div class="invite">
-      <div class="words">
-        <div class="beacon" aria-hidden="true"><i></i><i></i><i></i><u></u><b></b></div>
-        <h1 id="title">You're invited to an emergency plan</h1>
-        <p class="lead" id="lead">If phones and the internet ever go down, they want a meeting point with you that works offline.</p>
-        <div>
-          <div class="faces" id="faces" hidden></div>
-          <p class="who" id="who" hidden></p>
-        </div>
-      </div>
-      <div class="cta">
-        <a class="btn main" id="get" data-get href="https://apps.apple.com/app/apple-store/id6836123951?pt=128427043&amp;ct=family-plan&amp;mt=8">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.05 12.54c-.03-2.7 2.2-4 2.3-4.06-1.25-1.83-3.2-2.08-3.9-2.11-1.66-.17-3.24.98-4.08.98-.84 0-2.14-.96-3.52-.93-1.81.03-3.48 1.05-4.41 2.67-1.88 3.26-.48 8.09 1.35 10.74.9 1.3 1.97 2.75 3.37 2.7 1.35-.05 1.86-.87 3.5-.87 1.63 0 2.09.87 3.52.84 1.45-.02 2.37-1.32 3.26-2.62 1.03-1.5 1.45-2.96 1.48-3.03-.03-.02-2.84-1.09-2.87-4.31zM14.37 4.6c.74-.9 1.24-2.15 1.1-3.4-1.07.04-2.36.71-3.13 1.61-.69.8-1.29 2.07-1.13 3.3 1.19.09 2.41-.61 3.16-1.51z"/></svg>
-          <span id="getText">Download Last App to join</span>
-        </a>
-        <p class="fine" id="fine">The app is free to use.</p>
-        <a class="have" id="open" href="#" hidden>Already have the app? Open the plan</a>
-      </div>
-    </div>
+<main>
+  <div class="words">
+    <div class="map" aria-hidden="true"><div class="face" id="face">?</div></div>
+    <h1 id="title">Join a trusted circle</h1>
+    <p id="lead">If phones go down, you’ll know where to find each other.</p>
+    <p class="home" id="home" hidden></p>
   </div>
-</div>
-
-<section>
-  <div class="wrap">
-    <h2>How to join</h2>
-    <div class="card steps">
-      <div class="row"><div class="num">1</div><div><div class="v">Download Last App</div><div class="s">It's free and takes a minute.</div></div></div>
-      <div class="row"><div class="num">2</div><div><div class="v">Tap this link again</div><div class="s">Your group opens in the app, ready to join.</div></div></div>
-      <div class="row"><div class="num">3</div><div><div class="v">Add your home</div><div class="s">Everyone in the group gets pinned on a map that works with no signal.</div></div></div>
-    </div>
+  <div class="go">
+    <p class="fine" id="fine">Private, secure and free</p>
+    <a class="btn" id="get" href="https://apps.apple.com/app/apple-store/id6836123951?pt=128427043&amp;ct=trusted-circle&amp;mt=8">Join with the free app</a>
+    <a class="quiet" id="open" href="#" hidden>I already have the app</a>
+    <button class="quiet" id="other" type="button">I don’t have an iPhone</button>
   </div>
-</section>
-
-<section>
-  <div class="wrap">
-    <h2>Why Last App</h2>
-    <div class="sell">
-      <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><div><b>Works with no internet</b><span>Everything is saved on your phone before you need it.</span></div></div>
-      <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><div><b>Offline maps and walking directions</b><span>Find your people, hospitals and shelters when the network is down.</span></div></div>
-      <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><div><b>Step-by-step help for emergencies</b><span>First aid, storms, power cuts and clean water, in plain words with pictures.</span></div></div>
-    </div>
-    <div class="phones">
-      <img src="/img/shot-walk.webp" alt="Last App showing walking directions on an offline map" width="640" height="1018" loading="lazy">
-      <img src="/img/shot-help.webp" alt="Last App showing a step-by-step first aid guide" width="640" height="1018" loading="lazy">
-    </div>
-  </div>
-</section>
-
-<div class="end">
-  <div class="wrap">
-    <a class="btn main" data-get href="https://apps.apple.com/app/apple-store/id6836123951?pt=128427043&amp;ct=family-plan&amp;mt=8"><span id="getText2">Download Last App to join</span></a>
-    <p>Private by design: this plan lives inside your link and on your phones. It is never stored on this website.</p>
-    <p><a class="link" href="/">More about Last App</a></p>
-  </div>
-</div>
-
-<div class="stick" id="stick">
-  <img src="/img/icon-96.png" alt="" width="44" height="44">
-  <div><b id="stickTitle">Join the plan</b><span>Free on iPhone</span></div>
-  <a data-get href="https://apps.apple.com/app/apple-store/id6836123951?pt=128427043&amp;ct=family-plan&amp;mt=8">Get</a>
-</div>
-
+</main>
 <script>
-// PRIVACY: never add analytics, ad tags or any outside script to this page. The part of the
-// link after "#" is the plan (or the key that opens it), and such scripts can read it.
-// The plan rides after the "#" in the link. Browsers never send that part to a website:
-// it is read here, on this phone, and handed to the app.
+// PRIVACY: never add analytics, ad tags or any outside script to this page. The part of the link
+// after "#" is the key that opens the invite, and such scripts can read it. Browsers never send
+// that part to a website: it is read here, on this phone, and handed to the app.
 (function () {
-  var data = location.hash.replace(/^#/, '');
-  var code = (new URLSearchParams(location.search).get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
-  var me = (new URLSearchParams(location.search).get('m') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24);
   var el = function (id) { return document.getElementById(id); };
-  var make = function (tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  var say = function (id, words) { el(id).textContent = words; };
+  var key = (/^#([A-Za-z0-9_-]{16})$/.exec(location.hash) || [])[1];
+  var link = 'https://trylastapp.com/p#' + key;
+  var ua = navigator.userAgent || '';
+  var apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && 'ontouchend' in document);
+  var from = '';
+  var home = '';
+  var noPhone = false;
 
-  // The download bar appears once the first button is off the screen.
-  var stick = el('stick');
-  if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { stick.classList.toggle('on', !e[0].isIntersecting); }).observe(el('get'));
-  else stick.classList.add('on');
+  var plain = function (title, lead) {
+    say('title', title); say('lead', lead); say('get', 'Get the free app');
+    el('open').hidden = el('other').hidden = true;
+  };
+  if (!key) return plain('This invite isn’t complete', 'Part of the link is missing. Ask your friend to send it again.');
 
-  // Newer links are squeezed to stay short (they start with "2"); older ones are plain.
+  el('open').href = 'lastapp:///circle/join?k=' + key;
+  el('open').hidden = !apple;
+
+  // The invite waits on the clipboard while the app installs, so its first page can pick it up.
+  el('get').addEventListener('click', function () {
+    try {
+      // Marked as a link, which lets the iPhone tell the app one is there without reading it.
+      var item = { 'text/plain': new Blob([link], { type: 'text/plain' }) };
+      if (window.ClipboardItem && ClipboardItem.supports && ClipboardItem.supports('text/uri-list')) item['text/uri-list'] = new Blob([link], { type: 'text/uri-list' });
+      navigator.clipboard.write([new ClipboardItem(item)]).catch(function () { return navigator.clipboard.writeText(link); }).catch(function () {});
+    } catch (e) {
+      try { navigator.clipboard.writeText(link).catch(function () {}); } catch (e2) {}
+    }
+  });
+
+  var forOthers = function () {
+    noPhone = true;
+    var who = from || 'your friend';
+    say('title', home ? 'Keep ' + from + '’s home handy' : 'Swap addresses with ' + who);
+    say('lead', 'Last App is only on iPhone for now. ' + (home ? 'Write this down, so you can find ' + from + ' if phones go down.' : 'Write them down on paper, so you can still find each other.'));
+    say('home', home); el('home').hidden = !home;
+    el('fine').hidden = el('get').hidden = el('open').hidden = el('other').hidden = true;
+  };
+  el('other').addEventListener('click', forOthers);
+
   var bytes = function (d) {
-    var b = atob(d.replace(/-/g, '+').replace(/_/g, '/'));
-    var out = new Uint8Array(b.length);
+    var b = atob(d.replace(/-/g, '+').replace(/_/g, '/')), out = new Uint8Array(b.length);
     for (var i = 0; i < b.length; i++) out[i] = b.charCodeAt(i);
     return out;
   };
-  var text = function (u8) { return new TextDecoder().decode(u8); };
-  var missing = function () {
-    // No plan in the link (or part of it was lost): still a fine page for the app itself.
-    if (data || code || me) {
-      el('title').textContent = "This invite link is missing a piece";
-      el('lead').textContent = 'Ask them to send the plan again. You can still get Last App now.';
-      el('getText').textContent = el('getText2').textContent = 'Download Last App';
-      el('fine').hidden = true;
-    }
+  // Without these the page still works, it just can't say whose circle it is.
+  if (!window.crypto || !crypto.subtle || !window.fetch) return;
+  // One-way sums of the key: where the locked invite waits, and what unlocks it. Same as the app.
+  var sum = function (what) {
+    var a = new TextEncoder().encode('last-app plan v1 ' + what + ':'), k = bytes(key), all = new Uint8Array(a.length + k.length);
+    all.set(a); all.set(k, a.length);
+    return crypto.subtle.digest('SHA-256', all);
   };
-  // A short link (/p#<key>): the plan is not in the link. Its locked copy is fetched and
-  // opened right here with the key after the "#", which never leaves this phone.
-  var short = /^\/p\/?$/.test(location.pathname);
-  var openLink = '';
-  if (short) {
-    var parts = /^([A-Za-z0-9_-]{16})([A-Za-z0-9]{2})?$/.exec(data);
-    if (!parts || !window.crypto || !crypto.subtle) return missing();
-    var tag = parts[2] || '';
-    me = '';
-    openLink = 'lastapp:///family?join=s&s=' + parts[1] + (tag ? '&me=' + tag : '');
-    // The app can open it even if this page can't show the names (no internet, old browser).
-    showOpen();
-    var secret = bytes(parts[1]);
-    // One-way sums of the key, each with its own label: where the locked copy is parked, and the lock.
-    var sum = function (what) {
-      var l = new TextEncoder().encode('last-app plan v1 ' + what + ':');
-      var seed = new Uint8Array(l.length + secret.length);
-      seed.set(l); seed.set(secret, l.length);
-      return crypto.subtle.digest('SHA-256', seed);
-    };
-    var b64 = function (buf) { return btoa(String.fromCharCode.apply(null, new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
-    var kc = '';
-    sum('spot')
-      .then(function (spot) { kc = b64(spot).slice(0, 22); return fetch('https://last-app-codes.vercel.app/api/plan?code=' + kc); })
-      .then(function (r) { if (r.status === 404) throw 'gone'; if (!r.ok) throw 0; return r.json(); })
-      .then(function (j) {
-        var locked = bytes(String(j.d || ''));
-        if (locked[0] !== 1) throw 0;
-        return sum('lock')
-          .then(function (k) { return crypto.subtle.importKey('raw', k, 'AES-GCM', false, ['decrypt']); })
-          .then(function (k) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: locked.slice(1, 13), additionalData: new TextEncoder().encode(kc) }, k, locked.slice(13)); });
-      })
-      .then(function (buf) { data = text(new Uint8Array(buf)); read(tag); })
-      .catch(function (why) {
-        if (why !== 'gone') return; // can't reach it right now: the plain page and the button still work
-        el('title').textContent = 'This invite has run out';
-        el('lead').textContent = 'Invites last 30 days. Ask them to send the plan again. You can still get Last App now.';
-        el('getText').textContent = el('getText2').textContent = 'Download Last App';
-        el('fine').hidden = true;
-        el('open').hidden = true;
-      });
-    return;
-  }
-  read();
-
-  // `tag`: two letters that stand for the person a short link was made for (same sum as the app's whoTag).
-  function whoTag(id) {
-    var T = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', h = 2166136261;
-    for (var i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619) >>> 0;
-    return T.charAt(h % 62) + T.charAt(Math.floor(h / 62) % 62);
-  }
-  function read(tag) {
-  var ok = /^[A-Za-z0-9_-]+$/.test(data);
-  if (!ok) return missing();
-  if (data.charAt(0) === '2') {
-    if (!('DecompressionStream' in window)) return; // old browser: the plain page still works
-    new Response(new Blob([bytes(data.slice(1))]).stream().pipeThrough(new DecompressionStream('deflate-raw')))
-      .arrayBuffer()
-      .then(function (buf) {
-        var l = JSON.parse(text(new Uint8Array(buf)));
-        if (!Array.isArray(l) || !Array.isArray(l[14])) throw 0;
-        var people = l[14].map(function (p) { return { i: p[0], n: p[1] }; });
-        if (tag) { var fits = people.filter(function (p) { return whoTag(String(p.i)) === tag; }); if (fits.length === 1) me = fits[0].i; }
-        show({ f: l[1], g: l[2], p: people });
-      })
-      .catch(missing);
-    return;
-  }
-  try {
-    var plan = JSON.parse(text(bytes(data)));
-    if (!plan || plan.v !== 1 || !Array.isArray(plan.p)) throw 0;
-    show(plan);
-  } catch (e) { missing(); }
-  }
-
-  function showOpen() {
-    var open = el('open');
-    open.href = openLink || 'lastapp:///family?join=' + data + (code ? '&code=' + code : '') + (me ? '&me=' + me : '');
-    // Not an iPhone: the app can't be installed here, so say so plainly.
-    var ua = navigator.userAgent || '';
-    var apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && 'ontouchend' in document);
-    open.hidden = !apple;
-    if (!apple) {
-      el('fine').textContent = /Android/.test(ua)
-        ? 'Last App is on iPhone for now. Ask them to tell you the meeting place.'
-        : 'Open this link on your iPhone to join.';
-    }
-  }
-
-  function show(plan) {
-  var clip = function (s, n) { return String(s == null ? '' : s).slice(0, n).trim(); };
-  var from = clip(plan.f, 40);
-  var first = from.split(/\s+/)[0];
-  if (from) {
-        el('title').textContent = from + ' invited you to be part of their emergency plan';
-    el('lead').textContent = 'If phones and the internet ever go down, ' + first + ' wants a meeting point with you that works offline.';
-    el('getText').textContent = el('getText2').textContent = 'Download to join ' + first;
-    el('stickTitle').textContent = 'Join ' + first + "'s plan";
-    var group = clip(plan.g, 40);
-    if (group) el('lead').textContent = first + ' wants you in ' + group + ': a meeting point that works offline if phones and the internet ever go down.';
-    // A personal link greets the person it was made for.
-    var you = '';
-    plan.p.forEach(function (p) { if (me && p && p.i === me) you = clip(p.n, 40).split(/\s+/)[0]; });
-    if (you) el('title').textContent = you + ', ' + from + ' invited you to be part of their emergency plan';
-    document.title = from + ' invited you to an emergency plan | Last App';
-  }
-
-  // Who is in it: a row of initials, with an empty seat for you.
-  var names = plan.p.map(function (p) { return clip(p && p.n, 40); }).filter(Boolean);
-  var colors = ['#1c8361', '#e8601e', '#3b6fd4', '#b0489a', '#c9952b', '#2a8f9c'];
-  var faces = el('faces');
-  names.slice(0, 6).forEach(function (n, i) {
-    var f = make('div', 'face', n.charAt(0).toUpperCase());
-    f.style.background = colors[i % colors.length];
-    faces.appendChild(f);
-  });
-  if (faces.childNodes.length) {
-    faces.hidden = false;
-    var who = el('who');
-    var shown = names.slice(0, 4);
-    who.textContent = names.length > 4 ? shown.join(', ') + ' and ' + (names.length - 4) + ' more' : shown.length > 1 ? shown.slice(0, -1).join(', ') + ' and ' + shown[shown.length - 1] : shown[0];
-    who.hidden = false;
-  }
-
-  showOpen();
-  }
+  var spot = '';
+  sum('spot')
+    .then(function (s) {
+      spot = btoa(String.fromCharCode.apply(null, new Uint8Array(s))).replace(/\+/g, '-').replace(/\//g, '_').slice(0, 22);
+      return fetch('https://last-app-codes.vercel.app/api/plan?code=' + spot);
+    })
+    .then(function (r) { if (r.status === 404) throw 'gone'; if (!r.ok) throw 0; return r.json(); })
+    .then(function (j) {
+      var b = bytes(String(j.d || ''));
+      if (b[0] !== 1) throw 0;
+      return sum('lock')
+        .then(function (k) { return crypto.subtle.importKey('raw', k, 'AES-GCM', false, ['decrypt']); })
+        .then(function (k) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(1, 13), additionalData: new TextEncoder().encode(spot) }, k, b.slice(13)); });
+    })
+    .then(function (b) {
+      var note = JSON.parse(new TextDecoder().decode(b));
+      if (note.t === 'taken') throw 'used';
+      var card = note.card || {};
+      from = String(card.name || '').slice(0, 40).trim();
+      if (!from) return;
+      if (card.home) home = [card.home.label, card.home.town].filter(Boolean).join(', ').slice(0, 160);
+      say('face', from.charAt(0).toUpperCase());
+      say('title', 'Join ' + from + '’s trusted circle');
+      document.title = 'Join ' + from + '’s trusted circle | Last App';
+      if (noPhone) forOthers();
+    })
+    .catch(function (why) {
+      if (why === 'gone') plain('This invite has run out', 'Ask your friend to send you a new one.');
+      if (why === 'used') plain('This invite was already used', 'Each invite is for one person. Ask your friend for a new one.');
+    });
 })();
 </script>
 </body>

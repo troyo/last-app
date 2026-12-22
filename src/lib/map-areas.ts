@@ -10,13 +10,32 @@ export const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
 export const TILE_LIMIT = 2800; // stay safely under OpenFreeMap's 3,000 per download
 export const MAX_DETAIL = 14; // street-level; the map can't go finer than this
 const MIN_ZOOM = 4;
-const AVG_TILE_BYTES = 16 * 1024; // rough average for a vector tile
+const AVG_TILE_BYTES = 48 * 1024; // measured on a busy city (Miami); quiet places take less
 
 export const AREA_SIZES = [
-  { id: 'neighborhood', label: 'Neighborhood', miles: 5, hint: 'Walking distance' },
-  { id: 'town', label: 'Town', miles: 15, hint: 'Your town and around it' },
-  { id: 'region', label: 'Region', miles: 40, hint: 'A day’s drive on back roads' },
-  { id: 'wide', label: 'Wide area', miles: 120, hint: 'State-sized, main roads and towns' },
+  // `short` is for the one-row size picker on the save screen.
+  {
+    id: 'neighborhood',
+    label: 'Neighborhood',
+    short: 'Nearby',
+    miles: 5,
+    hint: 'Walking distance',
+  },
+  { id: 'town', label: 'Town', short: 'Town', miles: 15, hint: 'Your town and around it' },
+  {
+    id: 'region',
+    label: 'Region',
+    short: 'Region',
+    miles: 40,
+    hint: 'A day’s drive on back roads',
+  },
+  {
+    id: 'wide',
+    label: 'Wide area',
+    short: 'Wide',
+    miles: 120,
+    hint: 'State-sized, main roads and towns',
+  },
 ] as const;
 export type AreaSizeId = (typeof AREA_SIZES)[number]['id'];
 
@@ -31,6 +50,42 @@ export function boundsAround(lng: number, lat: number, miles: number): Bounds {
     Math.min(lng + dLng, 180),
     Math.min(lat + dLat, 85),
   ];
+}
+
+// The map draws the whole world this many pixels wide at zoom 0, twice that at zoom 1, and on.
+const WORLD = 512;
+const AROUND = 24901; // miles around the equator
+const mercator = (lat: number) =>
+  (1 - Math.log(Math.tan((lat * Math.PI) / 360 + Math.PI / 4)) / Math.PI) / 2;
+const unmercator = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI;
+
+/** A square frame drawn over the map, in pixels: its side, and how far its middle sits from the
+ * middle of the map (down and right are plus). */
+export type Frame = { side: number; x: number; y: number };
+
+/** What's inside the frame, with the map's middle and zoom. */
+export function boundsInFrame([lng, lat]: [number, number], zoom: number, f: Frame): Bounds {
+  const world = WORLD * 2 ** zoom;
+  const x = (lng + 180) / 360 + f.x / world;
+  const y = mercator(lat) + f.y / world;
+  const half = f.side / 2 / world;
+  return [
+    Math.max((x - half) * 360 - 180, -180),
+    Math.max(unmercator(Math.min(y + half, 0.99)), -85),
+    Math.min((x + half) * 360 - 180, 180),
+    Math.min(unmercator(Math.max(y - half, 0.01)), 85),
+  ];
+}
+
+/** The other way: where the map has to sit so the frame reaches `miles` each way from a place. */
+export function viewForFrame([lng, lat]: [number, number], miles: number, f: Frame) {
+  const zoom = Math.log2((AROUND * Math.cos((lat * Math.PI) / 180) * f.side) / (WORLD * 2 * miles));
+  const world = WORLD * 2 ** zoom;
+  const center: [number, number] = [
+    lng - (f.x / world) * 360,
+    unmercator(mercator(lat) - f.y / world),
+  ];
+  return { center, zoom };
 }
 
 const tileX = (lng: number, z: number) => Math.floor(((lng + 180) / 360) * 2 ** z);
@@ -110,5 +165,36 @@ export function outlineOf(b: Bounds) {
         ],
       ],
     },
+  };
+}
+
+/**
+ * Everything on the map except this box (or everything, with no box): the part that
+ * isn't saved, drawn striped so nobody mistakes it for a map that's broken or loading.
+ */
+export function outsideOf(b?: Bounds) {
+  const world = [
+    [-180, -85],
+    [180, -85],
+    [180, 85],
+    [-180, 85],
+    [-180, -85],
+  ];
+  // The hole runs the other way round from the outer ring.
+  const hole = b
+    ? [
+        [
+          [b[0], b[1]],
+          [b[0], b[3]],
+          [b[2], b[3]],
+          [b[2], b[1]],
+          [b[0], b[1]],
+        ],
+      ]
+    : [];
+  return {
+    type: 'Feature' as const,
+    properties: {},
+    geometry: { type: 'Polygon' as const, coordinates: [world, ...hole] },
   };
 }

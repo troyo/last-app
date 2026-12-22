@@ -1,19 +1,24 @@
-// The look of setup: the opening film (night turning to morning over the cabin) plays
-// full screen behind every step, with white words and dark glass cards on top. One shared
-// set of pieces, so every setup screen feels like the first one.
+// The look of setup: the opening film plays full screen behind every step, with white words
+// and dark glass cards on top. One shared set of pieces, so every setup screen feels like
+// the first one.
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
-import { useVideoPlayer, VideoView } from 'expo-video';
-import { ReactNode, useEffect } from 'react';
-import { Image, Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { ReactNode } from 'react';
+import {
+  Pressable,
+  StyleProp,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  ViewStyle,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { IconName, AppIcon, Text } from './ui';
+import { Book, useBook } from './Book';
+import { Film, FILM_DARK, Sunrise } from './Film';
 
-export const NIGHT = '#1B3A4E'; // shown for the split second before the film starts
-
-// The film plays night to morning and then back again (16 s), so the loop has no hard cut.
-const FILM_SECONDS = 16;
-// Where the film was when a setup screen last looked, shared by every Scene.
-let seen: { at: number; when: number } | null = null;
+const GROUND = '#050F0F'; // the bottom edge of every clip
 
 /** Colors for anything drawn on top of the film. */
 export const ON = {
@@ -28,54 +33,60 @@ export const ON = {
 };
 
 /**
- * The film, full screen, with everything else drawn over it.
- * `dim` darkens the whole picture for pages with a lot to read (0 = just the film and
- * the soft fade at the bottom, as on the very first page).
+ * The film, full screen, with everything else drawn over it. With `page` it is the welcome
+ * film at that page; without, it is the film's last scene, for the steps that follow.
+ * `dim` darkens the whole picture for pages with a lot to read.
+ * On a folding phone held open the film fills the left page and the right one stays dark.
  */
-export function Scene(props: { children: ReactNode; dim?: number }) {
-  const player = useVideoPlayer(require('../../assets/video/opening-loop.mp4'), (p) => {
-    p.loop = true;
-    p.muted = true;
-    // Carry on from where the last setup screen left the film, so moving between
-    // screens feels like one continuous scene instead of night starting over.
-    if (seen) p.currentTime = (seen.at + (Date.now() - seen.when) / 1000) % FILM_SECONDS;
-    p.play();
-  });
-  useEffect(() => {
-    const tick = setInterval(() => {
-      try {
-        seen = { at: player.currentTime, when: Date.now() };
-      } catch {
-        // the player is gone: keep the last spot we saw
-      }
-    }, 250);
-    return () => clearInterval(tick);
-  }, [player]);
+export function Scene(props: { children: ReactNode; page?: number; dim?: number }) {
+  const book = useBook();
+  const { height } = useWindowDimensions();
+  // Words can't shrink as much as the picture does, so on a short screen (iPhone SE, a closed
+  // folding phone) the film moves up a little to keep the family clear of the headline.
+  const lift = book ? 0 : Math.round(Math.min(64, Math.max(0, (760 - height) * 0.68)));
   return (
-    <View style={{ flex: 1, backgroundColor: NIGHT }}>
+    <View style={{ flex: 1, backgroundColor: book ? '#071A20' : FILM_DARK }}>
       <StatusBar style="light" />
-      <View style={StyleSheet.absoluteFill} pointerEvents="none">
-        <VideoView
-          player={player}
-          style={StyleSheet.absoluteFill}
-          contentFit="cover"
-          nativeControls={false}
-          allowsPictureInPicture={false}
-          playsInline
-        />
-        {/* Darkens the lower half so the white words are easy to read. */}
-        <Image
-          source={require('../../assets/illustrations/fade-dark.png')}
-          style={s.fade}
-          resizeMode="stretch"
-        />
-        {!!props.dim && (
+      <View
+        style={[StyleSheet.absoluteFill, s.film, book && { right: '50%' }]}
+        pointerEvents="none"
+        // Screen readers skip the film: the page itself says what it shows.
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <View style={[StyleSheet.absoluteFill, { top: -lift, bottom: lift }]}>
+          {props.page === undefined ? <Sunrise /> : <Film page={props.page} />}
+        </View>
+        {lift > 0 && <Floor height={lift} />}
+        {!!props.dim && !book && (
           <View
             style={[StyleSheet.absoluteFill, { backgroundColor: `rgba(7, 24, 30, ${props.dim})` }]}
           />
         )}
       </View>
       {props.children}
+    </View>
+  );
+}
+
+/** The film's own dark ground, carried on down to the bottom of the screen. */
+function Floor(props: { height: number }) {
+  const soft = 70; // how far it reaches up into the picture to hide the edge
+  return (
+    <View style={[s.floor, { height: props.height + soft }]}>
+      <Svg width="100%" height="100%">
+        <Defs>
+          <LinearGradient id="film-floor" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset={0} stopColor={GROUND} stopOpacity={0} />
+            <Stop
+              offset={(soft / (props.height + soft)) * 0.92}
+              stopColor={GROUND}
+              stopOpacity={1}
+            />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill="url(#film-floor)" />
+      </Svg>
     </View>
   );
 }
@@ -97,7 +108,9 @@ export function SceneButton(props: {
       style={({ pressed }) => [
         s.btn,
         !quiet && { backgroundColor: '#FFFFFF' },
-        (pressed || props.disabled) && { opacity: props.disabled ? 0.45 : 0.85 },
+        (pressed || props.disabled) && {
+          opacity: props.disabled ? 0.45 : 0.85,
+        },
         props.style,
       ]}
     >
@@ -137,7 +150,10 @@ export function SceneOption(props: {
       style={({ pressed }) => [
         s.glass,
         s.option,
-        p.on && { borderColor: '#FFFFFF', backgroundColor: 'rgba(8, 28, 24, 0.74)' },
+        p.on && {
+          borderColor: '#FFFFFF',
+          backgroundColor: 'rgba(8, 28, 24, 0.74)',
+        },
         pressed && { opacity: 0.85 },
       ]}
     >
@@ -186,7 +202,15 @@ export const sceneType = StyleSheet.create({
 });
 
 const s = StyleSheet.create({
-  fade: { position: 'absolute', left: 0, right: 0, bottom: 0, width: '100%', height: '70%' },
+  film: { overflow: 'hidden' },
+  floor: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  side: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 6,
+    padding: 28,
+  },
   btn: {
     borderRadius: 999,
     paddingVertical: 16,
@@ -202,7 +226,13 @@ const s = StyleSheet.create({
     borderRadius: 22,
     padding: 16,
   },
-  option: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderWidth: 1.5 },
+  option: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    borderWidth: 1.5,
+  },
   optionIcon: {
     width: 44,
     height: 44,
@@ -214,3 +244,47 @@ const s = StyleSheet.create({
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
   dot: { height: 8, borderRadius: 4 },
 });
+
+/**
+ * Setup screens on a folding phone held open: the film gets the left page to itself, and the
+ * questions and buttons sit on the right page. On a normal phone it changes nothing.
+ * `bare` leaves the left page with no words, for when the film itself is the story.
+ */
+export function SceneSpread(props: { children: ReactNode; bare?: boolean }) {
+  const book = useBook();
+  if (!book) return <>{props.children}</>;
+  return (
+    <Book
+      plain
+      night
+      left={
+        props.bare ? null : (
+          <View style={s.side}>
+            <Text style={{ color: ON.text, fontSize: 30, fontWeight: '800' }}>Last App</Text>
+            <Text style={[sceneType.lead, { textAlign: 'center' }]}>
+              Calm, clear steps that work with no signal.
+            </Text>
+          </View>
+        )
+      }
+      right={props.children}
+    />
+  );
+}
+
+/**
+ * Keeps a setup page's words clear of the clock, the camera and the bottom edge. The scene
+ * itself runs edge to edge. An open book already leaves room at the sides, so only the top
+ * and bottom are added there.
+ */
+export function SceneSafe({ children }: { children: ReactNode }) {
+  const book = useBook();
+  return (
+    <SafeAreaView
+      style={{ flex: 1 }}
+      edges={book ? ['top', 'bottom'] : ['top', 'right', 'bottom', 'left']}
+    >
+      {children}
+    </SafeAreaView>
+  );
+}
