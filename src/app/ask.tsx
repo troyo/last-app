@@ -416,6 +416,13 @@ export default function Ask() {
           backgroundColor: t.card,
           borderTopColor: t.border,
           paddingBottom: typing ? 10 : Math.max(insets.bottom, 10),
+          // A closed Duo keeps pages clear of its clock; the bar still runs the whole way across.
+          ...(!book && {
+            marginLeft: -insets.left,
+            marginRight: -insets.right,
+            paddingLeft: 14 + insets.left,
+            paddingRight: 14 + insets.right,
+          }),
         },
       ]}
     >
@@ -544,7 +551,7 @@ const s = StyleSheet.create({
   },
   chipText: { fontSize: 16, lineHeight: 22, fontWeight: '700' },
   photo: { width: '100%', aspectRatio: 1.5, borderRadius: 16, overflow: 'hidden' },
-  bubble: { borderRadius: 22, paddingVertical: 12, paddingHorizontal: 16, maxWidth: '85%' },
+  bubble: { borderRadius: 22, paddingVertical: 12, paddingHorizontal: 16, maxWidth: '92%' },
   me: { alignSelf: 'flex-end', borderBottomRightRadius: 6 },
   thinking: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   body: { fontSize: 17, lineHeight: 26 },

@@ -308,7 +308,8 @@ export function Tile(props: {
           lineHeight: line,
           textAlign: 'center',
         }}
-        numberOfLines={2}
+        // One long word shrinks to fit its line: over two lines iOS would break it instead.
+        numberOfLines={props.title.includes(' ') ? 2 : 1}
         // With bigger text on a small iPhone, shrink a touch before cutting a word off.
         adjustsFontSizeToFit
         minimumFontScale={0.8}

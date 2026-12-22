@@ -80,16 +80,7 @@ export function PlaceLayers(props: {
         onPress={props.onPress}
         hitbox={{ top: 14, right: 14, bottom: 14, left: 14 }}
       >
-        <Layer
-          id="main-pins"
-          type="symbol"
-          layout={{
-            'icon-image': ['concat', 'pin-', ['get', 'kind']],
-            'icon-size': 0.44,
-            'icon-allow-overlap': true,
-            'icon-ignore-placement': true,
-          }}
-        />
+        {/* Names under pins: the layer on top is placed first, and the names go round it. */}
         {props.labels && (
           <Layer
             id="main-names"
@@ -100,13 +91,25 @@ export function PlaceLayers(props: {
               'text-size': 15,
               // Under the pin, or wherever there's room when two places sit close together.
               'text-variable-anchor': ['top', 'bottom', 'left', 'right'],
-              'text-radial-offset': 1.7,
+              'text-radial-offset': 2,
               'text-justify': 'auto',
               'text-max-width': 9,
             }}
             paint={NAME}
           />
         )}
+        <Layer
+          id="main-pins"
+          type="symbol"
+          layout={{
+            'icon-image': ['concat', 'pin-', ['get', 'kind']],
+            'icon-size': 0.44,
+            'icon-allow-overlap': true,
+            // Takes up its room, so no name is written across another pin.
+            'icon-ignore-placement': false,
+            'icon-padding': 0,
+          }}
+        />
       </GeoJSONSource>
     </>
   );
