@@ -354,6 +354,8 @@ export type ShowPic = keyof typeof P;
 export type ShowStep = {
   /** A few plain words. Shown big and read aloud. */
   say: string;
+  /** The rest of the step, when it has more to say. Shown smaller, and read aloud too. */
+  more?: string;
   /** One picture, or two that swap to show the movement. */
   pics: number[];
   /** Swap the pictures in time with this many beats a minute (CPR pushes). */
@@ -469,7 +471,7 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
       pics: [P.heatCoolA, P.heatCoolB],
       holdMs: 600,
     },
-    { say: 'Put wet cloths on the neck, armpits and groin.', pics: [P.heatCloths] },
+    { say: 'Put wet cloths on the neck, armpits and groin.', more: 'Re-wet them often.', pics: [P.heatCloths] },
     {
       say: 'Fully awake? Give small sips of water. Sleepy or confused? No drinks.',
       pics: [P.sipWater],
@@ -737,7 +739,7 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
       say: 'Put on layers now. Snug next to your skin, thick in the middle, windproof on top.',
       pics: [P.warmLayers],
     },
-    { say: 'Cover your head, neck, hands and feet.', pics: [P.warmCover] },
+    { say: 'Cover your head, neck, hands and feet.', more: 'Dry socks matter most.', pics: [P.warmCover] },
     { say: 'Stay dry. Change out of anything damp.', pics: [P.coldDry] },
     {
       say: 'Pick the smallest room. Close the door. Hang blankets over the windows.',
@@ -836,7 +838,7 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
       pics: [P.seizureShakeA, P.seizureShakeB],
       holdMs: 350,
     },
-    { say: 'Move hard and sharp things away.', pics: [P.seizureClear] },
+    { say: 'Move hard and sharp things away.', more: 'Ease them to the floor if they are not there already.', pics: [P.seizureClear] },
     {
       say: 'Gently turn them onto one side, mouth toward the floor, so spit can drain.',
       pics: [P.seizureTurn],
@@ -848,7 +850,7 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
       minutes: 5,
     },
     { say: 'Never put anything in their mouth.', pics: [P.seizureNoMouth] },
-    { say: 'When the shaking stops, keep them on their side.', pics: [P.recovery] },
+    { say: 'When the shaking stops, keep them on their side.', more: 'Tilt the head back a little to keep the airway open.', pics: [P.recovery] },
     {
       say: 'Stay with them and talk calmly. Sleepy and confused is normal.',
       pics: [P.seizureStay],
@@ -866,7 +868,7 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
       minutes: 10,
     },
     { say: 'Keep going until their pee is pale yellow.', pics: [P.orsPee] },
-    { say: 'Make a fresh batch every day.', pics: [P.orsFresh] },
+    { say: 'Make a fresh batch every day.', more: 'Throw away what is left after 24 hours.', pics: [P.orsFresh] },
   ],
   wound: [
     { say: 'Wash your hands first.', pics: [P.washHandsA, P.washHandsB], holdMs: 700 },
@@ -883,7 +885,7 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
       say: 'Pat it dry. Put on a thin layer of ointment if you have it.',
       pics: [P.woundOintment],
     },
-    { say: 'Cover it with a clean bandage or cloth.', pics: [P.woundCover] },
+    { say: 'Cover it with a clean bandage or cloth.', more: 'Tape the edges.', pics: [P.woundCover] },
     {
       say: 'Change it every day. Draw around any redness to see if it grows.',
       pics: [P.woundCheck],
@@ -1062,7 +1064,7 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
     { say: 'Never cut water to save it.', pics: [P.sipWater] },
   ],
   sick: [
-    { say: 'Give them their own space, away from the others.', pics: [P.sickApart] },
+    { say: 'Give them their own space, away from the others.', more: 'A separate room, or a corner with a sheet hung up.', pics: [P.sickApart] },
     { say: 'Pick one person to care for them. Everyone else stays out.', pics: [P.sickOne] },
     {
       say: 'Wash your hands every time you leave them.',
@@ -1088,9 +1090,9 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
       pics: [P.garDigA, P.garDigB],
       holdMs: 900,
     },
-    { say: 'Mix in rotted leaves, old manure or compost.', pics: [P.garCompost] },
+    { say: 'Mix in rotted leaves, old manure or compost.', more: 'Never use fresh manure on a bed you are about to plant.', pics: [P.garCompost] },
     {
-      say: 'Plant filling crops first: potatoes, beans, corn and squash.',
+      say: 'Plant filling crops first: potatoes, beans, corn and squash.', more: 'Add fast ones for food within weeks: radishes, lettuce and peas.',
       pics: [P.garCrops],
     },
     { say: 'Plant each seed about twice as deep as it is wide.', pics: [P.garSeed] },
@@ -1103,7 +1105,7 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
   ],
   birth: [
     {
-      say: 'Wash your hands and arms well with soap.',
+      say: 'Wash your hands and arms well with soap.', more: 'Lay out clean towels, a dry blanket, 2 clean strings or shoelaces, and a clean sharp blade or scissors. Boil the strings and blade if there is time.',
       pics: [P.washHandsA, P.washHandsB],
       holdMs: 700,
     },
@@ -1165,7 +1167,7 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
     },
   ],
   soap: [
-    { say: 'Save the white ash from hardwood fires.', pics: [P.soapAsh] },
+    { say: 'Save the white ash from hardwood fires.', more: 'No charcoal lumps, and never ash from painted or treated wood.', pics: [P.soapAsh] },
     {
       say: 'Fill a bucket with holes in the bottom with ash. Slowly pour rainwater through it.',
       pics: [P.soapDripA, P.soapDripB],
@@ -1196,7 +1198,7 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
     },
     { say: 'They are done when fruit bends like leather and vegetables snap.', pics: [P.keepDone] },
     { say: 'For meat, cut off all the fat. Slice it as thin as a pencil.', pics: [P.keepMeat] },
-    { say: 'Rub the strips all over with plenty of salt.', pics: [P.keepSalt] },
+    { say: 'Rub the strips all over with plenty of salt.', more: 'Hang them in sun and wind, or high over a small smoky fire that is warm, not hot.', pics: [P.keepSalt] },
     {
       say: 'Hang them in sun and wind, or high over a small smoky fire. Warm, not hot.',
       pics: [P.keepHangA, P.keepHangB],
@@ -1253,7 +1255,7 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
       pics: [P.watchTwo],
     },
     {
-      say: 'Watchers sit in the dark, away from the fire, where they can see the ways in.',
+      say: 'Watchers sit in the dark, away from the fire, where they can see the ways in.', more: 'They walk around quietly now and then, and check the fire, the sick and the food store.',
       pics: [P.watchDark],
     },
     {
@@ -1318,13 +1320,13 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
   chickens: [
     { say: 'Give them a dry house, out of the wind, that shuts tight.', pics: [P.chkCoop] },
     { say: 'Inside, put a pole to sleep on and a box of straw for laying.', pics: [P.chkPerch] },
-    { say: 'Give clean water every day.', pics: [P.chkWater] },
+    { say: 'Give clean water every day.', more: 'Hens stop laying without it.', pics: [P.chkWater] },
     {
       say: 'Let them out in the day to scratch for bugs and weeds. Add scraps.',
       pics: [P.chkScratchA, P.chkScratchB],
       holdMs: 600,
     },
-    { say: 'Shut them in every evening at dusk.', pics: [P.chkShut] },
+    { say: 'Shut them in every evening at dusk.', more: 'Foxes, raccoons, dogs and hawks all want them.', pics: [P.chkShut] },
     { say: 'Collect the eggs every day.', pics: [P.chkEggs] },
     {
       say: 'Not sure about an egg? Put it in water. Sinks, eat it. Floats, throw it out.',
@@ -1389,7 +1391,7 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
       pics: [P.deathBye],
     },
     {
-      say: 'Write down the name, the date, how they died and where they will be buried.',
+      say: 'Write down the name, the date, how they died and where they will be buried.', more: 'Keep their papers and personal things for the family.',
       pics: [P.deathNote],
     },
     {
@@ -1409,10 +1411,14 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
 };
 
 // The Rebuild cards: one screen for each step that has a picture, in the card's own words.
-// The words are the step's first sentence, plus the next one when the first is only a few words.
-const sayOf = (step: string) => {
+// The first sentence is the big line, plus the next one when the first is only a few words. The
+// rest of the step always comes with it: cutting it off once dropped the 30 chest pushes from
+// Drowning and the whole answer to "A bear attacks?".
+const wordsOf = (step: string): Pick<ShowStep, 'say' | 'more'> => {
   const parts = step.split(/(?<=[.?!])\s+/);
-  return parts[0].split(' ').length <= 4 && parts[1] ? `${parts[0]} ${parts[1]}` : parts[0];
+  const big = parts[0].split(' ').length <= 4 ? 2 : 1;
+  const more = parts.slice(big).join(' ');
+  return { say: parts.slice(0, big).join(' '), ...(more && { more }) };
 };
 for (const card of [...REBUILD_CARDS, ...TECH_CARDS, DROWNING, ...CRISIS_CARDS, ...FAMILY_CARDS, ...CLEANUP_CARDS, ...CAMP_CARDS]) {
   const pics = REBUILD_PICS[card.id];
@@ -1420,7 +1426,10 @@ for (const card of [...REBUILD_CARDS, ...TECH_CARDS, DROWNING, ...CRISIS_CARDS, 
   SHOW_ME[card.id] = Object.keys(pics)
     .map(Number)
     .sort((a, b) => a - b)
-    .map((i) => ({ say: sayOf(card.steps[i]), pics: [pics[i]] }));
+    .map((i) => ({ ...wordsOf(card.steps[i]), pics: [pics[i]] }));
 }
+
+/** Everything a step says, for reading aloud. */
+export const stepWords = (step: ShowStep) => (step.more ? `${step.say} ${step.more}` : step.say);
 
 export const hasShowMe = (id: string) => !!SHOW_ME[id];

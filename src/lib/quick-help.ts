@@ -288,7 +288,7 @@ const CARDS: QuickHelp[] = [
     ],
     dont: [
       'Never run a generator, grill or camp stove indoors or in a garage. The fumes can kill.',
-      'Throw out meat, milk, eggs and leftovers once the fridge has been off more than 4 hours and they’re no longer cold.',
+      'Don’t eat meat, milk, eggs or leftovers once the fridge has been off more than 4 hours, unless ice kept them cold. Throw them out, even if they look and smell fine.',
     ],
   },
   {
@@ -360,7 +360,7 @@ const CARDS: QuickHelp[] = [
       'Flowing water is better than still water. Clear is better than cloudy. Take it upstream of camps, roads and animals.',
       'No surface water? Dig a hole in a damp, low spot or on the outside bend of a dry stream. Wait for it to fill.',
       'At dawn, wipe dew off grass with a cloth and wring it into a cup.',
-      'Treat it before drinking. See the card “Make water safe to drink”.',
+      'Treat it before drinking. Open the “Make water safe to drink” card.',
     ],
     next: [
       'Each person needs about 1 gallon a day for drinking and cooking. More in heat.',
@@ -1335,7 +1335,7 @@ const CARDS: QuickHelp[] = [
       'Count your steps to judge distance. About 2,000 steps is 1 mile.',
       'Draw your own map as you learn the area: water, shelter, danger and neighbors.',
       'South of the equator the midday sun is in the north, and the North Star can’t be seen.',
-      'Lost anyway? Stop, stay put and use the Lost outdoors card.',
+      'Lost anyway? Stop, stay put and open the “Lost outdoors” card.',
     ],
     dont: [
       'Don’t travel at night unless you must.',

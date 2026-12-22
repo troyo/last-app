@@ -26,13 +26,13 @@ import { openPaywall } from '../../lib/paywall';
 import { useTier } from '../../lib/purchases';
 import { DiagramId, DIAGRAMS } from '../../lib/diagrams';
 import { findQuickHelp } from '../../lib/quick-help';
-import { readNext } from '../../lib/read-next';
+import { cardsNamed, readNext } from '../../lib/read-next';
 import { usePicture } from '../../lib/pictures';
 import { stepPicture } from '../../lib/step-pictures';
 import { useLibrary } from '../../lib/LibraryContext';
 import { noteOpened } from '../../lib/recent';
 import { leftOff, noteStep } from '../../lib/left-off';
-import { hasShowMe, SHOW_ME, ShowStep } from '../../lib/show-me';
+import { hasShowMe, SHOW_ME, ShowStep, stepWords } from '../../lib/show-me';
 import { HUES, useDark, useHues, useNight, useTheme } from '../../lib/theme';
 import { Book, BookPage, useBook } from '../../components/Book';
 
@@ -148,8 +148,20 @@ export function HelpCard({
   const show = hasShowMe(h.id) ? SHOW_ME[h.id] : null;
   const facts = (h.know ?? '').split(/(?<=[.?!])\s+/).filter(Boolean);
   const rebuild = h.group === 'rebuild';
+  // First aid and disasters get worse or better over days. A flat tire or a radio doesn't.
+  const lasting = !h.group || ['crisis', 'outage', 'family'].includes(h.group);
   // First aid and disasters: the screen must not go dark while someone's hands are busy.
   const urgent = !h.group || h.group === 'crisis';
+
+  // On many cards the picture steps already say everything, so the written list would only
+  // repeat them. The labelled drawings are only in the written list.
+  const covered =
+    !!show &&
+    !h.pictures &&
+    show.length === h.steps.length &&
+    show.every((step, i) => stepWords(step) === h.steps[i]);
+  // Nobody should meet an upgrade offer in the middle of an emergency.
+  const links = (...text: string[]) => <CardLinks text={text.join(' ')} self={h.id} free={urgent} />;
 
   // Where the advice comes from, easy to find: one line here, the full list with links below.
   const sources = (
@@ -240,14 +252,17 @@ export function HelpCard({
     <Card style={{ paddingBottom: 6 }}>
       {/* The section itself is already called "After that" for the skills. */}
       {!rebuild && (
-        <Text style={[s.cardTitle, { color: t.text }]}>Over the next hours and days</Text>
+        <Text style={[s.cardTitle, { color: t.text }]}>
+          {lasting ? 'Over the next hours and days' : 'Good habits and tips'}
+        </Text>
       )}
       {h.nextPicture && (
         <View style={{ marginTop: 8 }}>
           <Diagram id={h.nextPicture} />
         </View>
       )}
-      <Bullets items={h.next} kind={rebuild ? 'tip' : 'do'} />
+      <Bullets items={h.next} kind={lasting ? 'do' : 'tip'} />
+      {links(...h.next)}
     </Card>
   ) : null;
 
@@ -269,6 +284,7 @@ export function HelpCard({
         <Card style={{ backgroundColor: t.dangerTint, paddingBottom: 6 }}>
           <Text style={[s.cardTitle, { color: t.bad }]}>Get trained help if you see</Text>
           <Bullets items={h.danger} kind="warn" />
+          {links(...h.danger)}
           <Text style={{ color: t.text, fontSize: 16, lineHeight: 23, marginVertical: 8 }}>
             A neighbor with medical training, a clinic, a radio, or travel to find signal. Do
             everything you can to reach one.
@@ -285,6 +301,7 @@ export function HelpCard({
           ) : (
             <Text style={{ color: t.text, fontSize: 17, lineHeight: 25 }}>{h.know}</Text>
           )}
+          {links(h.know)}
         </Card>
       )}
 
@@ -367,14 +384,15 @@ export function HelpCard({
             <BookPage ref={scroller} safe={false} pad={18} top={4} contentContainerStyle={s.page}>
               {top}
               {show
-                ? show.map((step, i) => <ShowStepView key={i} id={id} step={step} n={i} />)
+                ? show.map((step, i) => <ShowStepView key={i} id={id} step={step} n={i} links={links(stepWords(step))} />)
                 : full}
             </BookPage>
           }
           right={
             <BookPage ref={aside} safe={false} pad={18} top={4} contentContainerStyle={s.page}>
-              {show && <SectionTitle>Every step in full</SectionTitle>}
-              {show && full}
+              {show && !covered && <SectionTitle>Every step in full</SectionTitle>}
+              {show && !covered && full}
+              {show && !covered && links(...h.steps)}
               {DONT}
               <SectionTitle>{rebuild ? 'After that' : 'What to do after'}</SectionTitle>
               {afterwards}
@@ -395,12 +413,13 @@ export function HelpCard({
         top={top}
         parts={[
           ...(show
-            ? show.map((step, i) => <ShowStepView key={i} id={id} step={step} n={i} />)
+            ? show.map((step, i) => <ShowStepView key={i} id={id} step={step} n={i} links={links(stepWords(step))} />)
             : []),
           <View key="full" style={{ gap: 12 }}>
             {/* With no pictures to walk through, the written steps are the guide. */}
-            {show && <SectionTitle>Every step in full</SectionTitle>}
-            {full}
+            {show && !covered && <SectionTitle>Every step in full</SectionTitle>}
+            {!covered && full}
+            {!covered && links(...h.steps)}
             {DONT}
           </View>,
           <View key="after" style={{ gap: 12 }}>
@@ -409,6 +428,7 @@ export function HelpCard({
           </View>,
         ]}
         steps={show?.length ?? 0}
+        detail={covered ? 'What not to do' : 'More detail'}
       />
     </>
   );
@@ -428,8 +448,38 @@ function SectionTitle({ children }: { children: string }) {
   );
 }
 
+/** A step that says "Open the X card" gets the card itself to tap, right under it. */
+function CardLinks({ text, self, free }: { text: string; self: string; free: boolean }) {
+  const t = useTheme();
+  const cards = cardsNamed(text).filter((c) => c.id !== self && !(free && cardLocked(c.id)));
+  return cards.map((c) => (
+    <Pressable
+      key={c.id}
+      onPress={() => router.push(`/help/${c.id}`)}
+      accessibilityRole="button"
+      style={({ pressed }) => [
+        s.cardLink,
+        { backgroundColor: t.soft },
+        pressed && { opacity: 0.7 },
+      ]}
+    >
+      <Text style={{ color: t.accent, fontSize: 17, fontWeight: '800', lineHeight: 22, flex: 1 }}>
+        {c.title}
+      </Text>
+      <Ionicons name="chevron-forward" size={20} color={t.accent} />
+    </Pressable>
+  ));
+}
+
 /** One picture step: a big picture, a few big words, and its timer or beat. */
-function ShowStepView({ id, step, n }: { id: string; step: ShowStep; n: number }) {
+function ShowStepView(props: {
+  id: string;
+  step: ShowStep;
+  n: number;
+  /** The cards this step tells them to open. */
+  links: React.ReactNode;
+}) {
+  const { id, step, n } = props;
   const t = useTheme();
   return (
     <View style={{ gap: 12 }}>
@@ -437,11 +487,15 @@ function ShowStepView({ id, step, n }: { id: string; step: ShowStep; n: number }
       <View
         style={{ flexDirection: 'row', gap: 12 }}
         accessible
-        accessibilityLabel={`Step ${n + 1}. ${step.say}`}
+        accessibilityLabel={`Step ${n + 1}. ${stepWords(step)}`}
       >
         <Text style={[s.stepNum, { color: t.accent }]}>{n + 1}</Text>
-        <Text style={[s.stepSay, { color: t.text }]}>{step.say}</Text>
+        <View style={{ flex: 1, gap: 6 }}>
+          <Text style={[s.stepSay, { color: t.text }]}>{step.say}</Text>
+          {step.more ? <Text style={[s.stepMore, { color: t.text }]}>{step.more}</Text> : null}
+        </View>
       </View>
+      {props.links}
       {step.beat ? (
         <Beat perMinute={step.beat} count={step.count ?? 30} />
       ) : step.minutes ? (
@@ -505,6 +559,8 @@ function Walk(props: {
   parts: React.ReactElement[];
   /** How many of the parts are picture steps. The bar on top is only for those. */
   steps: number;
+  /** What the button on the last step says: what comes right after the steps. */
+  detail: string;
 }) {
   const t = useTheme();
   const { bottom } = useSafeAreaInsets();
@@ -606,7 +662,7 @@ function Walk(props: {
                 : at < steps - 1
                   ? 'Next step'
                   : at === steps - 1
-                    ? 'More detail'
+                    ? props.detail
                     : 'What’s next'
             }
             onPress={() => (last ? router.back() : jump(at + 1))}
@@ -658,7 +714,8 @@ const s = StyleSheet.create({
   cardTitle: { fontSize: 20, fontWeight: '800', lineHeight: 26 },
   sectionTitle: { fontSize: 26, fontWeight: '800', lineHeight: 32 },
   stepNum: { fontSize: 32, fontWeight: '800', lineHeight: 36, minWidth: 24 },
-  stepSay: { fontSize: 24, fontWeight: '700', lineHeight: 31, flex: 1, paddingTop: 2 },
+  stepSay: { fontSize: 24, fontWeight: '700', lineHeight: 31, paddingTop: 2 },
+  stepMore: { fontSize: 19, lineHeight: 27 },
   beat: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -677,6 +734,16 @@ const s = StyleSheet.create({
     overflow: 'hidden',
   },
   label: { fontSize: 18, fontWeight: '800', lineHeight: 24 },
+  cardLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 48,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    marginVertical: 4,
+    borderRadius: 14,
+  },
   nextRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
   nextTitle: { flex: 1, fontSize: 17, fontWeight: '700', lineHeight: 22 },
 });

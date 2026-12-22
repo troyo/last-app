@@ -7,6 +7,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Heading, Row, Rows } from '../../components/blocks';
+import { howFor } from '../../components/NextUp';
 import { ShareRow } from '../../components/ShareCard';
 import { Card, Text } from '../../components/ui';
 import {
@@ -22,7 +23,7 @@ import { useTheme } from '../../lib/theme';
 import { Book, BookPage, useBook } from '../../components/Book';
 
 // One checklist. Tap a line to tick it; it's remembered on this phone.
-// "Why?" on a line opens a short, plain explanation of why it matters.
+// "Why?" on a line opens a short, plain explanation of why it matters, and the way to its guide.
 export default function ChecklistScreen() {
   const t = useTheme();
   const book = useBook();
@@ -50,6 +51,7 @@ export default function ChecklistScreen() {
           const key = itemKey(list.id, item.id);
           const on = isDone(key);
           const showWhy = open === key;
+          const how = howFor(item.id);
           return (
             <View
               key={item.id}
@@ -89,16 +91,18 @@ export default function ChecklistScreen() {
                     {item.text}
                   </Text>
                 </Pressable>
-                {item.why && (
+                {(item.why || how) && (
                   <Pressable
-                    onPress={() => setOpen(showWhy ? null : key)}
+                    onPress={() =>
+                      item.why ? setOpen(showWhy ? null : key) : router.push(`/help/${how}`)
+                    }
                     hitSlop={8}
                     accessibilityRole="button"
-                    accessibilityLabel={`Why: ${item.text}`}
+                    accessibilityLabel={`${item.why ? 'Why' : 'How'}: ${item.text}`}
                     style={s.whyBtn}
                   >
                     <Text style={{ color: t.accent, fontSize: 16, fontWeight: '800' }}>
-                      {showWhy ? 'Close' : 'Why?'}
+                      {showWhy ? 'Close' : item.why ? 'Why?' : 'How?'}
                     </Text>
                   </Pressable>
                 )}
@@ -106,6 +110,18 @@ export default function ChecklistScreen() {
               {showWhy && (
                 <View style={[s.why, { backgroundColor: t.soft }]}>
                   <Text style={{ color: t.text, fontSize: 15, lineHeight: 22 }}>{item.why}</Text>
+                  {how && (
+                    <Pressable
+                      onPress={() => router.push(`/help/${how}`)}
+                      accessibilityRole="button"
+                      style={s.how}
+                    >
+                      <Text style={{ color: t.accent, fontSize: 16, fontWeight: '800' }}>
+                        Show me how
+                      </Text>
+                      <Ionicons name="chevron-forward" size={18} color={t.accent} />
+                    </Pressable>
+                  )}
                 </View>
               )}
             </View>
@@ -234,5 +250,6 @@ const s = StyleSheet.create({
   },
   itemText: { flex: 1, fontSize: 16, lineHeight: 22 },
   whyBtn: { minWidth: 52, height: 44, alignItems: 'flex-end', justifyContent: 'center' },
+  how: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 },
   why: { marginLeft: 38, marginBottom: 12, padding: 12, borderRadius: 14 },
 });

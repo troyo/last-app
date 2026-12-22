@@ -686,7 +686,7 @@ const CARDS: Record<string, Key[]> = {
   'baby-care': ['cdcSafeSleep', 'aapColdWeather', 'aapPowerOut'],
   pets: ['cdcPets', 'readyPets'],
   'pet-hurt': ['vetEmergency', 'vetHumanDrugs'],
-  chainsaw: ['cdcChainsaws', 'oshaChainsaws', 'oshaRoofs'],
+  chainsaw: ['cdcChainsaws', 'oshaChainsaws', 'oshaRoofs', 'esfiLines'],
   'roof-tarp': ['oshaRoofs', 'oshaLadders', 'doeTarps', 'cdcDamagedBuildings'],
   mold: ['cdcCleanup', 'cdcMold', 'cdcDamagedBuildings'],
   // Camping with no signal
