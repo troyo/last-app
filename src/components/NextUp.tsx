@@ -2,10 +2,13 @@
 // a sheet with why it matters and one button, so ticking one off never needs the whole list.
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Button, Text } from './ui';
+import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { Button, ColorIcon, Text } from './ui';
 import { guidePicture, Picture, Sheet } from './blocks';
 import { say } from './Floats';
-import { Checklist, goalChecklist, isDone, Item, itemKey, toggle } from '../lib/checklists';
+import { Checklist, isDone, Item, itemKey, toggle } from '../lib/checklists';
+import { ITEM_ART } from '../lib/art';
+import { areasOf, currentStep } from '../lib/plan';
 import { useTheme } from '../lib/theme';
 
 export type Need = { list: Checklist; item: Item };
@@ -125,11 +128,24 @@ const pictureFor = (id: string) => {
 /** The same, or the packed bag, for rows that need a picture. */
 export const needPicture = (id: string) => pictureFor(id) ?? guidePicture('camp-pack');
 
+/** What a line looks like: the thing itself, or a picture from its guide. */
+export function ItemPicture(props: { id: string; style?: StyleProp<ViewStyle>; size: number }) {
+  const art = ITEM_ART[props.id];
+  if (!art) return <Picture source={needPicture(props.id)} style={props.style} />;
+  return (
+    <Picture style={props.style}>
+      <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
+        <ColorIcon name={art} size={props.size} />
+      </View>
+    </Picture>
+  );
+}
+
 /** The first `n` lines they don't have yet. */
-export function nextNeeds(n: number, list: Checklist = goalChecklist()): Need[] {
+export function nextNeeds(n: number, list: Checklist = currentStep()): Need[] {
   const out: Need[] = [];
-  for (const g of list.groups)
-    for (const item of g.items)
+  for (const a of areasOf(list))
+    for (const item of a.items)
       if (out.length < n && !isDone(itemKey(list.id, item.id))) out.push({ list, item });
   return out;
 }
@@ -174,8 +190,12 @@ export function useNeedSheet(redraw: () => void) {
     <Sheet open={open} onClose={() => setOpen(false)}>
       {need && (
         <>
-          {!!pictureFor(need.item.id) && (
-            <Picture source={pictureFor(need.item.id)} style={{ borderRadius: 20 }} />
+          {(ITEM_ART[need.item.id] || pictureFor(need.item.id)) && (
+            <ItemPicture
+              id={need.item.id}
+              size={170}
+              style={{ borderRadius: 20, aspectRatio: undefined, height: 210 }}
+            />
           )}
           <Text style={{ color: t.text, fontSize: 25, fontWeight: '800', lineHeight: 31 }}>
             {need.item.text}
