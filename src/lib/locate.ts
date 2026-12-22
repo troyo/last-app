@@ -76,6 +76,30 @@ let refused = false;
 export const locationRefused = () => refused;
 
 /**
+ * Listens for live updates. MapLibre shuts location off when its last listener leaves, a moment
+ * later than it says it has, and a new listener added in that gap never hears anything. So the
+ * old one goes quiet at once but only leaves after a few seconds, when any new one is in place.
+ */
+function listen(onUpdate: (p: Position) => void): () => void {
+  let live = true;
+  const hear = (p: Position) => {
+    if (live) onUpdate(p);
+  };
+  LocationManager.addListener(hear as never);
+  return () => {
+    if (!live) return;
+    live = false;
+    setTimeout(() => {
+      try {
+        LocationManager.removeListener(hear as never);
+      } catch {
+        // already stopped
+      }
+    }, 3000);
+  };
+}
+
+/**
  * Returns null if the person says no, or no fix arrives in time.
  *
  * MapLibre's getCurrentPosition() only returns the last location the phone
@@ -88,6 +112,7 @@ export const locationRefused = () => refused;
 export function locate(timeoutMs = 20000): Promise<Fix | null> {
   return new Promise((resolve) => {
     let finished = false;
+    let stop: (() => void) | undefined;
     let best: { fix: Fix; fuzz: number } | null = null;
     const onUpdate = (p: Position) => {
       const fix = toFix(p);
@@ -102,11 +127,7 @@ export function locate(timeoutMs = 20000): Promise<Fix | null> {
       finished = true;
       if (fix) rememberGranted();
       clearTimeout(timer);
-      try {
-        LocationManager.removeListener(onUpdate as never);
-      } catch {
-        // already stopped
-      }
+      stop?.();
       resolve(fix);
     };
     const giveUp = () => finish(best?.fix ?? null);
@@ -123,7 +144,10 @@ export function locate(timeoutMs = 20000): Promise<Fix | null> {
         const saved = (await LocationManager.getCurrentPosition()) as Position | undefined;
         const known = toFix(saved);
         if (saved && known && !stale(saved) && fuzz(saved) <= GOOD_ENOUGH) return finish(known);
-        if (!finished) LocationManager.addListener(onUpdate as never);
+        if (finished) return;
+        stop = listen(onUpdate);
+        // It can answer on the spot, before there was anything to stop.
+        if (finished) stop();
       } catch {
         finish(null);
       }
@@ -141,15 +165,8 @@ export function followMe(onMove: (fix: Fix) => void): () => void {
     if (fix && !stale(p) && fuzz(p) <= 150) onMove(fix);
   };
   try {
-    LocationManager.addListener(onUpdate as never);
+    return listen(onUpdate);
   } catch {
     return () => {};
   }
-  return () => {
-    try {
-      LocationManager.removeListener(onUpdate as never);
-    } catch {
-      // already stopped
-    }
-  };
 }

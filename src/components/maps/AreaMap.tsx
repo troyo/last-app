@@ -4,6 +4,7 @@ import {
   GeoJSONSource,
   Layer,
   Map,
+  MapRef,
   NetworkManager,
   UserLocation,
 } from '@maplibre/maplibre-react-native';
@@ -86,10 +87,12 @@ function boxOf(spots: LonLat[]): Bounds {
   ];
 }
 
-// A straight line is shorter than the streets, and people walk about 3 miles an hour.
+// A straight line is shorter than the streets, and people walk about 3 miles an hour. Rounded up:
+// arriving early is better than running out of light.
 function away(p: Nearby): string {
   const far = `${formatMiles(p.miles)} ${p.direction}`;
-  const min = Math.max(1, Math.round((p.miles * 1.3 * 60) / 3));
+  const walk = (p.miles * 1.4 * 60) / 3;
+  const min = walk > 10 ? Math.ceil(walk / 5) * 5 : Math.max(1, Math.round(walk));
   return p.miles > 3 ? far : `${far}, about ${min} minutes on foot`;
 }
 
@@ -110,6 +113,8 @@ export function AreaMap() {
     fromWords?: string;
   }>();
   const camera = useRef<CameraRef>(null);
+  const map = useRef<MapRef>(null);
+  const mapSize = useRef({ width: 0, height: 0 });
   const { areas } = useAreas(); // keeps the list fresh
   const saved = areas.filter((a) => a.state === 'done');
   const [switchOpen, setSwitchOpen] = useState(false);
@@ -175,6 +180,8 @@ export function AreaMap() {
   const [view, setView] = useState<number[] | null>(null);
   const [moved, setMoved] = useState(false);
   const [looking, setLooking] = useState(false);
+  // True once they've started looking around, so the map no longer jumps to them.
+  const opened = useRef(false);
 
   // A saved map must never quietly fetch more over the internet (Android can switch the map's
   // network off; on iPhone the map simply can't be moved outside the area).
@@ -184,27 +191,78 @@ export function AreaMap() {
     return () => NetworkManager.setConnected(true);
   }, [plain]);
 
-  // The room left for places: clear of the buttons on top.
-  const padding = { top: insets.top + 96, right: 56, bottom: 64, left: 56 };
-  const show = (spots: LonLat[], duration = 800) =>
+  // The room left for places: clear of the buttons on top, with space for their names.
+  const padding = { top: insets.top + 90, right: 70, bottom: 92, left: 70 };
+  // What the map is showing, so it can fit it again when the panel grows or a Duo folds. Empty
+  // once someone moves the map themselves.
+  const showing = useRef<LonLat[]>([]);
+  const show = (spots: LonLat[], duration = 800) => {
+    showing.current = spots;
     camera.current?.fitBounds(boxOf(spots), { padding, duration });
+  };
+  const onMapSize = (width: number, height: number) => {
+    const was = mapSize.current;
+    mapSize.current = { width, height };
+    if (!was.width && !opened.current && !showing.current.length) showing.current = startSpots;
+    if (!was.width || (Math.abs(was.width - width) < 2 && Math.abs(was.height - height) < 2))
+      return;
+    if (showing.current.length) show(showing.current, 300);
+  };
+  // The map says where it is while it moves, but not always when a drag stops at its edge. So
+  // wait for it to go quiet, then take the last word.
+  const quiet = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(quiet.current), []);
+  const onMapMove = (e: {
+    nativeEvent: { center: number[]; bounds: number[]; userInteraction?: boolean };
+  }) => {
+    const { center: c, bounds: b, userInteraction } = e.nativeEvent;
+    if (userInteraction) {
+      opened.current = true;
+      showing.current = [];
+    }
+    clearTimeout(quiet.current);
+    quiet.current = setTimeout(() => {
+      if (c) setCenter([c[0], c[1]]);
+      if (b) setView([b[0], b[1], b[2], b[3]]);
+      if (userInteraction) setMoved(true);
+    }, 180);
+  };
+  /** The spot under the pin's tip: the middle of the map on screen. */
+  const underPin = async (): Promise<LonLat> => {
+    const { width, height } = mapSize.current;
+    try {
+      const at = width ? await map.current?.unproject([width / 2, height / 2]) : undefined;
+      if (at) return [at[0], at[1]];
+    } catch {
+      // use the map's own idea of its middle
+    }
+    return center;
+  };
   const firstSpots = (at: LonLat, places: (Nearby | undefined)[]): LonLat[] => [
     at,
     // One far-off place shouldn't shrink everything else to dots.
     ...places.filter((p): p is Nearby => !!p && p.miles < 4).map((p): LonLat => [p.lon, p.lat]),
   ];
 
-  // Find you quietly if you've said yes before, and keep up as you walk.
-  const opened = useRef(false);
+  // Keeps up as you walk, once the phone has found you.
+  const following = useRef<(() => void) | undefined>(undefined);
+  const follow = () => {
+    following.current ??= followMe(({ lon, lat }) => setMe([lon, lat]));
+  };
+  // Find you quietly if you've said yes before.
   useEffect(() => {
-    if (!canLocateQuietly()) return;
-    let stop: (() => void) | undefined;
     let gone = false;
+    const leave = () => {
+      gone = true;
+      following.current?.();
+      following.current = undefined;
+    };
+    if (!canLocateQuietly()) return leave;
     locate(60000).then((fix) => {
       if (gone || !fix) return;
       const here: LonLat = [fix.lon, fix.lat];
       setMe(here);
-      stop = followMe(({ lon, lat }) => setMe([lon, lat]));
+      follow();
       // Move to them only if they haven't started looking around already.
       if (!opened.current && !point && (!area || inside(area.bounds, here)))
         show(
@@ -214,10 +272,7 @@ export function AreaMap() {
           ),
         );
     });
-    return () => {
-      gone = true;
-      stop?.();
-    };
+    return leave;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -229,6 +284,7 @@ export function AreaMap() {
     if (fix) {
       const here: LonLat = [fix.lon, fix.lat];
       setMe(here);
+      follow();
       return here;
     }
     if (locationRefused())
@@ -244,7 +300,8 @@ export function AreaMap() {
     return null;
   };
   const goToMe = async () => {
-    const here = await findMe();
+    // Already found: go there at once. The dot keeps itself up to date.
+    const here = me ?? (await findMe());
     if (!here) return;
     setMoved(false);
     if (area && !inside(area.bounds, here)) {
@@ -291,7 +348,12 @@ export function AreaMap() {
   // Walking directions inside a saved map, worked out on the phone.
   const walk = useWalkState(area?.id);
   useWarmWalk(area?.id, walk.state === 'ready');
-  const [route, setRoute] = useState<{ route: WalkRoute; to: string; words: string } | null>(null);
+  const [route, setRoute] = useState<{
+    route: WalkRoute;
+    to: Spot;
+    words: string;
+    place?: Place;
+  } | null>(null);
   // Picking a spot by moving the map under a pin: where to go, or, when GPS can't find you,
   // where you're starting.
   const [plan, setPlan] = useState<{ step: 'to' } | { step: 'from'; to: Spot } | null>(null);
@@ -316,7 +378,9 @@ export function AreaMap() {
       return;
     }
     setPlan(null);
-    setRoute({ route: res.route, to: to.name, words: start.name });
+    const place = main.find((p) => p.lon === to.at[0] && p.lat === to.at[1]);
+    setMoved(false);
+    setRoute({ route: res.route, to, words: start.name, place });
     show(res.route.line);
   };
 
@@ -342,6 +406,7 @@ export function AreaMap() {
     if (meHere) findWay({ at: meHere, name: 'from you' }, to);
     else {
       setPlan({ step: 'from', to });
+      showing.current = [];
       camera.current?.flyTo({ center: to.at, zoom: 14, duration: 800 });
     }
   };
@@ -393,14 +458,44 @@ export function AreaMap() {
         ? [picked]
         : []
       : closest.flatMap((c) => (c.place ? [c.place] : []));
-  const start = boxOf(
-    point
-      ? [from, point]
-      : firstSpots(
-          from,
-          closest.map((c) => c.place),
-        ),
-  );
+  const startSpots = point
+    ? [from, point]
+    : firstSpots(
+        from,
+        closest.map((c) => c.place),
+      );
+
+  const { routeLine, routeEnds } = useMemo(() => {
+    const line = route?.route.line ?? [];
+    const dot = (at: LonLat, end: string): GeoJSON.Feature => ({
+      type: 'Feature',
+      properties: { end },
+      geometry: { type: 'Point', coordinates: at },
+    });
+    const of = (features: GeoJSON.Feature[]): GeoJSON.FeatureCollection => ({
+      type: 'FeatureCollection',
+      features,
+    });
+    return {
+      routeLine: of(
+        line.length > 1
+          ? [
+              {
+                type: 'Feature',
+                properties: {},
+                geometry: { type: 'LineString', coordinates: line },
+              },
+            ]
+          : [],
+      ),
+      // A place keeps its own pin at the end. A spot they pointed to gets a red one.
+      routeEnds: of(
+        route && line.length
+          ? [dot(line[0], 'start'), ...(route.place ? [] : [dot(route.to.at, 'end')])]
+          : [],
+      ),
+    };
+  }, [route]);
 
   const title = (words: string, onClose?: () => void) => (
     <View style={s.head}>
@@ -457,8 +552,8 @@ export function AreaMap() {
           disabled={finding}
           onPress={() =>
             to
-              ? findWay({ at: center, name: 'from the spot you picked' }, to)
-              : walkTo({ at: center, name: 'the spot you picked' })
+              ? underPin().then((at) => findWay({ at, name: 'from the spot you picked' }, to))
+              : underPin().then((at) => walkTo({ at, name: 'the spot you picked' }))
           }
         />
         {to && (
@@ -475,15 +570,16 @@ export function AreaMap() {
     panel = (
       <WalkPanel
         route={route.route}
-        to={route.to}
+        to={route.to.name}
         fromWords={route.words}
         onClose={() => {
           setRoute(null);
           if (picked) show([from, [picked.lon, picked.lat]]);
+          else home();
         }}
       />
     );
-  else if (past)
+  else if (past && !more)
     panel = (
       <>
         {title('Your saved map ends here')}
@@ -524,6 +620,7 @@ export function AreaMap() {
                     onPress={() => {
                       if (!canWalk()) return;
                       setMore(false);
+                      showing.current = [];
                       setPlan({ step: 'to' });
                     }}
                   />,
@@ -601,7 +698,7 @@ export function AreaMap() {
   else
     panel = (
       <>
-        {title(meHere ? 'Closest to you' : 'Closest to the middle')}
+        {title(meHere ? 'Closest to you' : 'Closest to the middle of this map')}
         <View>
           {lines([
             ...closest.map(({ kind: k, place }) => (
@@ -647,28 +744,23 @@ export function AreaMap() {
   const sideW = side ? Math.round(screenW / 2) : 0;
   return (
     <View style={{ flex: 1, backgroundColor: t.solid, flexDirection: side ? 'row' : 'column' }}>
-      <View style={{ flex: 1 }}>
+      <View
+        style={{ flex: 1 }}
+        onLayout={(e) => onMapSize(e.nativeEvent.layout.width, e.nativeEvent.layout.height)}
+      >
         <Map
+          ref={map}
           style={{ flex: 1 }}
           mapStyle={plain ? BLANK_STYLE : MAP_STYLE}
           logo={false}
           attribution={false}
           compass={false}
-          onRegionDidChange={(e: {
-            nativeEvent: { center: number[]; bounds: number[]; userInteraction?: boolean };
-          }) => {
-            const { center: c, bounds: b, userInteraction } = e.nativeEvent;
-            if (c) setCenter([c[0], c[1]]);
-            if (b) setView([b[0], b[1], b[2], b[3]]);
-            if (userInteraction) {
-              opened.current = true;
-              setMoved(true);
-            }
-          }}
+          onRegionIsChanging={onMapMove}
+          onRegionDidChange={onMapMove}
         >
           <Camera
             ref={camera}
-            initialViewState={{ bounds: start, padding }}
+            initialViewState={{ bounds: boxOf(startSpots), padding }}
             // Stay inside the saved area, and no closer than its detail allows.
             maxBounds={area?.bounds}
             maxZoom={area ? Math.min(area.maxZoom + 2.5, 17) : 16}
@@ -691,56 +783,39 @@ export function AreaMap() {
               />
             </GeoJSONSource>
           )}
-          {route && (
-            <GeoJSONSource
-              id="walk-route"
-              data={{
-                type: 'Feature',
-                properties: {},
-                geometry: { type: 'LineString', coordinates: route.route.line },
+          {/* Always here, empty until there's a route, so the pins stay on top of the line. */}
+          <GeoJSONSource id="walk-route" data={routeLine}>
+            <Layer
+              id="walk-route-edge"
+              type="line"
+              layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+              paint={{ 'line-color': '#FFFFFF', 'line-width': 11 }}
+            />
+            <Layer
+              id="walk-route-line"
+              type="line"
+              layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+              paint={{ 'line-color': '#1A73E8', 'line-width': 7 }}
+            />
+          </GeoJSONSource>
+          <GeoJSONSource id="walk-ends" data={routeEnds}>
+            <Layer
+              id="walk-ends-dot"
+              type="circle"
+              paint={{
+                'circle-radius': 10,
+                'circle-color': ['match', ['get', 'end'], 'start', '#1F7A55', '#D32F2F'],
+                'circle-stroke-color': '#FFFFFF',
+                'circle-stroke-width': 3,
               }}
-            >
-              <Layer
-                id="walk-route-edge"
-                type="line"
-                layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-                paint={{ 'line-color': '#FFFFFF', 'line-width': 11 }}
-              />
-              <Layer
-                id="walk-route-line"
-                type="line"
-                layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-                paint={{ 'line-color': '#1A73E8', 'line-width': 7 }}
-              />
-            </GeoJSONSource>
-          )}
+            />
+          </GeoJSONSource>
           <PlaceLayers
-            places={route ? [] : shown}
-            main={plan?.step === 'to' ? [] : main}
+            places={route || plan ? [] : shown}
+            main={route ? (route.place ? [route.place] : []) : plan?.step === 'to' ? [] : main}
             labels={!plain}
             onPress={onPlacePress}
           />
-          {route && (
-            <GeoJSONSource
-              id="walk-start"
-              data={{
-                type: 'Feature',
-                properties: {},
-                geometry: { type: 'Point', coordinates: route.route.line[0] },
-              }}
-            >
-              <Layer
-                id="walk-start-dot"
-                type="circle"
-                paint={{
-                  'circle-radius': 9,
-                  'circle-color': '#1F7A55',
-                  'circle-stroke-color': '#FFFFFF',
-                  'circle-stroke-width': 3,
-                }}
-              />
-            </GeoJSONSource>
-          )}
           {me && <UserLocation />}
         </Map>
         {plan && (

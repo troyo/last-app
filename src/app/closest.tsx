@@ -47,7 +47,8 @@ function turnWords(a: number): string {
 // A straight line is shorter than the streets, and people walk about 3 miles an hour.
 function walkWords(miles: number): string {
   if (miles > 5) return '';
-  const min = Math.max(1, Math.round((miles * 1.3 * 60) / 3));
+  const walk = (miles * 1.4 * 60) / 3;
+  const min = walk > 10 ? Math.ceil(walk / 5) * 5 : Math.max(1, Math.round(walk));
   return min < 60
     ? `about a ${min} minute walk`
     : `about ${Math.round(min / 30) / 2} hours on foot`;

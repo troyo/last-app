@@ -85,6 +85,7 @@ function projector(lon0: number, lat0: number) {
 const MERGE = 1.2; // points closer than this (meters) are the same point
 const SNAP = 4; // a dead end this close to another line joins it
 const NAME_REACH = 6; // a street name applies to lines within this many meters
+const SIDEWALK = 18; // and to a footpath running beside it, which is its sidewalk
 
 class Grid {
   cells = new Map<string, number[]>();
@@ -355,8 +356,8 @@ export async function buildGraph(
     const my = (ys[a] + ys[b]) / 2;
     const ang = Math.atan2(ys[b] - ys[a], xs[b] - xs[a]);
     let name = -1;
-    let bestD = NAME_REACH;
-    const r = NAME_REACH;
+    const r = ew[e] === 'f' ? SIDEWALK : NAME_REACH;
+    let bestD = r;
     for (const id of new Set(nameGrid.near(mx - r, my - r, mx + r, my + r))) {
       const s = segs[id];
       const d = onSegment(mx, my, s.ax, s.ay, s.bx, s.by)[3];
