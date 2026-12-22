@@ -25,6 +25,7 @@ dark-fixes.json, in the dark copy's pixels (900 x 650). A shape is [x0,y0,x1,y1]
   amber    strong orange sun in the shape is background
   bg, fg   [x,y]: the patch of one color at this point is background / drawing
   feather  fade out the drawing's edge here
+  shade    the pale shadow under things in the shape is ground
   contrast [shape, k]: white on white in the shape gets k times clearer (clumps in a bad vial)
   smoke    redraw faint smoke, steam or motion lines here in light gray
 """
@@ -223,6 +224,11 @@ def cutout(p,fix):
     touch=np.bincount(gl[cv2.dilate(reg.astype(np.uint8),K(15))>0].ravel(),minlength=gn)
     ids=[i for i in np.nonzero((ga>60)&(gf>.8))[0] if i and gs[i][1]+gs[i][3]/2>H*.5 and gs[i][2]>1.6*gs[i][3] and touch[i]>.25*np.sqrt(ga[i])]
     ground=pick(gl,gn,ids)&~held
+    for q in fix.get('shade',[]):
+        # a shadow is the paper made darker, about the same in every color
+        rt=s/np.maximum(B,1); k=shape(reg.shape,q)&~held&(rt.mean(2)>.7)&(rt.mean(2)<.985)&(rt.max(2)-rt.min(2)<.13)&(rt[...,2]<rt[...,0]+.07)&(rt[...,1]<rt[...,0]+.02)
+        k=cv2.morphologyEx(k.astype(np.uint8),cv2.MORPH_OPEN,K(3)); kn,kl,ks=comps(k); ground|=(ks[:,4]>40)[kl]&(k>0)
+    ground&=~held
     # soft shadows and the patch's own rim: gray, no hard edge between them and the background
     soft=(dl<3)&(dl>-75)&(dc<10)&(GG<7)&~reg&~held
     rim=(dl<2)&(dl>-62)&(dc<12)&~reg
