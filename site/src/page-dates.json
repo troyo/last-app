@@ -27,22 +27,22 @@
  "disasters/earthquake/index.html": {
   "day": "2026-12-22",
   "first": "2026-12-10",
-  "print": "15e0a07fad24328d"
+  "print": "67ebe8a4b6ee297c"
  },
  "disasters/extreme-heat/index.html": {
   "day": "2026-12-22",
   "first": "2026-12-10",
-  "print": "280e1be2cfa67f77"
+  "print": "92fdb0fc0121ba04"
  },
  "disasters/flood/index.html": {
   "day": "2026-12-22",
   "first": "2026-12-10",
-  "print": "99d7a4d9bfcb2e29"
+  "print": "b42802acf3f5e477"
  },
  "disasters/hurricane/index.html": {
   "day": "2026-12-22",
   "first": "2026-12-10",
-  "print": "7537e4485d28193b"
+  "print": "f47896ea1bb80992"
  },
  "disasters/index.html": {
   "day": "2026-12-22",
@@ -52,17 +52,17 @@
  "disasters/tornado/index.html": {
   "day": "2026-12-22",
   "first": "2026-12-10",
-  "print": "a9806bbc0cb94129"
+  "print": "5bdf665e22799293"
  },
  "disasters/wildfire/index.html": {
   "day": "2026-12-22",
   "first": "2026-12-10",
-  "print": "6c9ac9c90c1788cc"
+  "print": "0ecac615ec610b02"
  },
  "disasters/winter-storm/index.html": {
   "day": "2026-12-22",
   "first": "2026-12-10",
-  "print": "963619c1fed8ace8"
+  "print": "34ea292e09cac1b2"
  },
  "glossary/index.html": {
   "day": "2026-12-22",
@@ -177,7 +177,7 @@
  "guides/how-to-build-a-shelter/index.html": {
   "day": "2026-12-22",
   "first": "2026-12-10",
-  "print": "6bc769842949462a"
+  "print": "c4564d62f4ab8e06"
  },
  "guides/how-to-build-with-mud-bricks/index.html": {
   "day": "2026-12-22",
@@ -217,7 +217,7 @@
  "guides/how-to-clean-and-cover-a-cut/index.html": {
   "day": "2026-12-22",
   "first": "2026-12-10",
-  "print": "4c5c044d48e27b91"
+  "print": "fe137a2eae82cea2"
  },
  "guides/how-to-clean-up-a-flooded-house-and-stop-mold/index.html": {
   "day": "2026-12-22",
@@ -452,7 +452,7 @@
  "guides/how-to-make-water-safe-to-drink/index.html": {
   "day": "2026-12-22",
   "first": "2026-12-10",
-  "print": "d2d54bd6075fb6d5"
+  "print": "a4b5d5b9ae114cf1"
  },
  "guides/how-to-make-your-phone-battery-last/index.html": {
   "day": "2026-12-22",
@@ -637,7 +637,7 @@
  "guides/overheating-how-to-cool-someone-down-fast/index.html": {
   "day": "2026-12-22",
   "first": "2026-12-10",
-  "print": "e3670f9df582180b"
+  "print": "15bc469ec207ab32"
  },
  "guides/pet-first-aid-when-there-is-no-vet/index.html": {
   "day": "2026-12-22",
@@ -752,7 +752,7 @@
  "help/need-to-leave/index.html": {
   "day": "2026-12-22",
   "first": "2026-12-10",
-  "print": "d5df60134deee93a"
+  "print": "14a78b0f9368db38"
  },
  "help/no-water/index.html": {
   "day": "2026-12-22",
@@ -767,7 +767,7 @@
  "help/someone-is-hurt/index.html": {
   "day": "2026-12-22",
   "first": "2026-12-10",
-  "print": "52a1334d6d860ce0"
+  "print": "58f541dd630481e8"
  },
  "help/storm-coming/index.html": {
   "day": "2026-12-22",

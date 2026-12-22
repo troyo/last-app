@@ -246,13 +246,13 @@ const cardUrl = (c) => `/guides/${slugify(h1Of(c))}/`;
 const byId = Object.fromEntries(CARDS.map((c) => [c.id, c]));
 
 const HAZ = {
-  hurricane: { slug: 'hurricane', h1: 'Hurricane preparedness: before, during and after' },
-  tornado: { slug: 'tornado', h1: 'Tornado safety: before, during and after' },
-  earthquake: { slug: 'earthquake', h1: 'Earthquake safety: before, during and after' },
-  wildfire: { slug: 'wildfire', h1: 'Wildfire safety: before, during and after' },
-  flood: { slug: 'flood', h1: 'Flood safety: before, during and after' },
-  winter: { slug: 'winter-storm', h1: 'Winter storm and blizzard survival' },
-  heat: { slug: 'extreme-heat', h1: 'Extreme heat: how to get through a heat wave' },
+  hurricane: { slug: 'hurricane', a: 'a hurricane', h1: 'Hurricane preparedness: before, during and after' },
+  tornado: { slug: 'tornado', a: 'a tornado', h1: 'Tornado safety: before, during and after' },
+  earthquake: { slug: 'earthquake', a: 'an earthquake', h1: 'Earthquake safety: before, during and after' },
+  wildfire: { slug: 'wildfire', a: 'a wildfire', h1: 'Wildfire safety: before, during and after' },
+  flood: { slug: 'flood', a: 'a flood', h1: 'Flood safety: before, during and after' },
+  winter: { slug: 'winter-storm', a: 'a winter storm', h1: 'Winter storm and blizzard survival' },
+  heat: { slug: 'extreme-heat', a: 'extreme heat', h1: 'Extreme heat: how to get through a heat wave' },
 };
 const hazUrl = (h) => `/disasters/${HAZ[h.id]?.slug || h.id}/`;
 const LIST = {
@@ -869,10 +869,10 @@ for (const h of d.HAZARDS) {
     <div class="cols"><article>
       ${introBlock(HAZARD_EXTRAS[h.id])}
       <div class="answer"><h2>The short answer</h2><p>${esc(`Before: ${h.before[0]} During: ${h.during[0]} After: ${h.after[0]}`)}</p></div>
-      ${sec('Get ready', 'Do these on a calm day.', h.before, 'check')}
-      ${sec('It’s happening', 'What to do right now.', h.during)}
+      ${sec(`How to prepare for ${m.a}`, 'Do these on a calm day.', h.before, 'check')}
+      ${sec(`What to do during ${m.a}`, 'What to do right now.', h.during)}
       ${picBlock}
-      ${sec('Afterwards', 'The hours and days after, on your own.', h.after)}
+      ${sec(`What to do after ${m.a}`, 'The hours and days after, on your own.', h.after)}
       ${sec('What not to do', 'These are the mistakes that hurt people.', h.dont, 'dont')}
       ${lockBox([`This ${lc(h.title)} plan saved on your phone, so it opens with no signal`, 'A prep list sized for your household and your area', 'Offline maps with walking directions, plus an arrow to the closest hospital', `${CARDS.length} built-in guides for power, water and first aid`], 'lock', 'There’s more for this in Last App')}
       ${faqBlock(HAZARD_EXTRAS[h.id])}
