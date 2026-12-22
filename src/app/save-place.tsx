@@ -180,7 +180,7 @@ export default function SavePlace() {
                 value={name}
                 onChangeText={setName}
                 maxLength={28}
-                placeholder="Boat ramp, trailhead, hotel"
+                placeholder="Such as boat ramp or hotel"
                 placeholderTextColor={t.muted}
                 returnKeyType="done"
                 clearButtonMode="while-editing"

@@ -8,7 +8,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Heading, PhotoTile, Row, Rows, Tiles, guidePicture } from '../components/blocks';
 import { Spread } from '../components/Book';
 import { Arrow, bearingTo, WayArrow } from '../components/HelpArrow';
-import { MyPlaces } from '../components/MyPlaces';
+import { MyPlaces, THERE } from '../components/MyPlaces';
 import { Button, Card, Text } from '../components/ui';
 import type { Art } from '../lib/art';
 import { useHeading } from '../lib/compass';
@@ -45,8 +45,6 @@ type LonLat = [number, number];
 /** Somewhere the arrow can point: a place on the built-in list, or one they saved (no kind). */
 type Spot = Omit<Nearby, 'id' | 'kind'> & { art: Art; kind?: PlaceKind; bearing: number };
 
-// Closer than this the phone can't tell you apart from the place, so the arrow would only spin.
-const THERE = 60 / 5280;
 const farWords = (p: Spot) =>
   p.miles < 0.1
     ? `${Math.max(60, Math.round((p.miles * 5280) / 10) * 10)} feet ${p.direction}`

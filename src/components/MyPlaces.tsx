@@ -10,6 +10,9 @@ import { Arrow, bearingTo } from './HelpArrow';
 
 type LonLat = [number, number];
 
+/** Closer than this (60 feet, in miles), you're there: a phone can't place you any better. */
+export const THERE = 60 / 5280;
+
 export function MyPlaces(props: {
   me: LonLat | null;
   /** Leave this one out: the page is already about it. */
@@ -27,7 +30,9 @@ export function MyPlaces(props: {
       <Rows>
         {list.map((p) => {
           const at: LonLat = [p.lon, p.lat];
-          const far = me && `${formatMiles(milesBetween(me, at))} ${directionTo(me, at)}`;
+          const miles = me ? milesBetween(me, at) : 0;
+          const here = !!me && miles < THERE;
+          const far = me && (here ? 'You’re here' : `${formatMiles(miles)} ${directionTo(me, at)}`);
           return (
             <Row
               key={p.id}
@@ -36,7 +41,7 @@ export function MyPlaces(props: {
               sub={far ?? 'Follow the arrow back'}
               label={`${p.name}${far ? `, ${far}` : ''}. Follow the arrow there`}
               end={
-                me && turn ? (
+                me && turn && !here ? (
                   <Arrow turn={turn(bearingTo(me, at))} size={36} color={t.accent} />
                 ) : undefined
               }

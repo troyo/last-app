@@ -19,7 +19,7 @@ import { MyPlaces } from './MyPlaces';
 import { useTier } from '../lib/purchases';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { closestFirst, labelArea, middleOf } from '../lib/area-names';
-import { canLocateQuietly, locate, locationRefused } from '../lib/locate';
+import { canLocateQuietly, JUST_NOW, locate, locationRefused } from '../lib/locate';
 import {
   Area,
   refreshAreas,
@@ -84,7 +84,8 @@ export function MapsScreen() {
     useCallback(() => {
       refreshAreas();
       // Only find you if you've already allowed it, so the prompt never appears unasked.
-      if (canLocateQuietly()) locate(60000).then((fix) => fix && setMe([fix.lon, fix.lat]));
+      if (canLocateQuietly())
+        locate(60000, JUST_NOW).then((fix) => fix && setMe([fix.lon, fix.lat]));
     }, []),
   );
   useEffect(() => {

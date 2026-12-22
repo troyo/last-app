@@ -352,6 +352,21 @@ export function AreaMap() {
     setMineId(p.id);
     show([from, [p.lon, p.lat]]);
   };
+  // Back from saving the spot under the pin: show it, so they can see it saved.
+  const savingSpot = useRef(false);
+  const knownPlaces = useRef(myPlaces);
+  const [savedId, setSavedId] = useState<string | null>(null);
+  useEffect(() => {
+    const before = knownPlaces.current;
+    knownPlaces.current = myPlaces;
+    const added = myPlaces.find((p) => !before.includes(p));
+    if (!savingSpot.current || !added) return;
+    savingSpot.current = false;
+    setPlan(null);
+    setSavedId(added.id);
+    openMine(added);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [myPlaces]);
   const openKind = (k: PlaceKind) => {
     opened.current = true;
     setMineId(undefined);
@@ -664,9 +679,10 @@ export function AreaMap() {
             label="Save this spot"
             kind="secondary"
             onPress={() =>
-              underPin().then(([lon, lat]) =>
-                router.push({ pathname: '/save-place', params: { lon, lat } }),
-              )
+              underPin().then(([lon, lat]) => {
+                savingSpot.current = true;
+                router.push({ pathname: '/save-place', params: { lon, lat } });
+              })
             }
           />
         )}
@@ -752,7 +768,7 @@ export function AreaMap() {
       <>
         {title(mine.name, home)}
         {note(
-          `${formatMiles(milesBetween(from, [mine.lon, mine.lat]))} ${directionTo(from, [mine.lon, mine.lat])}${meHere ? '' : ` ${params.fromWords ?? 'from the middle of the map'}`}`,
+          `${savedId === mine.id ? 'Saved. ' : ''}${formatMiles(milesBetween(from, [mine.lon, mine.lat]))} ${directionTo(from, [mine.lon, mine.lat])}${meHere ? '' : ` ${params.fromWords ?? 'from the middle of the map'}`}`,
         )}
         {area && (
           <Button

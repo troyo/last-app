@@ -140,6 +140,7 @@ const s = StyleSheet.create({
   way: {
     width: BOX,
     height: BOX,
+    marginBottom: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
