@@ -13,6 +13,7 @@
 //   'topic:camping' a guide topic page
 //   'grid:checklist' a grid-down page, by its slug ('grid:' alone is the grid-down hub)
 //   'tool:water'    a calculator: water, food or fridge
+//   'app:maps'      a page about choosing an app: storm, maps, ai or manual
 // The build stops if a link points at something that does not exist.
 
 /** Guides: what to read alongside each one. Shown as "Related guides" on the guide page. */
@@ -55,7 +56,7 @@ export const RELATED = {
   warm: ['cold', 'fire', 'firewood', 'haz:winter', 'sit:temp'],
   cool: ['heat', 'dehydration', 'haz:heat', 'sit:temp'],
   cook: ['food-cold', 'fire', 'burn', 'generator'],
-  phone: ['car-charge', 'solar-phone', 'radio-listen', 'grid:what-to-do-when-cell-service-is-down'],
+  phone: ['app:storm', 'car-charge', 'solar-phone', 'radio-listen', 'grid:what-to-do-when-cell-service-is-down'],
   generator: ['elec-safe', 'power', 'fuel', 'food-cold', 'topic:storm-cleanup'],
   'elec-safe': ['generator', 'power', 'chainsaw', 'topic:storm-cleanup'],
   'radio-listen': ['walkie', 'phone', 'grid:what-to-do-if-the-internet-goes-down', 'grid:what-to-do-when-cell-service-is-down'],
@@ -67,9 +68,9 @@ export const RELATED = {
   // outdoors
   fire: ['cook', 'warm', 'burn', 'firewood', 'skill:fire'],
   shelter: ['fire', 'cold', 'lost', 'camp-site', 'skill:shelter'],
-  lost: ['signal', 'find-way', 'shelter', 'camp-plan', 'cold'],
+  lost: ['app:maps', 'signal', 'find-way', 'shelter', 'camp-plan', 'cold'],
   signal: ['lost', 'find-way', 'walkie', 'camp-plan'],
-  'find-way': ['lost', 'signal', 'camp-plan', 'skill:shelter'],
+  'find-way': ['app:maps', 'lost', 'signal', 'camp-plan', 'skill:shelter'],
   // storm cleanup
   chainsaw: ['bleeding', 'elec-safe', 'roof-tarp', 'haz:hurricane', 'haz:tornado'],
   'roof-tarp': ['mold', 'chainsaw', 'broken-bone', 'haz:hurricane', 'haz:tornado'],
@@ -79,12 +80,12 @@ export const RELATED = {
 /** Topic pages: where else to go. Shown as "Related pages" on /guides/<topic>/. */
 export const TOPIC_SEE = {
   'first-aid': ['sit:hurt', 'list:3-days', 'prep:emergency-preparedness-checklist', 'topic:camping'],
-  'outdoor-survival': ['topic:camping', 'skill:water', 'skill:fire', 'skill:shelter', 'tool:water'],
-  camping: ['topic:outdoor-survival', 'topic:first-aid', 'skill:shelter'],
+  'outdoor-survival': ['app:manual', 'topic:camping', 'skill:water', 'skill:fire', 'skill:shelter', 'tool:water'],
+  camping: ['app:maps', 'topic:outdoor-survival', 'topic:first-aid', 'skill:shelter'],
   'power-outage': ['prep:power-outage-checklist', 'grid:', 'grid:checklist', 'grid:what-to-do-if-the-internet-goes-down', 'sit:power', 'tool:fridge', 'tool:water', 'haz:winter'],
   'storm-cleanup': ['haz:hurricane', 'haz:tornado', 'haz:flood', 'generator', 'elec-safe', 'food-cold', 'water', 'wound', 'sit:storm'],
-  'power-radio': ['topic:power-outage', 'grid:', 'grid:what-to-do-when-cell-service-is-down'],
-  'long-term-survival': ['list:1-year', 'tool:food', 'skill:food', 'topic:rebuild'],
+  'power-radio': ['app:ai', 'topic:power-outage', 'grid:', 'grid:what-to-do-when-cell-service-is-down'],
+  'long-term-survival': ['app:manual', 'list:1-year', 'tool:food', 'skill:food', 'topic:rebuild'],
 };
 
 /** Skill paths: guides in the same subject that are not steps on the path. */
@@ -96,18 +97,18 @@ export const PATH_MORE = {
 
 /** Disaster pages: the calculators and clean-up pages that go with each one. */
 export const HAZ_MORE = {
-  hurricane: ['prep:bug-out-bag-list', 'tool:water', 'tool:fridge', 'topic:storm-cleanup', 'generator', 'grid:what-to-do-if-the-power-grid-goes-down'],
-  tornado: ['topic:storm-cleanup', 'chainsaw', 'roof-tarp', 'tool:water'],
+  hurricane: ['app:storm', 'prep:bug-out-bag-list', 'tool:water', 'tool:fridge', 'topic:storm-cleanup', 'generator', 'grid:what-to-do-if-the-power-grid-goes-down'],
+  tornado: ['app:storm', 'topic:storm-cleanup', 'chainsaw', 'roof-tarp', 'tool:water'],
   earthquake: ['tool:water', 'broken-bone', 'find-water'],
-  wildfire: ['prep:bug-out-bag-list', 'burn', 'tool:water', 'pets'],
+  wildfire: ['app:maps', 'prep:bug-out-bag-list', 'burn', 'tool:water', 'pets'],
   flood: ['prep:bug-out-bag-list', 'topic:storm-cleanup', 'mold', 'tool:water', 'tool:fridge'],
-  winter: ['cold', 'warm', 'tool:fridge', 'generator', 'grid:what-to-do-if-the-power-grid-goes-down'],
+  winter: ['app:storm', 'cold', 'warm', 'tool:fridge', 'generator', 'grid:what-to-do-if-the-power-grid-goes-down'],
   heat: ['heat', 'cool', 'dehydration', 'tool:water'],
 };
 
 /** Prep lists and "what's happening" pages: the calculator that sizes the job. */
 export const LIST_TOOLS = { '3-days': ['tool:water', 'prep:bug-out-bag-list'], '2-weeks': ['tool:water', 'tool:food'], '3-months': ['tool:food', 'tool:water'], '1-year': ['tool:food', 'tool:water'] };
-export const SIT_TOOLS = { water: ['tool:water'], storm: ['tool:water', 'tool:fridge', 'topic:storm-cleanup'], power: ['prep:power-outage-checklist', 'tool:fridge', 'grid:what-to-do-if-the-power-grid-goes-down'], leave: ['prep:bug-out-bag-list'] };
+export const SIT_TOOLS = { water: ['tool:water'], storm: ['app:storm', 'tool:water', 'tool:fridge', 'topic:storm-cleanup'], power: ['prep:power-outage-checklist', 'tool:fridge', 'grid:what-to-do-if-the-power-grid-goes-down'], leave: ['app:maps', 'prep:bug-out-bag-list'] };
 
 // Questions people type into Google about each first-aid guide. Only the question is written here.
 // The answer is always the guide's own words: its first steps, its "what not to do" list and its

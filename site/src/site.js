@@ -25,8 +25,26 @@
       stage.dataset.phase = phases[at];
     };
     var play = function () { clearInterval(timer); timer = setInterval(function () { show(at + 1); }, 7000); };
-    if (calm) show(2);
-    else { show(0); setTimeout(function () { show(1); play(); }, 2600); }
+    // The later photos arrive after the page is ready, and the sky only moves on once the next one is there.
+    var late = function (done) {
+      var pics = Array.prototype.slice.call(stage.querySelectorAll('.ph')).filter(function (p) { return p.querySelector('img[data-src]'); });
+      var next = function (k) {
+        if (k >= pics.length) return;
+        var src = pics[k].querySelector('source'), img = pics[k].querySelector('img');
+        var on = function () { img.onload = img.onerror = null; done(k); next(k + 1); };
+        img.onload = img.onerror = on;
+        if (src && src.dataset.srcset) src.srcset = src.dataset.srcset;
+        img.src = img.dataset.src; img.removeAttribute('data-src');
+      };
+      next(0);
+    };
+    var ready = function () {
+      // Reduced motion: one still morning photo. Otherwise the sky starts moving once dawn has loaded.
+      if (calm) late(function (k) { if (k === 1) show(2); });
+      else late(function (k) { if (k === 0) setTimeout(function () { show(1); play(); }, 1500); });
+    };
+    show(0);
+    if (document.readyState === 'complete') ready(); else window.addEventListener('load', ready);
   }
 
   // "Are you prepared for ____?"
@@ -65,10 +83,19 @@
     items.forEach(function (el) { io.observe(el); });
   } else items.forEach(function (el) { el.classList.add('in'); });
 
-  // Guide pages on phones: a small bar with the download button after a little scrolling.
+  // Phones: a small bar with the download button after a little scrolling. It steps aside while the page's own
+  // download button, or a calculator's answer, is on screen.
   var stick = document.querySelector('.stick');
   if (stick) {
-    var onScroll = function () { stick.classList.toggle('show', window.scrollY > 500); };
+    var home = document.querySelector('.hero'), busy = [];
+    var onScroll = function () { stick.classList.toggle('show', window.scrollY > (home ? home.offsetHeight * 0.9 : 500) && !busy.length); };
+    if ('IntersectionObserver' in window) {
+      var near = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { busy = busy.filter(function (x) { return x !== e.target; }); if (e.isIntersecting) busy.push(e.target); });
+        onScroll();
+      }, { rootMargin: '0px 0px -60px 0px' });
+      document.querySelectorAll('.closer, footer, .lock, .inline-app, .calc').forEach(function (el) { near.observe(el); });
+    }
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
   }
@@ -263,4 +290,74 @@ document.querySelectorAll('.faq').forEach(function (box) {
     var next = document.querySelector('main');
     if (next) next.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   });
+})();
+
+// Search: a window over the page. The list of guides loads the first time it opens, and what you type stays on your device.
+(function () {
+  var links = document.querySelectorAll('[data-find]');
+  if (!links.length || !window.HTMLDialogElement) return;
+  var box, input, out, data, at = -1;
+  var STOP = ' a an the to of in on for my me our your his her and or with without how do does can what when if it is are am was i im to from at no not help need ';
+  var esc = function (t) { return t.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var norm = function (t) { return t.toLowerCase().replace(/[\u2019']/g, ''); };
+  var trim = function (w) { return w.length > 4 && /s$/.test(w) && !/ss$/.test(w) ? w.slice(0, -1) : w; };
+  // A typed word counts when a word in the text starts with it, so results show up while you type.
+  var has = function (text, w) { return (' ' + text.replace(/[^a-z0-9]+/g, ' ')).indexOf(' ' + w) !== -1; };
+  var row = function (x) { return '<a href="' + x[2] + '"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></a>'; };
+  var find = function (q) {
+    var all = norm(q).split(/[^a-z0-9]+/).filter(Boolean), ws = all.filter(function (w) { return w.length > 1 && STOP.indexOf(' ' + w + ' ') < 0; }).map(trim);
+    if (!ws.length) return [];
+    return data.items.map(function (x, i) {
+      var score = 0, met = 0;
+      ws.forEach(function (w) {
+        var s = has(x.t, w) ? 10 : has(x.s, w) ? 5 : has(x.k, w) ? 3 : 0;
+        if (s < 4) (data.words[w] || []).forEach(function (o) { s = Math.max(s, has(x.t, o) ? 4 : has(x.s, o) ? 2 : 0); });
+        if (s) met++; score += s;
+      });
+      if (all.length > 1 && has(x.t, all.join(' '))) score += 15;
+      return { x: x, s: met === ws.length ? score + 20 : score, m: score, i: i };
+    }).filter(function (r) { return r.m > 3; }).sort(function (a, b) { return b.s - a.s || a.i - b.i; }).slice(0, 8).map(function (r) { return r.x; });
+  };
+  var draw = function () {
+    if (!data) return;
+    var q = input.value.trim(); at = -1;
+    if (!q) { out.innerHTML = '<p>What\u2019s happening?</p>' + data.top.map(row).join(''); return; }
+    var hits = find(q);
+    out.innerHTML = hits.length ? hits.map(row).join('') : '<p>No guide matches that. Try one simple word, like \u201cwater\u201d or \u201cburn\u201d, or start here.</p>' + data.top.map(row).join('') + '<a href="/guides/"><b>See every guide</b></a>';
+    out.scrollTop = 0;
+  };
+  var load = function () {
+    if (data) return draw();
+    fetch('/search.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
+      d.items.forEach(function (x) { x.t = norm(x[0]); x.s = norm(x[1]); x.k = x[3] || ''; });
+      data = d; draw();
+    }).catch(function () { out.innerHTML = '<p>Search didn\u2019t load.</p><a href="/guides/"><b>See every guide</b></a>'; });
+  };
+  var make = function () {
+    box = document.createElement('dialog');
+    box.className = 'finder'; box.setAttribute('aria-label', 'Search the guides');
+    box.innerHTML = '<form role="search">' + document.querySelector('[data-find] svg').outerHTML + '<input type="search" placeholder="Search the guides" aria-label="Search the guides" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button type="button" class="shut">Close</button></form><div class="finder-out" aria-live="polite"></div>';
+    document.body.appendChild(box);
+    input = box.querySelector('input'); out = box.querySelector('.finder-out');
+    input.addEventListener('input', draw);
+    box.querySelector('.shut').addEventListener('click', function () { box.close(); });
+    box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
+    box.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      var a = out.querySelectorAll('a'); if (!a.length) return;
+      e.preventDefault(); at = (at + (e.key === 'ArrowDown' ? 1 : -1) + a.length) % a.length;
+      [].forEach.call(a, function (el, i) { el.classList.toggle('on', i === at); }); a[at].scrollIntoView({ block: 'nearest' });
+    });
+    box.querySelector('form').addEventListener('submit', function (e) { e.preventDefault(); var a = out.querySelectorAll('a'); if (input.value.trim() && a.length) a[Math.max(at, 0)].click(); else if (at >= 0) a[at].click(); });
+  };
+  var open = function (e) {
+    if (e && (e.metaKey || e.ctrlKey || e.shiftKey)) return;
+    if (e) e.preventDefault();
+    if (!box) make();
+    if (!box.open) box.showModal();
+    input.focus(); input.select(); load();
+    if (typeof window.gtag === 'function') window.gtag('event', 'site_search_open', { page_path: location.pathname });
+  };
+  links.forEach(function (a) { a.addEventListener('click', open); });
+  document.addEventListener('keydown', function (e) { if (e.key === '/' && !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) open(e); });
 })();

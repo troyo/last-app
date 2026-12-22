@@ -54,10 +54,14 @@ export const SEO = {
     desc: 'Power out? Check if fridge and freezer food is still safe by how long the power has been off: about 4 hours for a fridge, up to 2 days for a full freezer.',
   },
 
+  '/guides/camping-with-no-cell-service-what-to-do-before-and-during-your-trip/': {
+    title: 'Camping With No Cell Service: What to Do',
+  },
+
   // ---------- prep lists ----------
   '/prep/3-day-emergency-kit/': {
-    title: '72-Hour Kit Checklist: 3-Day Emergency Kit List',
-    desc: 'A 72-hour kit checklist: the 3-day survival kit for a storm or blackout. 1 gallon of water per person per day, no-cook food, a can opener and more.',
+    title: '3-Day Survival Kit Checklist (72-Hour Kit List)',
+    desc: 'A 3-day survival kit checklist (72-hour kit) for a storm or blackout. 1 gallon of water per person per day, no-cook food, a can opener and more.',
   },
   '/prep/2-week-emergency-supply-list/': {
     title: '2-Week Emergency Supply List for a Long Outage',
