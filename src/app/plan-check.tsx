@@ -40,7 +40,7 @@ function partsOf(list: Checklist, want: (key: string) => boolean): Part[] {
 }
 
 // The home check: tick what you have, one kind of thing at a time. A few short pages of this fill
-// in My plan and the shopping list.
+// on Prep and the shopping list.
 export default function PlanCheck() {
   const t = useTheme();
   const book = useBook();
@@ -144,10 +144,10 @@ export default function PlanCheck() {
         label="See my shopping list"
         onPress={() => router.replace(`/checklist/${list.id}?left=1`)}
       />
-      <Button label="Back to My plan" kind="secondary" onPress={() => router.back()} />
+      <Button label="Back to Prep" kind="secondary" onPress={() => router.back()} />
     </>
   ) : (
-    <Button label="Back to My plan" onPress={() => router.back()} />
+    <Button label="Back to Prep" onPress={() => router.back()} />
   );
   const count = part && (
     <View accessible accessibilityLabel={`Page ${at + 1} of ${parts.length}`}>

@@ -3,7 +3,7 @@
 'use no memo';
 
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import {
@@ -44,10 +44,6 @@ import {
   WINTERS,
 } from '../lib/place';
 
-const GOAL_TITLES = Object.fromEntries(
-  (Object.keys(GOALS) as Goal[]).map((k) => [k, GOALS[k].title]),
-) as Record<Goal, string>;
-
 type Step = 'where' | 'near' | 'states' | 'quiz' | 'risks' | 'goal' | 'home';
 
 // The question counted last, so opening the page twice in a row counts once.
@@ -58,10 +54,7 @@ let lastQuestion = '';
 // happen there, say how long you're getting ready for, and who lives with you.
 export default function Place() {
   const old = getProfile();
-  // Home and More can open one answer on its own ("2 people", "2 weeks") to change it fast.
-  const { only: asked } = useLocalSearchParams<{ only?: string }>();
-  const only = old && (asked === 'home' || asked === 'goal') ? asked : undefined;
-  const [step, setStep] = useState<Step>(only ?? (old ? 'risks' : 'where'));
+  const [step, setStep] = useState<Step>(old ? 'risks' : 'where');
   const [trail, setTrail] = useState<Step[]>([]);
   const [finding, setFinding] = useState(false);
   const [note, setNote] = useState('');
@@ -217,8 +210,7 @@ export default function Place() {
             <Pressable onPress={back} hitSlop={10} accessibilityLabel="Back" style={s.backBtn}>
               <Ionicons name="chevron-back" size={26} color="#FFFFFF" />
             </Pressable>
-            {/* Changing one answer later is a single page, so there is nothing to count. */}
-            {only ? <View /> : <SceneDots count={4} at={stepNo} />}
+            <SceneDots count={4} at={stepNo} />
             {old ? (
               <View style={s.backBtn} />
             ) : (
@@ -422,17 +414,15 @@ export default function Place() {
                       onPress={() => setGoal(k)}
                     />
                   ))}
-                  {!only && (
-                    <SceneButton
-                      label="Not sure yet"
-                      kind="quiet"
-                      onPress={() => {
-                        // Everyone starts with a few days: the base the longer lists build on.
-                        setGoal('3-days');
-                        go('home');
-                      }}
-                    />
-                  )}
+                  <SceneButton
+                    label="Not sure yet"
+                    kind="quiet"
+                    onPress={() => {
+                      // Everyone starts with a few days: the base the longer lists build on.
+                      setGoal('3-days');
+                      go('home');
+                    }}
+                  />
                 </>
               )}
 
@@ -458,13 +448,6 @@ export default function Place() {
                       onPress={() => setHome(k)}
                     />
                   ))}
-                  {/* Opened from Home's "Change": the prep length is right here too. */}
-                  {only && (
-                    <>
-                      <Text style={sceneType.q}>How long are you prepping for?</Text>
-                      <Chips options={GOAL_TITLES} value={goal ?? null} onChange={setGoal} />
-                    </>
-                  )}
                 </>
               )}
             </FadeIn>
@@ -476,15 +459,10 @@ export default function Place() {
                 <SceneButton label="Next" onPress={finishQuiz} disabled={!winter || !summer} />
               )}
               {step === 'risks' && <SceneButton label="Looks right" onPress={() => go('goal')} />}
-              {step === 'goal' &&
-                (only ? (
-                  <SceneButton label="Save" onPress={done} disabled={!goal} />
-                ) : (
-                  <SceneButton label="Next" onPress={() => go('home')} disabled={!goal} />
-                ))}
-              {step === 'home' && (
-                <SceneButton label={only ? 'Save' : 'Make it fit my home'} onPress={done} />
+              {step === 'goal' && (
+                <SceneButton label="Next" onPress={() => go('home')} disabled={!goal} />
               )}
+              {step === 'home' && <SceneButton label="Make it fit my home" onPress={done} />}
             </View>
           )}
         </SceneSafe>

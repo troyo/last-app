@@ -1,5 +1,5 @@
-// What My plan is made of. The four checklists are steps: 3 days first, then 2 weeks, 3 months
-// and a year. My plan works on one step at a time and sorts it by what it is for (water, food,
+// What Prep is made of. The four checklists are steps: 3 days first, then 2 weeks, 3 months
+// and a year. Prep works on one step at a time and sorts it by what it is for (water, food,
 // light...), because "am I fine for water?" is how people think about it.
 
 import type { Art } from './art';

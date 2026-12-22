@@ -44,7 +44,7 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Icon sf="map.fill" md="map" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="my-plan" contentStyle={CLEAR}>
-        <NativeTabs.Trigger.Label>My plan</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>Prep</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="checklist" md="checklist" />
       </NativeTabs.Trigger>
     </NativeTabs>

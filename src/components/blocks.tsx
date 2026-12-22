@@ -226,6 +226,95 @@ export function Row(props: {
   );
 }
 
+/** An answer to tap in a list: a round mark when only one can be picked, a square one for many. */
+export function Choice(props: {
+  art?: Art;
+  title: string;
+  sub?: string;
+  on: boolean;
+  many?: boolean;
+  onPress: () => void;
+}) {
+  const t = useTheme();
+  return (
+    <Pressable
+      onPress={props.onPress}
+      accessibilityRole={props.many ? 'checkbox' : 'radio'}
+      accessibilityState={props.many ? { checked: props.on } : { selected: props.on }}
+      accessibilityLabel={props.title}
+      style={({ pressed }) => [s.row, pressed && { opacity: 0.6 }]}
+    >
+      {props.art && <ColorIcon name={props.art} size={46} />}
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: t.text, fontSize: 17, fontWeight: '700', lineHeight: 22 }}>
+          {props.title}
+        </Text>
+        {!!props.sub && (
+          <Text style={{ color: t.muted, fontSize: 15, lineHeight: 20 }}>{props.sub}</Text>
+        )}
+      </View>
+      <Mark on={props.on} many={props.many} />
+    </Pressable>
+  );
+}
+
+/** The mark at the end of a Choice. */
+export function Mark(props: { on: boolean; many?: boolean }) {
+  const t = useTheme();
+  return (
+    <View
+      style={[
+        s.mark,
+        { borderRadius: props.many ? 9 : 15, borderColor: props.on ? t.accent : t.text },
+        props.on && { backgroundColor: t.accent },
+      ]}
+    >
+      {props.on && <Ionicons name="checkmark" size={20} color={t.accentText} />}
+    </View>
+  );
+}
+
+/** A line and a plus and minus, for counting something. */
+export function Counter(props: {
+  art?: Art;
+  label: string;
+  value: number;
+  min?: number;
+  max?: number;
+  onChange: (n: number) => void;
+}) {
+  const t = useTheme();
+  // On a small phone, or with big text, the words need the picture's room.
+  const tight = useWindowDimensions().width < 350 || useTextScale() > 1.3;
+  const step = (by: number, icon: 'add' | 'remove', words: string, off: boolean) => (
+    <Pressable
+      onPress={() => props.onChange(props.value + by)}
+      disabled={off}
+      accessibilityRole="button"
+      accessibilityLabel={`${words} ${props.label}`}
+      hitSlop={6}
+      style={({ pressed }) => [
+        s.count,
+        { backgroundColor: t.soft },
+        (pressed || off) && { opacity: 0.4 },
+      ]}
+    >
+      <Ionicons name={icon} size={24} color={t.accent} />
+    </Pressable>
+  );
+  return (
+    <View style={s.row}>
+      {props.art && !tight && <ColorIcon name={props.art} size={46} />}
+      <Text style={{ color: t.text, fontSize: 17, fontWeight: '700', lineHeight: 22, flex: 1 }}>
+        {props.label}
+      </Text>
+      {step(-1, 'remove', 'Fewer', props.value <= (props.min ?? 0))}
+      <Text style={[s.counted, { color: t.text }]}>{props.value}</Text>
+      {step(1, 'add', 'More', props.value >= (props.max ?? 20))}
+    </View>
+  );
+}
+
 /** Equal boxes side by side, `across` to a row. With bigger text three become two. */
 export function Tiles(props: { across?: 2 | 3; children: ReactNode }) {
   const big = useTextScale() > 1.2;
@@ -358,6 +447,7 @@ export function FloatBar(props: {
   quiet?: boolean;
   /** What the button is about to keep, said in a line above it. */
   note?: string;
+  disabled?: boolean;
 }) {
   const t = useTheme();
   const { bottom } = useSafeAreaInsets();
@@ -403,6 +493,7 @@ export function FloatBar(props: {
             label={props.label}
             kind={props.quiet ? 'secondary' : 'primary'}
             onPress={props.onPress}
+            disabled={props.disabled}
             style={{ flex: 1 }}
           />
         </View>
@@ -511,6 +602,21 @@ const s = StyleSheet.create({
     minHeight: 60,
     paddingVertical: 9,
   },
+  mark: {
+    width: 30,
+    height: 30,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  count: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  counted: { fontSize: 22, fontWeight: '800', minWidth: 28, textAlign: 'center' },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', margin: -5 },
   photoRow: {
     flexDirection: 'row',

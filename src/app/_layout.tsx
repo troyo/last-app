@@ -16,6 +16,7 @@ import { LibraryProvider, useLibrary } from '../lib/LibraryContext';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Backdrop, TitleBar } from '../components/ui';
+import { MostText } from '../lib/text-scale';
 import { useTheme } from '../lib/theme';
 import { hasSeenWelcome } from '../lib/welcome';
 import { hasAgreed } from '../lib/agreement';
@@ -129,7 +130,10 @@ export default function RootLayout() {
                   )
                 }
               >
-                {children}
+                {/* Prices and plan names sit on one line, so they stop at "Extra large". */}
+                <MostText.Provider value={route.name === 'paywall' ? 1.25 : Infinity}>
+                  {children}
+                </MostText.Provider>
               </ScreenFrame>
             )}
             screenOptions={{
@@ -149,12 +153,14 @@ export default function RootLayout() {
             <Stack.Screen name="ready" options={{ headerShown: false, gestureEnabled: false }} />
             <Stack.Screen name="hazard/[id]" options={{ title: '' }} />
             <Stack.Screen name="prep" options={{ title: 'Get ready' }} />
-            <Stack.Screen name="plan" options={{ title: 'Your one-year plan' }} />
-            <Stack.Screen name="our-plan" options={{ title: 'If the grid goes down' }} />
+            <Stack.Screen name="plan" options={{ title: 'One-year plan' }} />
+            <Stack.Screen name="our-plan" options={{ title: 'Stay or leave?' }} />
             <Stack.Screen name="plan-make" options={{ title: 'My home' }} />
             <Stack.Screen name="count" options={{ title: 'Water and food' }} />
-            <Stack.Screen name="group" options={{ title: 'Your group' }} />
+            <Stack.Screen name="group" options={{ title: 'Living as a group' }} />
             <Stack.Screen name="skills/[id]" options={{ title: 'Skill path' }} />
+            <Stack.Screen name="home-edit" options={{ title: 'My home' }} />
+            <Stack.Screen name="calc/[id]" options={{ title: '' }} />
             <Stack.Screen name="settings" options={{ title: 'Settings' }} />
             <Stack.Screen name="text-size" options={{ title: 'Text size' }} />
             <Stack.Screen name="cards/[id]" options={{ title: '' }} />
