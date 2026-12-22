@@ -103,7 +103,7 @@ export default function Settings() {
             downloading
               ? 'Saving your guides…'
               : state.pack
-                ? 'They all work offline'
+                ? 'Guides on this phone'
                 : 'Get the free guides'
           }
           onPress={go('/packs')}
