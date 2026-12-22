@@ -29,7 +29,7 @@ import {
 import { findState, getProfile } from '../lib/place';
 import { formatMiles, kindOf, nearestHelp, PlaceKind } from '../lib/places-db';
 import { useHues, useTheme } from '../lib/theme';
-import { useWalkState } from '../lib/walk-routes';
+import { useWalkState, walkSize } from '../lib/walk-routes';
 import { AreaPreview } from './maps/AreaPreview';
 import { areaLine, howFar } from './maps/MapSwitcher';
 import { guidePicture, Heading, Picture, Row, Rows, Sheet, TabHead } from './blocks';
@@ -405,7 +405,7 @@ function Saving(props: { area: Area }) {
             Saving {titleOf(a)}
           </Text>
           <Text style={{ color: t.text, fontSize: 15 }} numberOfLines={1}>
-            {a.megabytes ? `About ${a.megabytes} MB` : areaLine(a)}
+            {areaLine(a)}
           </Text>
         </View>
         <Text style={{ color: blue, fontSize: 22, fontWeight: '800' }}>{a.percent}%</Text>
@@ -530,10 +530,12 @@ function AboutMap(props: {
   const t = useTheme();
   const a = props.area;
   const label = labelArea(a.bounds, a.name);
+  const walk = useWalkState(a.id);
+  const size = Math.round(a.megabytes + (walk.state === 'ready' ? walkSize(a.id) : 0));
   const lines = [
     [howFar(a, props.me), areaLine(a)].filter(Boolean).join(' · '),
     label.covers.length ? `Also covers ${label.covers.join(', ')}` : '',
-    a.megabytes ? `Takes up about ${a.megabytes} MB` : '',
+    size ? `Takes up about ${size} MB` : '',
   ].filter(Boolean);
   return (
     <>

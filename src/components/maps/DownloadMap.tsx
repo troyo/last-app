@@ -34,7 +34,7 @@ import {
 } from '../../lib/map-areas';
 import { checkMapLimit, pickedMapSaved } from '../../lib/map-limit';
 import { downloadArea, getAreas } from '../../lib/offline-maps';
-import { walkMegabytes } from '../../lib/walk-routes';
+import { walkMegabytes, walkReach } from '../../lib/walk-routes';
 import { placesInBox } from '../../lib/places-db';
 import { findState, getProfile } from '../../lib/place';
 import { useTheme } from '../../lib/theme';
@@ -83,6 +83,7 @@ export function DownloadMap() {
   const size = AREA_SIZES.find((s) => s.id === sizeId)!;
   const bounds = useMemo(() => boundsAround(center[0], center[1], size.miles), [center, size]);
   const plan = useMemo(() => planDownload(bounds), [bounds]);
+  const reach = useMemo(() => walkReach(bounds), [bounds]);
   const place = useMemo(() => labelArea(bounds), [bounds]);
   const hospitals = useMemo(
     () => placesInBox(bounds).filter((p) => p.kind === 'hospital').length,
@@ -398,14 +399,14 @@ export function DownloadMap() {
                 {hospitals
                   ? ` and ${hospitals === 1 ? '1 hospital' : `${hospitals} hospitals`}`
                   : ''}
-                . Takes {plan.megabytes + (walk ? walkMegabytes(bounds) : 0)} MB.
+                . Takes about {plan.megabytes + (walk ? walkMegabytes(bounds) : 0)} MB.
               </Text>
 
               <View>
                 <Row
-                  art="walker"
+                  art="walkroute"
                   title="Walking directions"
-                  sub="Work with no signal"
+                  sub={reach ? `Within ${reach} miles of the middle` : 'Work with no signal'}
                   onPress={() => setWalk(!walk)}
                   end={
                     <Switch

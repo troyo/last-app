@@ -18,7 +18,7 @@ const load = async (name) => {
   );
   return import(pathToFileURL(out).href);
 };
-const { buildGraph, prepare, findRoute } = await load('walk-graph');
+const { buildGraph, prepare, findRoute, pack, unpack } = await load('walk-graph');
 
 const kx = 111320 * Math.cos((lat0 * Math.PI) / 180);
 const ky = 110574;
@@ -49,9 +49,13 @@ else {
 }
 let t = Date.now();
 const graph = await buildGraph(ways, names, bounds, marks);
+const saved = JSON.stringify(pack(graph));
+// What the phone reads back must be exactly what was built.
+if (JSON.stringify(unpack(JSON.parse(saved))) !== JSON.stringify(graph))
+  throw new Error('saving and loading changed the streets');
 const g = prepare(graph);
 console.log(
-  `${ways.length} lines, ${graph.lon.length} points, ${graph.a.length} edges, ${(JSON.stringify(graph).length / 1e6).toFixed(1)} MB, built in ${Date.now() - t} ms`,
+  `${ways.length} lines, ${graph.lon.length} points, ${graph.a.length} edges, ${(saved.length / 1e6).toFixed(1)} MB saved (${(JSON.stringify(graph).length / 1e6).toFixed(1)} MB plain), built in ${Date.now() - t} ms`,
 );
 
 // The same walks every time, so runs can be compared.
