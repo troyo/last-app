@@ -65,7 +65,7 @@ export default function HazardScreen() {
         </Pressable>
       )}
       <Steps steps={h.during} />
-      <Card style={{ paddingBottom: 6, backgroundColor: t.dangerTint }}>
+      <Card style={{ paddingBottom: 6 }}>
         <Text style={{ color: t.bad, fontSize: 20, fontWeight: '800', lineHeight: 26 }}>Don’t</Text>
         <Bullets items={h.dont} kind="dont" />
       </Card>
