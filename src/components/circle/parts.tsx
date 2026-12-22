@@ -1,7 +1,7 @@
 // The pieces every trusted circle page is made of.
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
-import { useIsFocused } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { ReactNode, useId } from 'react';
 import {
   Image,
@@ -228,12 +228,37 @@ export const Guess = (props: { letters: string; color?: string }) => (
   </View>
 );
 
+export const goHome = () => router.dismissTo('/');
+
+/** The way out of the circle, in words. */
+function HomeButton(props: { solid?: boolean }) {
+  const t = useTheme();
+  const ink = props.solid ? '#0B1A15' : t.text;
+  const fill = props.solid ? '#FFFFFF' : t.card;
+  return (
+    <Pressable
+      onPress={goHome}
+      accessibilityRole="button"
+      accessibilityLabel="Home"
+      hitSlop={10}
+      style={({ pressed }) => [s.home, { backgroundColor: fill }, pressed && { opacity: 0.7 }]}
+    >
+      <Ionicons name="chevron-back" size={24} color={ink} />
+      <Text maxFontSizeMultiplier={1.4} style={{ color: ink, fontSize: 18, fontWeight: '800' }}>
+        Home
+      </Text>
+    </Pressable>
+  );
+}
+
 /** A page about people: the map up top, what it says under it, and the buttons always in sight. */
 export function MapPage(props: {
   /** The map, told how much room it has. Leave out for a page with no map. */
   map?: (width: number, height: number) => ReactNode;
   children: ReactNode;
   footer?: ReactNode;
+  /** The back button goes Home and says so. */
+  home?: boolean;
 }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
@@ -241,10 +266,13 @@ export function MapPage(props: {
   const c = useCircle();
   const { width, height } = useWindowDimensions();
   const focused = useIsFocused();
+  const button = props.home ? (
+    <HomeButton solid={!!props.map} />
+  ) : (
+    <RoundButton solid icon="chevron-back" label="Back" onPress={goBack} />
+  );
   const back = (
-    <View style={[s.back, { top: insets.top + 8, left: 16 + insets.left }]}>
-      <RoundButton solid icon="chevron-back" label="Back" onPress={goBack} />
-    </View>
+    <View style={[s.back, { top: insets.top + 8, left: 16 + insets.left }]}>{button}</View>
   );
   const footer = !!props.footer && (
     <View
@@ -287,7 +315,11 @@ export function MapPage(props: {
       <Book
         left={
           <BookPage>
-            <RoundButton icon="chevron-back" label="Back" onPress={goBack} />
+            {props.home ? (
+              <HomeButton />
+            ) : (
+              <RoundButton icon="chevron-back" label="Back" onPress={goBack} />
+            )}
           </BookPage>
         }
         right={
@@ -428,6 +460,16 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   back: { position: 'absolute' },
+  home: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 2,
+    minHeight: 46,
+    borderRadius: 23,
+    paddingLeft: 10,
+    paddingRight: 18,
+  },
   sheet: { marginTop: -24, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 22 },
   words: { paddingHorizontal: 18, paddingBottom: 26, gap: 10 },
   pageFoot: {

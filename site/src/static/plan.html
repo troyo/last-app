@@ -9,7 +9,10 @@
 <title>Join a trusted circle | Last App</title>
 <meta property="og:title" content="Join my trusted circle">
 <meta property="og:description" content="If phones go down, we can still find each other.">
-<meta property="og:image" content="https://trylastapp.com/img/og.jpg">
+<meta property="og:image" content="https://trylastapp.com/circle-invite.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.png">
 <link rel="preload" href="/fonts/InterDisplay-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -38,13 +41,14 @@
   <div class="words">
     <div class="map" aria-hidden="true"><div class="face" id="face">?</div></div>
     <h1 id="title">Join a trusted circle</h1>
-    <p id="lead">If phones go down, you’ll know where to find each other.</p>
+    <p id="lead">A friend wants to be able to find you if phones go down. Last App keeps both your homes on a map that works with no signal.</p>
     <p class="home" id="home" hidden></p>
   </div>
   <div class="go">
     <p class="fine" id="fine">Private, secure and free</p>
     <a class="btn" id="get" href="https://apps.apple.com/app/apple-store/id6836123951?pt=128427043&amp;ct=trusted-circle&amp;mt=8">Join with the free app</a>
-    <a class="quiet" id="open" href="#" hidden>I already have the app</a>
+    <button class="quiet" id="have" type="button" hidden>I already have the app</button>
+    <a class="quiet" id="open" href="#" hidden>I’ve updated it, open the app</a>
     <button class="quiet" id="other" type="button">I don’t have an iPhone</button>
   </div>
 </main>
@@ -65,12 +69,23 @@
 
   var plain = function (title, lead) {
     say('title', title); say('lead', lead); say('get', 'Get the free app');
-    el('open').hidden = el('other').hidden = true;
+    el('have').hidden = el('open').hidden = el('other').hidden = true;
   };
   if (!key) return plain('This invite isn’t complete', 'Part of the link is missing. Ask your friend to send it again.');
 
   el('open').href = 'lastapp:///circle/join?k=' + key;
-  el('open').hidden = !apple;
+  el('have').hidden = !apple;
+  // An app that knows trusted circles opens the link by itself and never shows this page. So
+  // someone here with the app most likely has an older one, which has no page to join on.
+  var updating = false;
+  el('have').addEventListener('click', function () {
+    updating = true;
+    say('title', 'Update the app first');
+    say('lead', 'Trusted circles are new. Update Last App, then tap the link in your text again.');
+    say('get', 'Update the app');
+    el('fine').hidden = el('have').hidden = el('other').hidden = true;
+    el('open').hidden = false;
+  });
 
   // The invite waits on the clipboard while the app installs, so its first page can pick it up.
   el('get').addEventListener('click', function () {
@@ -90,7 +105,7 @@
     say('title', home ? 'Keep ' + from + '’s home handy' : 'Swap addresses with ' + who);
     say('lead', 'Last App is only on iPhone for now. ' + (home ? 'Write this down, so you can find ' + from + ' if phones go down.' : 'Write them down on paper, so you can still find each other.'));
     say('home', home); el('home').hidden = !home;
-    el('fine').hidden = el('get').hidden = el('open').hidden = el('other').hidden = true;
+    el('fine').hidden = el('get').hidden = el('have').hidden = el('open').hidden = el('other').hidden = true;
   };
   el('other').addEventListener('click', forOthers);
 
@@ -129,7 +144,10 @@
       if (!from) return;
       if (card.home) home = [card.home.label, card.home.town].filter(Boolean).join(', ').slice(0, 160);
       say('face', from.charAt(0).toUpperCase());
-      say('title', 'Join ' + from + '’s trusted circle');
+      if (!updating && !noPhone) {
+        say('title', 'Join ' + from + '’s trusted circle');
+        say('lead', from + ' wants to be able to find you if phones go down. Last App keeps both your homes on a map that works with no signal.');
+      }
       document.title = 'Join ' + from + '’s trusted circle | Last App';
       if (noPhone) forOthers();
     })

@@ -1,12 +1,20 @@
 // Your trusted circle: everyone on one map and in one list, closest first. All of it is saved on
 // this phone, so it reads the same with no signal.
 import { Redirect, router, useFocusEffect } from 'expo-router';
-import { useCallback } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Heading } from '../../components/blocks';
 import { CircleMap } from '../../components/circle/CircleMap';
-import { Face, MapPage, PersonRow, Quiet, Says, Title } from '../../components/circle/parts';
+import {
+  Face,
+  goHome,
+  MapPage,
+  PersonRow,
+  Quiet,
+  Says,
+  Title,
+} from '../../components/circle/parts';
 import { PlaceDot } from '../../components/circle/PlacePicker';
 import { AppIcon, Button } from '../../components/ui';
 import {
@@ -24,6 +32,7 @@ import {
   whereIs,
 } from '../../lib/circle';
 import { syncCircle, useSignal } from '../../lib/circle-share';
+import { invitePeople } from '../../lib/circle-text';
 import { useAreas } from '../../lib/offline-maps';
 import { useTheme } from '../../lib/theme';
 
@@ -36,6 +45,7 @@ export default function CirclePage() {
   const insets = useSafeAreaInsets();
   const short = useWindowDimensions().height < 700;
   const { areas, loaded } = useAreas();
+  const [busy, setBusy] = useState(false);
   useFocusEffect(useCallback(() => void syncCircle(), []));
   if (!c.seen || !c.name) return <Redirect href="/circle/start" />;
 
@@ -81,7 +91,7 @@ export default function CirclePage() {
   // A short phone gives the list the room, with these two under it.
   const pair = (
     <View style={s.pair}>
-      {here.length > 0 && (
+      {c.people.length > 0 && (
         <Quiet label="Add someone" onPress={() => router.push('/circle/start?at=people')} />
       )}
       {c.people.length > 0 && (
@@ -90,8 +100,43 @@ export default function CirclePage() {
     </View>
   );
 
+  // Until someone joins, the big button is the next useful thing to do, and Home is right under it.
+  const alone = here.length === 0 && c.people.length > 0;
+  const saveMap = () =>
+    home && router.push({ pathname: '/map-download', params: { lon: home.lon, lat: home.lat } });
+  const needMap = !!home && loaded && !mapped;
+  const inviteAll = async () => {
+    setBusy(true);
+    const { sent: went, why } = await invitePeople(fresh.map((p) => p.id));
+    setBusy(false);
+    if (!went.length && why === 'offline')
+      Alert.alert('No internet right now', 'They’re saved. Try again when you’re online.');
+  };
+  const next = !sent.length
+    ? {
+        label: busy
+          ? 'Getting it ready…'
+          : `Invite ${fresh.length === 1 ? firstName(fresh[0]?.name ?? '') : 'them now'}`,
+        go: inviteAll,
+      }
+    : !home
+      ? { label: 'Add my home', go: () => router.push('/circle/start?at=home') }
+      : needMap
+        ? { label: 'Save my map', go: saveMap }
+        : null;
+  const wait =
+    (sent.length === 1
+      ? `${firstName(sent[0].name)} shows up here after joining.`
+      : 'Each person shows up here after joining.') +
+    (!home
+      ? ' Next, add your home so they can find you.'
+      : needMap
+        ? ' Next, save your map so it works with no signal.'
+        : ' No answer? Tap a name to send the invite again.');
+
   return (
     <MapPage
+      home
       map={
         home || here.length
           ? (width, height) => (
@@ -113,15 +158,26 @@ export default function CirclePage() {
               label={mine ? 'Change my check-in' : 'Check in'}
               onPress={() => router.push('/circle/check-in')}
             />
-          ) : (
+          ) : !alone ? (
             <Button label="Add someone" onPress={() => router.push('/circle/start?at=people')} />
+          ) : next ? (
+            <>
+              <Button label={next.label} disabled={busy} onPress={next.go} />
+              <Quiet label="Go to Home" onPress={goHome} />
+            </>
+          ) : (
+            <Button label="Go to Home" onPress={goHome} />
           )}
-          {!short && pair}
+          {!short && here.length > 0 && pair}
         </>
       }
     >
       <Title>
-        {checking && checked ? `${checked} of ${here.length} checked in` : 'My trusted circle'}
+        {checking && checked
+          ? `${checked} of ${here.length} checked in`
+          : alone && sent.length
+            ? `Waiting for ${sent.length === 1 ? firstName(sent[0].name) : `${sent.length} people`}`
+            : 'My trusted circle'}
       </Title>
       {!signal && here.length > 0 && (
         <Says>No signal. These are the last updates your phone got.</Says>
@@ -129,6 +185,7 @@ export default function CirclePage() {
       {!!mine && here.length > 0 && (
         <Says>{signal ? mine : `${mine}. It goes out when your phone is back online.`}</Says>
       )}
+      {alone && sent.length > 0 && <Says>{wait}</Says>}
       {!c.people.length && <Says>Add friends and family, so you can find each other.</Says>}
 
       {!!meet && !meet.mine && meet.from && (
@@ -151,7 +208,7 @@ export default function CirclePage() {
 
       {sent.length > 0 && (
         <View style={s.group}>
-          <Heading>Invited, not here yet</Heading>
+          {!alone && <Heading>Invited, not here yet</Heading>}
           {sent.map((p) => (
             <PersonRow
               key={p.id}
@@ -176,10 +233,10 @@ export default function CirclePage() {
         </View>
       )}
 
-      {short && pair}
+      {(short || alone) && pair}
       <View style={s.group}>
-        <Heading>Get ready</Heading>
-        {!home && (
+        {!alone && <Heading>Get ready</Heading>}
+        {!home && !(alone && sent.length) && (
           <PersonRow
             lead={icon('home')}
             title="Add your home"
@@ -205,14 +262,12 @@ export default function CirclePage() {
             />
           )
         )}
-        {!!home && loaded && !mapped && (
+        {needMap && !(alone && sent.length) && (
           <PersonRow
             lead={icon('map')}
             title="Save the map around home"
             sub="Streets and walking directions, with no signal"
-            onPress={() =>
-              router.push({ pathname: '/map-download', params: { lon: home.lon, lat: home.lat } })
-            }
+            onPress={saveMap}
           />
         )}
         {here.length > 0 && (

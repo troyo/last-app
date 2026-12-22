@@ -60,6 +60,7 @@ const NO_TITLE_BAR = new Set([
   'circle/check-in',
   'circle/meet',
   'circle/paper',
+  '+not-found',
 ]);
 
 // Pages that fill the screen edge to edge and keep clear of the camera and clock themselves:
@@ -85,6 +86,7 @@ const WIDE = new Set([
   'circle/check-in',
   'circle/meet',
   'circle/paper',
+  '+not-found',
 ]);
 
 export default function RootLayout() {
