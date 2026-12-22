@@ -291,8 +291,12 @@ addEventListener('resize', () => { if (root.clientWidth) { size(); if (clock >= 
 root.addEventListener('click', (e) => { if (e.target.closest('.wb')) send('next'); else if (clock < FINALE + 0.5) finish(); });
 size();
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-send('ready');
-if (calm || window.STILL != null) { clock = END; at(window.STILL ?? END); } else play();
+at(0);
+// The clock starts once the pictures are drawn, or after a moment without them.
+const go = () => { if (go.done) return; go.done = true; send('ready'); if (calm || window.STILL != null) { clock = END; at(window.STILL ?? END); } else play(); };
+const pictures = [...document.querySelectorAll('[style*="url("], .gc:first-child, img')].map((e) => e.src || (getComputedStyle(e).backgroundImage.match(/url\\("?([^")]+)/) || [])[1]).filter(Boolean);
+Promise.all(pictures.map((src) => { const i = new Image(); i.src = src; return i.decode().catch(() => {}); })).then(go);
+setTimeout(go, 2500);
 `;
 
 export function welcomePage(p: {

@@ -63,6 +63,7 @@ import {
   usePlan,
 } from '../lib/purchases';
 import { GOALS, getProfile } from '../lib/place';
+import { loadWelcomeArt } from '../lib/welcome-art';
 import { useTheme } from '../lib/theme';
 import { whatPackAdds } from '../lib/upgrade';
 
@@ -230,6 +231,7 @@ export default function Paywall() {
     noteBuyTapped(source, key, step);
     setBusy(true);
     bought.current = true;
+    loadWelcomeArt().catch(() => {}); // so the welcome starts right away
     const trial = trialDays(); // asked before buying: afterwards there is none left to offer
     const r = await buy(key);
     setBusy(false);

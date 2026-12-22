@@ -3,7 +3,7 @@
 import * as Haptics from 'expo-haptics';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { guideCount } from '../lib/card-tiers';
 import { loadWelcomeArt } from '../lib/welcome-art';
@@ -35,7 +35,8 @@ const pageFor = async (p: Props) =>
 
 export function Welcome(props: Props) {
   const [html, setHtml] = useState('');
-  const ready = useRef(false);
+  const [ready, setReady] = useState(false);
+  const drawn = useRef(false);
   const left = useRef(false);
   const leave = () => {
     if (left.current) return;
@@ -50,8 +51,9 @@ export function Welcome(props: Props) {
     pageFor(props)
       .then((page) => live && setHtml(page))
       .catch(() => latest.current());
-    // Not drawn after a few seconds: go on without it.
-    const timer = setTimeout(() => !ready.current && latest.current(), 5000);
+    // Never drawn at all: go on without it. A slow, busy phone gets plenty of time, and has
+    // the night scene to look at meanwhile.
+    const timer = setTimeout(() => !drawn.current && latest.current(), 12000);
     return () => {
       live = false;
       clearTimeout(timer);
@@ -62,12 +64,19 @@ export function Welcome(props: Props) {
   return (
     <View style={s.page}>
       <StatusBar style="light" />
+      {/* The page's own first picture, there from the first moment while the page gets ready. */}
+      <Image
+        source={require('../../assets/open/night.jpg')}
+        style={s.night}
+        resizeMode="cover"
+        fadeDuration={0}
+      />
       {html !== '' && (
         <WebView
           originWhitelist={['*']}
           source={{ html }}
-          style={s.page}
-          containerStyle={s.page}
+          style={s.clear}
+          containerStyle={[s.clear, { opacity: ready ? 1 : 0 }]}
           scrollEnabled={false}
           bounces={false}
           overScrollMode="never"
@@ -79,8 +88,10 @@ export function Welcome(props: Props) {
           onRenderProcessGone={leave}
           onMessage={(e) => {
             const said = e.nativeEvent.data;
-            if (said === 'ready') ready.current = true;
-            else if (said === 'next') leave();
+            if (said === 'ready') {
+              drawn.current = true;
+              setReady(true);
+            } else if (said === 'next') leave();
             else if (said === 'finale' || said === 'open')
               Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
             else if (said === 'tick')
@@ -94,4 +105,8 @@ export function Welcome(props: Props) {
   );
 }
 
-const s = StyleSheet.create({ page: { flex: 1, backgroundColor: NIGHT } });
+const s = StyleSheet.create({
+  page: { flex: 1, backgroundColor: NIGHT },
+  night: { position: 'absolute', width: '100%', height: '100%' },
+  clear: { flex: 1, backgroundColor: 'transparent' },
+});

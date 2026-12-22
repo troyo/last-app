@@ -21,7 +21,18 @@ async function read(mod: number, kind = 'jpeg') {
   return `data:image/${kind};base64,${await new File(asset.localUri).base64()}`;
 }
 
-export async function loadWelcomeArt(): Promise<WelcomeArt> {
+let loading: Promise<WelcomeArt> | null = null;
+
+/** Read them once. Called as someone taps Buy too, so they're ready when the store says yes. */
+export function loadWelcomeArt(): Promise<WelcomeArt> {
+  loading ??= readAll().catch((e) => {
+    loading = null;
+    throw e;
+  });
+  return loading;
+}
+
+async function readAll(): Promise<WelcomeArt> {
   const a = ART;
   const [night, sunrise, card, flame, guides, step, school, work, home] = await Promise.all([
     read(a.night),
