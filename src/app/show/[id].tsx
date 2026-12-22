@@ -30,7 +30,7 @@ const tap = () => {
 };
 
 // Hands-free: one step per screen, a big moving picture, a few words, and a voice that reads
-// them, then listens for "next", "back" or "repeat". Or tap anywhere on the picture or the words
+// them while it listens for "next", "back" or "repeat". Or tap anywhere on the picture or the words
 // to go on, with an elbow or a knuckle if need be.
 export default function ShowMe() {
   const t = useTheme();
@@ -40,7 +40,8 @@ export default function ShowMe() {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   useKeepAwake(); // the screen must not go dark in the middle of CPR
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `hands` when they came in through "Hands busy?": hands-free is what they asked for.
+  const { id, hands: asked } = useLocalSearchParams<{ id: string; hands?: string }>();
   // Cards are keyed by their own id, disaster guides by "hazard-" plus theirs.
   const title = id?.startsWith('hazard-')
     ? findHazard(id.slice(7))?.title
@@ -74,6 +75,7 @@ export default function ShowMe() {
     words: step && stepWords(step),
     at,
     voice,
+    start: asked === '1',
     onCommand: (said) => {
       if (said === 'back' && at > 0) setAt(at - 1);
       else if (said === 'restart' && at > 0) setAt(0);

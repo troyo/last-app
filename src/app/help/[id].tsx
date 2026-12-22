@@ -187,7 +187,7 @@ export function HelpCard({
       <Text style={[s.when, { color: t.text }]}>{h.when}</Text>
       {show && (
         <Pressable
-          onPress={() => router.push(`/show/${h.id}`)}
+          onPress={() => router.push(`/show/${h.id}?hands=1`)}
           accessibilityRole="button"
           style={({ pressed }) => [
             s.hands,
