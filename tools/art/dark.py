@@ -22,6 +22,7 @@ def blur(x,m,s):
     k=np.maximum(gf(m,s),1e-4)
     return np.dstack([gf(np.where(m,x[...,c],0),s)/k for c in range(3)]),k
 def dark(path,size=(900,650),G=7.0,holes=True):
+    name=os.path.basename(path)[:-5]
     p=np.asarray(Image.open(path).convert('RGB').resize(size,Image.LANCZOS)).astype(np.float32)
     b=np.concatenate([p[:4].reshape(-1,3),p[-4:].reshape(-1,3),p[:,:4].reshape(-1,3),p[:,-4:].reshape(-1,3)])
     light=(b.min(1)>205)&(b.max(1)-b.min(1)<26)
@@ -39,8 +40,16 @@ def dark(path,size=(900,650),G=7.0,holes=True):
     cnt=np.bincount(lab.ravel());nn=np.bincount(lab.ravel(),(np.abs(d).max(2)<6).ravel().astype(float))
     hole=np.nonzero((cnt>60)&(cnt<2600)&(nn/np.maximum(cnt,1)>.75))[0]
     if holes: ids=np.union1d(ids,hole)
+    # Bigger patches of bare paper shut in between legs, under a table or behind a bench. Only
+    # when they are the paper's own color all over: a sheet, a wall or a jar never is.
+    big=np.nonzero((cnt>=2600)&(nn/np.maximum(cnt,1)>.8))[0] if holes and name not in KEEP else []
+    ids=np.union1d(ids,big)
     ids=ids[ids>0]
     reg=nd.binary_opening(np.isin(lab,ids),iterations=1)
+    far=np.abs(d).max(2)
+    # Into the tight corners between legs and under a chin, where bare paper was left as specks.
+    # Only round those patches: along the sun's own rim it would eat into the sun.
+    if len(big): reg|=nd.binary_dilation(np.isin(lab,big),iterations=9,mask=far<10)
     c,_=blur(p,reg,7);dd=c-bg
     w=np.clip((dd[...,0]-dd[...,2]-6)/50+np.maximum(dd@W-2,0)/16,0,1);w=w*w*(3-2*w)
     w=np.where(reg,gf(np.where(reg,w,0),7)/np.maximum(gf(reg,7),1e-4),0)
@@ -67,6 +76,20 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'ass
 
 # White things drawn inside a picture (a paper cup, a label, sugar) that the hole step would turn dark.
 SOLID = {'rb-house-fire-6', 'rb-eye-injury-4', 'rb-insulin-1', 'rb-poison-2', 'rb-poison-3', 'rb-low-sugar-3', 'rb-eye-injury-3'}
+# Something pale and flat that really is there: a wall, a tablecloth, a cut-away room.
+KEEP = {
+    'rb-lithium-6', 'ors-wait', 'rb-camp-food-0', 'death-wrap', 'rb-camp-ticks-0',
+    'rb-car-no-start-6', 'burn-no-ice', 'for-no', 'flood-no-walk', 'rb-poison-8',
+    'rb-low-sugar-2', 'rb-head-injury-7', 'rb-save-seed-8', 'ors-pee', 'rb-baby-feed-3',
+    'rb-car-battery-3', 'wound-no-alcohol', 'rb-well-flood-0', 'rb-pets-1', 'power-no-candle',
+    'rb-germs-7', 'light-lamp', 'ors-fresh', 'ors-sugar', 'ors-water',
+    'ors-stir', 'save-fill', 'fire-no-tent', 'rb-pets-5', 'for-acorn',
+    'rb-camp-plan-6', 'rb-pandemic-0', 'rb-roof-tarp-5', 'rb-roof-tarp-3', 'snake-cover',
+    'soap-cure', 'rb-inverter-3', 'step-tooth-2', 'rb-tan-5', 'rb-pandemic-3',
+    'rb-mold-4', 'hz-basement', 'rb-pandemic-6', 'rb-solar-12v-5', 'rb-camp-long-1',
+    'rb-grain-2', 'rb-calendar-4', 'rb-siphon-5', 'rb-unrest-5', 'cold-wrap',
+}
+# save-gallon was fixed by hand (its circle filled with peach first): do not make it again with this.
 # Thin dark wires or pale line art that would vanish on the dark page: only dimmed.
 DIM = {'rb-tree-line-0', 'rb-tree-line-4', 'rb-asthma-3', 'rb-well-flood-1', 'rb-well-flood-7'}
 

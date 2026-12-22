@@ -96,16 +96,17 @@ export const mresFor = (adults: number, kids: number, days: number, hard: boolea
   Math.ceil((adults + kids / 2) * days * (hard ? 3 : 2));
 
 // Watts to run, and to start, for common things (Honda and EWEB wattage guides). Things with a
-// motor pull far more for the second they start.
+// motor pull far more for the second they start: the utility's sheet gives that surge on top of
+// the running watts, so `start` here is the two added up. The website uses the same numbers.
 export const LOADS: { id: string; title: string; run: number; start: number }[] = [
-  { id: 'fridge', title: 'Fridge', run: 700, start: 2200 },
-  { id: 'freezer', title: 'Separate freezer', run: 700, start: 2200 },
+  { id: 'fridge', title: 'Fridge', run: 700, start: 2900 },
+  { id: 'freezer', title: 'Separate freezer', run: 700, start: 2900 },
   { id: 'small', title: 'Lights, phones and Wi-Fi', run: 200, start: 200 },
   { id: 'tv', title: 'TV', run: 200, start: 200 },
   { id: 'microwave', title: 'Microwave', run: 1500, start: 1500 },
   { id: 'coffee', title: 'Coffee maker', run: 1000, start: 1000 },
-  { id: 'sump', title: 'Sump pump', run: 1050, start: 2200 },
-  { id: 'furnace', title: 'Furnace fan', run: 700, start: 1400 },
+  { id: 'sump', title: 'Sump pump', run: 1050, start: 3250 },
+  { id: 'furnace', title: 'Furnace fan', run: 700, start: 2100 },
   { id: 'ac', title: 'Window AC', run: 1500, start: 2200 },
   { id: 'heater', title: 'Space heater', run: 1500, start: 1500 },
 ];
@@ -133,7 +134,7 @@ export function buyFor(question: string, oneWord = false) {
   )
     return {
       ...BUYS[1],
-      text: 'Add up the watts of everything you’d run at the same time, then add the one biggest starting surge. A fridge, lights and phones need about 2,400 starting watts. Pick what you’d run and we’ll add it up. Only ever run it outside, at least 20 feet from the house.',
+      text: 'Add up the watts of everything you’d run at the same time, then add the one biggest starting surge. A fridge, lights and phones need about 3,100 starting watts. Pick what you’d run and we’ll add it up. Only ever run it outside, at least 20 feet from the house.',
     };
   return undefined;
 }
