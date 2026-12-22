@@ -23,7 +23,7 @@ if (!fs.existsSync(`${FR}/s9.png`)) {
 // The guide count is never typed by hand: the website build computes it (library + built-in
 // cards) and saves it here. Run `node site/build.mjs` first if guides were added.
 const GUIDES = JSON.parse(
-  fs.readFileSync(`${__dirname}/../site/src/library-count.json`),
+  fs.readFileSync(process.env.COUNT || `${__dirname}/../site/src/library-count.json`),
 ).large.toLocaleString('en-US');
 
 // [raw, headline when open (one line), headline when closed (two lines), other raw when closed].
@@ -31,14 +31,14 @@ const GUIDES = JSON.parse(
 // offline Miami map), status bar at 9:41. Maps and the guide library come right after Home.
 const S = [
   ['home', 'Opens like a survival guide', 'Survive anything.<br>No signal needed.'],
-  ['map-view', 'Offline maps of your town', 'Offline maps<br>of your town'],
-  ['walk', 'Walking directions with no signal', 'Walking directions,<br>no signal needed'],
-  ['search', `${GUIDES} field guides, all offline`, `${GUIDES} field guides,<br>all offline`, 'topic'],
-  ['help', 'First aid, step by step', 'First aid,<br>step by step'],
+  ['map', 'Offline maps of your town', 'Offline maps<br>of your town'],
+  ['walk', 'Walk to safety with no signal', 'Walk to safety.<br>No signal needed.'],
+  ['bleeding', 'First aid, step by step', 'First aid,<br>step by step'],
+  ['ask', 'Ask a question, get clear steps', 'Ask a question,<br>get clear steps'],
+  ['guides', `${GUIDES} survival how-to guides`, `${GUIDES} survival<br>how-to guides`],
   ['emergency', 'Help for every emergency', 'Help for every<br>emergency'],
-  ['show', 'Pictures that show you how', 'Pictures that<br>show you how'],
-  ['guide', 'Every guide reads like a book', 'Read any guide,<br>big and clear'],
-  ['hazard', 'Ready for your local disasters', 'Ready for your<br>local disasters'],
+  ['hurricane', 'Ready for your local disasters', 'Ready for your<br>local disasters'],
+  ['calculator', 'Know what your home will need', 'Know what your<br>home will need'],
   ['checklist', 'Prep lists made for your home', 'Prep lists made<br>for your home'],
 ];
 // Film frames to use, night first, full morning last.

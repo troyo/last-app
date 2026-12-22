@@ -12,7 +12,7 @@ const font = (f) => `data:font/otf;base64,${b64(`${__dirname}/fonts/${f}`)}`;
 const png = (p) => `data:image/png;base64,${b64(p)}`;
 // The guide count is never typed by hand: the website build computes it (library + built-in
 // cards) and saves it here. Run `node site/build.mjs` first if guides were added.
-const GUIDES = JSON.parse(fs.readFileSync(`${__dirname}/../site/src/library-count.json`)).large.toLocaleString('en-US');
+const GUIDES = JSON.parse(fs.readFileSync(process.env.COUNT || `${__dirname}/../site/src/library-count.json`)).large.toLocaleString('en-US');
 
 // Pull 10 frames from the opening film, night (0) to full morning (9).
 if (!fs.existsSync(`${FR}/s9.png`)) {
@@ -26,15 +26,15 @@ if (!fs.existsSync(`${FR}/s9.png`)) {
 // [raw, headline]. Strongest first: people decide on the first three.
 const S = (process.env.SLIDES ? JSON.parse(process.env.SLIDES) : [
   ['home', 'Survive anything.<br>No signal needed.'],
+  ['map', 'Offline maps<br>of your town'],
   ['walk', 'Walk to safety.<br>No signal needed.'],
-  ['help', 'First aid,<br>step by step'],
-  ['show-compressions', 'Pictures that<br>show you how'],
+  ['bleeding', 'First aid,<br>step by step'],
   ['ask', 'Ask a question,<br>get clear steps'],
-  ['search', `${GUIDES} survival<br>how-to guides`],
-  ['maps-saved', 'Offline maps<br>of your town'],
-  ['hazard', 'Ready for your<br>local disasters'],
-  ['checklist', 'Prep lists made<br>for your home'],
+  ['guides', `${GUIDES} survival<br>how-to guides`],
   ['emergency', 'Help for every<br>emergency'],
+  ['hurricane', 'Ready for your<br>local disasters'],
+  ['calculator', 'Know what your<br>home will need'],
+  ['checklist', 'Prep lists made<br>for your home'],
 ]);
 
 const page = ([shot, h], i, W, H) => {
@@ -43,7 +43,7 @@ const page = ([shot, h], i, W, H) => {
   const top = Math.round(H * 0.272);
   // Scene: film frame 1080x1920, hilltop under the cabin at y=1285. Sit the cabin on the phone.
   const sc = 1.32 * k, fw = 1080 * sc, fh = 1920 * sc, fx = (W - fw) / 2, fy = top + 26 * k - 1285 * sc;
-  const dark = i < 5; // night/dawn frames get white type, bright morning gets deep green
+  const dark = i < 6; // night/dawn frames get white type, bright morning gets deep green
   const ink = dark ? '#FFFFFF' : '#0E3B2C';
   const shadow = dark ? `0 ${4 * k}px ${30 * k}px rgba(0,0,20,.45)` : 'none';
   return `<html><head><style>
