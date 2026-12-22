@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import type { Art } from '../lib/art';
 import { FREE_MAPS } from '../lib/map-limit';
-import { ArrowCard } from './HelpArrow';
+import { ArrowRow } from './HelpArrow';
 import { useTier } from '../lib/purchases';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { closestFirst, labelArea, middleOf } from '../lib/area-names';
@@ -219,8 +219,8 @@ export function MapsScreen() {
   const arrow = (
     <>
       <Heading>No map? No signal?</Heading>
-      <ArrowCard me={me} to={me ? quick[0]?.place : undefined} />
       <Rows>
+        <ArrowRow me={me} to={me ? quick[0]?.place : undefined} />
         <Row
           art="compass"
           title="Compass"

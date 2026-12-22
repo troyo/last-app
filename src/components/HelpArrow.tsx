@@ -7,7 +7,7 @@ import Svg, { Path } from 'react-native-svg';
 import { useHeading } from '../lib/compass';
 import { formatMiles, Nearby } from '../lib/places-db';
 import { useTheme } from '../lib/theme';
-import { AppIcon, Card, Text } from './ui';
+import { Row } from './blocks';
 
 type LonLat = [number, number];
 
@@ -39,7 +39,7 @@ export function Arrow({ turn, size, color }: { turn: number; size: number; color
 
 /** Before the phone has found you: just the sign for "arrow", not a way to go. */
 function StillArrow() {
-  return <Arrow turn={45} size={78} color={useTheme().accent} />;
+  return <Arrow turn={45} size={34} color={useTheme().accent} />;
 }
 
 /** The arrow itself, turning with the phone. */
@@ -47,11 +47,11 @@ function LiveArrow({ bearing }: { bearing: number }) {
   const t = useTheme();
   const { heading, missing } = useHeading();
   if (missing || heading === null) return <StillArrow />;
-  return <Arrow turn={(bearing - heading + 360) % 360} size={78} color={t.accent} />;
+  return <Arrow turn={(bearing - heading + 360) % 360} size={34} color={t.accent} />;
 }
 
 /** Opens the arrow page. Once the phone has found you, the arrow on it already points the way. */
-export function ArrowCard(props: { me: LonLat | null; to?: Nearby }) {
+export function ArrowRow(props: { me: LonLat | null; to?: Nearby }) {
   const t = useTheme();
   // The compass only runs while this page is on show.
   const [showing, setShowing] = useState(false);
@@ -62,41 +62,32 @@ export function ArrowCard(props: { me: LonLat | null; to?: Nearby }) {
     }, []),
   );
   const { me, to } = props;
-  const name = to?.name || 'the closest hospital';
   return (
-    <Card
+    <Row
+      title="Follow the arrow to help"
+      sub={
+        to ? `${to.name || 'Hospital'}, ${formatMiles(to.miles)}` : 'Points to the closest hospital'
+      }
+      label={`Follow the arrow to ${to?.name || 'the closest hospital'}. No map or signal needed`}
+      lead={
+        <View style={[s.dial, { backgroundColor: t.soft }]}>
+          {me && to && showing ? (
+            <LiveArrow bearing={bearingTo(me, [to.lon, to.lat])} />
+          ) : (
+            <StillArrow />
+          )}
+        </View>
+      }
       onPress={() => router.push('/closest')}
-      label={`Follow the arrow to ${name}. No map or signal needed`}
-      style={s.card}
-    >
-      <View style={[s.dial, { backgroundColor: t.soft }]}>
-        {me && to && showing ? (
-          <LiveArrow bearing={bearingTo(me, [to.lon, to.lat])} />
-        ) : (
-          <StillArrow />
-        )}
-      </View>
-      <View style={{ flex: 1, gap: 3 }}>
-        <Text style={{ color: t.text, fontSize: 19, fontWeight: '800', lineHeight: 24 }}>
-          Follow the arrow to help
-        </Text>
-        <Text style={{ color: t.text, fontSize: 16, lineHeight: 21 }} numberOfLines={3}>
-          {to
-            ? `${to.name || 'Hospital'}, ${formatMiles(to.miles)}`
-            : 'Points to the closest hospital, with no map or signal'}
-        </Text>
-      </View>
-      <AppIcon name="chevron-right" size={26} color={t.text} />
-    </Card>
+    />
   );
 }
 
 const s = StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14 },
   dial: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     alignItems: 'center',
     justifyContent: 'center',
   },
