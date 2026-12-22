@@ -1,36 +1,26 @@
-// What the people at home would do: where they meet, where they go, who they call, what they
-// grab and how to shut things off. It never leaves this phone unless they send it themselves.
+// What to do if the grid goes down, in order. The app writes it, so it works for anyone, anywhere,
+// with nothing filled in and no phones. Two answers make it fit the home: who needs extra help, and
+// where things shut off. They never leave this phone unless someone sends a copy themselves.
 
 import type { Art } from './art';
-import { isDone, itemKey, toggle } from './checklists';
 import { File, Paths } from './fs';
-import { getProfile } from './place';
+import { getProfile, waterPerDay } from './place';
+import { outageTasks } from './power-out';
+import { daysWords, homeLasts } from './supplies';
 
-export type Person = { name: string; phone: string };
 export type Helped = 'baby' | 'older' | 'medicine' | 'walking';
+export type PlanPage = 'help' | 'off';
 export type OurPlan = {
-  meet: string;
-  goTo: string;
-  goBackup: string;
-  people: Person[];
   help: Helped[];
   medicine: string;
   water: string;
   gas: string;
   power: string;
+  /** Questions they have been through, since "nobody" is an answer too. */
+  asked: PlanPage[];
 };
 
-const BLANK: OurPlan = {
-  meet: '',
-  goTo: '',
-  goBackup: '',
-  people: [],
-  help: [],
-  medicine: '',
-  water: '',
-  gas: '',
-  power: '',
-};
+const BLANK: OurPlan = { help: [], medicine: '', water: '', gas: '', power: '', asked: [] };
 
 export const HELPED: { id: Helped; title: string; grab: string }[] = [
   { id: 'baby', title: 'A baby or toddler', grab: 'Diapers, formula and bottles' },
@@ -38,77 +28,6 @@ export const HELPED: { id: Helped; title: string; grab: string }[] = [
   { id: 'medicine', title: 'Someone on daily medicine', grab: '' },
   { id: 'walking', title: 'Someone who needs help walking', grab: 'Walker or wheelchair' },
 ];
-
-// The places families really pick. What gets saved is the words, plus whatever they add to make
-// it exact: "A relative’s house, Aunt Maria, 214 Oak St".
-export type Spot = {
-  words: string;
-  sub: string;
-  art: Art;
-  /** What to type to make it exact. Nothing for places that need no more words. */
-  ask?: string;
-  /** Opens the closest real ones on this phone. */
-  closest?: boolean;
-};
-const AWAY: Spot[] = [
-  {
-    words: 'A relative’s house',
-    sub: 'Best if out of the area',
-    art: 'family',
-    ask: 'Name and address',
-  },
-  {
-    words: 'A friend’s house',
-    sub: 'Ask them now',
-    art: 'neighbor',
-    ask: 'Name and address',
-  },
-  { words: 'A hotel', sub: 'Rooms fill up fast', art: 'hotel', ask: 'Town or name' },
-  {
-    words: 'A public shelter',
-    sub: 'Often a school or church',
-    art: 'shelter',
-    closest: true,
-  },
-];
-export const SPOTS: Record<'meet' | 'goTo' | 'goBackup', Spot[]> = {
-  meet: [
-    { words: 'Home', sub: 'Everyone knows the way', art: 'cabin' },
-    {
-      words: 'A relative’s house',
-      sub: 'If it’s easier to reach',
-      art: 'family',
-      ask: 'Name and address',
-    },
-    {
-      words: 'A friend’s house',
-      sub: 'Someone you all know',
-      art: 'neighbor',
-      ask: 'Name and address',
-    },
-    {
-      words: 'A public place',
-      sub: 'Library, school or church',
-      art: 'library',
-      ask: 'Which one?',
-    },
-  ],
-  goTo: AWAY,
-  goBackup: AWAY,
-};
-const ALL_SPOTS = Object.values(SPOTS).flat();
-export const isSpot = (value: string, words: string) =>
-  value === words || value.startsWith(`${words}, `);
-/** An answer the way they'd say it: "Aunt Maria, 214 Oak St" says more than "A relative’s house". */
-export function sayPlace(value: string): string {
-  const x = ALL_SPOTS.find((y) => isSpot(value, y.words));
-  const which = x ? value.slice(x.words.length + 2).trim() : '';
-  if (!which) return x?.words ?? value.trim();
-  return x?.words === 'A hotel' ? `Hotel, ${which}` : which[0].toUpperCase() + which.slice(1);
-}
-/** The picture for an answer, or `other` for a place in their own words. */
-export const artFor = (value: string, other: Art): Art =>
-  ALL_SPOTS.find((x) => isSpot(value, x.words))?.art ?? other;
 
 const FILE = new File(Paths.document, 'our-plan.json');
 let cache: OurPlan | null = null;
@@ -131,53 +50,151 @@ export function saveOurPlan(change: Partial<OurPlan>) {
   } catch {
     // keep going with what is in memory
   }
-  // The 3-day list asks for a meeting place too. Don't make them say it twice.
-  const key = itemKey('3-days', 'meet');
-  if (cache.meet.trim() && !isDone(key)) toggle(key);
 }
 
-export const callable = (p: OurPlan) => p.people.filter((x) => x.name.trim() || x.phone.trim());
-/** True once there is anything in it worth opening in an emergency. */
-export const hasPlan = (p: OurPlan = getOurPlan()) =>
-  !!(p.meet || p.goTo || p.goBackup || p.water || p.gas || p.power) || callable(p).length > 0;
+export const planAsked = (page: PlanPage) => {
+  const p = getOurPlan();
+  return (
+    p.asked.includes(page) ||
+    (page === 'help' ? p.help.length > 0 : !!(p.water || p.gas || p.power))
+  );
+};
+
+export type Step = { title: string; sub: string; art: Art; path: string };
+
+export const LEAVE_IF = [
+  'You see fire or smell gas',
+  'Water is rising toward your home',
+  'The building is cracked or leaning',
+  'Officials tell you to go',
+];
+
+const TASK_ART: Record<string, Art> = {
+  water: 'jug',
+  light: 'torch',
+  fridge: 'cold',
+  warm: 'blankets',
+  cool: 'fan',
+};
+
+/** Staying home, the first hour. The same jobs, in the same words, as the Power's out page. */
+export function firstHour(): Step[] {
+  const jobs = outageTasks()
+    .filter((x) => TASK_ART[x.id])
+    .map((x) => ({ title: x.title, sub: x.why, art: TASK_ART[x.id], path: `/help/${x.card}` }));
+  return [
+    ...jobs,
+    {
+      title: 'Keep grills and generators outside',
+      sub: 'Their fumes can kill you in your sleep.',
+      art: 'coalarm',
+      path: '/help/co-poison',
+    },
+  ];
+}
+
+/** The first night, and every day after. */
+export function daysAfter(): Step[] {
+  const profile = getProfile();
+  const people = Math.max(1, profile?.people ?? 1);
+  const gallons = Math.round(people * waterPerDay(profile) * 10) / 10;
+  const lasts = homeLasts();
+  const cold = outageTasks().some((x) => x.id === 'warm');
+  return [
+    {
+      title: 'Sleep in one room',
+      sub: cold ? 'It’s warmer and safer together.' : 'It’s safer and easier to keep cool.',
+      art: 'blankets',
+      path: cold ? '/help/warm' : '/help/cool',
+    },
+    {
+      title: `Set aside ${gallons} ${gallons === 1 ? 'gallon' : 'gallons'} of water a day`,
+      sub: lasts.counted
+        ? `What you counted: ${daysWords(lasts.water).toLowerCase()}.`
+        : `For ${people === 1 ? '1 person' : `${people} people`}, to drink, cook and wash.`,
+      art: 'nowater',
+      path: '/help/water',
+    },
+    {
+      title: 'Eat the fridge first, cans last',
+      sub: 'Count your food and share it out.',
+      art: 'cans',
+      path: '/help/ration',
+    },
+    {
+      title: 'Listen for news on a radio',
+      sub: 'A car radio works too.',
+      art: 'radio',
+      path: '/help/radio-listen',
+    },
+  ];
+}
+
+/** Guides for the people and pets at home. */
+export function forYourPeople(p: OurPlan): Step[] {
+  const has = (id: Helped) => p.help.includes(id);
+  const list: (Step | false)[] = [
+    has('baby') && {
+      title: 'Keep the baby safe',
+      sub: 'Warm, clean and fed with no power.',
+      art: 'bottle',
+      path: '/help/baby-care',
+    },
+    (has('older') || has('walking')) && {
+      title: has('older') ? 'Check on the older person' : 'Help the person who can’t walk well',
+      sub: 'Heat, cold and thirst hit them first.',
+      art: has('older') ? 'glasses' : 'walker',
+      path: '/help/elders',
+    },
+    !!getProfile()?.pets && {
+      title: 'Bring pets inside',
+      sub: 'They need water every day too.',
+      art: 'pets',
+      path: '/help/pets',
+    },
+  ];
+  return list.filter((x): x is Step => !!x);
+}
 
 /** What to grab on the way out, most important first. */
-export function grabList(p: OurPlan): string[] {
+export function grabList(p: OurPlan, shared = false): string[] {
   const pets = getProfile()?.pets ?? 0;
   return [
-    p.help.includes('medicine') && p.medicine.trim()
+    !shared && p.help.includes('medicine') && p.medicine.trim()
       ? `Medicine: ${p.medicine.trim()}`
       : 'Medicine and glasses',
     ...HELPED.filter((h) => h.grab && p.help.includes(h.id)).map((h) => h.grab),
-    'Phones, chargers and power bank',
     'Water and food for the trip',
+    'Flashlight, radio and batteries',
+    'Sturdy shoes and warm clothes',
     'ID, insurance papers and cash',
-    'Keys, sturdy shoes and warm clothes',
+    'Phone, charger and power bank',
     ...(pets ? ['Pets, leashes, carriers and pet food'] : []),
   ];
 }
 
-/** The plan as a message, for sending to the family. */
+/** The plan as a message, to send while phones still work. */
 export function planText(p: OurPlan): string {
   const part = (title: string, lines: (string | false)[]) => {
     const kept = lines.filter(Boolean);
-    return kept.length ? `${title}\n${kept.join('\n')}` : '';
+    return kept.length ? `${title}\n${kept.map((x) => `- ${x}`).join('\n')}` : '';
   };
   return [
-    'Our emergency plan. Save this on your phone.',
-    part('IF PHONES ARE DOWN, MEET HERE', [!!p.meet && sayPlace(p.meet)]),
-    part('IF HOME ISN’T SAFE, GO HERE', [
-      !!p.goTo && sayPlace(p.goTo),
-      !!p.goBackup && `Backup: ${sayPlace(p.goBackup)}`,
-    ]),
+    'What to do if the grid goes down. Save this on your phone or print it.',
+    part('LEAVE NOW IF', LEAVE_IF),
     part(
-      'WHO WE CALL',
-      callable(p).map((x) => [x.name.trim(), x.phone.trim()].filter(Boolean).join(': ')),
+      'IF YOU STAY, THE FIRST HOUR',
+      firstHour().map((x) => x.title),
     ),
-    part('SHUT OFF', [
+    part(
+      'EVERY DAY AFTER',
+      daysAfter().map((x) => x.title),
+    ),
+    part('IF YOU HAVE TO LEAVE, GRAB', grabList(p, true)),
+    part('WHERE THINGS SHUT OFF', [
       !!p.water && `Water: ${p.water}`,
-      !!p.gas && `Gas: ${p.gas}`,
       !!p.power && `Power: ${p.power}`,
+      !!p.gas && `Gas: ${p.gas}`,
     ]),
   ]
     .filter(Boolean)

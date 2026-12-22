@@ -3,21 +3,29 @@
 'use no memo';
 
 import { Ionicons } from '@expo/vector-icons';
-import { router, Stack, useFocusEffect } from 'expo-router';
+import { Href, router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Linking, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { Book, BookPage, useBook } from '../components/Book';
 import { Heading, Row, Rows } from '../components/blocks';
 import { Box } from '../components/PowerOut';
 import { Button, Card, Text } from '../components/ui';
 import type { Art } from '../lib/art';
-import { artFor, callable, getOurPlan, grabList, planText, sayPlace } from '../lib/our-plan';
-import { getProfile } from '../lib/place';
+import {
+  daysAfter,
+  firstHour,
+  forYourPeople,
+  getOurPlan,
+  grabList,
+  LEAVE_IF,
+  PlanPage,
+  planText,
+  Step,
+} from '../lib/our-plan';
 import { useTheme } from '../lib/theme';
-import type { PlanPage } from './plan-make';
 
-// The plan, ready to follow: stay or leave, where to go, who to call, what to grab. Written to be
-// read with shaking hands, so the answers are big and what they answer is small.
+// What to do if the grid goes down, in the order to do it. It's ready before anyone fills anything
+// in, needs no phones, and is written to be read with shaking hands: short lines, one per job.
 export default function OurPlanPage() {
   const t = useTheme();
   const book = useBook();
@@ -26,31 +34,47 @@ export default function OurPlanPage() {
   // Ticks for this time only: next time the bag has to be packed again.
   const [packed, setPacked] = useState<string[]>([]);
   const p = getOurPlan();
-  const alone = getProfile()?.people === 1;
   const change = (only: PlanPage) => () => router.push(`/plan-make?only=${only}`);
-  const answer = (art: Art, value: string, what: string, only: PlanPage) => (
+  const steps = (list: Step[]) => (
+    <Rows>
+      {list.map((x) => (
+        <Row
+          key={x.title}
+          art={x.art}
+          title={x.title}
+          sub={x.sub}
+          onPress={() => router.push(x.path as Href)}
+        />
+      ))}
+    </Rows>
+  );
+  const shut = (art: Art, name: string, where: string, when: string) => (
     <Row
-      key={what}
+      key={name}
       art={art}
-      title={sayPlace(value) || what}
-      sub={value ? what : 'Not picked yet'}
-      end={<Text style={[s.add, { color: t.accent }]}>{value ? 'Change' : 'Add'}</Text>}
-      onPress={change(only)}
+      title={where ? `${name}: ${where[0].toLowerCase()}${where.slice(1)}` : name}
+      sub={when}
+      end={<Text style={[s.add, { color: t.accent }]}>{where ? 'Change' : 'Add'}</Text>}
+      onPress={change('off')}
     />
   );
-  const people = callable(p);
+  const people = forYourPeople(p);
 
   const choose = (
     <>
+      <Heading>First, is anyone hurt?</Heading>
+      <Rows>
+        <Row
+          art="firstaid"
+          title="Help them first"
+          sub="Bleeding, not breathing, burns"
+          onPress={() => router.navigate('/emergency')}
+        />
+      </Rows>
       <Heading>Stay or leave?</Heading>
       <Card style={{ gap: 10, paddingVertical: 16 }}>
         <Text style={[s.ask, { color: t.text }]}>Leave now if</Text>
-        {[
-          'Officials tell you to go',
-          'You see fire or smell gas',
-          'Water is rising toward your home',
-          'The building is cracked or leaning',
-        ].map((line) => (
+        {LEAVE_IF.map((line) => (
           <View key={line} style={s.line}>
             <Ionicons name="arrow-forward-circle" size={24} color={t.bad} />
             <Text style={[s.lineText, { color: t.text }]}>{line}</Text>
@@ -60,50 +84,20 @@ export default function OurPlanPage() {
         <View style={s.line}>
           <Ionicons name="home" size={24} color={t.accent} />
           <Text style={[s.lineText, { color: t.text }]}>
-            None of these? Staying home is usually safest.
+            None of these? Staying put is usually safest.
           </Text>
         </View>
       </Card>
-      {!alone && (
-        <>
-          <Heading>If phones are down, meet here</Heading>
-          <Rows>{answer(artFor(p.meet, 'meet'), p.meet, 'Everyone heads here', 'meet')}</Rows>
-        </>
-      )}
-      <Heading>If home isn’t safe, go here</Heading>
-      <Rows>
-        {answer(artFor(p.goTo, 'leave'), p.goTo, 'First choice', 'go')}
-        {answer(artFor(p.goBackup, 'shelter'), p.goBackup, 'If you can’t get there', 'go')}
-      </Rows>
+      <Heading>If you stay: the first hour</Heading>
+      {steps(firstHour())}
+      <Heading>Tonight, and every day after</Heading>
+      {steps(daysAfter())}
     </>
   );
   const rest = (
     <>
-      <Heading action="Change" onAction={change('call')}>
-        Call or text
-      </Heading>
-      <Rows>
-        {people.length
-          ? people.map((x, i) => (
-              <Row
-                key={i}
-                art="phone"
-                title={x.name.trim() || x.phone.trim()}
-                sub={x.name.trim() ? x.phone.trim() || 'No number yet' : undefined}
-                end={
-                  x.phone.trim() ? <Text style={[s.add, { color: t.accent }]}>Call</Text> : <View />
-                }
-                onPress={
-                  x.phone.trim()
-                    ? () => Linking.openURL(`tel:${x.phone.replace(/[^\d+]/g, '')}`).catch(() => {})
-                    : undefined
-                }
-              />
-            ))
-          : answer('phone', '', 'Someone out of town', 'call')}
-      </Rows>
       <Heading action="Change" onAction={change('help')}>
-        Grab before you go
+        If you leave: grab these
       </Heading>
       <Card style={{ paddingVertical: 2 }}>
         {grabList(p).map((line, i) => {
@@ -131,27 +125,49 @@ export default function OurPlanPage() {
           );
         })}
       </Card>
-      <Heading>Shut these off</Heading>
       <Rows>
-        {answer('valve', p.water, 'Water, if a pipe breaks', 'off')}
-        {answer('breaker', p.power, 'Power, before water gets in', 'off')}
-        {answer('gasmeter', p.gas, 'Gas, only if it’s safe to reach', 'off')}
+        <Row
+          art="list"
+          title="Leave a note on the door"
+          sub="Who is with you, where you’re heading, and when you left"
+          end={<View />}
+        />
+        <Row
+          art="compass"
+          title="Follow an arrow to help"
+          sub="The closest shelter or hospital"
+          onPress={() => router.push('/closest')}
+        />
+      </Rows>
+      {people.length > 0 && (
+        <>
+          <Heading action="Change" onAction={change('help')}>
+            For the ones who need you
+          </Heading>
+          {steps(people)}
+        </>
+      )}
+      <Heading>Where things shut off</Heading>
+      <Rows>
+        {shut('valve', 'Water', p.water, 'If a pipe breaks')}
+        {shut('breaker', 'Power', p.power, 'Before water gets in')}
+        {shut('gasmeter', 'Gas', p.gas, 'If you smell gas, get out first')}
       </Rows>
       <Button
-        label={alone ? 'Send it to someone I trust' : 'Send it to my family'}
+        label="Send a copy to my people"
         icon="share-variant"
         style={{ marginTop: 14 }}
         onPress={() => Share.share({ message: planText(p) }).catch(() => {})}
       />
       <Text style={{ color: t.text, fontSize: 16, lineHeight: 22, textAlign: 'center' }}>
-        This stays on your phone unless you send it. Medicine is never included.
+        Do it now, while phones work. Your medicine is never included.
       </Text>
     </>
   );
 
   return (
     <>
-      <Stack.Screen options={{ title: alone ? 'My emergency plan' : 'Our plan' }} />
+      <Stack.Screen options={{ title: 'If the grid goes down' }} />
       {book ? (
         <Book
           left={

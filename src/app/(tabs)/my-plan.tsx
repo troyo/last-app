@@ -16,7 +16,7 @@ import { Button, Card, ColorIcon, TAB_PAGE, TabPage, Text, Tile } from '../../co
 import type { Art } from '../../lib/art';
 import { progressOf } from '../../lib/checklists';
 import { setWin, Win, winsLeft } from '../../lib/free-wins';
-import { artFor, callable, getOurPlan, hasPlan, sayPlace } from '../../lib/our-plan';
+import { planAsked } from '../../lib/our-plan';
 import { getProfile } from '../../lib/place';
 import { areasOf, currentStep, unasked } from '../../lib/plan';
 import { daysWords, homeLasts } from '../../lib/supplies';
@@ -58,10 +58,7 @@ export default function MyPlan() {
     ? `${profile.people} ${profile.people === 1 ? 'person' : 'people'}${profile.pets ? `, ${profile.pets} ${profile.pets === 1 ? 'pet' : 'pets'}` : ''}`
     : '';
 
-  const plan = getOurPlan();
-  const made = hasPlan(plan);
-  const alone = profile?.people === 1;
-  const call = callable(plan)[0];
+  const fit = (['help', 'off'] as const).filter((x) => !planAsked(x));
   const lasts = homeLasts();
   const wins = winsLeft().slice(0, 3);
   const winDone = (w: Win) => {
@@ -76,57 +73,49 @@ export default function MyPlan() {
   const word = (words: string) => (
     <Text style={{ color: t.accent, fontSize: 16, fontWeight: '800' }}>{words}</Text>
   );
-  const answer = (art: Art, value: string, what: string) => (
-    <Row
-      art={art}
-      title={sayPlace(value) || what}
-      sub={value ? what : 'Not picked yet'}
-      end={<View />}
-      onPress={() => router.push('/our-plan')}
-    />
-  );
-
   const first = (
     <>
-      {made ? (
+      <Card style={s.hero}>
+        <PlanPicture />
+        <View style={s.heroWords}>
+          <Text accessibilityRole="header" style={[s.big, { color: t.text }]}>
+            {'Grid down tonight?\nHere’s what to do.'}
+          </Text>
+          <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>
+            Stay or leave, the first hour, the first night and what to grab. It works with no power
+            and no phones.
+          </Text>
+          <Button
+            label="Open the plan"
+            onPress={() => router.push('/our-plan')}
+            style={{ marginTop: 8 }}
+          />
+        </View>
+      </Card>
+      {fit.length > 0 && (
         <>
-          <Heading action="Change" onAction={() => router.push('/plan-make')}>
-            If something happens
-          </Heading>
-          <Rows style={{ paddingBottom: 14 }}>
-            {!alone && answer(artFor(plan.meet, 'meet'), plan.meet, 'Meet here if phones are down')}
-            {answer(
-              artFor(plan.goTo || plan.goBackup, 'leave'),
-              plan.goTo || plan.goBackup,
-              'Go here if home isn’t safe',
+          <Heading>Make it fit your home</Heading>
+          <Rows>
+            {fit.includes('help') && (
+              <Row
+                art="bottle"
+                title="Who needs extra help?"
+                sub="Babies, older people, medicine"
+                end={word('Add')}
+                onPress={() => router.push('/plan-make?only=help')}
+              />
             )}
-            {answer('phone', call?.name.trim() || call?.phone.trim() || '', 'Call or text')}
-            <Button
-              label="Open the full plan"
-              onPress={() => router.push('/our-plan')}
-              style={{ marginTop: 12 }}
-            />
+            {fit.includes('off') && (
+              <Row
+                art="valve"
+                title="Where do things shut off?"
+                sub="Water, power and gas"
+                end={word('Add')}
+                onPress={() => router.push('/plan-make?only=off')}
+              />
+            )}
           </Rows>
         </>
-      ) : (
-        <Card style={s.hero}>
-          <PlanPicture />
-          <View style={s.heroWords}>
-            <Text accessibilityRole="header" style={[s.big, { color: t.text }]}>
-              {'If disaster hit tonight,\nwhat would you do?'}
-            </Text>
-            <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>
-              {alone
-                ? 'Pick where to go and who to call. It’s free, and it opens with no signal.'
-                : 'Pick where to meet, where to go and who to call. It’s free, and it opens with no signal.'}
-            </Text>
-            <Button
-              label={alone ? 'Make my plan' : 'Make our plan'}
-              onPress={() => router.push('/plan-make')}
-              style={{ marginTop: 8 }}
-            />
-          </View>
-        </Card>
       )}
 
       <Heading action={lasts.counted ? 'Change' : undefined} onAction={() => router.push('/count')}>

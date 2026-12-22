@@ -161,7 +161,6 @@ const SHORT: Record<string, string> = {
   bedding: 'Sleeping bags or warm blankets',
   ors: 'Oral rehydration salts',
   neighbors: 'A plan to check on neighbors',
-  meet: 'A meeting place for your family',
   numbers: 'A list of phone numbers on paper',
 };
 /** A line short enough for a row: "42 gallons of stored water", without who it's for or examples. */

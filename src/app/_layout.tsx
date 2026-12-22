@@ -150,8 +150,8 @@ export default function RootLayout() {
             <Stack.Screen name="hazard/[id]" options={{ title: '' }} />
             <Stack.Screen name="prep" options={{ title: 'Get ready' }} />
             <Stack.Screen name="plan" options={{ title: 'Your one-year plan' }} />
-            <Stack.Screen name="our-plan" options={{ title: 'Our plan' }} />
-            <Stack.Screen name="plan-make" options={{ title: 'Our plan' }} />
+            <Stack.Screen name="our-plan" options={{ title: 'If the grid goes down' }} />
+            <Stack.Screen name="plan-make" options={{ title: 'My home' }} />
             <Stack.Screen name="count" options={{ title: 'Water and food' }} />
             <Stack.Screen name="group" options={{ title: 'Your group' }} />
             <Stack.Screen name="skills/[id]" options={{ title: 'Skill path' }} />
