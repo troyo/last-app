@@ -1,18 +1,23 @@
+// The React Compiler skips this file: it reads the answers straight from storage while drawing,
+// and the compiler would keep showing the first ones. See docs/react-compiler.md.
+'use no memo';
+
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { StyleSheet, Switch } from 'react-native';
-import { Heading, Row, Rows } from '../components/blocks';
-import { Spread } from '../components/Book';
-import { ShareAppCard } from '../components/SharePrompt';
-import { guideCount } from '../lib/card-tiers';
+import { Switch, View } from 'react-native';
+import { guidePicture, Heading, PhotoRow, Picture, Row, Rows, Tiles } from '../components/blocks';
+import { sceneNow } from '../components/HomeScene';
+import { ScenePage } from '../components/ScenePage';
+import { sharePitch } from '../components/SharePrompt';
+import { Button, Card, Text, Tile } from '../components/ui';
+import { UpgradeHero } from '../components/UpgradeCard';
 import { SUPPORT_FORM_KEY } from '../lib/config';
 import { useLibrary } from '../lib/LibraryContext';
 import { invitesOn } from '../lib/paywall';
 import { getProfile, GOALS } from '../lib/place';
-import { trialDays, useTier } from '../lib/purchases';
 import { getTextScale, TEXT_SCALES, useTextScale } from '../lib/text-scale';
 import { setNight, useNight, useTheme } from '../lib/theme';
-import { pitchFor } from '../lib/upgrade';
+import { topicPicture } from '../lib/topic-pictures';
 
 // Everything you set once and rarely touch, behind the gear: your home, this phone, the app.
 export default function Settings() {
@@ -24,56 +29,56 @@ export default function Settings() {
   useFocusEffect(useCallback(() => refresh((n) => n + 1), []));
   const profile = getProfile();
   const { state, downloading } = useLibrary();
-  const pitch = pitchFor(useTier());
-  const days = trialDays();
   const go = (to: string) => () => router.push(to as never);
 
-  return (
-    <Spread contentContainerStyle={s.wrap} split={4}>
-      {/* The offer, for anyone who doesn't have everything yet. */}
-      {!!state.pack && !!pitch && pitch.extra > 0 && (
-        <Rows>
-          <Row
-            icon="shield-star"
-            title="Get Unlimited"
-            sub={`All ${guideCount('large').toLocaleString()} guides and unlimited maps${days > 0 ? `. Free for ${days} days` : ''}`}
-            onPress={go('/paywall?from=more')}
-          />
-        </Rows>
-      )}
-      <Heading>Your home</Heading>
-      <Rows>
-        <Row
-          icon="map-marker-radius"
-          title="My place"
-          sub={
-            profile
-              ? `${profile.place[0].toUpperCase()}${profile.place.slice(1)}`
-              : 'Fit the guides to your area'
-          }
+  const share = sharePitch();
+  const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+  const first = (
+    <>
+      {profile ? (
+        <>
+          <Heading>Your home</Heading>
+          <Tiles>
+            <Tile
+              small
+              art="where"
+              title={`${profile.place[0].toUpperCase()}${profile.place.slice(1)}`}
+              label="My place"
+              onPress={go('/place')}
+            />
+            <Tile
+              small
+              art="family"
+              title={
+                count(profile.people, 'person', 'people') +
+                (profile.pets ? `,\n${count(profile.pets, 'pet', 'pets')}` : '')
+              }
+              onPress={go('/place?only=home')}
+            />
+            <Tile
+              small
+              art="calendar"
+              title={profile.goal ? GOALS[profile.goal].title : 'How long?'}
+              onPress={go('/place?only=goal')}
+            />
+          </Tiles>
+        </>
+      ) : (
+        <PhotoRow
+          strong
+          picture={topicPicture('disasters')}
+          title="Make this fit your home"
+          sub="Takes about a minute"
           onPress={go('/place')}
         />
-        {!!profile && (
-          <Row
-            icon="account-group"
-            title="My household"
-            sub={`${profile.people} ${profile.people === 1 ? 'person' : 'people'}, ${profile.pets} ${profile.pets === 1 ? 'pet' : 'pets'}`}
-            onPress={go('/place?only=home')}
-          />
-        )}
-        {!!profile && (
-          <Row
-            icon="calendar-range"
-            title="How long I’m prepping for"
-            sub={profile.goal ? GOALS[profile.goal].title : 'Not set yet'}
-            onPress={go('/place?only=goal')}
-          />
-        )}
-      </Rows>
+      )}
+      {/* The offer, for anyone who doesn't have everything yet. */}
+      {!!state.pack && <UpgradeHero from="more" />}
       <Heading>This phone</Heading>
       <Rows>
         <Row
-          icon="weather-night"
+          art="moon"
           title="Night mode"
           sub="Black screen, dim red words. Saves battery."
           end={
@@ -86,51 +91,69 @@ export default function Settings() {
           }
         />
         <Row
-          icon="format-size"
+          art="letters"
           title="Text size"
           sub={TEXT_SCALES[getTextScale()].name}
           onPress={go('/text-size')}
         />
         <Row
-          icon="bag-personal"
+          art="books"
           title="My library"
           sub={
             downloading
               ? 'Saving your guides…'
               : state.pack
-                ? 'Guides on this phone'
+                ? 'They all work offline'
                 : 'Get the free guides'
           }
           onPress={go('/packs')}
         />
       </Rows>
-      <Heading>Last App</Heading>
+    </>
+  );
+  const rest = (
+    <>
+      <Heading>Help and info</Heading>
       <Rows>
-        <Row
-          icon="gift"
-          title={invitesOn() ? 'Invite friends' : 'Share and codes'}
-          sub={invitesOn() ? 'Get a free month for each friend' : 'Send Last App, or use a code'}
-          onPress={go('/give')}
-        />
         {/* Hidden until the form has somewhere to send to. */}
         {!!SUPPORT_FORM_KEY && (
-          <Row icon="forum" title="Support" sub="Send us a message" onPress={go('/support')} />
+          <Row art="chat" title="Support" sub="Send us a message" onPress={go('/support')} />
         )}
-        <Row icon="information" title="How Last App works" onPress={go('/about')} />
+        <Row art="phone" title="How Last App works" onPress={go('/about')} />
         <Row
-          icon="bookshelf"
+          art="sources"
           title="Sources"
-          sub="Where the first aid and guides come from"
+          sub="Where first aid comes from"
           onPress={go('/sources')}
         />
-        <Row icon="shield-check" title="Safety and terms" onPress={go('/legal')} />
-        <Row icon="hand-wave" title="Show the welcome tour" onPress={go('/welcome')} />
+        <Row art="shield" title="Safety and terms" onPress={go('/legal')} />
+        <Row art="cabin" title="Show the welcome tour" onPress={go('/welcome')} />
       </Rows>
-      <ShareAppCard />
-    </Spread>
+      <Card style={{ padding: 0, overflow: 'hidden' }}>
+        <Picture
+          source={guidePicture('meeting')}
+          style={{ width: '100%', aspectRatio: 1.7, borderRadius: 0 }}
+        />
+        <View style={{ padding: 18, gap: 14 }}>
+          <View style={{ gap: 2 }}>
+            <Text style={{ color: t.text, fontSize: 20, fontWeight: '800', lineHeight: 26 }}>
+              {share.title}
+            </Text>
+            <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>{share.body}</Text>
+          </View>
+          <Button label="Send to a friend" onPress={share.send} />
+        </View>
+      </Card>
+      <Rows>
+        <Row
+          art="gift"
+          title={invitesOn() ? 'Invite friends' : 'Have a code?'}
+          sub={invitesOn() ? 'Get a free month for each friend' : 'Use it here'}
+          onPress={go('/give')}
+        />
+      </Rows>
+    </>
   );
-}
 
-const s = StyleSheet.create({
-  wrap: { paddingHorizontal: 18, paddingTop: 6, gap: 12, paddingBottom: 40 },
-});
+  return <ScenePage scene={sceneNow()} title="Settings" first={first} rest={rest} />;
+}
