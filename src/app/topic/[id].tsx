@@ -24,6 +24,7 @@ import { lockedInTopic } from '../../lib/upgrade';
 import { UpgradeNudge, UpgradeRow } from '../../components/UpgradeCard';
 import { useLibrary } from '../../lib/LibraryContext';
 import { HUES, TOPIC_LOOK, useTheme } from '../../lib/theme';
+import { usePicture } from '../../lib/pictures';
 import { topicName } from '../../lib/topic-pictures';
 
 // Articles are the default, so only the unusual kinds get a label.
@@ -32,6 +33,7 @@ const TYPE_ICON = { pdf: 'book-open-page-variant', video: 'play-circle' } as con
 
 export default function TopicScreen() {
   const t = useTheme();
+  const emptyArt = usePicture(require('../../../assets/illustrations/packs.png'));
   const { width } = useWindowDimensions();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { state, version } = useLibrary();
@@ -214,7 +216,7 @@ export default function TopicScreen() {
     ) : (
       <View style={s.empty}>
         <Image
-          source={require('../../../assets/illustrations/packs.png')}
+          source={emptyArt}
           style={{ width: '100%', height: 190 }}
           resizeMode="contain"
         />

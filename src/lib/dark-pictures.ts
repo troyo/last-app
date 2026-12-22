@@ -146,6 +146,7 @@ export const DARK_PICTURES = new Map<number, number>([
   [require('../../assets/show/ai/mend-patch.webp'), require('../../assets/show/dark/mend-patch.webp')],
   [require('../../assets/show/ai/mend-tear.webp'), require('../../assets/show/dark/mend-tear.webp')],
   [require('../../assets/show/ai/mend-thread.webp'), require('../../assets/show/dark/mend-thread.webp')],
+  [require('../../assets/show/ai/mre-inside.webp'), require('../../assets/show/dark/mre-inside.webp')],
   [require('../../assets/show/ai/ors-fresh.webp'), require('../../assets/show/dark/ors-fresh.webp')],
   [require('../../assets/show/ai/ors-pee.webp'), require('../../assets/show/dark/ors-pee.webp')],
   [require('../../assets/show/ai/ors-salt.webp'), require('../../assets/show/dark/ors-salt.webp')],

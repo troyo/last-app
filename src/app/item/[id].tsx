@@ -157,7 +157,7 @@ function Article({ item }: { item: Item }) {
             source: item.source,
             license: item.license,
             px: TEXT_SIZES[size],
-            colors: book ? { ...t, bg: paper } : t,
+            colors: { ...t, dark, ...(book && { bg: paper }) },
             leftShare,
             isSaved: (other) => {
               const target = findItem(other);

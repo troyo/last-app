@@ -56,6 +56,7 @@ import { logPressure } from '../../lib/pressure';
 import { needsUnlock } from '../../lib/purchases';
 import { cardFor, todaysSkill } from '../../lib/skills';
 import { useTheme } from '../../lib/theme';
+import { usePicture } from '../../lib/pictures';
 import { topicName, topicPicture } from '../../lib/topic-pictures';
 import { useHop } from '../../lib/way-back';
 import { hasSeenWelcome } from '../../lib/welcome';
@@ -88,6 +89,7 @@ const SKILL_TOPICS = ['first-aid', 'water', 'food', 'shelter', 'power', 'grow'];
 // ready. While the power is out it turns into a short list for right now.
 export default function Home() {
   const t = useTheme();
+  const firstGuidesArt = usePicture(require('../../../assets/illustrations/welcome.png'));
   const insets = useSafeAreaInsets();
   const book = useBook();
   const pages = useBookPages();
@@ -205,7 +207,7 @@ export default function Home() {
     <Card style={{ gap: 14 }}>
       <View style={s.row}>
         <Image
-          source={require('../../../assets/illustrations/welcome.png')}
+          source={firstGuidesArt}
           style={{ width: 60, height: 60, borderRadius: 18 }}
           resizeMode="cover"
         />
