@@ -42,7 +42,7 @@ export function WalkLine({ area }: { area: Area }) {
       <AppIcon name="walk" size={22} color={t.warn} />
       <View style={{ flex: 1 }}>
         <Text style={{ color: t.text, fontSize: 15, fontWeight: '800' }}>
-          {walk.state === 'failed' ? 'Walking directions didn’t save' : 'No walking directions yet'}
+          {walk.state === 'failed' ? 'Walking directions didn’t save' : 'No walking directions'}
         </Text>
         <Text style={{ color: t.text, fontSize: 15 }}>Needs internet once</Text>
       </View>
