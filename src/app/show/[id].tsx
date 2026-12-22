@@ -3,8 +3,16 @@ import * as Haptics from 'expo-haptics';
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Image, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  Image,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HandsFree } from '../../components/HandsFree';
 import { StepTimer } from '../../components/StepTimer';
 import { Text } from '../../components/ui';
@@ -29,6 +37,8 @@ export default function ShowMe() {
   const book = useBook();
   const dark = useDark();
   const night = useNight();
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   useKeepAwake(); // the screen must not go dark in the middle of CPR
   const { id } = useLocalSearchParams<{ id: string }>();
   // Cards are keyed by their own id, disaster guides by "hazard-" plus theirs.
@@ -145,13 +155,22 @@ export default function ShowMe() {
       </Pressable>
     </View>
   );
+  // The picture gives way before the words do. What's left once the bar on top, the buttons and
+  // four lines of words have their room; the same on every step, so it never jumps.
+  const controls = 84 + 88 + 112 + (talk.offered ? 82 : 0);
+  const room = height - insets.top - insets.bottom - controls - 22 - 132;
+  const tall = Math.min(((width - 36) * 520) / 720, Math.max(150, room));
   const go = () => (last ? router.back() : setAt((n) => n + 1));
   const picture = (
     <Pressable
       onPress={go}
       accessibilityRole="button"
       accessibilityLabel={last ? 'Done' : 'Next step'}
-      style={[s.picture, dark && { backgroundColor: night ? '#000000' : PICTURE_DARK }]}
+      style={[
+        s.picture,
+        !book && { aspectRatio: undefined, height: tall },
+        dark && { backgroundColor: night ? '#000000' : PICTURE_DARK },
+      ]}
     >
       <Shot source={pic} dim={night} />
       {/* Get the coming pictures ready out of sight, so each swap is instant. */}
@@ -183,20 +202,33 @@ export default function ShowMe() {
           Can’t hear it? Turn up the volume on the side of your phone.
         </Text>
       )}
-      {step.minutes ? <StepTimer key={at} id={id} minutes={step.minutes} /> : null}
     </>
   );
-  // Outside the scrolling part, so a long step never hides it.
+  // Outside the scrolling part, so a long step never hides them. Beside a timer there's only room
+  // for the sign.
   const again = voice && (
     <Pressable
       onPress={talk.again}
       accessibilityRole="button"
+      accessibilityLabel="Say it again"
       hitSlop={8}
-      style={[s.again, { backgroundColor: t.soft }]}
+      style={[step.minutes ? s.againRound : s.again, { backgroundColor: t.soft }]}
     >
-      <Ionicons name="refresh" size={22} color={t.accent} />
-      <Text style={{ color: t.accent, fontSize: 17, fontWeight: '800' }}>Say it again</Text>
+      <Ionicons name="refresh" size={step.minutes ? 26 : 22} color={t.accent} />
+      {!step.minutes && (
+        <Text style={{ color: t.accent, fontSize: 17, fontWeight: '800' }}>Say it again</Text>
+      )}
     </Pressable>
+  );
+  const tools = step.minutes ? (
+    <View style={s.tools}>
+      <View style={{ flex: 1 }}>
+        <StepTimer key={at} id={id} minutes={step.minutes} />
+      </View>
+      {again}
+    </View>
+  ) : (
+    again
   );
   const hands = talk.offered && <HandsFree talk={talk} last={last} />;
   const nav = (
@@ -241,7 +273,7 @@ export default function ShowMe() {
               <ScrollView key={at} contentContainerStyle={s.bookWords}>
                 {words}
               </ScrollView>
-              {again}
+              {tools}
               {hands}
               {nav}
             </View>
@@ -261,7 +293,7 @@ export default function ShowMe() {
           {words}
         </ScrollView>
       </View>
-      {again}
+      {tools}
       {hands}
       {nav}
     </SafeAreaView>
@@ -337,6 +369,15 @@ const s = StyleSheet.create({
     paddingHorizontal: 18,
     borderRadius: 24,
   },
+  againRound: {
+    width: 56,
+    height: 56,
+    marginTop: 10,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tools: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 18 },
   words: { flexDirection: 'row', gap: 14, alignItems: 'flex-start' },
   num: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   say: { fontSize: 25, lineHeight: 33, fontWeight: '800' },
