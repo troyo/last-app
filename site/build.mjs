@@ -111,13 +111,16 @@ function shareIcons(html) {
   const defs = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${[...ids].map(([p, id]) => `<path id="${id}" d="${p}"/>`).join('')}</defs></svg>`;
   return html.slice(0, start) + defs + body.replace(re, (all, p) => (ids.has(p) ? `<use href="#${ids.get(p)}"/>` : all));
 }
+// Accessibility attributes on the page's own part. They are left out of the page's fingerprint, so adding them does not re-date a page.
+const MAIN_A11Y = ' id="main" tabindex="-1"';
+const TABLE_A11Y = ' tabindex="0" role="region" aria-label="Comparison table, scrolls sideways"';
 const pages = []; // every page written, for the sitemap and llms.txt
 function write(rel, html) {
   if (rel.endsWith('.html')) {
     // Asset version stamps (?v=...) change when shared CSS or scripts change, which is not a change to this page.
     // Only the page's own part counts (title plus everything inside <main>), so a new footer link does not re-date every page.
     const own = (html.match(/<title>.*?<\/title>/s)?.[0] || '') + (html.match(/<main[\s>].*<\/main>/s)?.[0] || html);
-    const print = crypto.createHash('sha256').update(own.replace(/\?v=[0-9a-f]+/g, '')).digest('hex').slice(0, 16);
+    const print = crypto.createHash('sha256').update(own.replace(MAIN_A11Y, '').replace(TABLE_A11Y, '').replace(/\?v=[0-9a-f]+/g, '')).digest('hex').slice(0, 16);
     const was = oldDates[rel];
     const day = was && was.print === print ? was.day : BUILD_DAY;
     // The day the page was first published. It never changes once set.
@@ -362,7 +365,7 @@ ${extra}
 const MAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.3"/><path d="M15.5 15.5 21 21" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg>';
 // Looks like a search box. Opens the search window (site.js); without scripts it goes to the list of guides.
 const findBox = (hint) => `<a class="find-box" href="/guides/" data-find>${MAG}<span>${esc(hint)}</span></a>`;
-const topbar = () => `<header class="top"><div class="wrap">
+const topbar = () => `<a class="skip" href="#main">Skip to main content</a><header class="top"><div class="wrap">
   <a class="brand" href="/"><img src="/img/icon-96.png" alt="" width="38" height="38">Last App</a>
   <nav class="main" aria-label="Main"><a href="/guides/">Guides</a><a href="/disasters/">Disasters</a><a href="/prep/">Get ready</a><a href="/tools/">Calculators</a></nav>
   <a class="find-btn" href="/guides/" data-find aria-label="Search the guides">${MAG}<span>Search</span></a>
@@ -376,12 +379,12 @@ function footer() {
   const pick = (ids) => ids.map((id) => li(byId[id].title, cardUrl(byId[id]))).join('');
   return `<footer><div class="wrap">
   <div class="fcols">
-    <div><h4>First aid</h4><ul>${pick(['bleeding', 'cpr', 'choking', 'burn', 'broken-bone', 'wound', 'allergy', 'seizure'])}${li(TOURNIQUET.name, TOURNIQUET_URL)}${li('All first aid', '/guides/first-aid/')}</ul></div>
-    <div><h4>Power’s out</h4><ul>${pick(['power', 'light', 'warm', 'cool', 'cook', 'food-cold', 'toilet', 'phone'])}${li('If the grid goes down', GRID_HUB)}${li('All power outage guides', '/guides/power-outage/')}</ul></div>
-    <div><h4>Disasters</h4><ul>${d.HAZARDS.map((h) => li(h.title, hazUrl(h))).join('')}${li('All disaster guides', '/disasters/')}</ul></div>
-    <div><h4>Get ready</h4><ul>${LISTS.map((l) => li(LIST[l.id].h1.replace(' checklist', ''), listUrl(l))).join('')}${PREP_PAGES.map((g) => li(g.name, prepUrl(g))).join('')}${GEAR_PAGES.map((g) => li(g.name, prepUrl(g))).join('')}${li('First-year survival plan', YEAR_URL)}${li('All prep lists', '/prep/')}</ul></div>
-    <div><h4>Survival skills</h4><ul>${pick(['water', 'find-water', 'fire', 'shelter', 'signal', 'lost'])}${TOPICS.slice(3).map((t) => li(t.title, `/guides/${t.id}/`)).join('')}${li('All survival guides', '/guides/')}</ul></div>
-    <div><h4>Last App</h4><ul>${li('Download for iPhone', APP_HREF)}${li('Home', '/')}${li('Learn a skill path', '/skills/')}${li('What’s happening?', '/help/')}${li('About', '/about/')}${li('Calculators', '/tools/')}${li('Prepper glossary', '/glossary/')}${li('Best survival apps for preppers', '/best-offline-survival-app/')}${li('Survival app for iPhone Duo', DUO_URL)}${li('How we write these', '/how-we-write/')}${li('Sources', '/sources/')}${li('Support', '/support/')}${li('Privacy', '/privacy/')}${li('Terms', '/terms/')}</ul></div>
+    <div><h2>First aid</h2><ul>${pick(['bleeding', 'cpr', 'choking', 'burn', 'broken-bone', 'wound', 'allergy', 'seizure'])}${li(TOURNIQUET.name, TOURNIQUET_URL)}${li('All first aid', '/guides/first-aid/')}</ul></div>
+    <div><h2>Power’s out</h2><ul>${pick(['power', 'light', 'warm', 'cool', 'cook', 'food-cold', 'toilet', 'phone'])}${li('If the grid goes down', GRID_HUB)}${li('All power outage guides', '/guides/power-outage/')}</ul></div>
+    <div><h2>Disasters</h2><ul>${d.HAZARDS.map((h) => li(h.title, hazUrl(h))).join('')}${li('All disaster guides', '/disasters/')}</ul></div>
+    <div><h2>Get ready</h2><ul>${LISTS.map((l) => li(LIST[l.id].h1.replace(' checklist', ''), listUrl(l))).join('')}${PREP_PAGES.map((g) => li(g.name, prepUrl(g))).join('')}${GEAR_PAGES.map((g) => li(g.name, prepUrl(g))).join('')}${li('First-year survival plan', YEAR_URL)}${li('All prep lists', '/prep/')}</ul></div>
+    <div><h2>Survival skills</h2><ul>${pick(['water', 'find-water', 'fire', 'shelter', 'signal', 'lost'])}${TOPICS.slice(3).map((t) => li(t.title, `/guides/${t.id}/`)).join('')}${li('All survival guides', '/guides/')}</ul></div>
+    <div><h2>Last App</h2><ul>${li('Download for iPhone', APP_HREF)}${li('Home', '/')}${li('Learn a skill path', '/skills/')}${li('What’s happening?', '/help/')}${li('About', '/about/')}${li('Calculators', '/tools/')}${li('Prepper glossary', '/glossary/')}${li('Best survival apps for preppers', '/best-offline-survival-app/')}${li('Survival app for iPhone Duo', DUO_URL)}${li('How we write these', '/how-we-write/')}${li('Sources', '/sources/')}${li('Support', '/support/')}${li('Accessibility', '/accessibility/')}${li('Privacy', '/privacy/')}${li('Terms', '/terms/')}</ul></div>
   </div>
   <div class="legal">
     <a class="brand" href="/"><img src="/img/icon-96.png" alt="" width="38" height="38">Last App</a>
@@ -396,7 +399,7 @@ const scanCode = (px) => `<span class="scan-code"><img src="/qr-app.svg?v=${ver(
 // Guide pages have a quiet light side column, so there the code is always on show (desktop only).
 const scanShow = () => `<span class="scan-show" aria-hidden="true">${scanCode(84)}<span>Or scan with your iPhone camera</span></span>`;
 const scanBadge = (where) => `<span class="scan">${badge(where)}<span class="scan-pop" aria-hidden="true">${scanCode(120)}<b>Scan with your iPhone camera</b></span></span>`;
-const stick = ([b, t] = ['Want all of this offline?', 'Works with no signal']) => `<div class="stick"><img src="/img/icon-96.png" alt="" width="42" height="42"><div><b>${esc(b)}</b><span>${esc(t)}</span></div><a class="get" href="${APP_HREF}" data-cta="stick">Get</a></div>`;
+const stick = ([b, t] = ['Want all of this offline?', 'Works with no signal']) => `<div class="stick" role="region" aria-label="Get the app"><img src="/img/icon-96.png" alt="" width="42" height="42"><div><b>${esc(b)}</b><span>${esc(t)}</span></div><a class="get" href="${APP_HREF}" data-cta="stick" aria-label="Get Last App on the App Store">Get</a></div>`;
 
 // Every content page points at the comparison page, the site's main "best survival app" page.
 const compareLink = `<a class="side-compare" href="/best-offline-survival-app/"><b>Comparing survival apps?</b><span>See which ones still work with no signal</span></a>`;
@@ -481,7 +484,7 @@ function page({ url, title, desc, trail, body, lds = [], image, priority = 0.6, 
   const html = `${head({ title, desc, url, image, type: isArticle ? 'article' : 'website', extra: [...lds.filter(Boolean), trail && crumbsLd(trail)].filter(Boolean).map(ld).join('\n') })}
 <body class="page${bh ? ' bhp' : ''}">
 ${topbar()}
-<main>${bh || crumbsOf(' wrap') + body}</main>
+<main${MAIN_A11Y}>${bh || crumbsOf(' wrap') + body}</main>
 ${closer()}
 ${footer()}
 ${stick(stickText)}
@@ -497,7 +500,7 @@ const ver = (rel) => crypto.createHash('md5').update(fs.readFileSync(path.join(h
 const HV = Object.fromEntries(PHASES.flatMap((p) => [[p, ver(`hero/${p}.webp`)], [`${p}-m`, ver(`hero/${p}-m.webp`)]]));
 // Only the first photo loads with the page. The other four wait until the page is ready (site.js), so the first view is quick.
 const photoHTML = (only) => `<div class="photos" aria-hidden="true">${(only ? [only] : PHASES).map((p, i) => { const late = !only && i > 0 ? 'data-' : ''; return `<picture class="ph ph-${p}"><source media="(max-width: 760px)" ${late}srcset="/img/hero/${p}-m.webp?v=${HV[`${p}-m`]}"><img ${late}src="/img/hero/${p}.webp?v=${HV[p]}" alt="" width="2200" height="1228" ${only ? 'loading="lazy"' : late ? '' : 'fetchpriority="high"'} decoding="async"></picture>`; }).join('')}<div class="shade"></div></div>`;
-const closer = (phase = 'night') => `<section class="stage closer" data-phase="${phase}">
+const closer = (phase = 'night') => `<section class="stage closer" aria-label="Download Last App" data-phase="${phase}">
   ${photoHTML(phase)}
   <div class="wrap">
     <h2>Be ready before you need it</h2>
@@ -545,9 +548,9 @@ for (const f of ['styles.css', 'site.js', 'tools.js']) fs.writeFileSync(path.joi
 <meta name="robots" content="noindex">
 <title>Get Last App</title>
 <noscript><meta http-equiv="refresh" content="0;url=${storeHref}"></noscript>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0e1b2b;color:#fff;font:600 19px/1.4 -apple-system,system-ui,sans-serif;text-align:center}a{color:#fff}</style>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0e1b2b;color:#fff;font:600 19px/1.4 -apple-system,system-ui,sans-serif;text-align:center}h1{margin:0;font:inherit}p{margin:0}a{color:#fff}</style>
 </head>
-<body><p>Opening the App Store…<br><a href="${storeHref}">Tap here if nothing happens</a></p></body>
+<body><main><h1>Opening the App Store…</h1><p><a href="${storeHref}">Tap here if nothing happens</a></p></main></body>
 </html>
 `);
 }
@@ -1339,7 +1342,7 @@ page({
       <div class="answer"><h2>The short answer</h2><p>Keep one survival app that works fully offline, such as Last App, for first aid, disaster plans, prep lists and maps. Add the free FEMA app for alerts while the network is up. Back both up with a printed first aid guide, a paper map and a weather radio.</p></div>
       <div class="block"><h2>Our picks</h2><ol class="steps picks">${PICKS.map(([what, name, why, u]) => `<li><span class="pick-what">${esc(what)}</span><br>${u ? `<a href="${u}"${u.startsWith('http') && !u.includes('id' + APP_ID) ? ' rel="noopener nofollow"' : ' data-cta="best"'}>${esc(name)}</a>` : esc(name)}<br><span style="font-weight:500">${esc(why)}</span></li>`).join('')}</ol></div>
       <div class="block"><h2>Survival apps compared</h2><p class="lead">What each one does when the power and the phones are down.<span class="swipe-hint"> Swipe the table sideways to see them all.</span></p>
-        <div class="compare-wrap"><table class="compare"><thead><tr><th scope="col"><span class="sr">Feature</span></th>${COLS.map((c, i) => `<th scope="col"${i === 0 ? ' class="ours"' : ''}>${esc(c)}</th>`).join('')}</tr></thead>
+        <div class="compare-wrap"${TABLE_A11Y}><table class="compare"><thead><tr><th scope="col"><span class="sr">Feature</span></th>${COLS.map((c, i) => `<th scope="col"${i === 0 ? ' class="ours"' : ''}>${esc(c)}</th>`).join('')}</tr></thead>
         <tbody>${TABLE.map(([k, ...v]) => `<tr><th scope="row">${esc(k)}</th>${v.map((x, i) => `<td${i === 0 ? ' class="ours"' : ''}>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
         <p class="lead" style="margin-top:12px">Checked against each app’s App Store listing in ${UPDATED}. Apps change, so check the listing before you rely on one.</p></div>
       <div class="block"><h2>Other survival apps people compare</h2><p class="lead">Fair notes on the apps that come up most, from each app’s own App Store listing. Each is good at something different.</p>${otherCards()}</div>
@@ -1676,7 +1679,7 @@ page({
 for (const [name, title] of [['privacy', 'Privacy Policy'], ['support', 'Support']]) {
   let html = fs.readFileSync(path.join(root, 'docs', `${name}.html`), 'utf8');
   html = html.slice(html.indexOf('</nav>') + 6, html.indexOf('</main>')).replace(/href="privacy\.html"/g, 'href="/privacy/"').replace(/href="support\.html"/g, 'href="/support/"').replace(/href="\.\/"/g, 'href="/"');
-  if (name === 'privacy') html += '<h2>This website</h2><p>This website (trylastapp.com) uses Google Analytics to count visits and see which pages and links people use, such as taps on the App Store button, and that search, a calculator or a checklist was used. What you type or tick is never sent. Google may set cookies in your browser to do this. We do not ask for your name or email on this website, and this does not change how the app works: what you read and save in the app stays on your phone. You can block this with your browser settings or Google’s Analytics opt-out add-on.</p>';
+  if (name === 'privacy') html += '<h2>This website</h2><p>This website (trylastapp.com) uses Google Analytics to count visits and see which pages and links people use, such as taps on the App Store button, and that search, a calculator or a checklist was used. What you type or tick is never sent. Google may set cookies in your browser to do this. The one place we ask for your email is the message form on our <a href="/accessibility/">Accessibility page</a>. A company called Web3Forms passes that message to our inbox, and we use your email only to answer you. This does not change how the app works: what you read and save in the app stays on your phone. You can block this with your browser settings or Google’s Analytics opt-out add-on.</p>';
   page({ url: `/${name}/`, title: `${title} | Last App`, desc: name === 'privacy' ? 'How Last App handles your information. No account, no ads in the app, and what you read and save stays on your phone.' : 'Help with Last App: restoring purchases, upgrades, downloads and using it offline.', trail: [['Home', '/'], [title, `/${name}/`]], body: `<div class="wrap"><div class="prose">${html}</div></div>`, priority: 0.3 });
 }
 
@@ -1693,6 +1696,29 @@ page({
     <h2>Your privacy</h2><p>See the <a href="/privacy/">Privacy Policy</a>.</p>
     <h2>Questions</h2><p>Visit the <a href="/support/">Support page</a>.</p>
     </div></div>`, priority: 0.3,
+});
+
+// ---------- accessibility: what we aim for, what is not right yet, and a way to reach us without the app ----------
+// The message form uses the same Web3Forms inbox as Settings > Support in the app. The key can only send to that inbox.
+const FORM_KEY = fs.readFileSync(path.join(root, 'src/lib/config.ts'), 'utf8').match(/SUPPORT_FORM_KEY = '([^']+)'/)[1];
+page({
+  url: '/accessibility/', title: 'Accessibility | Last App', priority: 0.3,
+  desc: 'How we make trylastapp.com work for people with disabilities, what is not right yet, and how to tell us about a problem.',
+  trail: [['Home', '/'], ['Accessibility', '/accessibility/']],
+  body: `<div class="wrap"><div class="prose"><h1>Accessibility</h1>
+    <p>Everyone should be able to use a survival guide. We want this website to work for people who are blind or have low vision, who are deaf or hard of hearing, who can’t use a mouse, and who find moving pictures hard to be around.</p>
+    <h2>What we aim for</h2><p>We work toward the Web Content Accessibility Guidelines (WCAG) 2.2, level AA. That is the standard most people use to judge a website.</p>
+    <ul><li>Every page can be used with a keyboard, and you can see where you are.</li><li>Pages have headings, labels and picture descriptions for screen readers.</li><li>Words stay readable when you zoom in or make text bigger.</li><li>The moving picture on the homepage has a pause button, and it stays still if your device is set to reduce motion.</li></ul>
+    <h2>What may not work well yet</h2><ul><li>People with disabilities have not tested the site for us yet. Our checks so far are our own.</li><li>The printable checklists are PDFs. If one is hard to read, the same list is on its web page.</li><li>The App Store and the official sources we link to are run by others, so we can’t fix problems there.</li></ul>
+    <h2>Tell us about a problem</h2><p>If something here is hard to use, or you need a guide in another form, send us a message. Tell us which page and what went wrong.</p>
+    <form class="calc contact" action="https://api.web3forms.com/submit" method="POST">
+      <input type="hidden" name="access_key" value="${FORM_KEY}"><input type="hidden" name="subject" value="Website accessibility message"><input type="hidden" name="from_name" value="trylastapp.com">
+      <input type="checkbox" name="botcheck" class="hp" tabindex="-1" aria-hidden="true" autocomplete="off">
+      <label class="fld"><span>Your email, so we can answer (required)</span><input type="email" name="email" autocomplete="email" required></label>
+      <label class="fld"><span>What went wrong, and on which page? (required)</span><textarea name="message" rows="5" required></textarea></label>
+      <button class="get" type="submit">Send message</button>
+    </form>
+    </div></div>`,
 });
 
 // ---------- homepage ----------
@@ -1727,15 +1753,16 @@ const home = `${head({
 <div class="stage hero photo" data-phase="night" data-cycle>
   ${photoHTML()}
   ${topbar()}
-  <div class="hero-in"><div class="hero-text">
+  <div class="hero-in" role="region" aria-label="Introduction"><div class="hero-text">
     <h1 aria-label="Are you prepared for whatever comes next?"><span class="ask" aria-hidden="true">Are you prepared for</span><span class="line" aria-hidden="true"><span class="swap" data-words='${esc(JSON.stringify(WORDS))}'>${WORDS[0]}</span>?</span></h1>
     <p class="lede">Last App is an offline survival guide app for iPhone. First aid, disaster plans and how-to guides that work with no power and no signal.</p>
     <div class="cta-row">${scanBadge('hero')}<span class="fine">Free to download.</span></div>
     <a class="duo-note" href="${DUO_URL}">Made for iPhone Duo: it opens like a book</a>
     <button class="scroll-cue" type="button" aria-label="Scroll down to read more"><span>Scroll</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.3 9.3a1 1 0 0 1 1.4 0l5.3 5.3 5.3-5.3a1 1 0 1 1 1.4 1.4l-6 6a1 1 0 0 1-1.4 0l-6-6a1 1 0 0 1 0-1.4z"/></svg></button>
   </div></div>
+  <button class="still-btn" type="button" hidden aria-label="Pause the moving picture and words"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="is-on" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/><path class="is-off" d="M8 5.2v13.6L19 12z"/></svg></button>
 </div>
-<main>
+<main${MAIN_A11Y}>
 <div class="srcstrip"><div class="wrap"><span>Guides follow published guidance from</span><b>CDC</b><b>FEMA</b><b>American Red Cross</b><b>National Weather Service</b><a href="/sources/">See all sources</a></div></div>
 <div class="trust"><div class="wrap"><ul><li>${TICK}Works in airplane mode</li><li>${TICK}No account, no ads</li><li>${TICK}Sources on every medical guide</li><li>${TICK}Free to download</li></ul></div></div>
 
@@ -1821,7 +1848,7 @@ for (const u of prepLinks) if (!pages.some((p) => p.url === u.split('#')[0])) th
 }
 
 // ---------- 404, robots, sitemap, llms.txt ----------
-write('404.html', `${head({ title: 'Page not found | Last App', desc: 'That page is not here.', url: '/404' })}<body class="page">${topbar()}<main><div class="wrap"><div class="hub-head"><h1>We couldn’t find that page</h1><p>Try the guides instead.</p></div><div class="rows" style="margin:30px 0 80px">${TOPICS.map((x) => row(x.icon, x.hue, x.title, x.blurb, `/guides/${x.id}/`)).join('')}</div></div></main>${footer()}<script src="/site.js?v=${ver('site.js')}" defer></script></body></html>`);
+write('404.html', `${head({ title: 'Page not found | Last App', desc: 'That page is not here.', url: '/404' })}<body class="page">${topbar()}<main${MAIN_A11Y}><div class="wrap"><div class="hub-head"><h1>We couldn’t find that page</h1><p>Try the guides instead.</p></div><div class="rows" style="margin:30px 0 80px">${TOPICS.map((x) => row(x.icon, x.hue, x.title, x.blurb, `/guides/${x.id}/`)).join('')}</div></div></main>${footer()}<script src="/site.js?v=${ver('site.js')}" defer></script></body></html>`);
 write('robots.txt', `User-agent: *\nAllow: /\n\n# AI assistants and AI search are welcome to read and cite these guides.\nUser-agent: GPTBot\nAllow: /\nUser-agent: OAI-SearchBot\nAllow: /\nUser-agent: ChatGPT-User\nAllow: /\nUser-agent: ClaudeBot\nAllow: /\nUser-agent: Claude-SearchBot\nAllow: /\nUser-agent: PerplexityBot\nAllow: /\nUser-agent: Perplexity-User\nAllow: /\nUser-agent: Claude-User\nAllow: /\nUser-agent: Applebot-Extended\nAllow: /\nUser-agent: DuckAssistBot\nAllow: /\nUser-agent: MistralAI-User\nAllow: /\nUser-agent: Meta-ExternalAgent\nAllow: /\nUser-agent: Amazonbot\nAllow: /\nUser-agent: Google-Extended\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `<url><loc>${SITE}${p.url}</loc><lastmod>${pageDates[p.url === '/' ? 'index.html' : p.url.replace(/^\//, '') + 'index.html']?.day || BUILD_DAY}</lastmod><priority>${p.priority.toFixed(1)}</priority></url>`).join('\n')}\n</urlset>\n`);
 const sect = (name, test) => `## ${name}\n\n${pages.filter((p) => test(p.url)).map((p) => `- [${p.title.replace(' | Last App', '')}](${SITE}${p.url}): ${clip(p.desc, 220)}`).join('\n')}\n`;
