@@ -6,6 +6,9 @@ export type AppleHit = {
   street: string;
   city: string;
   state: string;
+  /** Borough or neighborhood, and ZIP code. Missing in builds before 1.0.10. */
+  area?: string;
+  zip?: string;
   lat: number;
   lon: number;
 };

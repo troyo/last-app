@@ -30,6 +30,8 @@ public class PlaceSearchModule: Module {
               "street": street,
               "city": p.locality ?? p.subAdministrativeArea ?? "",
               "state": p.administrativeArea ?? "",
+              "area": p.subLocality ?? "",
+              "zip": p.postalCode ?? "",
               "lat": p.coordinate.latitude,
               "lon": p.coordinate.longitude,
             ]
@@ -49,6 +51,8 @@ public class PlaceSearchModule: Module {
           "street": street,
           "city": p.locality ?? p.subAdministrativeArea ?? "",
           "state": p.administrativeArea ?? "",
+          "area": p.subLocality ?? "",
+          "zip": p.postalCode ?? "",
           "lat": lat,
           "lon": lon,
         ]

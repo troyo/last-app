@@ -118,5 +118,5 @@ const s = StyleSheet.create({
     paddingHorizontal: 16,
     marginVertical: 4,
   },
-  input: { flex: 1, height: 52, fontSize: 18 },
+  input: { flex: 1, minWidth: 0, height: 52, fontSize: 18 },
 });

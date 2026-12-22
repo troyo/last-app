@@ -10,7 +10,8 @@ import { MyPlace, useMyPlaces } from './my-places';
 import { formatMiles, milesBetween, Place, placeName, placesInBox, boxAround } from './places-db';
 
 /** `label` is the street or the name of the place, and is empty when nobody typed one. */
-export type Spot = { lat: number; lon: number; label: string; town?: string };
+/** `area` is the town with its state and ZIP, to tell apart two streets with the same name. */
+export type Spot = { lat: number; lon: number; label: string; town?: string; area?: string };
 /** The last thing someone said about themselves. */
 export type CheckIn = { kind: 'home' | 'out' | 'help'; at: number; spot?: Spot };
 /** A place to meet. `id` tells two offers apart, so a "yes" is to one place and not the next. */

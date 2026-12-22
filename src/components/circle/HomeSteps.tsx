@@ -174,6 +174,7 @@ export const spotFrom = (f: Found): Spot => ({
   lon: f.lon,
   label: f.title,
   ...(f.town && { town: f.town }),
+  ...(f.area && { area: f.area }),
 });
 
 function TypeIt(props: { onBack: () => void; onPick: (at: Spot) => void }) {
@@ -252,7 +253,7 @@ function CheckPin(props: { spot: Spot; onBack: () => void; onDone: (home: Spot) 
       </Text>
       {!moving && !!spot.label && (
         <Text style={[s.center, { color: ON.text, fontSize: 20, fontWeight: '700' }]}>
-          {spot.label}
+          {[spot.label, spot.area || spot.town].filter(Boolean).join('\n')}
         </Text>
       )}
       {!moving && (
@@ -310,7 +311,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 16,
     backgroundColor: '#FFFFFF',
   },
-  input: { flex: 1, height: 58, fontSize: 19, color: '#0B1A15' },
+  input: { flex: 1, minWidth: 0, height: 58, fontSize: 19, color: '#0B1A15' },
   found: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 62, paddingVertical: 6 },
   words: { paddingHorizontal: 22, paddingTop: 22, gap: 8, flexBasis: 'auto' },
   center: { textAlign: 'center' },

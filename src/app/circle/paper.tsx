@@ -33,7 +33,10 @@ export default function PaperPage() {
           {c.name ? `${c.name}’s trusted circle` : 'My trusted circle'}
         </Text>
         {c.home && (
-          <Line name="Home" lines={[[c.home.label, c.home.town].filter(Boolean).join(', ')]} />
+          <Line
+            name="Home"
+            lines={[[c.home.label, c.home.area || c.home.town].filter(Boolean).join(', ')]}
+          />
         )}
         {people.map((p) => {
           const home = p.card?.home;
@@ -45,7 +48,9 @@ export default function PaperPage() {
               lines={
                 home
                   ? [
-                      [home.label, home.label && home.town].filter(Boolean).join(', '),
+                      [home.label, home.label && (home.area || home.town)]
+                        .filter(Boolean)
+                        .join(', '),
                       c.home ? `${farWords(c.home, home)} from home` : '',
                     ]
                   : []

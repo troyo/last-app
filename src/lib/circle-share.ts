@@ -209,7 +209,8 @@ function asSpot(x: unknown): Spot | null {
   if (typeof lat !== 'number' || typeof lon !== 'number') return null;
   if (!(Math.abs(lat) <= 90) || !(Math.abs(lon) <= 180)) return null;
   const town = words(x.town, 60);
-  return { lat, lon, label: words(x.label, 120), ...(town && { town }) };
+  const area = words(x.area, 100);
+  return { lat, lon, label: words(x.label, 120), ...(town && { town }), ...(area && { area }) };
 }
 // A clock set to next year must not make someone "just checked in" for a year.
 const asTime = (x: unknown) => (typeof x === 'number' && x > 0 ? Math.min(x, Date.now()) : 0);
