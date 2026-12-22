@@ -2,13 +2,14 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import * as Speech from 'expo-speech';
 import { useEffect, useRef, useState } from 'react';
 import { Image, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { HandsFree } from '../../components/HandsFree';
 import { StepTimer } from '../../components/StepTimer';
 import { Text } from '../../components/ui';
 import { trackUse } from '../../lib/analytics';
+import { useGuideVoice } from '../../lib/guide-voice';
 import { findHazard } from '../../lib/hazards';
 import { findQuickHelp } from '../../lib/quick-help';
 import { SHOW_ME, stepWords } from '../../lib/show-me';
@@ -21,7 +22,8 @@ const tap = () => {
 };
 
 // Hands-free: one step per screen, a big moving picture, a few words, and a voice that reads
-// them. Tap anywhere on the picture or the words to go on, with an elbow or a knuckle if need be.
+// them, then listens for "next", "back" or "repeat". Or tap anywhere on the picture or the words
+// to go on, with an elbow or a knuckle if need be.
 export default function ShowMe() {
   const t = useTheme();
   const book = useBook();
@@ -56,17 +58,24 @@ export default function ShowMe() {
     return () => clearInterval(timer);
   }, [step]);
 
-  // Read each step out loud.
-  useEffect(() => {
-    Speech.stop().catch(() => {});
-    if (step && voice) Speech.speak(stepWords(step), { rate: 0.92, language: 'en-US' });
-  }, [step, voice]);
-  useEffect(
-    () => () => {
-      Speech.stop().catch(() => {});
+  // Read each step out loud, and do what they say back.
+  const last = !!steps && at === steps.length - 1;
+  const talk = useGuideVoice({
+    words: step && stepWords(step),
+    at,
+    voice,
+    onCommand: (said) => {
+      if (said === 'back' && at > 0) setAt(at - 1);
+      else if (said === 'restart' && at > 0) setAt(0);
+      else if (said === 'done' && last) router.back();
+      else if (said === 'next' && last)
+        talk.say('That was the last step. Say done to close, or start over.');
+      else if (said === 'next' || said === 'done') setAt(at + 1);
+      else talk.again();
     },
-    [],
-  );
+  });
+  const handsOn = useRef(false);
+  handsOn.current ||= talk.hands;
 
   // On the way out: how far they got. Going back a step doesn't undo having reached it.
   const total = steps?.length ?? 0;
@@ -81,13 +90,13 @@ export default function ShowMe() {
         steps: total,
         finished: reached.current >= total ? 'yes' : 'no',
         voice: voiceOn.current ? 'yes' : 'no',
+        hands_free: handsOn.current ? 'yes' : 'no',
       });
     },
     [id, total],
   );
 
   if (!title || !steps || !step) return null;
-  const last = at === steps.length - 1;
   const pic = step.pics[tick % step.pics.length];
   // 1, 2, 3 … up to the count, then round again.
   const moves = step.beat ? Math.floor((tick + 1) / 2) : Math.floor(tick / step.pics.length);
@@ -168,10 +177,7 @@ export default function ShowMe() {
       </Pressable>
       {voice && (
         <Pressable
-          onPress={() => {
-            Speech.stop().catch(() => {});
-            Speech.speak(stepWords(step), { rate: 0.92, language: 'en-US' });
-          }}
+          onPress={talk.again}
           accessibilityRole="button"
           hitSlop={8}
           style={[s.again, { backgroundColor: t.soft }]}
@@ -180,9 +186,15 @@ export default function ShowMe() {
           <Text style={{ color: t.accent, fontSize: 17, fontWeight: '800' }}>Say it again</Text>
         </Pressable>
       )}
+      {voice && talk.quiet && (
+        <Text style={[s.more, { color: t.text }]}>
+          Can’t hear it? Turn up the volume on the side of your phone.
+        </Text>
+      )}
       {step.minutes ? <StepTimer key={at} id={id} minutes={step.minutes} /> : null}
     </>
   );
+  const hands = talk.offered && <HandsFree talk={talk} last={last} />;
   const nav = (
     <View style={s.nav}>
       <Pressable
@@ -225,6 +237,7 @@ export default function ShowMe() {
               <ScrollView key={at} contentContainerStyle={s.bookWords}>
                 {words}
               </ScrollView>
+              {hands}
               {nav}
             </View>
           }
@@ -243,6 +256,7 @@ export default function ShowMe() {
           {words}
         </ScrollView>
       </View>
+      {hands}
       {nav}
     </SafeAreaView>
   );
