@@ -94,12 +94,7 @@ export default function MyPlan() {
             If something happens
           </Heading>
           <Rows style={{ paddingBottom: 14 }}>
-            {!alone &&
-              answer(
-                artFor(plan.meetNear || plan.meetFar, 'meet'),
-                plan.meetNear || plan.meetFar,
-                'Meet here',
-              )}
+            {!alone && answer(artFor(plan.meet, 'meet'), plan.meet, 'Meet here if phones are down')}
             {answer(
               artFor(plan.goTo || plan.goBackup, 'leave'),
               plan.goTo || plan.goBackup,

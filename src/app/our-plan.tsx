@@ -66,14 +66,11 @@ export default function OurPlanPage() {
       </Card>
       {!alone && (
         <>
-          <Heading>Meet here</Heading>
-          <Rows>
-            {answer(artFor(p.meetNear, 'meet'), p.meetNear, 'If there’s a fire at home', 'near')}
-            {answer(artFor(p.meetFar, 'where'), p.meetFar, 'If you can’t get home', 'far')}
-          </Rows>
+          <Heading>If phones are down, meet here</Heading>
+          <Rows>{answer(artFor(p.meet, 'meet'), p.meet, 'Everyone heads here', 'meet')}</Rows>
         </>
       )}
-      <Heading>If you leave, go here</Heading>
+      <Heading>If home isn’t safe, go here</Heading>
       <Rows>
         {answer(artFor(p.goTo, 'leave'), p.goTo, 'First choice', 'go')}
         {answer(artFor(p.goBackup, 'shelter'), p.goBackup, 'If you can’t get there', 'go')}

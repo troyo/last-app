@@ -15,9 +15,9 @@ import {
   View,
 } from 'react-native';
 import { Book, BookPage, useBook } from '../components/Book';
-import { FLOAT_BAR, FloatBar, Rows, Tiles } from '../components/blocks';
+import { FLOAT_BAR, FloatBar, Rows } from '../components/blocks';
 import { Box } from '../components/PowerOut';
-import { Button, Card, ColorIcon, Text, Tile, Warning } from '../components/ui';
+import { Button, Card, ColorIcon, Text, Warning } from '../components/ui';
 import type { Art } from '../lib/art';
 import {
   callable,
@@ -33,9 +33,9 @@ import {
 import { getProfile } from '../lib/place';
 import { useTheme } from '../lib/theme';
 
-type Place = 'meetNear' | 'meetFar' | 'goTo' | 'goBackup';
+type Place = 'meet' | 'goTo' | 'goBackup';
 type Shutoff = 'water' | 'power' | 'gas';
-export type PlanPage = 'near' | 'far' | 'go' | 'call' | 'help' | 'off';
+export type PlanPage = 'meet' | 'go' | 'call' | 'help' | 'off';
 
 const HELP_ART: Record<Helped, Art> = {
   baby: 'bottle',
@@ -56,85 +56,62 @@ function Input(props: TextInputProps) {
   );
 }
 
-/** Pick a place by its picture, then add a few words so everyone goes to the same one. */
-function PickPlace(props: {
-  spots: Spot[];
-  value: string;
-  /** What to type after a picture is picked. */
-  exact: string;
-  set: (value: string) => void;
-}) {
+/** Pick a place, then make it exact right under the one you picked. */
+function PickPlace(props: { spots: Spot[]; value: string; set: (value: string) => void }) {
   const t = useTheme();
   const { spots, value, set } = props;
-  const found = spots.find((x) => isSpot(value, x.words));
-  // Their own words from the start, not one of the pictures.
-  const [own, setOwn] = useState(!!value && !found);
-  const other = !found && own;
-  const tile = (key: string, title: string, art: Art, on: boolean, press: () => void) => (
-    <View key={key}>
-      <Tile
-        small
-        art={art}
-        title={title}
-        label={on ? `${title}, picked` : title}
-        onPress={press}
-        style={on ? { borderWidth: 3, borderColor: t.accent } : { borderWidth: 3 }}
-      />
-      {on && (
-        <View pointerEvents="none" style={[s.badge, { backgroundColor: t.accent }]}>
-          <Ionicons name="checkmark" size={17} color={t.accentText} />
-        </View>
-      )}
-    </View>
-  );
   return (
-    <View style={{ gap: 16 }}>
-      <Tiles across={2}>
-        {spots.map((x) =>
-          tile(x.words, x.short, x.art, found === x, () => {
-            setOwn(false);
-            set(found === x ? '' : x.words);
-          }),
-        )}
-        {spots.length === 5 &&
-          tile('other', 'Other', 'pencil', other, () => {
-            setOwn(true);
-            if (found) set('');
-          })}
-      </Tiles>
-      {found ? (
-        <View style={{ gap: 8 }}>
-          <Text style={[s.label, { color: t.text }]}>Which one?</Text>
-          <Input
-            accessibilityLabel="Which one?"
-            placeholder={props.exact}
-            value={value.slice(found.words.length + 2)}
-            onChangeText={(v) => set(v ? `${found.words}, ${v}` : found.words)}
-          />
-        </View>
-      ) : (
-        (other || spots.length < 5) && (
-          <View style={{ gap: 8 }}>
-            <Text style={[s.label, { color: t.text }]}>
-              {spots.length < 5 ? 'Or type a name and address' : 'Where?'}
-            </Text>
-            <Input
-              accessibilityLabel="Type the place"
-              placeholder="A place everyone can find"
-              value={value}
-              onChangeText={(v) => {
-                setOwn(true);
-                set(v);
-              }}
-            />
+    <Rows>
+      {spots.map((x) => {
+        const on = isSpot(value, x.words);
+        return (
+          <View key={x.words}>
+            <Pressable
+              onPress={() => set(on ? '' : x.words)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={`${x.words}. ${x.sub}`}
+              style={({ pressed }) => [s.tick, pressed && { opacity: 0.6 }]}
+            >
+              <ColorIcon name={x.art} size={50} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: t.text, fontSize: 18, lineHeight: 24, fontWeight: '700' }}>
+                  {x.words}
+                </Text>
+                <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>{x.sub}</Text>
+              </View>
+              <Ionicons
+                name={on ? 'checkmark-circle' : 'ellipse-outline'}
+                size={30}
+                color={on ? t.accent : t.muted}
+              />
+            </Pressable>
+            {on && x.ask && (
+              <View style={{ paddingBottom: 14 }}>
+                <Input
+                  accessibilityLabel={`${x.words}: ${x.ask}`}
+                  placeholder={x.ask}
+                  value={value.slice(x.words.length + 2)}
+                  onChangeText={(v) => set(v ? `${x.words}, ${v}` : x.words)}
+                />
+              </View>
+            )}
+            {on && x.closest && (
+              <Button
+                label="See the closest ones"
+                kind="secondary"
+                onPress={() => router.push('/closest')}
+                style={{ marginBottom: 14 }}
+              />
+            )}
           </View>
-        )
-      )}
-    </View>
+        );
+      })}
+    </Rows>
   );
 }
 
-// Making the plan: one question to a page, answered by tapping a picture. Anything can stay
+// Making the plan: one question to a page, answered with a tap. Anything can stay
 // blank. Every answer is saved right away, so leaving halfway loses nothing.
 export default function PlanMake() {
   const t = useTheme();
@@ -147,7 +124,7 @@ export default function PlanMake() {
     ? [only]
     : alone
       ? ['go', 'call', 'help', 'off']
-      : ['near', 'far', 'go', 'call', 'help', 'off'];
+      : ['meet', 'go', 'call', 'help', 'off'];
   const [at, setAt] = useState(0);
   const [persons, setPersons] = useState(Math.max(1, callable(p).length));
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -160,13 +137,16 @@ export default function PlanMake() {
     setAt(to);
     scroller.current?.scrollTo({ y: 0, animated: false });
   };
-  const place = (key: Place, exact: string) => (
+  const place = (key: Place, not = '') => (
     <PickPlace
       key={key}
-      spots={SPOTS[key]}
+      spots={SPOTS[key].filter((x) => !not || !isSpot(not, x.words))}
       value={p[key]}
-      exact={exact}
-      set={(v) => set({ [key]: v })}
+      set={(v) => {
+        // The backup can't be the place they just picked, or stand alone without a first choice.
+        const same = SPOTS.goBackup.some((x) => isSpot(v, x.words) && isSpot(p.goBackup, x.words));
+        set(key === 'goTo' && (!v || same) ? { goTo: v, goBackup: '' } : { [key]: v });
+      }}
     />
   );
   const person = (i: number) => p.people[i] ?? { name: '', phone: '' };
@@ -210,28 +190,23 @@ export default function PlanMake() {
   );
 
   const PAGES: Record<PlanPage, { title: string; lead: string; body: ReactNode }> = {
-    near: {
-      title: 'There’s a fire at home.\nWhere do you all meet?',
-      lead: 'Pick a spot outside, a safe distance from the house.',
-      body: place('meetNear', 'Like “the oak across the street”'),
-    },
-    far: {
-      title: 'You can’t get home.\nWhere do you meet?',
-      lead: 'Roads closed, phones down. Everyone heads here.',
-      body: place('meetFar', 'Its name or street'),
+    meet: {
+      title: 'Phones are down.\nWhere do you all meet?',
+      lead: 'You’re in different places and nobody can call. Everyone heads here.',
+      body: place('meet'),
     },
     go: {
-      title: 'You have to leave.\nWhere do you go?',
-      lead: 'Pick somewhere out of the danger, and ask them now.',
+      title: `Home isn’t safe.\nWhere do you ${alone ? '' : 'all '}go?`,
+      lead: 'A flood, a wildfire, or you’re told to leave.',
       body: (
         <>
-          {place('goTo', 'Name and address')}
+          {place('goTo')}
           {!!p.goTo && (
             <>
               <Text style={[s.label, { color: t.text, marginTop: 6 }]}>
                 And if you can’t get there?
               </Text>
-              {place('goBackup', 'Name and address')}
+              {place('goBackup', p.goTo)}
             </>
           )}
         </>
@@ -350,8 +325,7 @@ export default function PlanMake() {
   };
   // Nothing here has to be answered, and the button says so.
   const blank =
-    (page === 'near' && !p.meetNear) ||
-    (page === 'far' && !p.meetFar) ||
+    (page === 'meet' && !p.meet) ||
     (page === 'go' && !p.goTo) ||
     (page === 'call' && !callable(p).length);
   const label = next ? (blank ? 'Skip for now' : 'Next') : only ? 'Save' : 'See our plan';
@@ -430,16 +404,6 @@ const s = StyleSheet.create({
   wrap: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: FLOAT_BAR, gap: 18 },
   title: { fontSize: 27, fontWeight: '800', lineHeight: 34, letterSpacing: -0.4 },
   label: { fontSize: 18, fontWeight: '800', lineHeight: 24 },
-  badge: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   bar: { height: 8, borderRadius: 4, overflow: 'hidden' },
   input: { borderWidth: 1.5, borderRadius: 16, minHeight: 56, paddingHorizontal: 16, fontSize: 18 },
   ideas: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
