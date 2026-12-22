@@ -300,9 +300,22 @@ export function DownloadMap() {
                   { right: -4, bottom: -4, borderRightWidth: 7, borderBottomWidth: 7 },
                 ]}
               />
-              <Text style={s.credit}>© OpenStreetMap</Text>
             </View>
           </View>
+        )}
+        {room && (
+          <Text
+            pointerEvents="none"
+            style={[
+              s.credit,
+              // In the corner of the frame, or just above the panel when there is no frame.
+              edge && frame && chosen
+                ? { right: edge.left + 8, bottom: room.height - edge.top - frame.side + 6 }
+                : { right: 10, bottom: side ? 10 : 34 },
+            ]}
+          >
+            © OpenStreetMap
+          </Text>
         )}
         {!ready && (
           <View pointerEvents="none" style={[s.cover, { backgroundColor: t.solid }]}>
@@ -624,8 +637,6 @@ const s = StyleSheet.create({
   corner: { position: 'absolute', width: 30, height: 30, borderColor: '#FFFFFF', borderRadius: 7 },
   credit: {
     position: 'absolute',
-    right: 6,
-    bottom: 4,
     color: '#1B2B25',
     backgroundColor: 'rgba(255,255,255,0.78)',
     fontSize: 12,

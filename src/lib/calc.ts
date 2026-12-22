@@ -128,7 +128,7 @@ export const LOADS: { title: string; items: Load[] }[] = [
     items: [
       { id: 'fridge', title: 'Fridge', art: 'fridge', run: 700, start: 2900 },
       { id: 'freezer', title: 'Separate freezer', art: 'freezer', run: 700, start: 2900 },
-      { id: 'small', title: 'Lights, phones and Wi-Fi', art: 'bulb', run: 200, start: 200 },
+      { id: 'small', title: 'Lights, phones and Wi‑Fi', art: 'bulb', run: 200, start: 200 },
       { id: 'cpap', title: 'CPAP machine', art: 'cpap', run: 50, start: 50 },
       { id: 'garage', title: 'Garage door opener', art: 'garage', run: 720, start: 1420 },
     ],

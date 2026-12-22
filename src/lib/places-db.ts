@@ -197,7 +197,7 @@ export const shortDirection = (word: string) =>
   word.replace('north', 'N').replace('south', 'S').replace('east', 'E').replace('west', 'W');
 
 export const formatMiles = (mi: number) =>
-  mi < 0.1 ? '<0.1 mi' : mi < 10 ? `${mi.toFixed(1)} mi` : `${Math.round(mi)} mi`;
+  mi < 0.1 ? '<0.1 mi' : mi < 10 ? `${mi.toFixed(1)}\u00A0mi` : `${Math.round(mi)}\u00A0mi`;
 
 export type Nearby = Place & { miles: number; direction: string };
 

@@ -118,8 +118,10 @@ export function locate(timeoutMs = 20000, newest?: number): Promise<Fix | null> 
     let finished = false;
     let stop: (() => void) | undefined;
     let best: { fix: Fix; fuzz: number } | null = null;
+    let heard = false;
     const onUpdate = (p: Position) => {
       const fix = toFix(p);
+      if (fix) heard = true;
       // An old fix could be from somewhere else entirely, so skip it.
       if (!fix || stale(p)) return;
       if (fuzz(p) <= GOOD_ENOUGH && !stale(p, newest)) return finish(fix);
@@ -131,11 +133,24 @@ export function locate(timeoutMs = 20000, newest?: number): Promise<Fix | null> 
       finished = true;
       if (fix) rememberGranted();
       clearTimeout(timer);
+      later.forEach(clearTimeout);
       stop?.();
       resolve(fix);
     };
     const giveUp = () => finish(best?.fix ?? null);
+    // A phone lying still can go quiet: the location service only speaks up again when it moves.
+    // Turning it off and on makes it say where it is now.
+    const nudge = () => {
+      if (finished || heard) return;
+      LocationManager.stop();
+      setTimeout(() => LocationManager.start(), 500);
+    };
+    // Nothing newer has come, so it hasn't moved: a sharp fix from a few minutes ago still holds.
+    const settle = () => {
+      if (best && best.fuzz <= 150) finish(best.fix);
+    };
     let timer = setTimeout(giveUp, ANSWER_MS);
+    const later: ReturnType<typeof setTimeout>[] = [];
 
     (async () => {
       try {
@@ -152,8 +167,12 @@ export function locate(timeoutMs = 20000, newest?: number): Promise<Fix | null> 
         if (saved && known) onUpdate(saved);
         if (finished) return;
         stop = listen(onUpdate);
+        later.push(setTimeout(nudge, 3000), setTimeout(settle, 8000));
         // It can answer on the spot, before there was anything to stop.
-        if (finished) stop();
+        if (finished) {
+          stop();
+          later.forEach(clearTimeout);
+        }
       } catch {
         finish(null);
       }

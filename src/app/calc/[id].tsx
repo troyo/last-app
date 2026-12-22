@@ -611,7 +611,7 @@ function Thing(props: {
           {props.title}
         </Text>
         <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>
-          {`${props.run.toLocaleString()} watts${props.start > props.run ? `, ${props.start.toLocaleString()} to start` : ''}${props.wired ? '. Wired in' : ''}`}
+          {`${props.run.toLocaleString()} watts${props.start > props.run ? `, ${props.start.toLocaleString()} to start` : ''}${props.wired ? '. Wired\u00A0in' : ''}`}
         </Text>
       </View>
       {value > 0 && (
@@ -652,23 +652,24 @@ function AddYourOwn(props: { onAdd: (title: string, run: number, motor: boolean)
   const field = [s.field, { color: t.text, borderColor: t.border, backgroundColor: t.bg }];
   return (
     <Card style={{ gap: 12 }}>
-      <Text style={s.label}>What is it?</Text>
+      <Text style={[s.label, { color: t.text }]}>What is it?</Text>
       <TextInput
         value={title}
         onChangeText={setTitle}
         maxLength={30}
-        placeholder="Fish tank, power tools"
+        placeholder="Like a fish tank"
         placeholderTextColor={t.muted}
         accessibilityLabel="What is it?"
         style={field}
       />
-      <Text style={s.label}>How many watts does it use?</Text>
+      <Text style={[s.label, { color: t.text }]}>How many watts does it use?</Text>
       <TextInput
         value={watts}
         onChangeText={(w) => setWatts(w.replace(/\D/g, ''))}
         keyboardType="number-pad"
         maxLength={5}
-        placeholder="300"
+        placeholder="Like 300"
+        returnKeyType="done"
         placeholderTextColor={t.muted}
         accessibilityLabel="How many watts does it use?"
         style={field}
@@ -699,6 +700,7 @@ function AddYourOwn(props: { onAdd: (title: string, run: number, motor: boolean)
 }
 
 function Generator() {
+  const t = useTheme();
   const [r, setR] = useState(getRunning);
   const { things, wired, run, start } = generatorFor(r);
   const keep = (next: Running) => {
@@ -759,7 +761,7 @@ function Generator() {
       </Note>
       {LOADS.map((g) => (
         <View key={g.title} style={{ gap: 10, marginTop: 6 }}>
-          <Text accessibilityRole="header" style={s.label}>
+          <Text accessibilityRole="header" style={[s.label, { color: t.text }]}>
             {g.title}
           </Text>
           <Rows>
@@ -779,7 +781,7 @@ function Generator() {
         </View>
       ))}
       <View style={{ gap: 10, marginTop: 6 }}>
-        <Text accessibilityRole="header" style={s.label}>
+        <Text accessibilityRole="header" style={[s.label, { color: t.text }]}>
           Your own
         </Text>
         {r.own.length > 0 && (
