@@ -87,12 +87,15 @@ export function DownloadMap() {
     [],
   );
 
-  const fit = (b: Bounds, duration = 600) =>
+  const lastFit = useRef<Bounds | null>(null);
+  const fit = (b: Bounds, duration = 600) => {
+    lastFit.current = b;
     camera.current?.fitBounds(b, {
       duration,
       // The panel overlaps the map by 22, so leave that much extra under the box.
       padding: { top: insets.top + 90, right: 24, bottom: 52, left: 24 },
     });
+  };
 
   const goToMe = async (quiet = false) => {
     setFinding(true);
@@ -163,7 +166,11 @@ export function DownloadMap() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.solid }}>
-      <View style={{ flex: 1 }}>
+      <View
+        style={{ flex: 1 }}
+        // The panel below grows once a place is picked, which leaves the map less room.
+        onLayout={() => lastFit.current && fit(lastFit.current, 300)}
+      >
         <Map
           style={{ flex: 1 }}
           mapStyle={MAP_STYLE}
@@ -175,6 +182,8 @@ export function DownloadMap() {
           }) => {
             const { center: c, zoom, userInteraction } = e.nativeEvent;
             if (c) setCenter([c[0], c[1]]);
+            // Moved by hand: leave the map where they put it.
+            if (userInteraction) lastFit.current = null;
             if (userInteraction && (zoom ?? 0) >= 7) setChosen(true);
           }}
           // Show the map as soon as it can start drawing, not once every street has loaded

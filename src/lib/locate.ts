@@ -64,9 +64,16 @@ const ANSWER_MS = 120000;
  * real one, and comes back at once if the answer really is no.
  */
 async function allowed(): Promise<boolean> {
-  if (await LocationManager.requestPermissions()) return true;
-  return Platform.OS === 'ios' && (await LocationManager.requestPermissions());
+  const ok =
+    (await LocationManager.requestPermissions()) ||
+    (Platform.OS === 'ios' && (await LocationManager.requestPermissions()));
+  refused = !ok;
+  return ok;
 }
+
+let refused = false;
+/** True if the last try failed because location is turned off for the app, not for lack of sky. */
+export const locationRefused = () => refused;
 
 /**
  * Returns null if the person says no, or no fix arrives in time.

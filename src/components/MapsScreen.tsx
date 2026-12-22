@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -16,7 +17,7 @@ import { FREE_MAPS } from '../lib/map-limit';
 import { useTier } from '../lib/purchases';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { closestFirst, labelArea, middleOf } from '../lib/area-names';
-import { canLocateQuietly, locate } from '../lib/locate';
+import { canLocateQuietly, locate, locationRefused } from '../lib/locate';
 import {
   Area,
   refreshAreas,
@@ -62,13 +63,19 @@ export function MapsScreen() {
   const tier = useTier();
   const [me, setMe] = useState<LonLat | null>(null);
 
-  const [finding, setFinding] = useState<'no' | 'looking' | 'failed'>('no');
+  const [finding, setFinding] = useState<'no' | 'looking' | 'failed' | 'off'>('no');
   const find = useCallback(async () => {
     setFinding('looking');
     const fix = await locate();
     if (fix) setMe([fix.lon, fix.lat]);
-    setFinding(fix ? 'no' : 'failed');
+    setFinding(fix ? 'no' : locationRefused() ? 'off' : 'failed');
   }, []);
+
+  const openSettings = () => {
+    // Back from Settings, the row offers Find me again.
+    setFinding('no');
+    Linking.openSettings();
+  };
 
   // A download that was going may have finished (or stopped) while you were away, and you may
   // have moved, or let the app find you on another page.
@@ -106,7 +113,8 @@ export function MapsScreen() {
 
   // Naming the wrong hospital is worse than asking first, so nothing is named until the phone has
   // found you. If it can't, the middle of the map on show is the next best guess, and it says so.
-  const from: LonLat | null = me ?? (finding === 'failed' && shown ? middleOf(shown.bounds) : null);
+  const from: LonLat | null =
+    me ?? ((finding === 'failed' || finding === 'off') && shown ? middleOf(shown.bounds) : null);
   const fromWords = me ? 'from you' : shown ? `from the middle of your ${titleOf(shown)} map` : '';
   const quick = useMemo(
     () =>
@@ -185,27 +193,35 @@ export function MapsScreen() {
               title={
                 finding === 'looking'
                   ? 'Finding where you are'
-                  : finding === 'failed'
-                    ? 'Still can’t find you'
-                    : 'Find help near you'
+                  : finding === 'off'
+                    ? 'Location is off'
+                    : finding === 'failed'
+                      ? 'Still can’t find you'
+                      : 'Find help near you'
               }
               sub={
                 finding === 'looking'
                   ? 'It can take a minute with no signal'
-                  : finding === 'failed'
-                    ? 'Go where you can see the sky'
-                    : 'Hospital, shelter, water'
+                  : finding === 'off'
+                    ? 'Allow it for Last App'
+                    : finding === 'failed'
+                      ? 'Go where you can see the sky'
+                      : 'Hospital, shelter, water'
               }
               end={
                 finding === 'looking' ? (
                   <ActivityIndicator color={t.accent} />
                 ) : (
                   <Text style={{ color: t.accent, fontSize: 16, fontWeight: '800' }}>
-                    {finding === 'failed' ? 'Try again' : 'Find me'}
+                    {finding === 'off'
+                      ? 'Settings'
+                      : finding === 'failed'
+                        ? 'Try again'
+                        : 'Find me'}
                   </Text>
                 )
               }
-              onPress={finding === 'looking' ? undefined : find}
+              onPress={finding === 'looking' ? undefined : finding === 'off' ? openSettings : find}
             />
           </Rows>
         </>
@@ -261,9 +277,9 @@ export function MapsScreen() {
           )}
           {!me && (
             <Button
-              label={finding === 'looking' ? 'Finding you' : 'Try to find me again'}
+              label={finding === 'off' ? 'Turn on location in Settings' : 'Try to find me again'}
               kind="secondary"
-              onPress={find}
+              onPress={finding === 'off' ? openSettings : find}
             />
           )}
           <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
