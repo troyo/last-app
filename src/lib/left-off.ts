@@ -35,9 +35,18 @@ function save(next: LeftOff | null) {
 }
 
 export const leftOff = load;
-/** `step` counts from 0. Stopping on the first step isn't worth remembering. */
+/** The card someone cleared away, so it goes at once wherever it is showing. */
+let cleared = 0;
+export function clearLeftOff() {
+  cleared = load()?.at ?? 0;
+  save(null);
+}
+/**
+ * `step` counts from 0. Stopping on the first step isn't worth remembering, and someone who
+ * got to the last one is done.
+ */
 export function noteStep(id: string, step: number, total: number) {
-  if (step > 0 && step < total) save({ id, step, at: Date.now() });
+  if (step > 0 && step < total - 1) save({ id, step, at: Date.now() });
   else if (load()?.id === id) save(null);
 }
 export const useLeftOff = () =>
@@ -70,5 +79,6 @@ export function useSettledLeftOff(live: boolean) {
     },
     [now],
   );
-  return { left: live ? now : shown, onScroll };
+  const left = live ? now : shown;
+  return { left: left && left.at !== cleared ? left : null, onScroll };
 }

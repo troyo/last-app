@@ -350,6 +350,8 @@ export function PhotoRow(props: {
   onPress: () => void;
   /** Green outline, for something waiting for you. */
   strong?: boolean;
+  /** Puts an X where the arrow was, for a row someone can clear away. */
+  onClear?: () => void;
 }) {
   const t = useTheme();
   const { width, fontScale } = useWindowDimensions();
@@ -358,7 +360,7 @@ export function PhotoRow(props: {
   const tight = scale > 1.2 || width < 350;
   // A name that needs a third line takes it from the words under it.
   const [long, setLong] = useState(false);
-  return (
+  const row = (
     <Card
       onPress={props.onPress}
       style={[
@@ -385,8 +387,32 @@ export function PhotoRow(props: {
           </Text>
         )}
       </View>
-      <Ionicons name="chevron-forward" size={20} color={t.muted} />
+      {props.onClear ? (
+        <View style={s.clearRoom} />
+      ) : (
+        <Ionicons name="chevron-forward" size={20} color={t.muted} />
+      )}
     </Card>
+  );
+  if (!props.onClear) return row;
+  // Beside the row, not inside it, so a screen reader finds it as its own button.
+  return (
+    <View>
+      {row}
+      <Pressable
+        onPress={props.onClear}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel={`Clear ${props.title}`}
+        style={({ pressed }) => [
+          s.clear,
+          { backgroundColor: t.border },
+          pressed && { opacity: 0.6 },
+        ]}
+      >
+        <Ionicons name="close" size={22} color={t.text} />
+      </Pressable>
+    </View>
   );
 }
 
@@ -691,6 +717,18 @@ const s = StyleSheet.create({
     paddingRight: 14,
   },
   photo: { width: 116, borderRadius: 14 },
+  clearRoom: { width: 34 },
+  clear: {
+    position: 'absolute',
+    right: 12,
+    top: '50%',
+    marginTop: -18,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   picture: {
     width: '100%',
     aspectRatio: 720 / 520,
