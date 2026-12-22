@@ -113,6 +113,7 @@ export const YEAR_PLAN: PlanPhase[] = [
       {
         id: 'jobs',
         text: 'Give everyone a job. People cope better when they have something to do. Children too.',
+        open: { label: 'Keep spirits up', href: '/help/morale' },
       },
       {
         id: 'source',
@@ -132,7 +133,7 @@ export const YEAR_PLAN: PlanPhase[] = [
       {
         id: 'clean',
         text: 'Keep hands and water clean. From now on dirty hands and dirty water are the biggest killers.',
-        open: { label: 'Diarrhea and vomiting', href: '/help/dehydration' },
+        open: { label: 'Germs: why wash and boil', href: '/help/germs' },
       },
       {
         id: 'neighbors',
@@ -142,6 +143,7 @@ export const YEAR_PLAN: PlanPhase[] = [
       {
         id: 'rhythm',
         text: 'Set a daily rhythm. Wake with the sun, work, eat together, and talk things over every evening.',
+        open: { label: 'Decide things as a group', href: '/help/meeting' },
       },
     ],
     notesTitle: 'Jobs to hand out',
@@ -171,7 +173,7 @@ export const YEAR_PLAN: PlanPhase[] = [
       {
         id: 'rain',
         text: 'Catch and store rain. Build up two weeks of treated water.',
-        open: { label: 'Guides on catching rain', search: 'rainwater harvesting' },
+        open: { label: 'Find water', href: '/help/find-water' },
       },
       {
         id: 'wild',
@@ -201,7 +203,7 @@ export const YEAR_PLAN: PlanPhase[] = [
       {
         id: 'morale',
         text: 'Look after spirits. Give everyone rest, a say in decisions, and something to look forward to.',
-        open: { label: 'Guides on morale', search: 'morale' },
+        open: { label: 'Keep spirits up', href: '/help/morale' },
       },
     ],
   },
@@ -216,12 +218,12 @@ export const YEAR_PLAN: PlanPhase[] = [
       {
         id: 'staples',
         text: 'Plant filling crops first. Potatoes, beans, corn and squash give the most food for the work.',
-        open: { label: 'Start a food garden', href: '/help/garden' },
+        open: { label: 'Grow beans and potatoes', href: '/help/staples' },
       },
       {
         id: 'soil',
         text: 'Feed the soil. Dig in compost and old manure before you plant.',
-        open: { label: 'Guides on compost', search: 'compost' },
+        open: { label: 'Keep your soil alive', href: '/help/soil' },
       },
       {
         id: 'greens',
@@ -255,7 +257,7 @@ export const YEAR_PLAN: PlanPhase[] = [
       {
         id: 'waterplan',
         text: 'Plan for dry weeks. Store more water and water the garden early in the morning.',
-        open: { label: 'Guides on storing water', search: 'water storage' },
+        open: { label: 'Save water before taps stop', href: '/help/store-water' },
       },
       {
         id: 'heat',
@@ -265,7 +267,7 @@ export const YEAR_PLAN: PlanPhase[] = [
       {
         id: 'seed',
         text: 'Save seed from your best plants. Next year’s food depends on it.',
-        open: { label: 'Guides on saving seed', search: 'seed saving' },
+        open: { label: 'Save seed for next year', href: '/help/save-seed' },
       },
       {
         id: 'bugs',
@@ -285,7 +287,7 @@ export const YEAR_PLAN: PlanPhase[] = [
       {
         id: 'harvest',
         text: 'Bring in the harvest and store it well. Keep roots cool and dark, and keep grain and beans dry.',
-        open: { label: 'Guides on root cellars', search: 'root cellar' },
+        open: { label: 'Keep food without a fridge', href: '/help/keep-food' },
       },
       {
         id: 'count2',
@@ -325,12 +327,12 @@ export const YEAR_PLAN: PlanPhase[] = [
       {
         id: 'oneroom',
         text: 'Live in one warm room. Share body heat, sleep off the floor, and keep everyone dry.',
-        open: { label: 'Too cold', href: '/help/cold' },
+        open: { label: 'Stay warm with no heat', href: '/help/warm' },
       },
       {
         id: 'stick',
         text: 'Stick to the ration. Check the food store every week for rot, damp and mice.',
-        open: { label: 'Guides on storing food', search: 'food storage' },
+        open: { label: 'Ration your food', href: '/help/ration' },
       },
       {
         id: 'vitc',
@@ -350,7 +352,7 @@ export const YEAR_PLAN: PlanPhase[] = [
       {
         id: 'planspring',
         text: 'Plan the spring. Decide what to plant and where, and sort your seed.',
-        open: { label: 'Guides on planning crops', search: 'crop rotation' },
+        open: { label: 'Keep your soil alive', href: '/help/soil' },
       },
     ],
   },

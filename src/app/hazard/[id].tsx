@@ -1,11 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { Heading, Picture } from '../../components/blocks';
+import { guidePicture, Heading, PhotoRow, Picture } from '../../components/blocks';
 import { SourcesCard } from '../../components/SourcesCard';
 import { UpgradeNudge } from '../../components/UpgradeCard';
 import { Bullets, Card, Steps, Text, TitleBar } from '../../components/ui';
+import { cardLocked } from '../../lib/card-tiers';
 import { findHazard } from '../../lib/hazards';
+import { useTier } from '../../lib/purchases';
+import { findQuickHelp } from '../../lib/quick-help';
 import { SHOW_ME } from '../../lib/show-me';
 import { useTheme } from '../../lib/theme';
 import { useHop } from '../../lib/way-back';
@@ -18,6 +21,7 @@ export default function HazardScreen() {
   const t = useTheme();
   const book = useBook();
   const { id } = useLocalSearchParams<{ id: string }>();
+  useTier(); // redraw when they unlock
   const h = findHazard(id);
   if (!h) return null;
   const show = SHOW_ME[`hazard-${h.id}`];
@@ -63,8 +67,25 @@ export default function HazardScreen() {
       </Card>
     </>
   );
+  // The step-by-step cards for this disaster. No upgrade offers here: a card that is part of
+  // Unlimited only shows once they have it.
+  const cards = h.cards
+    .filter((c) => !cardLocked(c))
+    .map(findQuickHelp)
+    .filter((c) => !!c);
   const around = (
     <>
+      <Heading>Step by step for this</Heading>
+      {cards.map((c) => (
+        <PhotoRow
+          key={c.id}
+          picture={guidePicture(c.id)}
+          title={c.title}
+          sub={c.when}
+          onPress={() => router.push(`/help/${c.id}`)}
+        />
+      ))}
+
       <Heading>Before it comes</Heading>
       <Steps steps={h.before} />
       <Heading>When it’s over</Heading>

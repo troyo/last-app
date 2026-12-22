@@ -498,7 +498,7 @@ export const REBUILD_CARDS: QuickHelp[] = [
     ],
     next: [
       'Someone who cannot sleep, cannot eat or cannot work for weeks needs company, lighter duties and patience, not blame.',
-      'If someone talks about ending their life, take it seriously. Stay with them, keep knives, ropes and medicines out of reach, and take turns so they are never alone.',
+      'If someone talks about ending their life, take it seriously. Stay with them, keep knives, ropes and medicines out of reach, and take turns so they are never alone. In the US, if phones work, call or text 988 at any hour.',
       'Children show fear by acting younger, clinging or acting out. Keep them close, keep their routine, and tell them the truth in simple words.',
       'Set small goals the group can finish in a week, and say so out loud when they are done.',
     ],

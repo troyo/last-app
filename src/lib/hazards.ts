@@ -23,6 +23,8 @@ export type Hazard = {
   /** The hours and days after, on your own. */
   after: string[];
   dont: string[];
+  /** The step-by-step cards people need for this one, most urgent first. */
+  cards: string[];
   /** Words to try in Search for deeper guides. */
   search: string;
 };
@@ -62,6 +64,7 @@ export const HAZARDS: Hazard[] = [
       'Don’t drive or walk through moving water.',
       'Don’t use candles if you can smell gas.',
     ],
+    cards: ['store-water', 'food-cold', 'generator', 'bleeding', 'baby-care', 'roof-tarp', 'chainsaw', 'mold'],
     search: 'hurricane',
   },
   {
@@ -97,6 +100,7 @@ export const HAZARDS: Hazard[] = [
       'Don’t try to outrun it in a car through traffic.',
       'Don’t stay in a mobile home.',
     ],
+    cards: ['bleeding', 'broken-bone', 'cpr', 'signal', 'elec-safe', 'roof-tarp', 'chainsaw'],
     search: 'tornado',
   },
   {
@@ -134,6 +138,7 @@ export const HAZARDS: Hazard[] = [
       'Don’t stand in a doorway. It’s no safer.',
       'Don’t light matches until you’re sure there is no gas leak.',
     ],
+    cards: ['bleeding', 'broken-bone', 'signal', 'water', 'toilet'],
     search: 'earthquake',
   },
   {
@@ -170,6 +175,7 @@ export const HAZARDS: Hazard[] = [
       'Don’t run uphill from a fire. Fire climbs fast.',
       'Don’t wear synthetic clothes. They melt.',
     ],
+    cards: ['burn', 'pets', 'lost', 'signal'],
     search: 'wildfire',
   },
   {
@@ -205,6 +211,7 @@ export const HAZARDS: Hazard[] = [
       'Don’t touch anything electrical while standing in water.',
       'Don’t let children play in floodwater.',
     ],
+    cards: ['drowning', 'cold', 'water', 'elec-safe', 'pets', 'mold'],
     search: 'flood',
   },
   {
@@ -234,13 +241,14 @@ export const HAZARDS: Hazard[] = [
       'Shovel in short stints. Heavy snow shoveling causes heart attacks.',
       'Clear snow from vents, the furnace exhaust and the roof if it’s deep.',
       'If a pipe burst, shut off the main water valve.',
-      'Watch for numb white skin (frostbite) and shivering with confusion (hypothermia). See the Too cold card under Emergency.',
+      'Watch for numb white skin (frostbite) and shivering with confusion (hypothermia). Open the “Too cold” card.',
     ],
     dont: [
       'Don’t use a grill, camp stove, oven or generator indoors for heat. The fumes kill without warning.',
       'Don’t drink alcohol to warm up. It cools you faster.',
       'Don’t eat snow for water. Melt it first.',
     ],
+    cards: ['warm', 'cold', 'firewood', 'generator', 'car-no-start', 'car-stuck'],
     search: 'cold weather',
   },
   {
@@ -267,13 +275,14 @@ export const HAZARDS: Hazard[] = [
     after: [
       'Keep drinking for a day or two. Catching up takes time.',
       'Food spoils fast in heat with no fridge. When in doubt, throw it out.',
-      'Headache, cramps, dizziness or feeling sick mean stop, cool down and drink. See the Overheating card under Emergency.',
+      'Headache, cramps, dizziness or feeling sick mean stop, cool down and drink. Open the “Overheating” card.',
     ],
     dont: [
       'Don’t leave anyone in a parked car, even for a minute.',
       'Don’t rely on a fan alone above about 95°F. Wet your skin too.',
       'Don’t wait for thirst. In dry heat you don’t notice the sweat.',
     ],
+    cards: ['heat', 'cool', 'dehydration', 'baby-care', 'pets'],
     search: 'heat',
   },
 ];
