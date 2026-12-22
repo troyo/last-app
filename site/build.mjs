@@ -1443,8 +1443,9 @@ const gridRows = (except) => GRID_PAGES.filter((g) => g.slug !== except).map(gri
   const HUB_H1 = 'Grid down, cyberattack and no internet: what to do';
   const link = (html) => html.replace(/\{([a-z0-9-]+)\}/g, (all, id) => { if (id === 'app') return APP_HREF; if (!byId[id]) throw new Error(`grid-down.mjs links to a guide that does not exist: ${id}`); return cardUrl(byId[id]); });
   const lis = (items, raw) => items.map((t) => `<li>${raw ? link(t) : esc(t)}</li>`).join('');
+  const tableOf = (b) => `<div class="amounts-wrap soft"><table class="amounts soft words"><thead><tr>${b.head.map((t) => `<th scope="col">${esc(t)}</th>`).join('')}</tr></thead><tbody>${b.rows.map(([t, ...cells]) => `<tr><th scope="row">${esc(t)}</th>${cells.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   const listOf = (kind, items) => (kind === 'steps' ? `<ol class="steps gd">${lis(items, true)}</ol>` : kind === 'check' ? `<ul class="check have">${lis(items)}</ul>` : `<ul class="${kind} gd">${lis(items, true)}</ul>`);
-  const blockOf = (b) => `<div class="block"><h2>${esc(b.h)}</h2>${b.lead ? `<p class="lead">${esc(b.lead)}</p>` : ''}${b.kind === 'pc' ? `<div class="pc">${b.cols.map(([h, kind, items]) => `<div><h3>${esc(h)}</h3>${listOf(kind, items)}</div>`).join('')}</div>` : listOf(b.kind, b.items)}</div>`;
+  const blockOf = (b) => `<div class="block"><h2>${esc(b.h)}</h2>${b.lead ? `<p class="lead">${esc(b.lead)}</p>` : ''}${b.kind === 'pc' ? `<div class="pc">${b.cols.map(([h, kind, items]) => `<div><h3>${esc(h)}</h3>${listOf(kind, items)}</div>`).join('')}</div>` : b.kind === 'table' ? tableOf(b) : listOf(b.kind, b.items)}</div>`;
   for (const g of GRID_PAGES) {
     const url = gridUrl(g);
     const peeks = g.peeks.filter(([id]) => byId[id]);
