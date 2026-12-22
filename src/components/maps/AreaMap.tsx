@@ -8,8 +8,8 @@ import {
   NetworkManager,
   UserLocation,
 } from '@maplibre/maplibre-react-native';
-import { router, useLocalSearchParams } from 'expo-router';
-import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -49,6 +49,7 @@ import { useWalkState, useWarmWalk, walkRoute } from '../../lib/walk-routes';
 import { Choice, Row, Tiles } from '../blocks';
 import { useBook } from '../Book';
 import { AppIcon, Button, Text, Tile } from '../ui';
+import { THERE } from '../MyPlaces';
 import { MapSwitcher } from './MapSwitcher';
 import { MapPictures, MyPins, PlaceLayers } from './PlaceLayers';
 import { addWalking, WalkLine } from './WalkLine';
@@ -367,6 +368,13 @@ export function AreaMap() {
     openMine(added);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [myPlaces]);
+  // Back without saving: a place saved somewhere else later is not this one.
+  useFocusEffect(
+    useCallback(() => {
+      const timer = setTimeout(() => (savingSpot.current = false), 1000);
+      return () => clearTimeout(timer);
+    }, []),
+  );
   const openKind = (k: PlaceKind) => {
     opened.current = true;
     setMineId(undefined);
@@ -768,7 +776,11 @@ export function AreaMap() {
       <>
         {title(mine.name, home)}
         {note(
-          `${savedId === mine.id ? 'Saved. ' : ''}${formatMiles(milesBetween(from, [mine.lon, mine.lat]))} ${directionTo(from, [mine.lon, mine.lat])}${meHere ? '' : ` ${params.fromWords ?? 'from the middle of the map'}`}`,
+          `${savedId === mine.id ? 'Saved. ' : ''}${
+            meHere && milesBetween(from, [mine.lon, mine.lat]) < THERE
+              ? 'You’re here'
+              : `${formatMiles(milesBetween(from, [mine.lon, mine.lat]))} ${directionTo(from, [mine.lon, mine.lat])}${meHere ? '' : ` ${params.fromWords ?? 'from the middle of the map'}`}`
+          }`,
         )}
         {area && (
           <Button
