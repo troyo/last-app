@@ -1,167 +1,136 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
-import { Card, IconName, IconTile, Text } from '../components/ui';
+import { StyleSheet, Switch } from 'react-native';
+import { Heading, Row, Rows } from '../components/blocks';
+import { Spread } from '../components/Book';
+import { ShareAppCard } from '../components/SharePrompt';
+import { guideCount } from '../lib/card-tiers';
 import { SUPPORT_FORM_KEY } from '../lib/config';
+import { useLibrary } from '../lib/LibraryContext';
 import { invitesOn } from '../lib/paywall';
 import { getProfile, GOALS } from '../lib/place';
-import { getTextScale, setTextScale, TEXT_SCALES, useTextScale } from '../lib/text-scale';
-import { HUES, Hue, setNight, useNight, useTheme } from '../lib/theme';
-import { Spread } from '../components/Book';
+import { trialDays, useTier } from '../lib/purchases';
+import { getTextScale, TEXT_SCALES, useTextScale } from '../lib/text-scale';
+import { setNight, useNight, useTheme } from '../lib/theme';
+import { pitchFor } from '../lib/upgrade';
 
-// The answers from setup, in one place, so they are easy to change later.
+// Everything you set once and rarely touch, behind the gear: your home, this phone, the app.
 export default function Settings() {
   const t = useTheme();
   const night = useNight();
   useTextScale(); // redraw when the size changes
-  const sizeAt = getTextScale();
   // An answer may have changed on the page we just came back from.
   const [, refresh] = useState(0);
   useFocusEffect(useCallback(() => refresh((n) => n + 1), []));
   const profile = getProfile();
-  const place = profile ? `${profile.place[0].toUpperCase()}${profile.place.slice(1)}` : '';
-
-  const rows: { icon: IconName; hue: Hue; title: string; sub: string; to: string }[] = [
-    {
-      icon: 'account-group',
-      hue: 'violet',
-      title: 'My household',
-      sub: profile
-        ? `${profile.people} ${profile.people === 1 ? 'person' : 'people'} · ${profile.pets} ${profile.pets === 1 ? 'pet' : 'pets'}`
-        : 'Who we are getting ready',
-      to: profile ? '/place?only=home' : '/place',
-    },
-    {
-      icon: 'calendar-range',
-      hue: 'sun',
-      title: 'How long I’m prepping for',
-      sub: profile?.goal ? GOALS[profile.goal].title : 'Not set yet',
-      to: profile ? '/place?only=goal' : '/place',
-    },
-    {
-      icon: 'map-marker-radius',
-      hue: 'green',
-      title: 'My place',
-      sub: profile ? place : 'Fit the guides to your area',
-      to: '/place',
-    },
-    {
-      icon: 'bag-personal',
-      hue: 'brown',
-      title: 'My library',
-      sub: 'Guides on this phone',
-      to: '/packs',
-    },
-    {
-      icon: 'gift',
-      hue: 'coral',
-      title: 'Invite friends',
-      sub: invitesOn() ? 'Get a free month for each friend' : 'Send them Last App',
-      to: '/give',
-    },
-    // Hidden until the form has somewhere to send to.
-    ...(SUPPORT_FORM_KEY
-      ? [
-          {
-            icon: 'forum' as IconName,
-            hue: 'blue' as Hue,
-            title: 'Support',
-            sub: 'Send us a message',
-            to: '/support',
-          },
-        ]
-      : []),
-  ];
+  const { state, downloading } = useLibrary();
+  const pitch = pitchFor(useTier());
+  const days = trialDays();
+  const go = (to: string) => () => router.push(to as never);
 
   return (
-    <Spread contentContainerStyle={s.wrap}>
-      <Card style={s.row}>
-        <IconTile name="weather-night" {...HUES.violet} size={44} />
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: t.text, fontSize: 16, fontWeight: '800' }}>Night mode</Text>
-          <Text style={{ color: t.muted, fontSize: 15, lineHeight: 21 }}>
-            Black screen, dim red words. Saves battery.
-          </Text>
-        </View>
-        <Switch
-          value={night}
-          onValueChange={setNight}
-          accessibilityLabel="Night mode"
-          trackColor={{ true: t.accent }}
+    <Spread contentContainerStyle={s.wrap} split={4}>
+      {/* The offer, for anyone who doesn't have everything yet. */}
+      {!!state.pack && !!pitch && pitch.extra > 0 && (
+        <Rows>
+          <Row
+            icon="shield-star"
+            title="Get Unlimited"
+            sub={`All ${guideCount('large').toLocaleString()} guides and unlimited maps${days > 0 ? `. Free for ${days} days` : ''}`}
+            onPress={go('/paywall?from=more')}
+          />
+        </Rows>
+      )}
+      <Heading>Your home</Heading>
+      <Rows>
+        <Row
+          icon="map-marker-radius"
+          title="My place"
+          sub={
+            profile
+              ? `${profile.place[0].toUpperCase()}${profile.place.slice(1)}`
+              : 'Fit the guides to your area'
+          }
+          onPress={go('/place')}
         />
-      </Card>
-      <Card style={{ gap: 10 }}>
-        <View style={s.row}>
-          <IconTile name="format-size" {...HUES.blue} size={44} />
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: t.text, fontSize: 16, fontWeight: '800' }}>Text size</Text>
-            <Text style={{ color: t.muted, fontSize: 15, lineHeight: 21 }}>
-              Make every page easier to read.
-            </Text>
-          </View>
-        </View>
-        <View style={s.sizes}>
-          {TEXT_SCALES.map((size, i) => {
-            const on = i === sizeAt;
-            return (
-              <Pressable
-                key={size.name}
-                onPress={() => setTextScale(i)}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: on }}
-                accessibilityLabel={`${size.name} text`}
-                style={[
-                  s.size,
-                  {
-                    backgroundColor: on ? t.accent : t.soft,
-                    borderColor: on ? t.accent : t.border,
-                  },
-                ]}
-              >
-                <Text
-                  // The letter shows the size itself, so it does not grow a second time.
-                  maxFontSizeMultiplier={1}
-                  // The name stays on one line, even on the smallest iPhone.
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.8}
-                  style={{ color: on ? t.accentText : t.text, fontSize: 16, fontWeight: '700' }}
-                >
-                  {size.name}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </Card>
-      {rows.map((r) => (
-        <Card key={r.title} onPress={() => router.push(r.to as never)} style={s.row}>
-          <IconTile name={r.icon} {...HUES[r.hue]} size={44} />
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: t.text, fontSize: 16, fontWeight: '800' }}>{r.title}</Text>
-            <Text style={{ color: t.muted, fontSize: 15, lineHeight: 21 }} numberOfLines={1}>
-              {r.sub}
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={t.muted} />
-        </Card>
-      ))}
+        {!!profile && (
+          <Row
+            icon="account-group"
+            title="My household"
+            sub={`${profile.people} ${profile.people === 1 ? 'person' : 'people'}, ${profile.pets} ${profile.pets === 1 ? 'pet' : 'pets'}`}
+            onPress={go('/place?only=home')}
+          />
+        )}
+        {!!profile && (
+          <Row
+            icon="calendar-range"
+            title="How long I’m prepping for"
+            sub={profile.goal ? GOALS[profile.goal].title : 'Not set yet'}
+            onPress={go('/place?only=goal')}
+          />
+        )}
+      </Rows>
+      <Heading>This phone</Heading>
+      <Rows>
+        <Row
+          icon="weather-night"
+          title="Night mode"
+          sub="Black screen, dim red words. Saves battery."
+          end={
+            <Switch
+              value={night}
+              onValueChange={setNight}
+              accessibilityLabel="Night mode"
+              trackColor={{ true: t.accent }}
+            />
+          }
+        />
+        <Row
+          icon="format-size"
+          title="Text size"
+          sub={TEXT_SCALES[getTextScale()].name}
+          onPress={go('/text-size')}
+        />
+        <Row
+          icon="bag-personal"
+          title="My library"
+          sub={
+            downloading
+              ? 'Saving your guides…'
+              : state.pack
+                ? 'Guides on this phone'
+                : 'Get the free guides'
+          }
+          onPress={go('/packs')}
+        />
+      </Rows>
+      <Heading>Last App</Heading>
+      <Rows>
+        <Row
+          icon="gift"
+          title={invitesOn() ? 'Invite friends' : 'Share and codes'}
+          sub={invitesOn() ? 'Get a free month for each friend' : 'Send Last App, or use a code'}
+          onPress={go('/give')}
+        />
+        {/* Hidden until the form has somewhere to send to. */}
+        {!!SUPPORT_FORM_KEY && (
+          <Row icon="forum" title="Support" sub="Send us a message" onPress={go('/support')} />
+        )}
+        <Row icon="information" title="How Last App works" onPress={go('/about')} />
+        <Row
+          icon="bookshelf"
+          title="Sources"
+          sub="Where the first aid and guides come from"
+          onPress={go('/sources')}
+        />
+        <Row icon="shield-check" title="Safety and terms" onPress={go('/legal')} />
+        <Row icon="hand-wave" title="Show the welcome tour" onPress={go('/welcome')} />
+      </Rows>
+      <ShareAppCard />
     </Spread>
   );
 }
 
 const s = StyleSheet.create({
-  wrap: { padding: 18, gap: 10, paddingBottom: 40 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  sizes: { flexDirection: 'row', gap: 8 },
-  size: {
-    flex: 1,
-    borderWidth: 1,
-    borderRadius: 14,
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 4,
-  },
+  wrap: { paddingHorizontal: 18, paddingTop: 6, gap: 12, paddingBottom: 40 },
 });

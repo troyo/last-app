@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, useScrollToTop } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet } from 'react-native';
@@ -27,7 +26,7 @@ import { HelpCard } from '../help/[id]';
 
 const iconOf = (c: EmergencyTile): IconName => c.icon ?? findQuickHelp(c.id)?.icon ?? 'medical-bag';
 
-// "What's happening?" One page to answer it with a shaking thumb: three red buttons for what
+// "What's happening?" One page to answer it with a shaking thumb: four red buttons for what
 // can't wait, what is going wrong around you, then everything else further down. Built into
 // the app, so it works with no download, power or signal.
 export default function Emergency() {
@@ -75,23 +74,17 @@ export default function Emergency() {
     <>
       <TabHead path="/emergency" title="What’s happening?" />
       <PickUp left={left} onPress={open} />
-      <Tiles>{tiles(URGENT, true)}</Tiles>
-      <Pressable
-        onPress={sit('hurt')}
-        accessibilityRole="button"
-        accessibilityLabel="Not sure what’s wrong? Answer 3 quick questions"
-        style={({ pressed }) => [
-          s.unsure,
-          { backgroundColor: t.dangerTint },
-          pressed && { opacity: 0.7 },
-        ]}
-      >
-        <AppIcon name="question" size={24} color={t.bad} />
-        <Text style={{ color: t.bad, fontSize: 18, fontWeight: '800', flex: 1 }}>
-          Not sure what’s wrong?
-        </Text>
-        <Ionicons name="chevron-forward" size={20} color={t.bad} />
-      </Pressable>
+      <Tiles across={2}>
+        {tiles(URGENT, true)}
+        <Tile
+          small
+          alarm
+          icon="question"
+          title="Not sure"
+          label="Not sure what’s wrong? Answer 3 quick questions"
+          onPress={sit('hurt')}
+        />
+      </Tiles>
       <Heading>Something’s wrong around you</Heading>
       <Tiles>
         <Tile small art="bulb" title="Power’s out" onPress={powerOut} />
@@ -242,14 +235,6 @@ export default function Emergency() {
 const s = StyleSheet.create({
   page: { gap: 12 },
   wrap: { paddingHorizontal: 18, paddingTop: 14, gap: 12, paddingBottom: TAB_PAGE.bottom },
-  unsure: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    minHeight: 56,
-    paddingHorizontal: 18,
-    borderRadius: 28,
-  },
   find: {
     flexDirection: 'row',
     alignItems: 'center',

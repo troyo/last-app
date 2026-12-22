@@ -72,6 +72,10 @@ const TIERS: Record<string, { tier: PackId; section: CardSection }> = {
   'camp-long': { tier: 'large', section: 'camp' },
 };
 
+/** The cards in one section, in the order above. */
+export const cardsIn = (section: CardSection): string[] =>
+  Object.keys(TIERS).filter((id) => TIERS[id].section === section);
+
 const RANK: Record<PackId, number> = { small: 0, medium: 1, large: 2 };
 
 /** The smallest size that includes this built-in card. */

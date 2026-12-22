@@ -1,19 +1,29 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams, useScrollToTop } from 'expo-router';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { UpgradeNudge } from '../../components/UpgradeCard';
 import { openPaywall } from '../../lib/paywall';
 import { needsUnlock } from '../../lib/purchases';
-import { AppIcon, Card, IconName, IconTile, TAB_PAGE, Text } from '../../components/ui';
-import { TabPage } from '../../components/ui';
+import {
+  guidePicture,
+  Heading,
+  PhotoRow,
+  PhotoTile,
+  Row as ListRow,
+  Rows,
+  TabHead,
+  Tiles,
+} from '../../components/blocks';
+import { AppIcon, Card, IconName, IconTile, TAB_PAGE, TabPage, Text } from '../../components/ui';
 import { findTopic, getCatalog } from '../../lib/catalog';
-import { cardsForTopic, plainTitle } from '../../lib/guide-rows';
+import { plainTitle } from '../../lib/guide-rows';
 import { Hazard } from '../../lib/hazards';
 import { isDownloaded } from '../../lib/library';
 import { useLibrary } from '../../lib/LibraryContext';
-import { QuickHelp } from '../../lib/quick-help';
+import { findQuickHelp, QuickHelp } from '../../lib/quick-help';
+import { recentHelp } from '../../lib/recent';
 import {
   GuideHit,
   recentSearches,
@@ -22,11 +32,31 @@ import {
   SUGGESTED,
   warmSearch,
 } from '../../lib/search';
+import { learnedIn, SKILL_PATHS } from '../../lib/skills';
 import { HUES, TOPIC_LOOK, useTheme } from '../../lib/theme';
+import { topicPicture } from '../../lib/topic-pictures';
+import { useHop } from '../../lib/way-back';
 import { Book, BookPage, useBook } from '../../components/Book';
 
-// The rest of the common searches, shown after tapping "More".
-const MORE_SEARCHES = ['CPR', 'burns', 'snake bite', 'broken bone', 'fever', 'canning', 'garden'];
+// The order of the boxes under Browse: what people need most first. Short names, so each one
+// fits its box. A library topic that isn't listed here still shows, at the end.
+const BROWSE: { id: string; title: string; href?: string }[] = [
+  { id: 'first-aid', title: 'First aid' },
+  { id: 'water', title: 'Water' },
+  { id: 'food', title: 'Food' },
+  { id: 'shelter', title: 'Fire and shelter' },
+  { id: 'power', title: 'Power and radio' },
+  { id: 'disasters', title: 'Disasters', href: '/cards/disasters' },
+  { id: 'cars', title: 'Cars and bikes', href: '/cards/cars' },
+  { id: 'family', title: 'Babies and pets', href: '/cards/family' },
+  { id: 'sanitation', title: 'Staying clean' },
+  { id: 'prep', title: 'Camping and finding your way' },
+  { id: 'grow', title: 'Growing food' },
+  { id: 'diy', title: 'Make and mend' },
+  { id: 'security', title: 'Living as a group' },
+];
+// Simple words to try when nothing matches.
+const TRY = ['water', 'burn', 'fire', 'power'];
 
 type Row =
   | { kind: 'help'; help: QuickHelp }
@@ -42,17 +72,7 @@ export default function Search() {
   const t = useTheme();
   const book = useBook();
   const { version } = useLibrary();
-  // How many guides of each topic are on this phone, so no topic is a surprise dead end.
-  const savedCount = useMemo(() => {
-    const n: Record<string, number> = {};
-    for (const item of getCatalog().items)
-      if (isDownloaded(item)) n[item.topic] = (n[item.topic] ?? 0) + 1;
-    return n;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [version]);
   const [query, setQuery] = useState('');
-  // "More" under the common searches shows the full list in place.
-  const [allChips, setAllChips] = useState(false);
   // The box keeps its own letters, so fast typing is never lost while the list
   // catches up. `seed` only changes when the words come from somewhere else
   // (a chip, another screen), and then the box starts again from them.
@@ -67,10 +87,23 @@ export default function Search() {
   }, [version]);
   const [, bump] = useState(0);
   // Other screens can open Search with words already typed in.
-  const { q } = useLocalSearchParams<{ q?: string }>();
+  const { q, focus } = useLocalSearchParams<{ q?: string; focus?: string }>();
   useEffect(() => {
     if (q) fill(q);
   }, [q]);
+  // "Ask or search anything" on Home lands with the keyboard already up. It waits for the
+  // tabs to finish switching, or iPhone drops the keyboard again.
+  const box = useRef<React.ComponentRef<typeof TextInput>>(null);
+  useEffect(() => {
+    if (!focus) return;
+    const timer = setTimeout(() => box.current?.focus(), 350);
+    return () => clearTimeout(timer);
+  }, [focus]);
+  const hop = useHop();
+  const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  useScrollToTop(scroller);
+  // A guide opened from here is in the list of opened ones on the way back.
+  useFocusEffect(useCallback(() => bump((n) => n + 1), []));
 
   // The letters show up at once; the list catches up a beat later.
   const asked = useDeferredValue(query);
@@ -116,20 +149,21 @@ export default function Search() {
         pressed && { opacity: 0.7 },
       ]}
     >
-      <Text style={{ color: t.text, fontSize: 15, fontWeight: '600' }}>{label}</Text>
+      <Text style={{ color: t.text, fontSize: 16, fontWeight: '700' }}>{label}</Text>
     </Pressable>
   );
 
   const top = (
     <View style={s.top}>
-      <Text style={[s.h1, { color: t.text }]}>Search</Text>
-      <View style={[s.box, { backgroundColor: t.card, borderColor: t.cardEdge }]}>
-        <Ionicons name="search" size={20} color={t.muted} />
+      <TabHead path="/search" title="Guides" />
+      <View style={[s.box, { backgroundColor: t.card, borderColor: t.accent }]}>
+        <AppIcon name="search" size={24} color={t.accent} />
         <TextInput
+          ref={box}
           key={seed.n}
           defaultValue={seed.text}
           onChangeText={setQuery}
-          placeholder="Try “cut”, “no water” or “knots”"
+          placeholder="Search or ask a question"
           placeholderTextColor={t.muted}
           maxFontSizeMultiplier={1.25}
           style={[s.input, { color: t.text }]}
@@ -141,105 +175,67 @@ export default function Search() {
       </View>
     </View>
   );
+  const opened = recentHelp()
+    .map(findQuickHelp)
+    .filter((h): h is QuickHelp => !!h)
+    .slice(0, 3);
+  const words = [...new Set([...recent.slice(0, 2), ...SUGGESTED])].slice(0, 5);
+  const listed = new Set(BROWSE.map((b) => b.id));
+  const topics = [
+    ...BROWSE.filter((b) => b.href || findTopic(b.id)),
+    ...getCatalog()
+      .topics.filter((k) => !listed.has(k.id))
+      .map((k) => ({ id: k.id, title: k.title, href: undefined })),
+  ];
   const quick = (
     <>
-      {recent.length > 0 && (
+      <View style={s.chips}>{words.map(chip)}</View>
+      {opened.length > 0 && (
         <>
-          <Text style={[s.label, { color: t.muted }]}>Recent</Text>
-          <View style={s.chips}>{recent.slice(0, 4).map(chip)}</View>
+          <Heading>Opened lately</Heading>
+          {opened.map((h) => (
+            <PhotoRow
+              key={h.id}
+              picture={guidePicture(h.id)}
+              title={h.title}
+              onPress={() => router.push(`/help/${h.id}`)}
+            />
+          ))}
         </>
       )}
-      <Text style={[s.label, { color: t.muted }]}>People often look for</Text>
-      {/* Two rows of the most common searches; "More" opens the rest right here. */}
-      <View style={s.chips}>
-        {(allChips ? [...SUGGESTED, ...MORE_SEARCHES] : SUGGESTED.slice(0, 4)).map(chip)}
-        <Pressable
-          onPress={() => setAllChips((v) => !v)}
-          accessibilityRole="button"
-          accessibilityLabel={allChips ? 'Show fewer searches' : 'Show more searches'}
-          style={({ pressed }) => [
-            s.chip,
-            s.moreChip,
-            { borderColor: t.accent },
-            pressed && { opacity: 0.7 },
-          ]}
-        >
-          <Text style={{ color: t.accent, fontSize: 15, fontWeight: '800' }}>
-            {allChips ? 'Less' : 'More'}
-          </Text>
-          <Ionicons name={allChips ? 'chevron-up' : 'chevron-down'} size={16} color={t.accent} />
-        </Pressable>
-      </View>
-      {/* Search finds guides by a word. Ask answers a whole question. Offer both here. */}
-      <Pressable
-        onPress={() => router.push('/ask')}
-        accessibilityRole="button"
-        accessibilityLabel="Ask anything. Type a question in your own words. Works offline"
-        style={({ pressed }) => [
-          s.ask,
-          { backgroundColor: t.card, borderColor: t.cardEdge },
-          pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
-        ]}
-      >
-        <View style={s.askHead}>
-          <IconTile name="forum" hue="green" size={48} />
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: t.text, fontSize: 21, fontWeight: '800' }}>Ask anything</Text>
-            <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
-              Get an answer, not a list.
-            </Text>
-          </View>
-        </View>
-        {/* Looks like the box you type in, so it is plain what happens next. */}
-        <View style={[s.askField, { backgroundColor: t.soft }]}>
-          <Text style={{ color: t.muted, fontSize: 16, flex: 1 }} numberOfLines={1}>
-            How do I make water safe to drink?
-          </Text>
-          <View style={[s.askGo, { backgroundColor: t.accent }]}>
-            <Ionicons name="arrow-up" size={20} color={t.accentText} />
-          </View>
-        </View>
-      </Pressable>
-      <View style={{ marginTop: 14 }}>
-        <UpgradeNudge where="guides" from="search" />
-      </View>
     </>
   );
-  const topics = (
+  const browse = (
     <>
-      <Text style={[s.label, { color: t.muted }]}>Or browse a topic</Text>
-      <View style={s.topics}>
-        {getCatalog().topics.map((topic) => {
-          const look = TOPIC_LOOK[topic.id] ?? { icon: 'book-open-variant', hue: 'teal' };
-          return (
-            <Pressable
-              key={topic.id}
-              onPress={() => router.push(`/topic/${topic.id}`)}
-              style={({ pressed }) => [
-                s.topic,
-                { backgroundColor: t.card, borderColor: t.cardEdge, borderWidth: 1 },
-                pressed && { opacity: 0.7 },
-              ]}
-            >
-              <IconTile name={look.icon as IconName} {...HUES[look.hue]} size={40} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }} numberOfLines={1}>
-                  {topic.title}
-                </Text>
-                <Text style={{ color: t.text, fontSize: 15 }} numberOfLines={1}>
-                  {savedCount[topic.id]
-                    ? `${savedCount[topic.id].toLocaleString()} ${savedCount[topic.id] === 1 ? 'guide' : 'guides'} on this phone`
-                    : cardsForTopic(topic.id).length > 0
-                      ? `${cardsForTopic(topic.id).length} step-by-step guides`
-                      : Object.keys(savedCount).length === 0
-                        ? 'Not saved yet'
-                        : 'In Unlimited'}
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={t.text} />
-            </Pressable>
-          );
-        })}
+      <Heading>Browse</Heading>
+      <Tiles>
+        {topics.map((k) => (
+          <PhotoTile
+            key={k.id}
+            picture={topicPicture(k.id)}
+            title={k.title}
+            onPress={() => router.push((k.href ?? `/topic/${k.id}`) as never)}
+          />
+        ))}
+      </Tiles>
+    </>
+  );
+  const learn = (
+    <>
+      <Heading>Learn step by step</Heading>
+      <Tiles>
+        {SKILL_PATHS.map((p) => (
+          <PhotoTile
+            key={p.id}
+            picture={topicPicture(`path-${p.id}`)}
+            title={p.title}
+            label={`${p.title}. ${learnedIn(p)} of ${p.steps.length} learned`}
+            onPress={() => router.push(`/skills/${p.id}`)}
+          />
+        ))}
+      </Tiles>
+      <View style={{ marginTop: 8 }}>
+        <UpgradeNudge where="guides" from="search" />
       </View>
     </>
   );
@@ -364,9 +360,25 @@ export default function Search() {
         </Text>
       }
       ListEmptyComponent={
-        <Text style={{ color: t.muted, fontSize: 16, lineHeight: 23, paddingTop: 8 }}>
-          Nothing matches “{query.trim()}”. Try a simpler word, like “burn”, “water” or “fire”.
-        </Text>
+        <View style={{ gap: 14 }}>
+          <Text style={{ color: t.text, fontSize: 26, fontWeight: '800', lineHeight: 32 }}>
+            Nothing for “{query.trim()}”
+          </Text>
+          <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>
+            Try one simple word. These work well:
+          </Text>
+          <View style={s.chips}>{TRY.map(chip)}</View>
+          <Rows>
+            <ListRow
+              icon="emergency"
+              red
+              title="Need help now?"
+              sub="Go to Emergency"
+              onPress={() => hop('/emergency')}
+            />
+          </Rows>
+          {browse}
+        </View>
       }
       renderItem={({ item: row }) => {
         if (row.kind === 'help') {
@@ -410,13 +422,13 @@ export default function Search() {
           return (
             <View style={{ paddingTop: 10, gap: 2 }}>
               <Text style={{ color: t.text, fontSize: 18, fontWeight: '800' }}>
-                In packs you haven’t saved
+                In Unlimited
               </Text>
               <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
                 {mine.length === 0 && results.help.length + results.hazards.length === 0
                   ? 'Nothing on this phone matches yet. '
                   : ''}
-                Tap one to get its pack.
+                Tap one to see how to get it.
               </Text>
             </View>
           );
@@ -484,13 +496,14 @@ export default function Search() {
   // to browse) fills the right page, so answers show up without the keyboard hiding them.
   if (book)
     return (
-      <TabPage>
+      <TabPage tab="search">
         <Book
           left={
             <SafeAreaView edges={['top']} style={{ flex: 1 }}>
               {top}
-              <BookPage safe={false} pad={18} contentContainerStyle={{ paddingTop: 18 }}>
+              <BookPage safe={false} pad={18} contentContainerStyle={{ paddingTop: 18, gap: 12 }}>
                 {quick}
+                {learn}
               </BookPage>
             </SafeAreaView>
           }
@@ -500,8 +513,8 @@ export default function Search() {
                 {hits}
               </SafeAreaView>
             ) : (
-              <BookPage pad={18} top={18} contentContainerStyle={{ gap: 0 }}>
-                {topics}
+              <BookPage ref={scroller} pad={18} top={18} contentContainerStyle={{ gap: 12 }}>
+                {browse}
               </BookPage>
             )
           }
@@ -510,18 +523,20 @@ export default function Search() {
     );
 
   return (
-    <TabPage>
+    <TabPage tab="search">
       <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: t.bg }}>
         {top}
 
         {!typing ? (
           <ScrollView
+            ref={scroller}
             contentContainerStyle={s.idle}
             keyboardShouldPersistTaps="handled"
             contentInsetAdjustmentBehavior="always"
           >
             {quick}
-            {topics}
+            {browse}
+            {learn}
           </ScrollView>
         ) : (
           hits
@@ -532,24 +547,6 @@ export default function Search() {
 }
 
 const s = StyleSheet.create({
-  ask: { borderRadius: 26, borderWidth: 1, padding: 16, gap: 14, marginTop: 16, marginBottom: 4 },
-  askHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  askField: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    height: 52,
-    borderRadius: 26,
-    paddingLeft: 18,
-    paddingRight: 6,
-  },
-  askGo: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   more: { borderRadius: 24, borderWidth: 1.5, padding: 14, gap: 8 },
   moreHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 4 },
   moreBadge: {
@@ -593,34 +590,19 @@ const s = StyleSheet.create({
     padding: 12,
   },
   top: { paddingHorizontal: 18, paddingTop: 18, gap: 12 },
-  h1: { fontSize: 36, fontWeight: '800', lineHeight: 42, letterSpacing: -1 },
   box: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     paddingHorizontal: 16,
     borderRadius: 999,
-    borderWidth: 1,
-    height: 50,
+    borderWidth: 2,
+    height: 56,
   },
-  input: { flex: 1, fontSize: 16, paddingVertical: 0 },
-  idle: { padding: 18, gap: 10, paddingBottom: TAB_PAGE.bottom },
-  label: { fontSize: 15, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5 },
+  input: { flex: 1, fontSize: 18, paddingVertical: 0 },
+  idle: { padding: 18, gap: 12, paddingBottom: TAB_PAGE.bottom },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 6 },
-  moreChip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1.5 },
-  chip: { paddingHorizontal: 13, paddingVertical: 7, borderRadius: 999 },
-  // One per row, so no topic name has to break onto two lines.
-  topics: { gap: 8 },
-  topic: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 10,
-    paddingLeft: 12,
-    paddingRight: 14,
-    minHeight: 62,
-    borderRadius: 18,
-  },
+  chip: { paddingHorizontal: 16, minHeight: 44, justifyContent: 'center', borderRadius: 999 },
   list: { padding: 18, gap: 10, paddingBottom: TAB_PAGE.bottom },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   title: { fontSize: 17, fontWeight: '800', lineHeight: 22 },

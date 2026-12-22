@@ -266,7 +266,7 @@ export function Tile(props: {
   // becomes a floor instead: the tile grows to hold its words, and the others in its row
   // stretch to match, so nothing spills out or gets cut.
   const scale = useTextScale();
-  const line = props.small ? 19 : 22;
+  const line = props.small && !props.alarm ? 19 : 22;
   const extra = props.sub || props.locked ? 20 : 0;
   const base = (props.small ? (props.art ? 120 : 110) : 122) + extra;
   const taller = Math.ceil((scale - 1) * (line * 2 + extra));
@@ -298,7 +298,7 @@ export function Tile(props: {
       <Text
         style={{
           color,
-          fontSize: props.small ? 15 : 17,
+          fontSize: props.alarm ? 18 : props.small ? 15 : 17,
           fontWeight: props.alarm ? '800' : '700',
           lineHeight: line,
           textAlign: 'center',

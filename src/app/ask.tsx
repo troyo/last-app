@@ -18,6 +18,7 @@ import { Answer, ASK_IDEAS } from '../lib/ask';
 import { AiStatus, aiStatus, SmartAnswer, smartAsk } from '../lib/ask-ai';
 import { trackAsk, trackAskFeedback } from '../lib/analytics';
 import { useTheme } from '../lib/theme';
+import { useHop } from '../lib/way-back';
 import { Book, useBook } from '../components/Book';
 
 // One or two sentences per paragraph, so a passage never reads as a wall of text.
@@ -56,6 +57,7 @@ type Turn = {
 // the matching steps and passages from the guides saved on this phone.
 export default function Ask() {
   const t = useTheme();
+  const hop = useHop();
   const book = useBook();
   const insets = useSafeAreaInsets();
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -195,7 +197,7 @@ export default function Ask() {
                 “clean water”. Unlimited also gives me more to look through.
               </Text>
               <Pressable
-                onPress={() => router.push({ pathname: '/search', params: { q: turn.question } })}
+                onPress={() => hop({ pathname: '/search', params: { q: turn.question } })}
               >
                 <Text style={[s.link, { color: t.accent }]}>Search all guides instead</Text>
               </Pressable>
@@ -293,7 +295,7 @@ export default function Ask() {
                 </View>
               ))}
               <Pressable
-                onPress={() => router.push({ pathname: '/search', params: { q: turn.question } })}
+                onPress={() => hop({ pathname: '/search', params: { q: turn.question } })}
                 style={[s.more, { borderColor: t.accent }]}
               >
                 <Ionicons name="search" size={18} color={t.accent} />

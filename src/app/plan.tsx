@@ -10,6 +10,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Bullets, Card, IconName, IconTile, Text, TitleBar } from '../components/ui';
 import { HUES, useHues, useTheme } from '../lib/theme';
 import { currentPhase, doneIn, isDone, PlanJob, toggleDone, YEAR_PLAN } from '../lib/year-plan';
+import { useHop } from '../lib/way-back';
 import { Book, useBook } from '../components/Book';
 
 // Splits "Do this. Here is how." into the job and the detail.
@@ -22,6 +23,7 @@ export default function PlanScreen() {
   const t = useTheme();
   const book = useBook();
   const hues = useHues();
+  const hop = useHop();
   const [phaseId, setPhaseId] = useState(() => currentPhase().id);
   const [, bump] = useState(0);
   const page = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -37,7 +39,7 @@ export default function PlanScreen() {
   const open = (job: PlanJob) => {
     if (job.open?.href) router.push(job.open.href as never);
     else if (job.open?.search)
-      router.push({ pathname: '/search', params: { q: job.open.search } } as never);
+      hop({ pathname: '/search', params: { q: job.open.search } } as never);
   };
 
   const chips = (

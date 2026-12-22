@@ -8,11 +8,13 @@ import { Bullets, Card, Steps, Text, TitleBar } from '../../components/ui';
 import { findHazard } from '../../lib/hazards';
 import { SHOW_ME } from '../../lib/show-me';
 import { useTheme } from '../../lib/theme';
+import { useHop } from '../../lib/way-back';
 import { Book, BookPage, useBook } from '../../components/Book';
 
 // One "what can happen here" guide on one page: what to do if it's happening now comes first,
 // because that person can't wait, then the calm days before it and the days after.
 export default function HazardScreen() {
+  const hop = useHop();
   const t = useTheme();
   const book = useBook();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -69,7 +71,7 @@ export default function HazardScreen() {
       <Steps steps={h.after} />
 
       <Card
-        onPress={() => router.push({ pathname: '/search', params: { q: h.search } })}
+        onPress={() => hop({ pathname: '/search', params: { q: h.search } })}
         style={[s.more, { backgroundColor: t.soft }]}
       >
         <Ionicons name="search" size={20} color={t.accent} />
