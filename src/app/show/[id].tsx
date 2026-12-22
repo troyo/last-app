@@ -163,7 +163,7 @@ export default function ShowMe() {
   const room = height - insets.top - insets.bottom - controls - 22 - 132;
   // An iPhone SE: everything a size smaller, so the whole step is still in sight.
   const small = !book && height < 700;
-  const whole = ((width - 36) * 520) / 720;
+  const whole = ((width - insets.left - insets.right - 36) * 520) / 720;
   const tall = Math.min(whole, Math.max(small ? 140 : 150, room));
   // A little too tall only loses a sliver of its edge. More than that and it gets narrower too.
   const trim = !book && tall > whole * 0.9;
@@ -280,11 +280,12 @@ export default function ShowMe() {
     </View>
   );
 
+  // The sides are already kept clear (by app/_layout, or the book), so only top and bottom here.
   // Open like a book: the picture fills the left page, and the words, the timer and the
   // big Next button sit on the right page, under your thumb.
   if (book)
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }}>
+      <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: t.bg }}>
         <Stack.Screen options={{ headerShown: false }} />
         <Book
           plain
@@ -305,13 +306,13 @@ export default function ShowMe() {
     );
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }}>
+    <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: t.bg }}>
       <Stack.Screen options={{ headerShown: false }} />
       {top}
       <View style={[s.body, small && { paddingTop: 12, gap: 14 }]}>
         {picture}
         {/* The picture stays put; a long step on a small phone scrolls under it. */}
-        <ScrollView key={at} style={{ flex: 1 }} contentContainerStyle={s.scroll}>
+        <ScrollView key={at} style={s.step} contentContainerStyle={s.scroll}>
           {words}
         </ScrollView>
       </View>
@@ -360,11 +361,14 @@ const s = StyleSheet.create({
   dot: { height: 8, borderRadius: 4 },
   // Pinned to the top so the picture stays put from one step to the next.
   body: { flex: 1, paddingHorizontal: 18, paddingTop: 28, gap: 22 },
+  // Never squeezed out: the picture above gives way first, whatever the screen or text size.
+  step: { flex: 1, minHeight: 116 },
   scroll: { gap: 22, paddingBottom: 12 },
   // Always the same panel, so a picture of another shape sits inside it without the card moving.
   picture: {
     width: '100%',
     aspectRatio: 720 / 520,
+    flexShrink: 1,
     borderRadius: 28,
     overflow: 'hidden',
     backgroundColor: '#EAF3EC',
