@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { createContext, ReactNode, useContext, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { guidePicture, Heading, Picture, Row, Rows, Sheet, Tiles } from './blocks';
-import { AppIcon, Button, Card, Text, Tile } from './ui';
+import { Button, Card, Text, Tile, Warning } from './ui';
 import {
   FREEZER_HOURS,
   FRIDGE_HOURS,
@@ -236,25 +236,11 @@ export function OutageMore({ outage }: { outage: Outage }) {
       <Text style={{ color: t.text, fontSize: 16, lineHeight: 22, textAlign: 'center' }}>
         Only if both doors stay shut. A half-full freezer lasts one day.
       </Text>
-      <Card
+      <Warning
+        title="Never use these inside"
+        why="A grill, camp stove or generator makes fumes that can kill."
         onPress={() => router.push('/help/generator')}
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 12,
-          backgroundColor: t.dangerTint,
-          borderColor: 'transparent',
-        }}
-      >
-        <AppIcon name="warning" size={30} color={t.bad} />
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: t.bad, fontSize: 18, fontWeight: '800', lineHeight: 23 }}>
-            Never run a grill, camp stove or generator inside
-          </Text>
-          <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>The fumes can kill.</Text>
-        </View>
-        <Ionicons name="chevron-forward" size={20} color={t.bad} />
-      </Card>
+      />
       <Heading>What do you need?</Heading>
       <Tiles across={2}>
         {NEEDS.map(([id, title]) => (

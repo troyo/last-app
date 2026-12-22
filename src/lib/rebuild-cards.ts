@@ -141,7 +141,10 @@ export const REBUILD_CARDS: QuickHelp[] = [
       'Don’t drink raw milk from an animal that looks sick.',
       'Don’t let them reach rhododendron, azalea, laurel, yew, nightshade or wilted cherry leaves. These poison goats.',
     ],
-    risky: 'Male goats butt hard. Keep children away from them.',
+    risky: {
+      title: 'Male goats butt hard',
+      why: 'Keep children away from them.',
+    },
     know: 'A good milk goat gives 2 to 3 quarts a day from plants people cannot eat. That is why goats were among the first animals people ever kept.',
   },
   {
@@ -173,7 +176,10 @@ export const REBUILD_CARDS: QuickHelp[] = [
       'Don’t make or burn charcoal indoors or in a closed space. The fumes have no smell and they kill.',
       'Don’t use painted or treated wood.',
     ],
-    risky: 'Work outside, away from buildings and dry grass, with water or sand close by.',
+    risky: {
+      title: 'Do this outside',
+      why: 'Stay away from buildings and dry grass, and keep water or sand close by.',
+    },
     know: 'Charcoal burns much hotter than wood. With air blown into it, it gets hot enough to soften steel, which wood alone cannot do.',
   },
   {
@@ -304,8 +310,10 @@ export const REBUILD_CARDS: QuickHelp[] = [
       'Don’t handle skins with cuts on your hands. Wash well with soap afterward.',
       'Don’t use the brain of a deer, elk or moose to dress a hide, even though that is the old way. It can carry a deadly sickness.',
     ],
-    risky:
-      'Wear something over your hands if you can, and never use a skin from an animal that looked sick.',
+    risky: {
+      title: 'Never use a sick animal’s skin',
+      why: 'Cover your hands while you work, if you can.',
+    },
     know: 'Stopping the work while the skin is still damp is the most common mistake. The stretching while it dries is what makes it soft.',
   },
   {
@@ -339,8 +347,10 @@ export const REBUILD_CARDS: QuickHelp[] = [
       'Don’t build on mud bricks before they are dry all the way through.',
       'Don’t build mud brick houses tall where the ground shakes. Keep them to one floor.',
     ],
-    risky:
-      'Mud walls can fall in an earthquake. In places with earthquakes, build low, with timber frames, and sleep in the lightest building.',
+    risky: {
+      title: 'Mud walls fall in earthquakes',
+      why: 'If you get them, build low, use a timber frame, and sleep in the lightest building.',
+    },
     know: 'About a third of all people on Earth live in houses made of earth. Thick mud walls stay cool by day and warm at night.',
   },
   {
@@ -376,8 +386,10 @@ export const REBUILD_CARDS: QuickHelp[] = [
       'Don’t wear plastic or nylon clothing. It melts onto skin.',
       'Don’t take a coil spring off a car yourself. It is squeezed under huge force and can kill when it lets go.',
     ],
-    risky:
-      'Hot steel looks the same as cold steel once it stops glowing. Protect your eyes, tie back hair, keep water close and children far away.',
+    risky: {
+      title: 'Treat all steel as hot',
+      why: 'It stops glowing long before it cools. Protect your eyes, tie back hair, keep water close and children far away.',
+    },
     know: 'Steel that glows orange is as soft as stiff clay. Everything a blacksmith does is just moving that soft metal a little at a time.',
   },
   {
@@ -604,8 +616,10 @@ export const REBUILD_CARDS: QuickHelp[] = [
       'Don’t dry meat from an animal that looked sick or was found dead.',
       'Don’t dry pork or bear without cooking it through first. They can carry worms that drying and freezing do not kill.',
     ],
-    risky:
-      'Meat that goes bad can make you very sick. When in doubt, throw it out or boil it hard before eating.',
+    risky: {
+      title: 'Not sure? Throw it out',
+      why: 'Bad meat can make you very sick. If you must eat it, boil it hard first.',
+    },
     know: 'Salt and dry air stop germs from growing by taking away their water. That is the whole secret of every old way of keeping food.',
   },
   {
@@ -641,8 +655,10 @@ export const REBUILD_CARDS: QuickHelp[] = [
       'Don’t leave an open well uncovered, even for a minute. Children and animals fall in.',
       'Don’t climb in after someone who has collapsed. The same bad air will take you too. Pull them out by the rope.',
     ],
-    risky:
-      'Hand-dug wells collapse and kill diggers. If you can collect rain or carry water from a spring or stream, do that first.',
+    risky: {
+      title: 'Digging a well can kill you',
+      why: 'The sides can fall in on you. If you can collect rain or carry water from a spring or stream, do that first.',
+    },
     know: 'Bad air collects at the bottom of wells and pits and has no smell. A candle that goes out is a warning, but a candle that stays lit does not prove the air is safe. The rope is what saves the digger.',
   },
   {
@@ -678,8 +694,10 @@ export const REBUILD_CARDS: QuickHelp[] = [
       'Don’t breathe the dust. Stand upwind and cover your nose and mouth.',
       'Don’t use rock from a riverbed in a kiln. Wet stones can burst.',
     ],
-    risky:
-      'Quicklime in the eye can blind. Cover your eyes, and keep a bucket of clean water beside you to rinse with for at least 15 minutes.',
+    risky: {
+      title: 'Quicklime can blind you',
+      why: 'Cover your eyes and keep clean water next to you. If it gets in an eye, rinse for at least 15 minutes.',
+    },
     know: 'Many buildings held together with lime mortar are still standing after two thousand years. It is slower than cement but can be made with a fire and a rock.',
   },
   {
@@ -714,8 +732,10 @@ export const REBUILD_CARDS: QuickHelp[] = [
       'Don’t take more because a little helped. With plants, the dose makes the poison.',
       'Don’t let a remedy delay cleaning a wound, giving fluids or keeping a sick person apart.',
     ],
-    risky:
-      'These ease small problems. They do not cure a deep infection, a bad fever or a blocked gut. If someone is getting worse, find anyone with medical training.',
+    risky: {
+      title: 'Only for small problems',
+      why: 'These won’t cure a deep infection, a bad fever or a blocked gut. If someone is getting worse, find anyone with medical training.',
+    },
     know: 'Honey fights germs and keeps a wound moist. Hospitals still use a medical kind of it on wounds and burns that are slow to heal.',
   },
   {

@@ -315,7 +315,10 @@ export const HOME_DANGER_CARDS: QuickHelp[] = [
     hue: 'coral',
     title: 'Gas smell at home',
     when: 'You smell rotten eggs, or hear hissing near a gas pipe, a stove or a tank.',
-    risky: 'One spark can set it off. Get out first.',
+    risky: {
+      title: 'Get out of the house first',
+      why: 'One small spark can set the gas on fire.',
+    },
     steps: [
       'No flames and no sparks. Don’t touch a light switch, a plug, a lighter or a phone while you are inside.',
       'Get everyone out right now. Pets too.',
@@ -354,7 +357,10 @@ export const HOME_DANGER_CARDS: QuickHelp[] = [
     hue: 'sun',
     title: 'Tree on a power line',
     when: 'A tree, a branch or a wire came down, or a line is hanging low.',
-    risky: 'It can kill from 35 feet away, with no sparks and no sound.',
+    risky: {
+      title: 'The ground can shock you',
+      why: 'It can happen with no sparks, no sound and without touching the wire.',
+    },
     steps: [
       'Stay at least 35 feet away. That is about three car lengths, and farther if the ground is wet.',
       'Already close? Keep your feet together and shuffle away in tiny steps. Don’t lift your feet.',
@@ -393,7 +399,10 @@ export const HOME_DANGER_CARDS: QuickHelp[] = [
     title: 'Clean a well after a flood',
     when: 'Floodwater covered your well, or the water changed color, taste or smell.',
     level: 'advanced',
-    risky: 'Bad air in a well pit can kill. Never climb in.',
+    risky: {
+      title: 'Never climb into the well',
+      why: 'The air in the well or its pit can kill you, and you can’t smell it.',
+    },
     steps: [
       'Don’t drink it yet. Use bottled or stored water until a test says the well is safe.',
       'Turn off the power to the pump. If any wiring got wet, have it checked before you turn it back on.',

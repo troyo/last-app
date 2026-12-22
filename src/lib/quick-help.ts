@@ -48,8 +48,8 @@ export type QuickHelp = {
   group?: 'outage' | 'long' | 'rebuild' | 'vehicle' | 'electric' | 'crisis' | 'family' | 'cleanup' | 'camp';
   /** How much it asks of you. Basic: anyone, today, with what is around. Advanced: practice, special tools or a helper. */
   level?: 'basic' | 'advanced';
-  /** A short safety warning. Kept apart from the level: "Basic" never means "safe". */
-  risky?: string;
+  /** One safety warning: what to do in a few words, then why in a line. Kept apart from the level: "Basic" never means "safe". */
+  risky?: { title: string; why: string };
 };
 
 const CARDS: QuickHelp[] = [

@@ -588,6 +588,42 @@ export function Steps(props: {
   return <Card style={{ paddingVertical: 18 }}>{rows}</Card>;
 }
 
+/** The one look for a safety warning: solid red like the Emergency buttons, what to do in big
+ * words, then why. Use it once on a page, for the thing that can badly hurt someone. */
+export function Warning(props: { title: string; why: string; onPress?: () => void }) {
+  const night = useNight();
+  const box = [s.warning, night && { backgroundColor: '#141414', borderColor: '#8A8A8A' }];
+  const inside = (
+    <>
+      <View style={{ flex: 1, gap: 4 }}>
+        <View style={{ flexDirection: 'row', gap: 9 }}>
+          <Ionicons name="warning" size={23} color="#FFFFFF" style={{ marginTop: 1 }} />
+          <Text style={s.warningTitle}>{props.title}</Text>
+        </View>
+        <Text style={s.warningWhy}>{props.why}</Text>
+      </View>
+    </>
+  );
+  const label = `Warning. ${props.title}. ${props.why}`;
+  if (!props.onPress)
+    return (
+      <View style={box} accessible accessibilityLabel={label}>
+        {inside}
+      </View>
+    );
+  return (
+    <Pressable
+      onPress={props.onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [...box, pressed && { opacity: 0.85 }]}
+    >
+      {inside}
+      <Ionicons name="chevron-forward" size={22} color="#FFFFFF" />
+    </Pressable>
+  );
+}
+
 const BULLET = {
   do: { icon: 'checkmark-circle', bad: false },
   dont: { icon: 'close-circle', bad: true },
@@ -774,5 +810,18 @@ const s = StyleSheet.create({
   stepBody: { flex: 1, gap: 4 },
   stepLead: { fontSize: 18, fontWeight: '700', lineHeight: 26, paddingTop: 2 },
   stepRest: { fontSize: 17, lineHeight: 25 },
+  warning: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 18,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: 'transparent',
+    backgroundColor: '#B3311F',
+  },
+  warningTitle: { flex: 1, color: '#FFFFFF', fontSize: 20, fontWeight: '800', lineHeight: 25 },
+  warningWhy: { color: '#FFFFFF', fontSize: 17, lineHeight: 23 },
   bulletRow: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', paddingVertical: 10 },
 });

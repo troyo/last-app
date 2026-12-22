@@ -19,6 +19,7 @@ import {
   IconTile,
   Steps,
   Text,
+  Warning,
   TitleBar,
 } from '../../components/ui';
 import { cardLocked } from '../../lib/card-tiers';
@@ -181,13 +182,6 @@ export function HelpCard({
     </Pressable>
   );
 
-  const risky = h.risky ? (
-    <Card style={{ backgroundColor: t.dangerTint, flexDirection: 'row', gap: 10 }}>
-      <Ionicons name="warning" size={22} color={t.bad} />
-      <Text style={{ color: t.text, fontSize: 17, lineHeight: 24, flex: 1 }}>{h.risky}</Text>
-    </Card>
-  ) : null;
-
   const top = (
     <>
       <Text style={[s.when, { color: t.text }]}>{h.when}</Text>
@@ -219,7 +213,7 @@ export function HelpCard({
           This one takes practice, tools or a helper.
         </Text>
       )}
-      {risky}
+      {h.risky && <Warning {...h.risky} />}
     </>
   );
 
@@ -282,13 +276,14 @@ export function HelpCard({
     <>
       {NEXT}
       {h.danger && (
-        <Card style={{ backgroundColor: t.dangerTint, paddingBottom: 6 }}>
+        <Card style={{ paddingBottom: 6 }}>
           <Text style={[s.cardTitle, { color: t.bad }]}>Get trained help if you see</Text>
           <Bullets items={h.danger} kind="warn" />
           {links(...h.danger)}
           <Text style={{ color: t.text, fontSize: 16, lineHeight: 23, marginVertical: 8 }}>
-            A neighbor with medical training, a clinic, a radio, or travel to find signal. Do
-            everything you can to reach one.
+            {h.id === 'tree-line' || h.id === 'gas-smell'
+              ? 'The fire department, or the power or gas company. Can’t reach them? Stay far away and warn your neighbors.'
+              : 'A neighbor with medical training, a clinic, a radio, or travel to find signal. Do everything you can to reach one.'}
           </Text>
         </Card>
       )}
