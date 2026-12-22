@@ -15,7 +15,7 @@ export function NameStep(props: {
   const done = () => good && props.onDone(name.trim());
   return (
     <NightPage
-      title="What’s your first name?"
+      title={'What’s your\nfirst name?'}
       lead={props.lead}
       onBack={props.onBack}
       footer={<SceneButton label="Next" disabled={!good} onPress={done} />}
