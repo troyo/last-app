@@ -12,6 +12,7 @@ import { openPaywall, PaywallSource } from '../lib/paywall';
 import { guideCount } from '../lib/card-tiers';
 import { useLibrary } from '../lib/LibraryContext';
 import { dismissGiftEnded, priceOf, trialDays, usePlan, useTier } from '../lib/purchases';
+import { usePicture } from '../lib/pictures';
 import { useTheme } from '../lib/theme';
 import { Pitch, pitchFor } from '../lib/upgrade';
 import { AppIcon, Button, Card, Gradient, Text } from './ui';
@@ -52,6 +53,7 @@ export const tryLabel = () => {
  */
 export function UpgradeCard(props: { onNotNow?: () => void; from?: PaywallSource }) {
   const t = useTheme();
+  const art = usePicture(UPGRADE_ART.large);
   // Home has 20pt margins; the picture fills the card's width.
   const { width } = useWindowDimensions();
   const tier = useTier();
@@ -68,7 +70,7 @@ export function UpgradeCard(props: { onNotNow?: () => void; from?: PaywallSource
       >
         <View style={[s.art, { height: Math.round((Math.min(width, 700) - 40) * 0.56) }]}>
           <Image
-            source={UPGRADE_ART.large}
+            source={art}
             style={{ width: '100%', height: '100%' }}
             resizeMode="cover"
           />
@@ -409,13 +411,14 @@ export function UpgradeHero(props: { from?: PaywallSource }) {
 /** A one-line version for the bottom of a topic list: "412 more guides on this topic". */
 export function UpgradeRow(props: { count: number; from?: PaywallSource }) {
   const t = useTheme();
+  const art = usePicture(UPGRADE_ART.large);
   const tier = useTier();
   const p = pitchFor(tier);
   if (!p || props.count === 0) return null;
   const days = trialDays();
   return (
     <Card onPress={() => openPaywall(props.from ?? 'topic')} style={s.row}>
-      <Image source={UPGRADE_ART.large} style={s.thumb} resizeMode="cover" />
+      <Image source={art} style={s.thumb} resizeMode="cover" />
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={{ color: t.text, fontSize: 17, fontWeight: '800', lineHeight: 22 }}>
           {props.count.toLocaleString()} more {props.count === 1 ? 'guide' : 'guides'} on this topic
