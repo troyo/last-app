@@ -236,10 +236,10 @@ export async function ask(question: string, hints: string[] = []): Promise<Answe
 }
 
 export const ASK_IDEAS = [
-  'How do I make water safe to drink?',
+  'How do I start a fire?',
   'What do I do for a deep cut?',
   'How do I stay warm with no power?',
   'How long is fridge food safe?',
-  'How do I start a fire?',
   'What should be in a first aid kit?',
+  'How do I make water safe to drink?',
 ];
