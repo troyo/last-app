@@ -91,7 +91,7 @@ function PlaceNow() {
         </Rows>
         <Heading>What can happen there?</Heading>
         <Text style={[s.lead, { color: t.text }]}>
-          Tick what you want to be ready for. You know your area best.
+          Check what you want to be ready for. You know your area best.
         </Text>
         <Rows>
           {HAZARDS.map((h) => (

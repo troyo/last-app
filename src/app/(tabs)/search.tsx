@@ -200,7 +200,7 @@ export default function Search() {
       <View style={s.chips}>{words.map(chip)}</View>
       {opened.length > 0 && (
         <>
-          <Heading>Opened lately</Heading>
+          <Heading>Recently opened</Heading>
           {opened.map((h) => (
             <PhotoRow
               key={h.id}

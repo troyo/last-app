@@ -92,6 +92,31 @@ const HOW: Record<string, string> = {
   'he-shade': 'cool',
   'he-cooler': 'food-cold',
 };
+// Lines that are something to do or know, not a thing to own: their button says "Done".
+const TO_DO = new Set([
+  'fuel',
+  'neighbors',
+  'training',
+  'community',
+  'hu-plan',
+  'hu-tub',
+  'to-spot',
+  'eq-strap',
+  'eq-shoes',
+  'eq-outside',
+  'wf-bag',
+  'wf-routes',
+  'wf-clear',
+  'fl-high',
+  'fl-up',
+  'wi-drip',
+  'ap-stairs',
+  'ap-water',
+  'ap-where',
+  'ap-store',
+]);
+const doneLabel = (id: string, done: boolean) =>
+  TO_DO.has(id) ? (done ? 'Not done yet' : 'Done') : done ? 'I don’t have it' : 'I have it';
 export const howFor = (id: string): string | undefined => HOW[id];
 // Lines whose picture is not the first one of their guide: [guide, step]. The picture has to show
 // the thing on the line. A first aid kit is a first aid kit, not hands being washed.
@@ -198,14 +223,21 @@ export function useNeedSheet(redraw: () => void) {
               style={{ borderRadius: 20, aspectRatio: undefined, height: 210 }}
             />
           )}
-          <Text style={{ color: t.text, fontSize: 25, fontWeight: '800', lineHeight: 31 }}>
+          <Text
+            style={{
+              color: t.text,
+              fontSize: 25,
+              fontWeight: '800',
+              lineHeight: 31,
+            }}
+          >
             {need.item.text}
           </Text>
           {!!need.item.why && (
             <Text style={{ color: t.text, fontSize: 18, lineHeight: 26 }}>{need.item.why}</Text>
           )}
           <Button
-            label={isDone(itemKey(need.list.id, need.item.id)) ? 'I don’t have it' : 'I have it'}
+            label={doneLabel(need.item.id, isDone(itemKey(need.list.id, need.item.id)))}
             style={{ marginTop: 6 }}
             onPress={() => {
               setOpen(false);
@@ -218,7 +250,7 @@ export function useNeedSheet(redraw: () => void) {
           />
           {how && (
             <Button
-              label="Show me how"
+              label="See the guide"
               kind="quiet"
               onPress={() => {
                 setOpen(false);

@@ -39,7 +39,7 @@ export const HAZARDS: Hazard[] = [
     before: [
       'Decide now: if you live near the coast or in a mobile home, your plan is to leave early.',
       'Know two ways out by road, and where you would stay inland.',
-      'Store 2 weeks of water and food. Shops empty days before the storm.',
+      'Store 2 weeks of water and food. Stores sell out days before the storm.',
       'Fill the car and spare fuel cans when a storm is named. Pumps need power.',
       'Cut plywood to fit your windows, or fit storm shutters.',
       'Keep cash, medicine and papers in one waterproof bag you can grab.',
@@ -115,7 +115,7 @@ export const HAZARDS: Hazard[] = [
       'Learn where your gas, water and power shut-offs are. Keep a wrench by the gas meter.',
       'Keep shoes and a flashlight under every bed.',
       'Store 2 weeks of water. Pipes often break and taps stop.',
-      'Near the sea? Know the fastest way to high ground on foot.',
+      'Near the coast? Know the fastest way to high ground on foot.',
     ],
     during: [
       'Drop to your hands and knees.',
@@ -134,7 +134,7 @@ export const HAZARDS: Hazard[] = [
       'Save the water in your water heater and toilet tank (not the bowl). It’s clean.',
     ],
     dont: [
-      'Don’t run outside during the shaking. Falling glass and bricks hurt most people.',
+      'Don’t run outside during the shaking. Most people are hurt by falling glass and bricks.',
       'Don’t stand in a doorway. It’s no safer.',
       'Don’t light matches until you’re sure there is no gas leak.',
     ],
@@ -167,7 +167,7 @@ export const HAZARDS: Hazard[] = [
       'Stay away until it’s fully burned out. Fires flare up again in wind.',
       'Watch for hot spots: smoking stumps and ash pits burn feet badly.',
       'Wet down ash before sweeping so you don’t breathe it.',
-      'Don’t drink tap water until you know it’s clean. Fire can poison pipes.',
+      'Don’t drink tap water until you know it’s clean. A fire can leave poisons in the pipes.',
       'Smoke hurts for days after. Stay in, and rest if your chest is tight.',
     ],
     dont: [
@@ -199,7 +199,7 @@ export const HAZARDS: Hazard[] = [
       'Car stalls in water: get out and move to higher ground.',
     ],
     after: [
-      'Floodwater is sewage. Wash hands with soap and clean water after any contact.',
+      'Floodwater is full of sewage. Wash your hands with soap and clean water after any contact.',
       'Boil or bleach all water until you know the supply is clean. Disinfect your well.',
       'Throw out any food that touched floodwater, even sealed in cardboard or screw-top jars.',
       'Don’t switch power back on if wiring got wet.',

@@ -25,13 +25,17 @@ import { useTheme } from '../../lib/theme';
 import { Book, BookPage, useBook } from '../../components/Book';
 
 // One checklist. Tap a line to tick it; it's remembered on this phone.
-// "Why?" on a line slides up the same panel Prep uses: a picture, why it matters, the way to
+// The "i" on a line slides up the same panel Prep uses: a picture, why it matters, the way to
 // its guide. Nothing opens inside the list, so every line keeps its size and place.
 export default function ChecklistScreen() {
   const t = useTheme();
   const book = useBook();
   // From Prep: only one area of the list (water, food...), or only what's still missing.
-  const { id, area, left } = useLocalSearchParams<{ id: string; area?: string; left?: string }>();
+  const { id, area, left } = useLocalSearchParams<{
+    id: string;
+    area?: string;
+    left?: string;
+  }>();
   const [, refresh] = useState(0);
   const { sheet, show } = useNeedSheet(() => refresh((n) => n + 1));
   const list = findChecklist(id);
@@ -116,12 +120,10 @@ export default function ChecklistScreen() {
                     onPress={() => show({ list, item })}
                     hitSlop={8}
                     accessibilityRole="button"
-                    accessibilityLabel={`${item.why ? 'Why' : 'How'}: ${item.text}`}
-                    style={s.whyBtn}
+                    accessibilityLabel={`Tips for: ${item.text}`}
+                    style={s.tipBtn}
                   >
-                    <Text style={{ color: t.accent, fontSize: 16, fontWeight: '800' }}>
-                      {item.why ? 'Why?' : 'How?'}
-                    </Text>
+                    <Ionicons name="information-circle-outline" size={26} color={t.accent} />
                   </Pressable>
                 )}
               </View>
@@ -141,18 +143,33 @@ export default function ChecklistScreen() {
       }}
     />
   );
-  const head = part ? (
-    <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>
-      {left
-        ? `What you still need to last ${list.title}. Tick things off as you get them.`
-        : `What to have at home to last ${list.title}.`}
+  const hint = (
+    <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
+      Not sure? Tap <Ionicons name="information-circle-outline" size={18} color={t.accent} /> for a
+      quick tip.
     </Text>
+  );
+  const head = part ? (
+    <>
+      <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>
+        {left
+          ? `What you still need to last ${list.title}. Check things off as you get them.`
+          : `What to have at home to last ${list.title}.`}
+      </Text>
+      {hint}
+    </>
   ) : (
     <>
       <Text style={{ color: t.text, fontSize: 16, lineHeight: 21 }}>{list.blurb}</Text>
       <View style={[s.barBg, { backgroundColor: t.border }]}>
         <View
-          style={[s.bar, { width: `${(p.done / p.total) * 100}%`, backgroundColor: t.accent }]}
+          style={[
+            s.bar,
+            {
+              width: `${(p.done / p.total) * 100}%`,
+              backgroundColor: t.accent,
+            },
+          ]}
         />
       </View>
       <Text style={{ color: t.text, fontSize: 16, fontWeight: '700' }}>
@@ -174,6 +191,7 @@ export default function ChecklistScreen() {
           {profile ? 'Change' : 'Set up'}
         </Text>
       </Pressable>
+      {hint}
     </>
   );
   const foot = part ? (
@@ -250,13 +268,25 @@ const s = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 16,
   },
-  groupHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, flexWrap: 'wrap' },
+  groupHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 8,
+    flexWrap: 'wrap',
+  },
   group: { fontSize: 18, fontWeight: '800' },
   badge: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999 },
   badgeText: { fontSize: 15, fontWeight: '800', color: '#3D2A00' },
   // Room for three lines of words, so short and long ones are the same height.
   line: { flexDirection: 'row', alignItems: 'stretch', minHeight: 72 },
-  item: { flex: 1, flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 3 },
+  item: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: 12,
+    alignItems: 'center',
+    paddingVertical: 3,
+  },
   box: {
     width: 26,
     height: 26,
@@ -266,5 +296,10 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   itemText: { flex: 1, fontSize: 16, lineHeight: 22 },
-  whyBtn: { minWidth: 52, minHeight: 44, alignItems: 'flex-end', justifyContent: 'center' },
+  tipBtn: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+  },
 });

@@ -308,7 +308,7 @@ function Compass() {
       <Page>
         <Picture source={guidePicture('find-way', 5)} style={{ borderRadius: 24 }} />
         <Text style={[s.failed, { color: t.text }]}>
-          {missing ? 'This phone has no compass' : 'The compass isn’t answering'}
+          {missing ? 'This phone has no compass' : 'The compass isn’t working'}
         </Text>
         <Text style={[s.failedSay, { color: t.text }]}>
           You can still find north. The sun rises in the east and sets in the west. At midday in
@@ -325,7 +325,7 @@ function Compass() {
         <Card style={{ gap: 8 }}>
           <Tip text="Hold the phone flat, like a plate." />
           <Tip text="The red line points north. Turn until N is at the top to face north." />
-          <Tip text="Step away from cars, metal and magnets. They pull the needle off." />
+          <Tip text="Step away from cars, metal and magnets. They throw the needle off." />
           <Tip text="If it looks wrong, wave the phone in a figure 8 a few times." />
         </Card>
       }
@@ -691,7 +691,7 @@ function Storm() {
 const WATCH: Record<TrendKind, { head: string; text: string; bad?: boolean }> = {
   wait: {
     head: 'Just started',
-    text: 'Open this again in about an hour. The change between readings is what tells you something.',
+    text: 'Open this again in about an hour. What matters is how it changes between readings.',
   },
   steady: {
     head: 'Steady',
@@ -745,7 +745,7 @@ function Watch() {
     return (
       <Page>
         <Card style={s.center}>
-          <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>Reading the air…</Text>
+          <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>Checking the air pressure…</Text>
         </Card>
       </Page>
     );

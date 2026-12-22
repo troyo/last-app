@@ -198,7 +198,7 @@ const CARDS: QuickHelp[] = [
       'Rest in the cool for the rest of the day. No hard work in the heat tomorrow either.',
     ],
     dont: ['Don’t give drinks to someone who is confused or sleepy.'],
-    danger: ['Confused, fainting or having a fit', 'Still very hot after 30 minutes of cooling'],
+    danger: ['Confused, fainting or having a seizure', 'Still very hot after 30 minutes of cooling'],
   },
   {
     id: 'cold',
@@ -998,7 +998,7 @@ const CARDS: QuickHelp[] = [
       'Feet, bottom or an arm comes first.',
       'Hard pushing for 2 hours with no progress.',
       'The afterbirth has not come after 1 hour.',
-      'Before or after the birth: fits, a very bad headache, or blurred sight.',
+      'Before or after the birth: seizures, a very bad headache, or blurred sight.',
       'In the days after: fever, bad-smelling fluid, or belly pain getting worse.',
       'A baby who won’t feed, feels cold or hot, or breathes fast.',
     ],
@@ -1213,7 +1213,7 @@ const CARDS: QuickHelp[] = [
       'Don’t drink pine tea if you are pregnant. Never use yew, which has flat needles and red berries.',
     ],
     danger: [
-      'After eating a wild plant: a numb or burning mouth, vomiting, bad cramps, fits or confusion.',
+      'After eating a wild plant: a numb or burning mouth, vomiting, bad cramps, seizures or confusion.',
       'Stop eating it and keep a piece of the plant. Give sips of water. Do whatever it takes to reach help.',
     ],
     know: 'Wild plants add vitamins and stretch your store. They rarely give enough calories to live on by themselves.',

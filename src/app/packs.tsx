@@ -481,7 +481,7 @@ function PlanPart({ plan }: { plan: Plan }) {
 
 const GOOD_FOR: Record<PackId, string> = {
   small: 'For the first few days',
-  medium: 'For weeks with no power or shops',
+  medium: 'For weeks with no power or stores',
   large: 'For a year or more',
 };
 

@@ -16,8 +16,18 @@ import { getProfile, Profile, waterPerDay } from './place';
 type Ctx = { p?: Profile; n: number; water: number };
 type Words = string | ((c: Ctx) => string);
 
-type RawItem = { id: string; text: Words; why?: string; when?: (c: Ctx) => boolean };
-type RawGroup = { title: Words; note?: Words; items: RawItem[]; when?: (c: Ctx) => boolean };
+type RawItem = {
+  id: string;
+  text: Words;
+  why?: string;
+  when?: (c: Ctx) => boolean;
+};
+type RawGroup = {
+  title: Words;
+  note?: Words;
+  items: RawItem[];
+  when?: (c: Ctx) => boolean;
+};
 type RawList = {
   id: string;
   title: string;
@@ -28,7 +38,12 @@ type RawList = {
 };
 
 export type Item = { id: string; text: string; why?: string };
-export type Group = { title: string; note?: string; forYou?: boolean; items: Item[] };
+export type Group = {
+  title: string;
+  note?: string;
+  forYou?: boolean;
+  items: Item[];
+};
 export type Checklist = Omit<RawList, 'groups'> & { groups: Group[] };
 
 const i = (id: string, text: Words, why?: string, when?: (c: Ctx) => boolean): RawItem => ({
@@ -79,12 +94,12 @@ const LISTS: RawList[] = [
           i(
             'opener',
             'Manual can opener',
-            'The one thing people forget. Electric openers are useless in a blackout.',
+            'Most people forget this one. An electric opener won’t work with the power out.',
           ),
           i(
             'pets',
             'Food and water for pets',
-            'A medium dog needs about half a gallon of water a day.',
+            'Plan on about an ounce of water a day for each pound your dog weighs. That’s a cup or two for a small dog, a quart for a 30-pound dog and half a gallon for a 60-pound dog. Cats need about a cup. Pack extra for hot weather, plus 3 days of their usual food and a bowl.',
             pets,
           ),
         ],
@@ -132,11 +147,15 @@ const LISTS: RawList[] = [
             '7 days of any prescription medicine',
             'Pharmacies close when the power is out. Refill a few days early each month and you build a buffer without paying extra.',
           ),
-          i('otc', 'Pain reliever, anti-diarrhea medicine, any allergy medicine'),
+          i(
+            'otc',
+            'Pain reliever, anti-diarrhea medicine, any allergy medicine',
+            'Small problems are harder to live with when the drugstore is closed. Follow the label for how much to take, and check the dates once a year.',
+          ),
           i(
             'soap',
             'Soap, hand sanitizer, toilet paper, wet wipes',
-            'After a disaster more people get sick from dirty hands than from the disaster itself.',
+            'Dirty hands spread stomach bugs fast, and you may not have running water to wash with.',
           ),
           i(
             'bags',
@@ -169,7 +188,11 @@ const LISTS: RawList[] = [
             'Wrench or pliers to shut off gas and water',
             'A broken gas line can burn the house down, and a broken water pipe floods it. Find your shut-offs today, while it’s calm.',
           ),
-          i('lighter', 'Lighter or waterproof matches'),
+          i(
+            'lighter',
+            'Lighter or waterproof matches',
+            'For lighting a camp stove or a fire outdoors. Keep them somewhere dry, away from kids.',
+          ),
         ],
       },
       {
@@ -183,7 +206,7 @@ const LISTS: RawList[] = [
           i(
             'cash',
             'Cash in small bills',
-            'Card machines and ATMs need power and internet. Small bills matter because nobody can make change.',
+            'Card readers and ATMs need power and internet. Small bills help because stores may not be able to make change.',
           ),
           i(
             'map',
@@ -219,7 +242,11 @@ const LISTS: RawList[] = [
             'A water filter (pump, gravity or straw type)',
             'A filter turns rain, creek or lake water into drinking water, so you’re not limited to what you stored.',
           ),
-          i('buckets', 'Buckets or jugs to carry and collect water'),
+          i(
+            'buckets',
+            'Buckets or jugs to carry and collect water',
+            'Pick ones you can lift when they’re full: 5 gallons of water weighs about 40 pounds. For drinking water, use clean food-grade ones with lids.',
+          ),
         ],
       },
       {
@@ -228,14 +255,18 @@ const LISTS: RawList[] = [
           i(
             'staples',
             '2 weeks of shelf-stable food: rice, beans, pasta, oats',
-            'About 2,000 calories a day each. The easy way: every shop, buy a few extra of what you already eat, and use the oldest first.',
+            'About 2,000 calories a day each. The easy way: each time you shop, buy a few extra of what you already eat, and use the oldest first.',
           ),
           i(
             'cans',
             'Canned meat, fish, vegetables and fruit',
             'Cans are already cooked, so you can eat them cold if you have to.',
           ),
-          i('basics', 'Peanut butter, cooking oil, salt, sugar, powdered milk'),
+          i(
+            'basics',
+            'Peanut butter, cooking oil, salt, sugar, powdered milk',
+            'They add calories and flavor to plain rice and beans, and they keep for months without a fridge.',
+          ),
           i(
             'comfort',
             'Comfort foods: coffee, tea, chocolate',
@@ -246,7 +277,11 @@ const LISTS: RawList[] = [
             'Camp stove with 2 weeks of fuel (cook outdoors only)',
             'Lets you boil water and cook real food. Never use it indoors: the fumes have no smell and kill quickly.',
           ),
-          i('pots', 'Pot, pan and utensils that work on the stove'),
+          i(
+            'pots',
+            'Pot, pan and utensils that work on the stove',
+            'Try them on your camp stove now, outdoors. A lid boils water faster and saves fuel.',
+          ),
         ],
       },
       {
@@ -274,8 +309,8 @@ const LISTS: RawList[] = [
           ),
           i(
             'fuel',
-            'Keep the car at least half full of fuel',
-            'Gas pumps need electricity. Your car is also a way out, a phone charger and a warm, dry shelter.',
+            'At least half a tank of gas in the car',
+            'Gas pumps need electricity, so fill up before you’re low. Your car is also a way out, a phone charger and a warm, dry shelter.',
           ),
         ],
       },
@@ -297,8 +332,16 @@ const LISTS: RawList[] = [
             'Bucket toilet: bucket, heavy bags, and kitty litter or sawdust',
             'When water stops, toilets stop. Waste left around spreads disease fast. A lined bucket with a scoop of litter after each use keeps the smell and germs down.',
           ),
-          i('personal', 'Feminine and baby supplies if needed'),
-          i('gloves', 'Extra soap, bleach and disposable gloves'),
+          i(
+            'personal',
+            'Period and baby supplies, if you need them',
+            'Stores sell out of these early. Count what you use in two weeks, then add a little extra.',
+          ),
+          i(
+            'gloves',
+            'Extra soap, bleach and disposable gloves',
+            'For cleaning up without getting germs on your hands. Never mix bleach with other cleaners: it can make a poisonous gas.',
+          ),
         ],
       },
       {
@@ -312,7 +355,7 @@ const LISTS: RawList[] = [
           i(
             'numbers',
             'A written list of important phone numbers',
-            'Most people don’t know any numbers by heart any more. If your phone dies you can still borrow one.',
+            'Most people don’t know any numbers by heart anymore. If your phone dies you can still borrow one.',
           ),
           i(
             'neighbors',
@@ -373,7 +416,7 @@ const LISTS: RawList[] = [
           c.p && c.n > 1
             ? `Food for 3 months, for your ${c.n} people`
             : 'Food for 3 months, per adult',
-        note: 'Children under 7 need about half of this. Buy a little extra every shop, and eat from it so it stays fresh.',
+        note: 'Children under 7 need about half of this. Buy a little extra each time you shop, and eat from it so it stays fresh.',
         items: [
           i(
             'grains',
@@ -383,7 +426,7 @@ const LISTS: RawList[] = [
           i(
             'beans',
             (c) => `About ${(15 * c.n).toLocaleString()} lb of dried beans and lentils`,
-            'Your protein. Beans and rice eaten together give your body everything meat does.',
+            'Your protein. Eaten together, beans and rice give you complete protein, like meat does.',
           ),
           i(
             'sugar',
@@ -396,8 +439,16 @@ const LISTS: RawList[] = [
               `About ${Math.ceil(2.5 * c.n).toLocaleString()} quarts of cooking oil or other fats`,
             'People forget fat, then feel weak and hungry on plenty of rice.',
           ),
-          i('salt', (c) => `About ${(2 * c.n).toLocaleString()} lb of salt`),
-          i('milk', (c) => `About ${(4 * c.n).toLocaleString()} lb of powdered milk`),
+          i(
+            'salt',
+            (c) => `About ${(2 * c.n).toLocaleString()} lb of salt`,
+            'Your body needs a little every day, and it makes plain food taste better. It never spoils.',
+          ),
+          i(
+            'milk',
+            (c) => `About ${(4 * c.n).toLocaleString()} lb of powdered milk`,
+            'Protein and calcium with no fridge. Check the date on the bag, and use the oldest first.',
+          ),
           i(
             'cans',
             'Canned meat, fish, vegetables and fruit for variety',
@@ -428,7 +479,11 @@ const LISTS: RawList[] = [
             'Solar lanterns, or rechargeable batteries with a solar charger',
             'Three months of throwaway batteries is a lot to store. The sun refills these for free.',
           ),
-          i('fire', 'Lighters and matches, kept dry'),
+          i(
+            'fire',
+            'Lighters and matches, kept dry',
+            'You may be lighting a stove every day. A jar with a tight lid keeps them dry.',
+          ),
         ],
       },
       {
@@ -444,11 +499,15 @@ const LISTS: RawList[] = [
             'A bigger first aid kit: more bandages, gauze, tape and antiseptic',
             'Over three months someone will get cut, burned or sick, and the small kit runs out fast.',
           ),
-          i('otc', 'Pain, fever, allergy and stomach medicines'),
+          i(
+            'otc',
+            'Pain, fever, allergy and stomach medicines',
+            'Small problems are harder to live with when the drugstore is closed. Follow the label for how much to take, and check the dates once a year.',
+          ),
           i(
             'soap',
             'Three months of soap, toothpaste and toilet paper',
-            'Washing hands with soap prevents more illness than any medicine you can store.',
+            'Washing your hands with soap is one of the best ways to keep the whole house from getting sick.',
           ),
           i(
             'toilet',
@@ -477,19 +536,15 @@ const LISTS: RawList[] = [
             'Fresh greens in under a week on a windowsill, with no garden.',
             apartment,
           ),
-          i(
-            'cash',
-            'Cash in small bills',
-            'Card machines and cash machines need power and a network.',
-          ),
+          i('cash', 'Cash in small bills', 'Card readers and ATMs need power and a network.'),
           i(
             'tools',
             'Basic repair kit: duct tape, cord, tarp, hand tools, sewing kit',
-            'For three months, what breaks has to be fixed by you.',
+            'Over three months things will break, and you’ll have to fix them yourself.',
           ),
           i(
             'neighbors',
-            'A plan with neighbors to share work, tools and watch',
+            'A plan with neighbors to share work and tools and keep watch',
             'A few households together can carry water, cook and keep watch in turns. One household alone gets worn out.',
           ),
         ],
@@ -499,7 +554,7 @@ const LISTS: RawList[] = [
   {
     id: '1-year',
     title: '1 year',
-    blurb: 'Living without shops, taps or the grid. Build this up slowly over time.',
+    blurb: 'Living without stores, running water or the grid. Build this up slowly over time.',
     icon: 'calendar-star',
     hue: 'coral',
     groups: [
@@ -558,7 +613,7 @@ const LISTS: RawList[] = [
           i(
             'beans',
             (c) => `About ${(60 * c.n).toLocaleString()} lb of dried beans and lentils`,
-            'Your protein. Beans and rice eaten together give your body everything meat does.',
+            'Your protein. Eaten together, beans and rice give you complete protein, like meat does.',
           ),
           i(
             'sugar',
@@ -575,7 +630,11 @@ const LISTS: RawList[] = [
             (c) => `About ${(8 * c.n).toLocaleString()} lb of salt`,
             'Your body needs it, and it’s how you preserve meat and vegetables. Store extra: it’s cheap and never spoils.',
           ),
-          i('milk', (c) => `About ${(16 * c.n).toLocaleString()} lb of powdered milk`),
+          i(
+            'milk',
+            (c) => `About ${(16 * c.n).toLocaleString()} lb of powdered milk`,
+            'Protein and calcium with no fridge. Check the date on the bag, and use the oldest first.',
+          ),
           i(
             'variety',
             'Canned or dried fruit, vegetables and meat for variety',
@@ -608,7 +667,7 @@ const LISTS: RawList[] = [
               apartment(c)
                 ? 'Containers, soil and a sunny balcony, roof or shared plot'
                 : 'Garden tools, and a place to grow',
-            'Start a small garden this year. The first season always goes badly, and you want that to happen while the shops are still open.',
+            'Start a small garden this year. The first season rarely goes well, so get it out of the way while the stores are still open.',
           ),
           i(
             'canning',
@@ -640,7 +699,12 @@ const LISTS: RawList[] = [
                 : 'Wood stove or rocket stove, and a year of dry firewood',
             'Wood is the only fuel you can keep collecting yourself. It has to dry for 6 to 12 months before it burns well, so stack next winter’s wood now.',
           ),
-          i('axe', 'Axe, saw and sharpening tools', undefined, notApartment),
+          i(
+            'axe',
+            'Axe, saw and sharpening tools',
+            'For cutting and splitting firewood. Practice now, and keep the blades sharp: a dull axe can bounce or slip.',
+            notApartment,
+          ),
           i(
             'solar',
             'Solar panel with a battery or power station',
@@ -651,7 +715,11 @@ const LISTS: RawList[] = [
             'Rechargeable batteries and a solar charger',
             'A year of disposable batteries is a huge pile. Rechargeables last hundreds of cycles.',
           ),
-          i('lamps', 'Oil lamps or solar lanterns'),
+          i(
+            'lamps',
+            'Oil lamps or solar lanterns',
+            'Something to see by every night. Solar lanterns are safer because they have no flame. If you use oil lamps, store the oil too.',
+          ),
           i(
             'stored-fuel',
             'Safely stored fuel, rotated every year',
@@ -672,7 +740,11 @@ const LISTS: RawList[] = [
             'As much prescription medicine as your doctor will allow',
             'For anything you depend on daily, talk to your doctor now about what happens if it runs out.',
           ),
-          i('otc', 'Pain, fever, allergy and stomach medicines'),
+          i(
+            'otc',
+            'Pain, fever, allergy and stomach medicines',
+            'Small problems are harder to live with when the drugstore is closed. Follow the label for how much to take, and check the dates once a year.',
+          ),
           i(
             'dental',
             'Dental kit: temporary filling material, floss, clove oil',
@@ -705,11 +777,15 @@ const LISTS: RawList[] = [
             'So whoever goes for water or wood can call for help.',
             (c) => !c.p || c.n > 1,
           ),
-          i('locks', 'Sturdy locks, and a plan for who keeps watch'),
+          i(
+            'locks',
+            'Sturdy locks, and a plan for who keeps watch',
+            'A door that locks well helps everyone sleep. Take turns keeping watch so nobody gets worn out.',
+          ),
           i(
             'community',
             'Neighbors you trust and skills to trade',
-            'Nobody makes it a year alone. A group can share watch, work, tools and skills. Getting to know your neighbors now is real preparation.',
+            'Nobody makes it a year alone. A group can share the work, the tools and the skills, and take turns keeping watch. Getting to know your neighbors now is real preparation.',
           ),
           i(
             'barter',
@@ -736,7 +812,11 @@ const LISTS: RawList[] = [
               ),
             'You’ll be outside and on your feet far more. Buy the next sizes up for growing kids.',
           ),
-          i('sewing', 'Sewing kit, duct tape, cord, glue and tarps'),
+          i(
+            'sewing',
+            'Sewing kit, duct tape, cord, glue and tarps',
+            'Clothes, shoes and tents wear out. A quick patch keeps them going when you can’t buy new ones.',
+          ),
           i(
             'tools',
             'Hand tools: hammer, saw, screwdrivers, pliers, shovel',
@@ -745,7 +825,7 @@ const LISTS: RawList[] = [
           i(
             'spares',
             'Spare parts for anything you depend on',
-            'Filters, wicks, seals, blades. When there are no shops, a 2-dollar part can end a 200-dollar tool.',
+            'Filters, wicks, seals, blades. When there are no stores, a missing 2-dollar part can end a 200-dollar tool.',
           ),
         ],
       },
@@ -778,8 +858,8 @@ function localGroups(listId: string): RawGroup[] {
           ),
           i(
             'hu-tub',
-            'Know how to fill tubs and pots before a storm',
-            'A full bathtub is about 40 gallons for washing and flushing.',
+            'A plan to fill tubs and pots before a storm',
+            'The taps can stop after a hurricane. A full bathtub gives you about 40 gallons for washing and flushing.',
           ),
         ]
       : year
@@ -804,9 +884,13 @@ function localGroups(listId: string): RawGroup[] {
             i(
               'hu-gas',
               'Fuel cans, filled when a storm is named',
-              'After a hurricane, fuel can be gone for 2 weeks.',
+              'After a hurricane, gas stations can be out for 2 weeks.',
             ),
-            i('hu-tarp', 'Tarps, rope and a hammer and nails for quick roof repairs'),
+            i(
+              'hu-tarp',
+              'Tarps, rope and a hammer and nails for quick roof repairs',
+              'Even a small hole lets in a lot of rain. Wait until the wind and rain have stopped before anyone goes up.',
+            ),
             i(
               'hu-bug',
               'Mosquito repellent and nets',
@@ -888,7 +972,7 @@ function localGroups(listId: string): RawGroup[] {
           i(
             'wf-bag',
             'A go bag by the door and the car parked facing out',
-            'Wildfires can cover a mile in minutes. People who leave early live.',
+            'Wildfires can cover a mile in minutes. Leaving early is what saves lives.',
           ),
           i(
             'wf-n95',
@@ -925,7 +1009,11 @@ function localGroups(listId: string): RawGroup[] {
             'Know your way to higher ground on foot',
             'Roads are the first thing to flood, and most flood deaths happen in cars.',
           ),
-          i('fl-up', 'Papers, medicine and chargers stored up high'),
+          i(
+            'fl-up',
+            'Papers, medicine and chargers stored up high',
+            'Water can rise fast, even while you sleep. A top shelf or an upstairs room keeps them dry.',
+          ),
         ]
       : [
           i(
@@ -996,14 +1084,21 @@ function localGroups(listId: string): RawGroup[] {
               'Plastic sheet, tape and blankets to seal off one warm room',
               'Heating one small room uses a fraction of the fuel. A tent set up indoors is warmer still.',
             ),
-            i('wi-bags', (c) =>
-              forAll(
-                c,
-                'A sleeping bag rated for freezing temperatures',
-                'A sleeping bag rated for freezing temperatures for each person',
-              ),
+            i(
+              'wi-bags',
+              (c) =>
+                forAll(
+                  c,
+                  'A sleeping bag rated for freezing temperatures',
+                  'A sleeping bag rated for freezing temperatures for each person',
+                ),
+              'The number on the tag is how cold it can get around you. Pick one rated colder than the coldest night you expect.',
             ),
-            i('wi-salt', 'Rock salt or sand, and a snow shovel'),
+            i(
+              'wi-salt',
+              'Rock salt or sand, and a snow shovel',
+              'A fall on ice is a bad injury to have when you can’t reach a doctor. Salt melts ice. Sand gives you grip when it’s too cold for salt to work.',
+            ),
           ],
   });
 
@@ -1014,8 +1109,8 @@ function localGroups(listId: string): RawGroup[] {
       ? [
           i(
             'he-water',
-            'Extra water on top of the amount above',
-            'In real heat you can sweat out a quart an hour. The amounts on this list already count more water for your climate, but more is always better.',
+            'A few extra gallons of water for hot days',
+            'In real heat you can sweat out a quart an hour. The gallons on this list already allow for hot weather. A few more give you some to spare.',
           ),
           i(
             'he-fan',
@@ -1040,7 +1135,11 @@ function localGroups(listId: string): RawGroup[] {
               'A clay pot cooler or root cellar to keep food',
               'A pot-in-pot cooler with wet sand keeps vegetables fresh for weeks using only evaporation.',
             ),
-            i('he-sleep', 'Insect nets, so you can sleep outside or with windows open'),
+            i(
+              'he-sleep',
+              'Insect nets, so you can sleep outside or with windows open',
+              'With no air conditioning, it can be cooler outside at night than in the house. A net keeps the mosquitoes off.',
+            ),
           ]
         : [
             i(
@@ -1048,7 +1147,11 @@ function localGroups(listId: string): RawGroup[] {
               'Foil, cardboard or shade cloth for sunny windows',
               'Keeping sun off the glass can drop a room by 10 degrees or more.',
             ),
-            i('he-hats', 'Wide hats and loose, light-colored cotton clothes'),
+            i(
+              'he-hats',
+              'Wide hats and loose, light-colored cotton clothes',
+              'A wide hat is shade you carry with you. Loose clothes let sweat dry, and that’s what cools you down.',
+            ),
             i(
               'he-cooler',
               'Coolers, and ice made in advance',
@@ -1065,11 +1168,11 @@ function localGroups(listId: string): RawGroup[] {
           i(
             'ap-stairs',
             'Know every stairway out, and keep a flashlight by the door',
-            'Lifts stop in a blackout and stairwells are pitch dark.',
+            'Elevators stop in a blackout and stairwells are pitch dark.',
           ),
           i(
             'ap-water',
-            'Fill tubs and pots the moment the power goes out',
+            'A plan to fill tubs and pots the moment the power goes out',
             'In tall buildings the water pumps are electric. Taps above about the 6th floor stop within hours.',
           ),
         ]
@@ -1089,7 +1192,7 @@ function localGroups(listId: string): RawGroup[] {
         : [
             i(
               'ap-store',
-              'Storage found: under beds, top of closets, behind the sofa',
+              'A spot to store it all: under beds, on top of closets, behind the sofa',
               'Two weeks of food and water for one person fits under a single bed.',
             ),
             i(
