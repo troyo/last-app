@@ -19,7 +19,7 @@
 /** Guides: what to read alongside each one. Shown as "Related guides" on the guide page. */
 export const RELATED = {
   // first aid
-  bleeding: ['wound', 'cpr', 'broken-bone', 'sit:hurt', 'skill:medicine'],
+  bleeding: ['app:tourniquet', 'wound', 'cpr', 'broken-bone', 'sit:hurt', 'skill:medicine'],
   cpr: ['choking', 'drowning', 'bleeding', 'sit:hurt', 'skill:medicine'],
   choking: ['cpr', 'allergy', 'baby-care', 'sit:hurt'],
   drowning: ['cpr', 'cold', 'camp-stream', 'haz:flood'],
@@ -68,7 +68,7 @@ export const RELATED = {
 
 /** Topic pages: where else to go. Shown as "Related pages" on /guides/<topic>/. */
 export const TOPIC_SEE = {
-  'first-aid': ['sit:hurt', 'list:3-days', 'prep:emergency-preparedness-checklist', 'topic:camping'],
+  'first-aid': ['app:tourniquet', 'sit:hurt', 'list:3-days', 'prep:emergency-preparedness-checklist', 'topic:camping'],
   'outdoor-survival': ['app:manual', 'topic:camping', 'skill:water', 'skill:fire', 'skill:shelter', 'tool:water'],
   camping: ['app:maps', 'topic:outdoor-survival', 'topic:first-aid', 'skill:shelter'],
   'power-outage': ['prep:power-outage-checklist', 'prep:generator-for-power-outage', 'prep:what-size-generator-do-i-need', 'grid:', 'grid:checklist', 'grid:what-to-do-if-the-internet-goes-down', 'sit:power', 'tool:fridge', 'tool:water', 'haz:winter'],
@@ -86,33 +86,44 @@ export const PATH_MORE = {
 
 /** Disaster pages: the calculators and clean-up pages that go with each one. */
 export const HAZ_MORE = {
-  hurricane: ['app:storm', 'prep:bug-out-bag-list', 'prep:generator-for-power-outage', 'tool:water', 'tool:fridge', 'topic:storm-cleanup', 'generator', 'grid:what-to-do-if-the-power-grid-goes-down'],
+  hurricane: ['prep:hurricane-kit-checklist', 'app:storm', 'prep:bug-out-bag-list', 'prep:generator-for-power-outage', 'tool:water', 'tool:fridge', 'topic:storm-cleanup', 'generator', 'grid:what-to-do-if-the-power-grid-goes-down'],
   tornado: ['app:storm', 'topic:storm-cleanup', 'chainsaw', 'roof-tarp', 'tool:water'],
   earthquake: ['tool:water', 'broken-bone', 'find-water'],
   wildfire: ['app:maps', 'prep:bug-out-bag-list', 'burn', 'tool:water', 'pets'],
   flood: ['prep:bug-out-bag-list', 'topic:storm-cleanup', 'mold', 'tool:water', 'tool:fridge'],
-  winter: ['app:storm', 'prep:generator-for-power-outage', 'cold', 'warm', 'tool:fridge', 'generator', 'grid:what-to-do-if-the-power-grid-goes-down'],
+  winter: ['prep:winter-storm-checklist', 'app:storm', 'prep:generator-for-power-outage', 'cold', 'warm', 'tool:fridge', 'generator', 'grid:what-to-do-if-the-power-grid-goes-down'],
   heat: ['heat', 'cool', 'dehydration', 'tool:water'],
 };
 
 /** Prep lists and "what's happening" pages: the calculator that sizes the job. */
-export const LIST_TOOLS = { '3-days': ['tool:water', 'prep:bug-out-bag-list', 'prep:mre-guide'], '2-weeks': ['tool:water', 'tool:food', 'prep:mre-guide', 'prep:what-size-generator-do-i-need'], '3-months': ['tool:food', 'tool:water'], '1-year': ['tool:food', 'tool:water'] };
-export const SIT_TOOLS = { water: ['tool:water'], storm: ['app:storm', 'tool:water', 'tool:fridge', 'topic:storm-cleanup'], power: ['prep:power-outage-checklist', 'tool:fridge', 'grid:what-to-do-if-the-power-grid-goes-down'], leave: ['app:maps', 'prep:bug-out-bag-list'] };
+export const LIST_TOOLS = { '3-days': ['tool:water', 'prep:bug-out-bag-list', 'prep:hurricane-kit-checklist', 'prep:winter-storm-checklist', 'prep:mre-guide'], '2-weeks': ['tool:water', 'tool:food', 'prep:mre-guide', 'prep:what-size-generator-do-i-need'], '3-months': ['tool:food', 'tool:water'], '1-year': ['tool:food', 'tool:water'] };
+export const SIT_TOOLS = { water: ['tool:water'], storm: ['prep:hurricane-kit-checklist', 'prep:winter-storm-checklist', 'app:storm', 'tool:water', 'tool:fridge', 'topic:storm-cleanup'], power: ['prep:power-outage-checklist', 'tool:fridge', 'grid:what-to-do-if-the-power-grid-goes-down'], leave: ['app:maps', 'prep:bug-out-bag-list'] };
 
 // Questions people type into Google about each first-aid guide. Only the question is written here.
 // The answer is always the guide's own words: its first steps, its "what not to do" list and its
 // danger signs, so a question can never say something the guide does not.
 export const FAQ_ASK = {
   bleeding: { first: 'How do you stop bad bleeding fast?', dont: 'What should you not do for bad bleeding?', danger: 'What are the danger signs with bad bleeding?' },
-  cpr: { first: 'How do you start CPR?' },
+  cpr: { first: 'How do you start CPR?', more: [
+    ['How fast and how deep should I push?', 'About 2 inches deep on an adult, around 2 pushes every second. That is 100 to 120 a minute. Let the chest come all the way back up between pushes.'],
+    ['Can I do CPR without mouth-to-mouth?', 'Yes. If you can’t or don’t want to give breaths, just keep pushing hard and fast in the center of the chest. Pushing alone is far better than doing nothing. Breaths matter most for children and anyone who nearly drowned.'],
+    ['How is CPR different for a child or a baby?', 'For a child 1 to 8, use one hand and push about 2 inches deep. For a baby under 1, wrap both hands around the chest and push with both thumbs side by side on the center of the chest, about 1.5 inches deep. Cover the nose and mouth with your mouth for small puffs of breath.'],
+    ['When should I use an AED?', 'As soon as one arrives. If there is a defibrillator (AED) in the building, send someone for it while you keep pushing. Turn it on and follow its voice.'],
+  ] },
   choking: { first: 'What do you do first when someone is choking?', danger: 'When is choking still an emergency after it clears?' },
   drowning: { first: 'What do you do first when someone is drowning?', dont: 'What should you not do when someone is drowning?', danger: 'What are the danger signs after someone nearly drowns?' },
-  burn: { first: 'What is the first thing to do for a burn?', dont: 'What should you not put on a burn?', danger: 'When is a burn serious?' },
+  burn: { first: 'What is the first thing to do for a burn?', dont: 'What should you not put on a burn?', danger: 'When is a burn serious?', more: [
+    ['How do you treat a burn on a finger or hand?', 'Take off rings right away, because fingers swell. Cool the burn with cool running water for 20 minutes, then cover it loosely with a clean, non-fluffy cloth. If more than one finger is burned, put a dry, clean, non-stick dressing between them so they don’t stick together. Keep the hand raised. Get a burn on the hand looked at by a doctor if you can reach one.'],
+  ], src: [{ by: 'MedlinePlus, US National Library of Medicine', title: 'Burns: first aid', url: 'https://medlineplus.gov/ency/article/000030.htm' }] },
   'broken-bone': { first: 'What do you do first for a broken bone or bad sprain?', dont: 'What should you not do with a broken bone?', danger: 'What are the danger signs with a broken bone?' },
   heat: { first: 'How do you cool someone down fast?', dont: 'What should you not do for someone who is overheating?', danger: 'When is overheating an emergency?' },
   cold: { first: 'What is the first thing to do for hypothermia?', dont: 'What should you not do when warming someone up?', danger: 'When is someone who is too cold in danger?' },
   'snake-bite': { first: 'What should you do first for a snake bite?', dont: 'What should you not do for a snake bite?', danger: 'What are the danger signs after a snake bite?' },
-  seizure: { first: 'What do you do when someone has a seizure?', dont: 'What should you not do during a seizure?', danger: 'When is a seizure an emergency?' },
+  seizure: { first: 'What do you do when someone has a seizure?', dont: 'What should you not do during a seizure?', danger: 'When is a seizure an emergency?', more: [
+    ['Can someone swallow their tongue during a seizure?', 'No. Never put anything in their mouth. It can hurt their teeth or jaw. Turn them on their side instead.'],
+    ['How long does a seizure last?', 'Most stop on their own. Time it from the start. One that lasts longer than 5 minutes is an emergency.'],
+    ['What should I do after a seizure stops?', 'Keep them on their side, stay with them and check their breathing often. They will be sleepy and confused for a while. No food or drink until they are fully awake.'],
+  ] },
   dehydration: { first: 'How do you treat dehydration from diarrhea or vomiting at home?', dont: 'What should you not give someone with diarrhea and vomiting?', danger: 'When is dehydration dangerous?' },
   wound: { first: 'How do you clean a cut?', dont: 'What should you not put on a cut?', danger: 'What are the signs a cut is infected?' },
   allergy: { first: 'What do you do first for a bad allergic reaction?', dont: 'What should you not do during a bad allergic reaction?', danger: 'What are the danger signs of a bad allergic reaction?' },

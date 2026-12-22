@@ -1,0 +1,313 @@
+{
+ "72-hour-kit-checklist": {
+  "title": "72-hour kit checklist",
+  "sub": "What to have at home for the first 3 days. Amounts are for one person.",
+  "url": "/prep/3-day-emergency-kit/",
+  "groups": [
+   [
+    "Water and food",
+    [
+     "3 gallons of water per person",
+     "3 days of food that needs no cooking: cans, peanut butter, crackers, bars",
+     "Manual can opener",
+     "Food and water for pets"
+    ]
+   ],
+   [
+    "Light, power and news",
+    [
+     "A flashlight for each person, with spare batteries",
+     "Battery or hand-crank radio",
+     "Charged power bank and phone cable",
+     "Whistle to signal for help"
+    ]
+   ],
+   [
+    "Health and hygiene",
+    [
+     "First aid kit",
+     "7 days of any prescription medicine",
+     "Pain reliever, anti-diarrhea medicine, any allergy medicine",
+     "Soap, hand sanitizer, toilet paper, wet wipes",
+     "Trash bags and ties",
+     "Dust masks"
+    ]
+   ],
+   [
+    "Warmth and tools",
+    [
+     "A warm blanket or sleeping bag for each person",
+     "Change of clothes and sturdy shoes",
+     "Wrench or pliers to shut off gas and water",
+     "Lighter or waterproof matches"
+    ]
+   ],
+   [
+    "Papers and plans",
+    [
+     "Copies of ID, insurance and medical info in a waterproof bag",
+     "Cash in small bills",
+     "Paper map of your area",
+     "A meeting place your family has agreed on"
+    ]
+   ]
+  ]
+ },
+ "bug-out-bag-checklist": {
+  "title": "Bug out bag list",
+  "sub": "What to pack in a go bag you can grab and carry",
+  "url": "/prep/bug-out-bag-list/",
+  "groups": [
+   [
+    "Water and food",
+    [
+     "Water: 1 gallon per person per day, or as much as you can carry",
+     "A way to make water safe: a water filter, or plain unscented bleach",
+     "3 days of food that needs no cooking: bars, nuts, peanut butter, crackers, dried fruit",
+     "A manual can opener, if you pack cans"
+    ],
+    "check"
+   ],
+   [
+    "Light, power and news",
+    [
+     "A flashlight or headlamp, with spare batteries",
+     "A battery or hand-crank radio",
+     "Your phone, a charger and a charged power bank",
+     "A whistle"
+    ],
+    "check"
+   ],
+   [
+    "First aid and health",
+    [
+     "A first aid kit",
+     "7 days of any prescription medicine, and a written list of it",
+     "Glasses or contacts, hearing aid batteries and any medical supplies you use every day",
+     "Pain reliever, anti-diarrhea medicine and any allergy medicine",
+     "Masks (N95 or dust masks)",
+     "Soap, hand sanitizer, wet wipes, toilet paper and trash bags"
+    ],
+    "check"
+   ],
+   [
+    "Clothes and shelter",
+    [
+     "A change of clothes, a warm layer and rain gear",
+     "Sturdy shoes",
+     "An emergency blanket, or a blanket or sleeping bag",
+     "Work gloves"
+    ],
+    "check"
+   ],
+   [
+    "Tools",
+    [
+     "A multi-purpose tool or knife",
+     "A lighter or waterproof matches",
+     "Duct tape",
+     "Spare car and house keys"
+    ],
+    "check"
+   ],
+   [
+    "Papers, money and plans",
+    [
+     "Copies of ID, insurance and medical information, in a waterproof bag",
+     "Cash in small bills",
+     "Family and emergency phone numbers, written on paper",
+     "A paper map of your area, with your routes and meeting place marked"
+    ],
+    "check"
+   ],
+   [
+    "For children, babies and pets",
+    [
+     "Baby formula or food, bottles, diapers and wipes",
+     "A small toy, book or game for each child",
+     "Pet food, water and a leash or carrier"
+    ],
+    "check"
+   ]
+  ]
+ },
+ "power-outage-checklist": {
+  "title": "Power outage checklist",
+  "sub": "Before, during and after a blackout",
+  "url": "/prep/power-outage-checklist/",
+  "groups": [
+   [
+    "Get these ready now",
+    [
+     "A flashlight or headlamp for each person, with spare batteries",
+     "A battery or hand-crank radio",
+     "Charged power banks and phone cables",
+     "Water: 1 gallon per person per day, for at least 3 days",
+     "Food for 3 days that needs no cooking, and a manual can opener",
+     "A cooler, and frozen water bottles or ice packs in the freezer",
+     "A battery carbon monoxide alarm",
+     "Some cash in small bills",
+     "Keep the car’s fuel tank at least half full",
+     "A plan for anyone who uses a powered medical device or medicine that must stay cold"
+    ],
+    "check"
+   ],
+   [
+    "The first hour",
+    [
+     "Use flashlights, not candles.",
+     "Keep the fridge and freezer shut. A closed fridge keeps food safe for about 4 hours. A full freezer lasts about 2 days, a half-full one about 1 day.",
+     "Fill pots, bottles and the bathtub with water while the taps still run.",
+     "Unplug TVs and computers so a surge does not damage them when the power comes back. Leave one lamp switched on so you know when it is back.",
+     "Save your phone: Low Power Mode, screen dim, Airplane Mode when there is no signal anyway.",
+     "Get news from a car radio or battery radio."
+    ],
+    "steps"
+   ],
+   [
+    "Never do these",
+    [
+     "Never run a generator, grill or camp stove indoors or in a garage. The fumes can kill.",
+     "Never heat the house with a gas oven or stove.",
+     "Never plug a generator into a wall socket. It can send power back down the lines and kill a repair worker.",
+     "Don’t taste food to check it. Food can make you sick and still smell and taste fine.",
+     "Don’t touch or drive over a fallen power line."
+    ],
+    "dont"
+   ]
+  ]
+ },
+ "winter-storm-checklist": {
+  "title": "Winter storm checklist",
+  "sub": "Home, car and what to do when the heat goes out",
+  "url": "/prep/winter-storm-checklist/",
+  "groups": [
+   [
+    "Staying warm with no power",
+    [
+     "A sleeping bag or 3 blankets for each person",
+     "A way to heat one room that is safe to use indoors",
+     "Dry firewood or other fuel for at least 2 weeks, if you heat with it",
+     "A battery carbon monoxide alarm",
+     "Pick your one warm room now"
+    ],
+    "check"
+   ],
+   [
+    "Water, food and medicine",
+    [
+     "Water: 1 gallon per person per day, for at least 3 days",
+     "Several days of food that needs no cooking, and a manual can opener",
+     "7 days of any prescription medicine",
+     "Baby formula, diapers and pet food, if you need them"
+    ],
+    "check"
+   ],
+   [
+    "Light, power and news",
+    [
+     "A flashlight or headlamp for each person, with spare batteries",
+     "A battery or hand-crank radio",
+     "Charged phones and power banks",
+     "Your guides and maps saved on your phone"
+    ],
+    "check"
+   ],
+   [
+    "Your home",
+    [
+     "A snow shovel, and rock salt or sand",
+     "Wrap water pipes that run along outside walls",
+     "Find your main water shut-off",
+     "Seal drafts around windows and doors",
+     "Bring pets inside"
+    ],
+    "check"
+   ],
+   [
+    "Your car",
+    [
+     "A nearly full gas tank",
+     "Blankets, water and snacks",
+     "An ice scraper, a shovel and a bag of sand or cat litter",
+     "Jumper cables",
+     "A flashlight and a phone charger"
+    ],
+    "check"
+   ],
+   [
+    "Never do these",
+    [
+     "Never run a generator, grill or camp stove indoors or in a garage. The fumes can kill.",
+     "Never heat the house with a gas oven or stove.",
+     "Don’t put a space heater within 3 feet of anything that can burn, like bedding or curtains.",
+     "Don’t drink alcohol to warm up. It cools you faster.",
+     "Don’t shovel for long stretches. Heavy snow shoveling causes heart attacks.",
+     "Don’t eat snow for water. Melt it first."
+    ],
+    "dont"
+   ]
+  ]
+ },
+ "hurricane-kit-checklist": {
+  "title": "Hurricane kit checklist",
+  "sub": "Supplies for staying home and for leaving early",
+  "url": "/prep/hurricane-kit-checklist/",
+  "groups": [
+   [
+    "Water and food",
+    [
+     "Water: 1 gallon per person per day, for 2 weeks",
+     "A way to make water safe: plain unscented bleach, or a pot and a camp stove to use outside",
+     "2 weeks of food that needs no cooking",
+     "A manual can opener",
+     "A cooler, and frozen water bottles in the freezer"
+    ],
+    "check"
+   ],
+   [
+    "Light, power and news",
+    [
+     "A flashlight or headlamp for each person, with spare batteries",
+     "A battery or hand-crank radio",
+     "Charged power banks and phone cables",
+     "A map of your area and your guides, saved on your phone"
+    ],
+    "check"
+   ],
+   [
+    "Health and cleaning up",
+    [
+     "A first aid kit",
+     "7 days of any prescription medicine, and a written list of it",
+     "Soap, hand sanitizer, toilet paper and heavy trash bags",
+     "Boots and work gloves",
+     "Bug spray and sunscreen"
+    ],
+    "check"
+   ],
+   [
+    "Protect the house",
+    [
+     "Storm shutters, or plywood already cut to fit each window",
+     "Plastic sheeting, a tarp and duct tape",
+     "Bring in or tie down anything outside",
+     "Photos of every room, for insurance"
+    ],
+    "check"
+   ],
+   [
+    "The bag you take if you leave",
+    [
+     "3 days of water, food and clothes",
+     "ID, insurance and medical papers in a waterproof bag",
+     "Cash in small bills",
+     "A paper map with two ways out marked",
+     "A full tank of gas",
+     "Baby supplies, and pet food, a leash and a carrier"
+    ],
+    "check"
+   ]
+  ]
+ }
+}

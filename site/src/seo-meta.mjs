@@ -76,6 +76,12 @@ export const SEO = {
   },
 
   // ---------- disasters ----------
+  '/guides/the-10-essentials-what-to-pack-for-camping-with-no-signal/': {
+    title: '10 Essentials Packing List for Hiking and Camping',
+  },
+  '/guides/someone-is-drowning-how-to-help-without-going-under/': {
+    title: 'How to Save Someone From Drowning Without Jumping In',
+  },
   '/disasters/winter-storm/': {
     title: 'Winter Storm Survival: Stay Warm With No Power',
     desc: 'Days with no heat or power? Live in one small room, sleep together under blankets, stop pipes freezing, and never heat with a grill or generator inside.',
