@@ -148,8 +148,9 @@ export function DownloadMap() {
 
   useEffect(() => {
     // Start on you if you've already allowed location (and no spot was asked for).
+    // Frame the box first: finding the phone can take a while, or never happen.
+    if (chosen) setTimeout(() => lastFit.current ?? fit(bounds, 0), 300);
     if (!params.lon && canLocateQuietly()) goToMe(true);
-    else if (chosen) setTimeout(() => fit(bounds, 0), 300);
     // Never leave a cover up for long: the map draws in as its pieces arrive.
     const timer = setTimeout(() => setReady(true), 5000);
     return () => clearTimeout(timer);
@@ -399,7 +400,7 @@ export function DownloadMap() {
                 {hospitals
                   ? ` and ${hospitals === 1 ? '1 hospital' : `${hospitals} hospitals`}`
                   : ''}
-                . Takes about {plan.megabytes + (walk ? walkMegabytes(bounds) : 0)} MB.
+                . About {plan.megabytes + (walk ? walkMegabytes(bounds) : 0)} MB.
               </Text>
 
               <View>

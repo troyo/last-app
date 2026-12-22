@@ -10,7 +10,7 @@ export const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
 export const TILE_LIMIT = 2800; // stay safely under OpenFreeMap's 3,000 per download
 export const MAX_DETAIL = 14; // street-level; the map can't go finer than this
 const MIN_ZOOM = 4;
-const AVG_TILE_BYTES = 16 * 1024; // rough average for a vector tile
+const AVG_TILE_BYTES = 48 * 1024; // measured on a busy city (Miami); quiet places take less
 
 export const AREA_SIZES = [
   // `short` is for the one-row size picker on the save screen.
