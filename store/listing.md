@@ -39,7 +39,7 @@ KNOW WHAT TO DO IN SECONDS
 
 READY FOR YOUR DISASTERS
 - Hurricanes, tornadoes, earthquakes, wildfires, floods, winter storms and extreme heat
-- Nuclear blasts and fallout, pandemics, riots and tear gas
+- Cyberattacks, phone and bank outages, nuclear blasts and fallout, pandemics, riots and tear gas
 - Babies and pets with no power, and storm cleanup without getting hurt: gas smells, downed power lines and flooded wells
 - Camping with no cell service: trip plans, the 10 essentials, bears, lightning and stream crossings
 - What to do before, during and after

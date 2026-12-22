@@ -834,6 +834,86 @@ const S = {
     title: 'How to prevent and treat blisters',
     url: 'https://www.aad.org/public/skin-hair-nails/injured-skin/blisters',
   },
+  readyCyber: {
+    by: 'Ready.gov (FEMA)',
+    title: 'Cybersecurity',
+    url: 'https://www.ready.gov/cybersecurity',
+  },
+  readyMoney: {
+    by: 'Ready.gov (FEMA)',
+    title: 'Financial preparedness',
+    url: 'https://www.ready.gov/financial-preparedness',
+  },
+  canadaDisruption: {
+    by: 'Canadian Centre for Cyber Security',
+    title: 'Digital disruption checklist',
+    url: 'https://www.cyber.gc.ca/en/guidance/digital-disruption-checklist',
+  },
+  cisaFourWays: {
+    by: 'Cybersecurity and Infrastructure Security Agency (CISA)',
+    title: '4 easy ways to stay safe online',
+    url: 'https://www.cisa.gov/sites/default/files/2024-09/Secure-Our-World-4-Easy-Ways-Stay-Safe-Online-Tip-Sheet.pdf',
+  },
+  cisaBackups: {
+    by: 'Cybersecurity and Infrastructure Security Agency (CISA)',
+    title: 'Protecting against ransomware',
+    url: 'https://www.cisa.gov/news-events/news/protecting-against-ransomware',
+  },
+  ftcMoveMoney: {
+    by: 'Federal Trade Commission (FTC)',
+    title: 'Never move your money to “protect it.” That’s a scam',
+    url: 'https://consumer.ftc.gov/consumer-alerts/2024/03/never-move-your-money-protect-it-thats-scam',
+  },
+  ftcFreeze: {
+    by: 'Federal Trade Commission (FTC)',
+    title: 'Credit freezes and fraud alerts',
+    url: 'https://consumer.ftc.gov/articles/credit-freezes-and-fraud-alerts',
+  },
+  ftcSimSwap: {
+    by: 'Federal Trade Commission (FTC)',
+    title: 'SIM swap scams: how to protect yourself',
+    url: 'https://consumer.ftc.gov/consumer-alerts/2019/10/sim-swap-scams-how-protect-yourself',
+  },
+  cfpbOutage: {
+    by: 'Consumer Financial Protection Bureau (CFPB)',
+    title: 'What if my bank has an outage and I can’t access my account?',
+    url: 'https://www.consumerfinance.gov/ask-cfpb/what-happens-if-my-bank-or-credit-union-has-an-outage-and-i-cant-access-my-account-en-2143/',
+  },
+  cfpbRegE: {
+    by: 'Consumer Financial Protection Bureau (CFPB)',
+    title: 'Regulation E: what you can lose when money is taken without your OK',
+    url: 'https://www.consumerfinance.gov/rules-policy/regulations/1005/6/',
+  },
+  fbiSafeWord: {
+    by: 'FBI Internet Crime Complaint Center (IC3)',
+    title: 'Criminals use AI to facilitate financial fraud',
+    url: 'https://www.ic3.gov/PSA/2024/PSA241203',
+  },
+  cdcPrescriptions: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Prepare your health: prescriptions',
+    url: 'https://www.cdc.gov/prepare-your-health/take-action/prescriptions.html',
+  },
+  fccComms: {
+    by: 'Federal Communications Commission (FCC)',
+    title: 'FCC and FEMA: tips for communicating in an emergency',
+    url: 'https://www.fcc.gov/fcc-fema-emergency-tips',
+  },
+  memaComms: {
+    by: 'Maine Emergency Management Agency',
+    title: 'Communicating before, during and after disasters',
+    url: 'https://www.maine.gov/mema/maine-prepares/home-preparedness/make-plan/communication',
+  },
+  appleSos: {
+    by: 'Apple',
+    title: 'If you see SOS, No Service or Searching on your iPhone',
+    url: 'https://support.apple.com/en-us/120000',
+  },
+  appleMessagesSat: {
+    by: 'Apple',
+    title: 'About Messages via satellite',
+    url: 'https://support.apple.com/en-us/120930',
+  },
   appleSatellite: {
     by: 'Apple',
     title: 'Connect to a satellite with your iPhone (Emergency SOS)',
@@ -868,6 +948,10 @@ const CARDS: Record<string, Key[]> = {
   insulin: ['fdaInsulin', 'cdcInsulin', 'medInsulin', 'lifeForAChild'],
   'house-fire': ['readyFire', 'usfaSmoke', 'usfaApartment', 'usfaCookingFire', 'edmontonExtinguisher', 'glosCutOff', 'clevelandSmoke', 'usfaAfterFire', 'mnFireFood'],
   'car-water': ['kidsCarsWater', 'giesbrechtSinking', 'aaaEscapeTools', 'mpiWater', 'readyFloods'],
+  cyberattack: ['readyCyber', 'canadaDisruption', 'readyPower', 'cdcWater', 'ftcMoveMoney', 'memaComms'],
+  'cyber-ready': ['readyKit', 'readyWater', 'readyMoney', 'cisaFourWays', 'cisaBackups', 'ftcFreeze', 'ftcSimSwap', 'fbiSafeWord', 'cdcPrescriptions'],
+  'no-phones': ['fccComms', 'memaComms', 'appleSos', 'appleSatellite', 'appleMessagesSat', 'ftcSimSwap', 'nwsRadio'],
+  'no-cards': ['cfpbOutage', 'cfpbRegE', 'readyMoney', 'canadaDisruption', 'ftcMoveMoney', 'cdcPrescriptions'],
   'gas-smell': ['phmsaGas', 'cpucGas', 'socalGasShutOff', 'propaneSafety'],
   'tree-line': ['esfiDowned', 'oshaDowned', 'hydroTrees', 'gridDowned'],
   'well-flood': ['cdcWells'],

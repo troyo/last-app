@@ -75,7 +75,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'ass
 
 
 # White things drawn inside a picture (a paper cup, a label, sugar) that the hole step would turn dark.
-SOLID = {'rb-house-fire-6', 'rb-eye-injury-4', 'rb-insulin-1', 'rb-poison-2', 'rb-poison-3', 'rb-low-sugar-3', 'rb-eye-injury-3'}
+SOLID = {'rb-no-cards-6', 'rb-house-fire-6', 'rb-eye-injury-4', 'rb-insulin-1', 'rb-poison-2', 'rb-poison-3', 'rb-low-sugar-3', 'rb-eye-injury-3'}
 # Something pale and flat that really is there: a wall, a tablecloth, a cut-away room.
 KEEP = {
     'rb-lithium-6', 'ors-wait', 'rb-camp-food-0', 'death-wrap', 'rb-camp-ticks-0',

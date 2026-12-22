@@ -39,6 +39,22 @@ const PHRASES: [when: RegExp, ...cards: string[]][] = [
     'car-water',
     'drowning',
   ],
+  [
+    /\b(prepare|preparing|ready|prep|protect)\b.*\b(cyber ?-?attacks?|hack\w*)\b|\b(cyber ?-?attacks?|hack\w*)\b.*\b(prep|prepare|checklist|kit|ready)\b|\btwo[- ](step|factor)\b|\bcredit freeze\b/,
+    'cyber-ready',
+    'cyberattack',
+  ],
+  [/\bcyber\w*|\bhack(ed|ers?|ing)\b|\bransomware\b/, 'cyberattack', 'cyber-ready', 'no-phones'],
+  [
+    /^(?!.*\b(power|river|food) banks?\b).*(\b(atms?|(credit|debit|bank) cards?|cards?|banks?|bank app|payments?)\b.*\b(down|declined|not working|won'?t work|don'?t work|doesn'?t work|stopped working|closed|offline|failed|out)\b|\bno cash\b|\bmoney (is )?(missing|gone|stolen)\b)/,
+    'no-cards',
+    'cyberattack',
+  ],
+  [
+    /^(?!.*\b(camp\w*|hik\w*|lost|woods?|trail)\b).*(\b(internet|wi-?fi|cell service|phone service|phone lines?|phones|cell towers?|network)\b.*\b(down|out|not working|won'?t work|don'?t work|dead|gone|stopped)\b|\bno (internet|wi-?fi|bars|phone service)\b|\bcan'?t (call|text|reach|contact) (my |our )?(family|mom|dad|wife|husband|kids?|anyone|911|son|daughter|parents)\b|\bsos only\b)/,
+    'no-phones',
+    'radio-listen',
+  ],
   [/\binsulin\b/, 'insulin', 'low-sugar'],
   [/\b(low|blood) (blood )?sugar\b|\bhypoglyc\w*|\bdiabetic (shaking|shaky|passed out|confused)\b/, 'low-sugar', 'insulin'],
   [/^(?!.*\bheat\b).*\bstroke\b|\bface (is )?droop\w*|\bslurr\w*/, 'stroke'],

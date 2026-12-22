@@ -1,5 +1,6 @@
 import { CAMP_CARDS } from './camp-cards';
 import { CLEANUP_CARDS, CRISIS_CARDS, DROWNING, FAMILY_CARDS } from './crisis-cards';
+import { CYBER_CARDS } from './cyber-cards';
 import { HOME_DANGER_CARDS, INSULIN, MORE_FIRST_AID } from './more-cards';
 import { REBUILD_CARDS } from './rebuild-cards';
 import { TECH_CARDS } from './tech-cards';
@@ -1411,6 +1412,7 @@ export const QUICK_HELP: QuickHelp[] = [
   ...MORE_FIRST_AID,
   INSULIN,
   ...HOME_DANGER_CARDS,
+  ...CYBER_CARDS,
   ...CRISIS_CARDS,
   ...FAMILY_CARDS,
   ...CLEANUP_CARDS,
@@ -1436,6 +1438,14 @@ const WORDS: Record<string, string> = {
     'house fire home fire on fire flames smoke alarm smoke detector escape trapped kitchen fire grease fire pan fire oven fire electrical fire clothes on fire stop drop roll apartment fire',
   'car-water':
     'car sinking sinking car in water underwater submerged drove into lake river canal flood trapped in car seat belt window',
+  cyberattack:
+    'cyberattack cyber attack hacked hackers hacking ransomware malware computer attack grid attack infrastructure attack banks down everything down digital blackout scam phishing',
+  'cyber-ready':
+    'prepare for cyberattack cyber attack get ready hackers protect accounts password two step sign in two factor backup cash paper copies safe word credit freeze identity theft',
+  'no-phones':
+    'no cell service phones down phone lines down internet down internet outage wifi down no wifi no bars no service sos only can’t call cant call can’t text reach family satellite text network down',
+  'no-cards':
+    'cards don’t work card declined atm down atms down bank down banks down bank app no cash money bank outage credit card debit card payment failed money missing',
   'gas-smell':
     'gas leak smell gas rotten eggs natural gas propane hissing turn off gas shut off gas meter valve tank',
   'tree-line':

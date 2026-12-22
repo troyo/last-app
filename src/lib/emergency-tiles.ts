@@ -37,6 +37,8 @@ export const HURT: EmergencyTile[] = [
 export const DISASTER_CARDS: EmergencyTile[] = [
   { id: 'house-fire', title: 'Fire or smoke' },
   { id: 'car-water', title: 'Car in water' },
+  { id: 'cyberattack', title: 'Cyberattack' },
+  { id: 'no-phones', title: 'Phones are down' },
   { id: 'gas-smell', title: 'Smell gas' },
   { id: 'tree-line', title: 'Power line down' },
   { id: 'nuclear', title: 'Nuclear blast' },
