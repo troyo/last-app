@@ -319,6 +319,7 @@ function head({ title, desc, url, image = '/img/og.jpg', type = 'website', extra
 <link rel="canonical" href="${SITE}${url}">
 <meta name="apple-itunes-app" content="app-id=${APP_ID}">
 <meta name="google-site-verification" content="TQ18BcWtZMLxUO6Uf_GuZG5cr7TEb2vV7c5IuUnNfk0">
+<meta name="msvalidate.01" content="52CC3405FCAD399B8BE58BA3007897AE">
 <meta property="og:type" content="${type}">
 <meta property="og:site_name" content="Last App">
 <meta property="og:title" content="${esc(title)}">
