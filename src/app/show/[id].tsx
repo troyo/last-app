@@ -175,17 +175,6 @@ export default function ShowMe() {
           {step.more ? <Text style={[s.more, { color: t.text }]}>{step.more}</Text> : null}
         </View>
       </Pressable>
-      {voice && (
-        <Pressable
-          onPress={talk.again}
-          accessibilityRole="button"
-          hitSlop={8}
-          style={[s.again, { backgroundColor: t.soft }]}
-        >
-          <Ionicons name="refresh" size={22} color={t.accent} />
-          <Text style={{ color: t.accent, fontSize: 17, fontWeight: '800' }}>Say it again</Text>
-        </Pressable>
-      )}
       {voice && talk.quiet && (
         <Text style={[s.more, { color: t.text }]}>
           Can’t hear it? Turn up the volume on the side of your phone.
@@ -193,6 +182,18 @@ export default function ShowMe() {
       )}
       {step.minutes ? <StepTimer key={at} id={id} minutes={step.minutes} /> : null}
     </>
+  );
+  // Outside the scrolling part, so a long step never hides it.
+  const again = voice && (
+    <Pressable
+      onPress={talk.again}
+      accessibilityRole="button"
+      hitSlop={8}
+      style={[s.again, { backgroundColor: t.soft }]}
+    >
+      <Ionicons name="refresh" size={22} color={t.accent} />
+      <Text style={{ color: t.accent, fontSize: 17, fontWeight: '800' }}>Say it again</Text>
+    </Pressable>
   );
   const hands = talk.offered && <HandsFree talk={talk} last={last} />;
   const nav = (
@@ -237,6 +238,7 @@ export default function ShowMe() {
               <ScrollView key={at} contentContainerStyle={s.bookWords}>
                 {words}
               </ScrollView>
+              {again}
               {hands}
               {nav}
             </View>
@@ -256,6 +258,7 @@ export default function ShowMe() {
           {words}
         </ScrollView>
       </View>
+      {again}
       {hands}
       {nav}
     </SafeAreaView>
@@ -326,6 +329,8 @@ const s = StyleSheet.create({
     alignSelf: 'flex-start',
     gap: 8,
     minHeight: 48,
+    marginLeft: 18,
+    marginTop: 8,
     paddingHorizontal: 18,
     borderRadius: 24,
   },
