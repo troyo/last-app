@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Heading, PhotoTile, Row, Rows, Tiles, guidePicture } from '../components/blocks';
 import { Spread } from '../components/Book';
-import { Arrow, bearingTo, CompassDial } from '../components/HelpArrow';
+import { Arrow, bearingTo, WayArrow } from '../components/HelpArrow';
 import { Button, Card, Text } from '../components/ui';
 import type { Art } from '../lib/art';
 import { useHeading } from '../lib/compass';
@@ -43,11 +43,11 @@ const ahead = (a: number) => a < 25 || a > 335;
 
 function turnWords(a: number): string {
   if (ahead(a)) return 'Straight ahead';
-  if (a < 65) return 'Ahead, to your right';
-  if (a <= 135) return 'On your right';
-  if (a < 225) return 'Behind you';
-  if (a <= 295) return 'On your left';
-  return 'Ahead, to your left';
+  if (a < 65) return 'A little to your right';
+  if (a <= 135) return 'Turn right';
+  if (a < 225) return 'Turn around';
+  if (a <= 295) return 'Turn left';
+  return 'A little to your left';
 }
 
 // A straight line is shorter than the streets, and people walk about 3 miles an hour.
@@ -146,7 +146,9 @@ export default function Closest() {
             accessibilityLabel={`${live ? turnWords(turn(main)) : `Go ${main.direction}`}. ${nameOf(main)}, ${formatMiles(main.miles)} ${main.direction}`}
             style={{ alignItems: 'center', gap: 4 }}
           >
-            <CompassDial
+            <Text style={[s.name, { color: t.text }]}>{nameOf(main)}</Text>
+            <WayArrow
+              art={main.art}
               turn={turn(main)}
               heading={live ? heading : 0}
               facing={live && ahead(turn(main))}
@@ -154,7 +156,6 @@ export default function Closest() {
             <Text style={{ color: t.text, fontSize: 28, fontWeight: '800', lineHeight: 34 }}>
               {live ? turnWords(turn(main)) : `Go ${main.direction}`}
             </Text>
-            <Text style={[s.name, { color: t.text }]}>{nameOf(main)}</Text>
             <Text style={{ color: t.text, fontSize: 17, lineHeight: 23, textAlign: 'center' }}>
               {[`${formatMiles(main.miles)} ${main.direction}`, walkWords(main.miles)]
                 .filter(Boolean)
