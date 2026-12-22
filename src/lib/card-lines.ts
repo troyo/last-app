@@ -5,6 +5,17 @@
 import { findQuickHelp } from './quick-help';
 
 const LINES: Record<string, string> = {
+  'head-injury': 'Dazed or sick after a hit to the head.',
+  stroke: 'Face droops, weak arm, slurred speech.',
+  poison: 'Cleaner, pills, a plant or a battery.',
+  'eye-injury': 'Something in it, splashed it or hit it.',
+  asthma: 'Tight chest, wheezing, can’t get air.',
+  'low-sugar': 'Has diabetes and is shaky or confused.',
+  'co-poison': 'Headache or dizzy near a heater or motor.',
+  insulin: 'The fridge is off.',
+  'gas-smell': 'Rotten eggs, or a hiss near a pipe.',
+  'tree-line': 'A tree, branch or wire came down.',
+  'well-flood': 'Floodwater got into your well.',
   'store-water': 'Fill up while the taps still run.',
   'food-cold': 'The fridge and freezer are off.',
   generator: 'Get power without the deadly fumes.',

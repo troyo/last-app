@@ -12,6 +12,13 @@ export const SYMBOLS = {
   'baby-bottle': 'water_bottle',
   'saw-blade': 'carpenter',
   'water-alert': 'water_damage',
+  // The 11 guides added after the December 2026 audit.
+  brain: 'neurology',
+  skull: 'skull',
+  glucose: 'glucose',
+  'smoke-detector': 'detector_co',
+  'propane-tank': 'propane_tank',
+  'flash-off': 'flash_off',
   // Camping with no signal.
   waves: 'waves',
   // Vehicles and fuel; power, batteries and radio.

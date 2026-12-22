@@ -64,7 +64,7 @@ export const HAZARDS: Hazard[] = [
       'Don’t drive or walk through moving water.',
       'Don’t use candles if you can smell gas.',
     ],
-    cards: ['store-water', 'food-cold', 'generator', 'bleeding', 'baby-care', 'roof-tarp', 'chainsaw', 'mold'],
+    cards: ['store-water', 'food-cold', 'generator', 'tree-line', 'insulin', 'bleeding', 'baby-care', 'roof-tarp', 'chainsaw', 'mold'],
     search: 'hurricane',
   },
   {
@@ -100,7 +100,7 @@ export const HAZARDS: Hazard[] = [
       'Don’t try to outrun it in a car through traffic.',
       'Don’t stay in a mobile home.',
     ],
-    cards: ['bleeding', 'broken-bone', 'cpr', 'signal', 'elec-safe', 'roof-tarp', 'chainsaw'],
+    cards: ['bleeding', 'head-injury', 'broken-bone', 'cpr', 'signal', 'gas-smell', 'tree-line', 'roof-tarp', 'chainsaw'],
     search: 'tornado',
   },
   {
@@ -138,7 +138,7 @@ export const HAZARDS: Hazard[] = [
       'Don’t stand in a doorway. It’s no safer.',
       'Don’t light matches until you’re sure there is no gas leak.',
     ],
-    cards: ['bleeding', 'broken-bone', 'signal', 'water', 'toilet'],
+    cards: ['gas-smell', 'bleeding', 'head-injury', 'broken-bone', 'signal', 'water', 'toilet'],
     search: 'earthquake',
   },
   {
@@ -175,7 +175,7 @@ export const HAZARDS: Hazard[] = [
       'Don’t run uphill from a fire. Fire climbs fast.',
       'Don’t wear synthetic clothes. They melt.',
     ],
-    cards: ['burn', 'pets', 'lost', 'signal'],
+    cards: ['burn', 'asthma', 'eye-injury', 'pets', 'lost', 'signal'],
     search: 'wildfire',
   },
   {
@@ -211,7 +211,7 @@ export const HAZARDS: Hazard[] = [
       'Don’t touch anything electrical while standing in water.',
       'Don’t let children play in floodwater.',
     ],
-    cards: ['drowning', 'cold', 'water', 'elec-safe', 'pets', 'mold'],
+    cards: ['drowning', 'cold', 'water', 'well-flood', 'elec-safe', 'gas-smell', 'pets', 'mold'],
     search: 'flood',
   },
   {
@@ -248,7 +248,7 @@ export const HAZARDS: Hazard[] = [
       'Don’t drink alcohol to warm up. It cools you faster.',
       'Don’t eat snow for water. Melt it first.',
     ],
-    cards: ['warm', 'cold', 'firewood', 'generator', 'car-no-start', 'car-stuck'],
+    cards: ['warm', 'cold', 'co-poison', 'tree-line', 'firewood', 'generator', 'car-no-start', 'car-stuck'],
     search: 'cold weather',
   },
   {
@@ -282,7 +282,7 @@ export const HAZARDS: Hazard[] = [
       'Don’t rely on a fan alone above about 95°F. Wet your skin too.',
       'Don’t wait for thirst. In dry heat you don’t notice the sweat.',
     ],
-    cards: ['heat', 'cool', 'dehydration', 'baby-care', 'pets'],
+    cards: ['heat', 'cool', 'dehydration', 'insulin', 'baby-care', 'pets'],
     search: 'heat',
   },
 ];

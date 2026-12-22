@@ -18,6 +18,17 @@
 /** Guides: what to read alongside each one. Shown as "Related guides" on the guide page. */
 export const RELATED = {
   // first aid
+  'head-injury': ['seizure', 'bleeding', 'cpr', 'broken-bone', 'sit:hurt'],
+  stroke: ['cpr', 'low-sugar', 'elders', 'sit:hurt'],
+  poison: ['cpr', 'eye-injury', 'co-poison', 'sit:hurt'],
+  'eye-injury': ['wound', 'poison', 'tear-gas', 'sit:hurt'],
+  asthma: ['allergy', 'cpr', 'co-poison', 'sit:hurt'],
+  'low-sugar': ['insulin', 'seizure', 'stroke', 'cpr'],
+  'co-poison': ['generator', 'cpr', 'warm', 'topic:power-outage'],
+  insulin: ['low-sugar', 'food-cold', 'power', 'tool:fridge'],
+  'gas-smell': ['co-poison', 'cook', 'warm', 'haz:earthquake'],
+  'tree-line': ['elec-safe', 'chainsaw', 'cpr', 'topic:storm-cleanup'],
+  'well-flood': ['water', 'well', 'mold', 'haz:flood', 'tool:water'],
   bleeding: ['wound', 'cpr', 'broken-bone', 'sit:hurt', 'skill:medicine'],
   cpr: ['choking', 'drowning', 'bleeding', 'sit:hurt', 'skill:medicine'],
   choking: ['cpr', 'allergy', 'baby-care', 'sit:hurt'],

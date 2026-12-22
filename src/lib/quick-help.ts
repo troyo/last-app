@@ -1,5 +1,6 @@
 import { CAMP_CARDS } from './camp-cards';
 import { CLEANUP_CARDS, CRISIS_CARDS, DROWNING, FAMILY_CARDS } from './crisis-cards';
+import { HOME_DANGER_CARDS, INSULIN, MORE_FIRST_AID } from './more-cards';
 import { REBUILD_CARDS } from './rebuild-cards';
 import { TECH_CARDS } from './tech-cards';
 import type { DiagramId } from './diagrams';
@@ -1407,6 +1408,9 @@ const FIRST = CARDS.flatMap((c) => (c.id === 'choking' ? [c, DROWNING] : [c]));
 
 export const QUICK_HELP: QuickHelp[] = [
   ...FIRST.map((c) => (LEVELS[c.id] ? { ...c, level: LEVELS[c.id] } : c)),
+  ...MORE_FIRST_AID,
+  INSULIN,
+  ...HOME_DANGER_CARDS,
   ...CRISIS_CARDS,
   ...FAMILY_CARDS,
   ...CLEANUP_CARDS,
@@ -1416,6 +1420,24 @@ export const QUICK_HELP: QuickHelp[] = [
 ];
 
 const WORDS: Record<string, string> = {
+  'head-injury': 'concussion hit my head bump on the head knocked out skull fell on head brain injury head trauma dazed',
+  stroke: 'face drooping droop slurred speech arm weak numb one side fast mini stroke tia brain',
+  poison:
+    'poisoned poisoning swallowed drank ate bleach cleaner chemicals detergent pod pills overdose button battery magnet toxic mushroom berries antifreeze gasoline',
+  'eye-injury':
+    'eye eyes something in my eye chemical splash bleach in eye scratched eye poked in the eye hit in the eye metal in eye contact lens',
+  asthma: 'asthma attack inhaler wheezing wheeze can’t breathe cant breathe short of breath tight chest puffer spacer albuterol',
+  'low-sugar':
+    'low blood sugar hypoglycemia diabetes diabetic sugar crash shaky glucagon glucose hypo insulin too much',
+  'co-poison':
+    'carbon monoxide co poisoning alarm beeping fumes headache generator indoors heater exhaust car garage gas leak dizzy',
+  insulin: 'insulin diabetes diabetic medicine fridge refrigerate medication cold cooler warm insulin spoiled',
+  'gas-smell':
+    'gas leak smell gas rotten eggs natural gas propane hissing turn off gas shut off gas meter valve tank',
+  'tree-line':
+    'power line down downed line wire fallen tree on wires electric line live wire storm hanging wire car on power line',
+  'well-flood':
+    'well water flood flooded well contaminated bleach shock chlorinate disinfect private well safe brown water',
   'camp-start':
     'camping camp no signal no cell service no service no reception backcountry wilderness hiking trip outdoors woods tent camping trip off grid',
   'camp-plan': 'trip plan tell someone where going itinerary return time hiking plan emergency contact search and rescue',

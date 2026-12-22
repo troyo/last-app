@@ -17,6 +17,13 @@ export const HURT: EmergencyTile[] = [
   { id: 'wound', title: 'Cut or scrape' },
   { id: 'allergy', title: 'Bad allergy' },
   { id: 'seizure', title: 'Seizure' },
+  { id: 'stroke', title: 'Stroke' },
+  { id: 'asthma', title: 'Asthma attack' },
+  { id: 'head-injury', title: 'Hit on the head' },
+  { id: 'poison', title: 'Poison' },
+  { id: 'low-sugar', title: 'Low sugar' },
+  { id: 'eye-injury', title: 'Eye injury' },
+  { id: 'co-poison', title: 'Fumes, CO alarm' },
   { id: 'drowning', title: 'Drowning' },
   { id: 'heat', title: 'Overheating' },
   { id: 'cold', title: 'Freezing cold' },
@@ -28,6 +35,8 @@ export const HURT: EmergencyTile[] = [
 
 /** Disasters with a step card of their own; the rest come from lib/hazards. */
 export const DISASTER_CARDS: EmergencyTile[] = [
+  { id: 'gas-smell', title: 'Smell gas' },
+  { id: 'tree-line', title: 'Power line down' },
   { id: 'nuclear', title: 'Nuclear blast' },
   { id: 'fallout-clean', title: 'Fallout on you' },
   { id: 'unrest', title: 'Riots nearby' },

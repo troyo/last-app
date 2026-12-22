@@ -21,7 +21,7 @@ gf=lambda x,s:nd.gaussian_filter(x.astype(np.float32),s,truncate=2.5)
 def blur(x,m,s):
     k=np.maximum(gf(m,s),1e-4)
     return np.dstack([gf(np.where(m,x[...,c],0),s)/k for c in range(3)]),k
-def dark(path,size=(900,650),G=7.0):
+def dark(path,size=(900,650),G=7.0,holes=True):
     p=np.asarray(Image.open(path).convert('RGB').resize(size,Image.LANCZOS)).astype(np.float32)
     b=np.concatenate([p[:4].reshape(-1,3),p[-4:].reshape(-1,3),p[:,:4].reshape(-1,3),p[:,-4:].reshape(-1,3)])
     light=(b.min(1)>205)&(b.max(1)-b.min(1)<26)
@@ -38,7 +38,8 @@ def dark(path,size=(900,650),G=7.0):
     ids=np.unique(lab[m&ok&near])
     cnt=np.bincount(lab.ravel());nn=np.bincount(lab.ravel(),(np.abs(d).max(2)<6).ravel().astype(float))
     hole=np.nonzero((cnt>60)&(cnt<2600)&(nn/np.maximum(cnt,1)>.75))[0]
-    ids=np.union1d(ids,hole);ids=ids[ids>0]
+    if holes: ids=np.union1d(ids,hole)
+    ids=ids[ids>0]
     reg=nd.binary_opening(np.isin(lab,ids),iterations=1)
     c,_=blur(p,reg,7);dd=c-bg
     w=np.clip((dd[...,0]-dd[...,2]-6)/50+np.maximum(dd@W-2,0)/16,0,1);w=w*w*(3-2*w)
@@ -64,8 +65,15 @@ def dark(path,size=(900,650),G=7.0):
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'assets')
 
 
+# White things drawn inside a picture (a paper cup, a label, sugar) that the hole step would turn dark.
+SOLID = {'rb-eye-injury-4', 'rb-insulin-1', 'rb-poison-2', 'rb-poison-3', 'rb-low-sugar-3', 'rb-eye-injury-3'}
+# Thin dark wires or pale line art that would vanish on the dark page: only dimmed.
+DIM = {'rb-tree-line-0', 'rb-tree-line-4', 'rb-asthma-3', 'rb-well-flood-1', 'rb-well-flood-7'}
+
+
 def picture(f):
-    r, _ = dark(f)
+    n = os.path.basename(f)[:-5]
+    r = None if n in DIM else dark(f, holes=n not in SOLID)[0]
     if r is None:  # a full scene with no paper: only dimmed
         p = np.asarray(Image.open(f).convert('RGB').resize((900, 650), Image.LANCZOS))
         r = (p * np.array([.86, .86, .84])).astype(np.uint8)
