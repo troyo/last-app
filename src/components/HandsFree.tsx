@@ -14,18 +14,21 @@ export function HandsFree({
   last: boolean;
 }) {
   const t = useTheme();
-  const { hands, hearing, problem, toggleHands } = talk;
+  const { hands, hearing, heard, problem, toggleHands } = talk;
   const title = hands
     ? hearing
       ? 'I’m listening'
-      : 'One moment…'
+      : 'Reading, then I’ll listen'
     : problem === 'permission'
       ? 'The microphone is off'
       : problem === 'phone'
         ? 'Your phone can’t listen yet'
         : 'Go hands-free';
+  // Seeing the words it made out tells them it hears them, and what it got wrong.
   const sub = hands
-    ? last
+    ? hearing && heard
+      ? `I heard “${heard.length > 24 ? `…${heard.slice(-24)}` : heard}”`
+      : last
       ? 'Say “done” or “repeat”'
       : 'Say “next”, “back” or “repeat”'
     : problem === 'permission'

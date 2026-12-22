@@ -8,7 +8,8 @@
 export type Command = 'next' | 'back' | 'repeat' | 'restart' | 'done';
 
 const SAY: Record<Command, string[]> = {
-  next: ['next', 'next step', 'next one', 'go next', 'go to next step'],
+  // The odd ones are how phones sometimes write down a lone "next".
+  next: ['next', 'necks', 'nex', 'text', 'next step', 'next one', 'go next', 'go to next step'],
   back: ['back', 'go back', 'previous', 'previous step', 'go back a step'],
   repeat: ['repeat', 'repeat that', 'repeat it', 'say again', 'say it again', 'say that again'],
   restart: ['start over', 'start again', 'from the start', 'from the beginning'],
@@ -40,20 +41,45 @@ export function commandIn(words: string[]): Command | null {
   return null;
 }
 
+export type Heard = {
+  command: Command | null;
+  /** The new words, without what was said before the last pause. Empty when nothing is new. */
+  said: string;
+};
+
+const startsWith = (words: string[], first: string[]) => first.every((w, i) => words[i] === w);
+
 /**
- * The phone hands over everything heard since it started listening, growing word by word.
- * This keeps only what came after the last pause, so a command still works after some talk.
+ * Makes sense of what the phone hands over while it listens. That comes in two kinds: one line
+ * growing word by word, or a fresh line after every pause (iOS 18 and later). Either way this
+ * keeps only what came after the last pause, so a command still works after some talk.
+ *
+ * `guesses` are the phone's readings of the same sound, best first: a short word like "next" is
+ * often right in the second one.
  */
 export function makeHearing(pauseMs = 1200) {
-  let from = 0; // words before the last pause
-  let count = 0;
+  let before: string[] = []; // everything up to the last pause
+  let latest: string[] = [];
   let at = 0;
-  return (heard: string, now: number): Command | null => {
-    const words = wordsOf(heard);
-    if (words.length < from) from = 0; // the phone began a fresh sentence
-    else if (words.length > count && count > 0 && now - at > pauseMs) from = count;
-    if (words.length !== count) at = now;
-    count = words.length;
-    return commandIn(words.slice(from));
+  let ended = false;
+  return (guesses: string[], now: number, final = false): Heard => {
+    const lines = guesses.map(wordsOf).filter((w) => w.length);
+    const best = lines[0];
+    // Phones often close a sentence with an empty line. That says nothing new, and it takes
+    // nothing back either.
+    if (!best) {
+      ended ||= final;
+      return { command: null, said: '' };
+    }
+    const changed = best.join(' ') !== latest.join(' ');
+    if (changed && latest.length && (ended || now - at > pauseMs)) before = latest;
+    if (changed) at = now;
+    latest = best;
+    ended = final;
+    const fresh = (words: string[]) =>
+      startsWith(words, before) ? words.slice(before.length) : words;
+    let command: Command | null = null;
+    for (const words of lines) command ??= commandIn(fresh(words));
+    return { command, said: fresh(best).join(' ') };
   };
 }
