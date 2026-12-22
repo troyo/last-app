@@ -1,6 +1,7 @@
 // Where someone stopped in a step-by-step guide, so a phone call or a dropped phone doesn't
 // send them back to step 1. Only the last guide is kept, and only for a day.
-import { useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { File, Paths } from './fs';
 
 export type LeftOff = { id: string; step: number; at: number };
@@ -48,3 +49,26 @@ export const useLeftOff = () =>
     load,
     load,
   );
+
+/**
+ * The same, for a page whose "pick up where you left off" card sits above other things.
+ * Coming back from a guide has to land on the same spot, so the card only appears or goes
+ * while the page is near its top. `live` skips that (open like a book, nothing is pushed down).
+ */
+export function useSettledLeftOff(live: boolean) {
+  const now = useLeftOff();
+  const [shown, setShown] = useState(now);
+  const nearTop = useRef(true);
+  const sameHeight = !!shown === !!now;
+  useEffect(() => {
+    if (nearTop.current || sameHeight) setShown(now);
+  }, [now, sameHeight]);
+  const onScroll = useCallback(
+    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      nearTop.current = e.nativeEvent.contentOffset.y < 40;
+      if (nearTop.current) setShown(now);
+    },
+    [now],
+  );
+  return { left: live ? now : shown, onScroll };
+}

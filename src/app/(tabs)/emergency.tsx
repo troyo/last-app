@@ -18,7 +18,7 @@ import {
 import { CARD_ART, HAZARD_ART } from '../../lib/art';
 import { HAZARDS } from '../../lib/hazards';
 import { getProfile } from '../../lib/place';
-import { useLeftOff } from '../../lib/left-off';
+import { useSettledLeftOff } from '../../lib/left-off';
 import { findQuickHelp } from '../../lib/quick-help';
 import { useTheme } from '../../lib/theme';
 import { useHop } from '../../lib/way-back';
@@ -34,7 +34,7 @@ export default function Emergency() {
   const book = useBook();
   const powerOut = usePowerOut().ask;
   const hop = useHop();
-  const left = useLeftOff();
+  const { left, onScroll } = useSettledLeftOff(book);
   // Open like a book, a guide you tap opens on the right page and this list stays on the left.
   const [picked, setPicked] = useState<string | null>(null);
   const open = (id: string) => (book ? setPicked(id) : router.push(`/help/${id}`));
@@ -211,6 +211,8 @@ export default function Emergency() {
           contentContainerStyle={s.wrap}
           // Leaves room for the floating tab bar, so the last row can scroll clear of it.
           contentInsetAdjustmentBehavior="always"
+          onScroll={onScroll}
+          scrollEventThrottle={64}
         >
           {now}
           {more}

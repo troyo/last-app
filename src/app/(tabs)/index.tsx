@@ -5,7 +5,7 @@
 
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, router, useFocusEffect, useScrollToTop } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -46,7 +46,7 @@ import { formatBytes, itemsForPack } from '../../lib/catalog';
 import { goalChecklist, progressOf } from '../../lib/checklists';
 import { setupDone } from '../../lib/first-pack';
 import { HAZARDS } from '../../lib/hazards';
-import { useLeftOff } from '../../lib/left-off';
+import { useSettledLeftOff } from '../../lib/left-off';
 import { isDownloaded, remainingBytes } from '../../lib/library';
 import { useLibrary, useProgress } from '../../lib/LibraryContext';
 import { getProfile, placeAsked } from '../../lib/place';
@@ -94,10 +94,16 @@ export default function Home() {
   const powerOut = usePowerOut();
   const outage = useOutage();
   const now = useMinute(true); // the picture and the greeting follow the clock
-  const left = useLeftOff();
+  const { left, onScroll } = useSettledLeftOff(book);
   // Tapping the Home tab again jumps back to the top.
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  useScrollToTop(scroller);
+  // The top is above zero here: iPhone rests the page a clock's height higher (see the list below).
+  const rest0 = Platform.OS === 'ios' && !book ? -insets.top : 0;
+  const top = useRef({ scrollToTop: () => {} });
+  useEffect(() => {
+    top.current.scrollToTop = () => scroller.current?.scrollTo({ y: rest0, animated: true });
+  }, [rest0]);
+  useScrollToTop(top);
   const { state, downloading, version, start } = useLibrary();
   // White clock and battery on the picture; back to normal on other screens. Coming back also
   // redraws Home, since checklist progress may have changed.
@@ -483,6 +489,10 @@ export default function Home() {
         // the page's backdrop sits ahead of this list, and iOS only does it on its own for a
         // screen's first scroll view.
         contentInsetAdjustmentBehavior="always"
+        // Lets the Home tab's jump to the top reach the room above zero.
+        scrollToOverflowEnabled
+        onScroll={onScroll}
+        scrollEventThrottle={64}
         contentContainerStyle={{
           paddingBottom: (Platform.OS === 'ios' ? 0 : insets.bottom) + TAB_PAGE.bottom,
         }}
