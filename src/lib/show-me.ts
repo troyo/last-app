@@ -411,7 +411,7 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
       holdMs: 1200,
     },
     {
-      say: 'Arm or leg still pouring? Tie a belt above the wound. Twist it tight with a stick.',
+      say: 'Arm or leg still pouring? Tie a wide strip of cloth above the wound. Twist it tight with a stick.',
       pics: [P.tourniquet],
     },
     { say: 'Lay them down and keep them warm.', pics: [P.layWarm] },

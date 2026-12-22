@@ -259,7 +259,7 @@ export const NUMBERS = {
   'lock-accounts': [['16 or more', 'letters and numbers in a strong password.'], ['3', 'places to freeze your credit: Equifax, Experian and TransUnion.']],
   'tree-line': [['35 feet', 'at least, about three car lengths.']],
   'well-flood': [['Half a cup', 'of plain bleach for every 10 feet of water in a 6-inch well.'], ['12 hours', 'at least, before you run it out.'], ['7 to 10 days', 'after the bleach, test the water.']],
-  bleeding: [['10 minutes', 'of hard pressing, at least. Do not lift to peek.'], ['2 to 3 inches', 'above the wound for a belt or strip of cloth, not on a joint.']],
+  bleeding: [['10 minutes', 'of hard pressing, at least. Do not lift to peek.'], ['2 to 3 inches', 'above the wound for a strong strip of cloth about 2 inches wide, not on a joint.']],
   cpr: [['2 inches', 'deep for each push, around 2 pushes every second.'], ['30 pushes', 'then 2 breaths, if you are able. If not, just keep pushing.'], ['2 minutes', 'then swap with another person so you don’t tire out.']],
   choking: [['5 slaps', 'between the shoulder blades, leaning them forward.'], ['5 pulls', 'sharply in and up, with a fist just above the belly button.']],
   burn: [['20 minutes', 'of cool, clean water on the burn.']],
