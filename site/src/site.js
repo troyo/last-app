@@ -266,7 +266,8 @@
 })();
 
 // Common questions: only one answer open at a time. Opening one closes the last.
-document.querySelectorAll('.faq').forEach(function (box) {
+// The shared name on the questions does this in newer browsers. This covers older ones.
+document.querySelectorAll('.faq, .qa').forEach(function (box) {
   box.addEventListener('toggle', function (e) {
     var d = e.target;
     if (d.tagName !== 'DETAILS' || !d.open) return;
