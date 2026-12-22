@@ -8,6 +8,7 @@ import { Image, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StepTimer } from '../../components/StepTimer';
 import { Text } from '../../components/ui';
+import { trackUse } from '../../lib/analytics';
 import { findHazard } from '../../lib/hazards';
 import { findQuickHelp } from '../../lib/quick-help';
 import { SHOW_ME, stepWords } from '../../lib/show-me';
@@ -65,6 +66,24 @@ export default function ShowMe() {
       Speech.stop().catch(() => {});
     },
     [],
+  );
+
+  // On the way out: how far they got. Going back a step doesn't undo having reached it.
+  const total = steps?.length ?? 0;
+  const reached = useRef(0);
+  reached.current = Math.max(reached.current, at + 1);
+  useEffect(
+    () => () => {
+      if (!id || !total) return;
+      trackUse('picture_steps', {
+        guide_id: id,
+        reached: reached.current,
+        steps: total,
+        finished: reached.current >= total ? 'yes' : 'no',
+        voice: voiceOn.current ? 'yes' : 'no',
+      });
+    },
+    [id, total],
   );
 
   if (!title || !steps || !step) return null;

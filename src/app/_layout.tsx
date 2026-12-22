@@ -3,7 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { ReactNode, useEffect, useState } from 'react';
 import { AppState, StyleSheet } from 'react-native';
 import { refreshPaywallConfig } from '../lib/paywall';
-import { checkStore } from '../lib/purchases';
+import { checkStore, usePlan } from '../lib/purchases';
 import { StatusBar } from 'expo-status-bar';
 import { LaunchAnimation } from '../components/LaunchAnimation';
 import { BatteryPrompt, NightBar, NightWash } from '../components/NightMode';
@@ -12,7 +12,7 @@ import { Floats } from '../components/Floats';
 import { PowerOutProvider } from '../components/PowerOut';
 import { PackPopupHost } from '../components/PackPopup';
 import { SharePopupHost } from '../components/SharePrompt';
-import { LibraryProvider } from '../lib/LibraryContext';
+import { LibraryProvider, useLibrary } from '../lib/LibraryContext';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Backdrop, TitleBar } from '../components/ui';
@@ -20,7 +20,7 @@ import { useTheme } from '../lib/theme';
 import { hasSeenWelcome } from '../lib/welcome';
 import { hasAgreed } from '../lib/agreement';
 import { askTrackingPermission, startMetaAds } from '../lib/meta-ads';
-import { trackScreen } from '../lib/analytics';
+import { trackScreen, trackWho } from '../lib/analytics';
 import { BookHead, useBook } from '../components/Book';
 import { useTurnOnlyWhenOpen } from '../lib/turn';
 // These files set things up the moment they load: the saved guide list and the store
@@ -233,6 +233,12 @@ function FirstCover(props: { onElsewhere: () => void }) {
 function ScreenTracker() {
   const path = usePathname();
   useEffect(() => trackScreen(path), [path]);
+  // Which plan and which guide library, so we can see what paying people use most.
+  const plan = usePlan();
+  const { state } = useLibrary();
+  const kind = plan.trial ? 'trial' : plan.kind;
+  const library = !state.pack ? 'none' : state.complete ? state.pack : `${state.pack} (part)`;
+  useEffect(() => trackWho(kind, library), [kind, library]);
   return null;
 }
 

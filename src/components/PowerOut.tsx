@@ -16,6 +16,7 @@ import {
   useMinute,
   useOutage,
 } from '../lib/power-out';
+import { trackUse } from '../lib/analytics';
 import { CARD_ART } from '../lib/art';
 import { useTheme } from '../lib/theme';
 import { say } from './Floats';
@@ -60,6 +61,7 @@ export function PowerOutProvider({ children }: { children: ReactNode }) {
               if (outage) moveOutage(hours);
               else {
                 startOutage(hours);
+                trackUse('power_out', { status: 'started' });
                 router.push('/power-out');
               }
             }}

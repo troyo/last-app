@@ -7,6 +7,7 @@ import { say } from '../components/Floats';
 import { OutageList, OutageMore, sinceWords, usePowerOut } from '../components/PowerOut';
 import { goBack, onScene, ScenePage } from '../components/ScenePage';
 import { Button, Text, Tile } from '../components/ui';
+import { trackUse } from '../lib/analytics';
 import { endOutage, resumeOutage, useMinute, useOutage } from '../lib/power-out';
 
 export default function PowerOut() {
@@ -15,6 +16,7 @@ export default function PowerOut() {
   const now = useMinute(true);
   const backOn = () => {
     const was = endOutage();
+    if (was) trackUse('power_out', { status: 'ended' });
     goBack();
     say('Good to hear. We’ll stop counting.', () => was && resumeOutage(was));
   };

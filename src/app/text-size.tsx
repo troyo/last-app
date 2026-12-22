@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Spread } from '../components/Book';
 import { Card, Text } from '../components/ui';
+import { trackUse } from '../lib/analytics';
 import { getTextScale, setTextScale, TEXT_SCALES, useTextScale } from '../lib/text-scale';
 import { useTheme } from '../lib/theme';
 
@@ -22,7 +23,10 @@ export default function TextSize() {
         return (
           <Pressable
             key={size.name}
-            onPress={() => setTextScale(i)}
+            onPress={() => {
+              setTextScale(i);
+              trackUse('setting_change', { setting: 'text_size', choice: TEXT_SCALES[i].name });
+            }}
             accessibilityRole="radio"
             accessibilityState={{ selected: on }}
             accessibilityLabel={`${size.name} text`}

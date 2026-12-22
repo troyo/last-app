@@ -13,6 +13,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { trackUse } from '../../lib/analytics';
 import { canLocateQuietly, locate } from '../../lib/locate';
 import { BLANK_STYLE, Bounds, MAP_STYLE, outlineOf, outsideOf } from '../../lib/map-areas';
 import { useShownKinds } from '../../lib/map-prefs';
@@ -261,6 +262,7 @@ export function AreaMap() {
     await new Promise((r) => setTimeout(r, 20)); // let "Finding a route" show
     const res = walkRoute(area.id, from.at, to.at);
     setFinding(false);
+    trackUse('walk_route', { result: res.ok ? 'ok' : res.why });
     if (!res.ok) {
       Alert.alert(
         'No walking route',

@@ -16,6 +16,7 @@ import { useCalm } from '../components/Film';
 import { Scene, SceneButton, SceneDots, SceneSpread } from '../components/Scene';
 import { Text } from '../components/ui';
 import { hasAgreed } from '../lib/agreement';
+import { trackUse } from '../lib/analytics';
 import { markWelcomeSeen } from '../lib/welcome';
 
 // The words for each page of the film (never prices). `wait` is how long the headline holds
@@ -93,7 +94,7 @@ export default function Welcome() {
         if (Math.abs(g.dx) < 40) return;
         move(g.dx < 0 ? 1 : -1);
       },
-    })
+    }),
   ).current;
 
   // Someone listening instead of looking hears the new page as soon as it opens.
@@ -105,7 +106,7 @@ export default function Welcome() {
     }
     const p = PAGES[page];
     AccessibilityInfo.announceForAccessibility(
-      `${p.title.replace('\n', ' ')}. ${p.body.join(' ')} ${p.picture}`
+      `${p.title.replace('\n', ' ')}. ${p.body.join(' ')} ${p.picture}`,
     );
   }, [page]);
 
@@ -115,7 +116,10 @@ export default function Welcome() {
         <View style={{ flex: 1 }} {...swipe.panHandlers}>
           {page < LAST && (
             <Pressable
-              onPress={finish}
+              onPress={() => {
+                trackUse('welcome_skip', { page: page + 1 });
+                finish();
+              }}
               hitSlop={12}
               accessibilityRole="button"
               style={[

@@ -1,4 +1,6 @@
 // Web preview only: nothing is measured in the browser preview. Same shape as analytics.ts.
+import type { Use } from './analytics-events';
+
 export function trackScreen(_path: string) {}
 export function trackGuideOpen(_guide: {
   id: string;
@@ -22,3 +24,5 @@ export function trackShare(_what: string) {}
 export function trackPopup(_event: string, _tags: Record<string, string | number>) {}
 export function trackAsk(_r: { ai: boolean; found: boolean }) {}
 export function trackAskFeedback(_r: { helpful: boolean; ai: boolean; top: string }) {}
+export function trackUse<K extends keyof Use>(_name: K, _tags: Use[K]) {}
+export function trackWho(_plan: string, _library: string) {}

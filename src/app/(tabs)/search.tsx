@@ -4,6 +4,8 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } f
 import { FlatList, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { UpgradeHero } from '../../components/UpgradeCard';
+import { trackUse } from '../../lib/analytics';
+import type { Use } from '../../lib/analytics-events';
 import { openPaywall } from '../../lib/paywall';
 import { needsUnlock } from '../../lib/purchases';
 import {
@@ -117,7 +119,20 @@ export default function Search() {
   const found = results.total + results.help.length + results.hazards.length;
   const recent = recentSearches();
 
-  const open = (go: () => void) => {
+  // Counts a search once typing stops: only whether anything came up, never the words.
+  const enough = asked.trim().length > 2;
+  useEffect(() => {
+    if (!enough) return;
+    const timer = setTimeout(
+      () => trackUse('search_use', { found: found > 0 ? 'yes' : 'no' }),
+      2000,
+    );
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asked]);
+
+  const open = (kind: Use['search_open']['kind'], go: () => void) => {
+    trackUse('search_open', { kind });
     rememberSearch(query);
     bump((n) => n + 1);
     go();
@@ -298,7 +313,9 @@ export default function Search() {
       {/* A whole sentence is a question: Ask can answer it, not just list guides. */}
       {sentence && (
         <Pressable
-          onPress={() => open(() => router.push({ pathname: '/ask', params: { q: asked.trim() } }))}
+          onPress={() =>
+            open('ask', () => router.push({ pathname: '/ask', params: { q: asked.trim() } }))
+          }
           accessibilityRole="button"
           accessibilityLabel={`Get an answer to: ${asked.trim()}`}
           style={({ pressed }) => [
@@ -367,7 +384,12 @@ export default function Search() {
         if (row.kind === 'help') {
           const h = row.help;
           return (
-            <Card onPress={() => open(() => router.push(`/help/${h.id}`))} style={s.row}>
+            <Card
+              onPress={() =>
+                open(h.group ? 'guide' : 'emergency', () => router.push(`/help/${h.id}`))
+              }
+              style={s.row}
+            >
               <IconTile name={h.icon as IconName} {...HUES[h.hue]} size={42} />
               <View style={{ flex: 1 }}>
                 <Text style={[s.title, { color: t.text }]}>{h.title}</Text>
@@ -388,7 +410,10 @@ export default function Search() {
         if (row.kind === 'hazard') {
           const h = row.hazard;
           return (
-            <Card onPress={() => open(() => router.push(`/hazard/${h.id}`))} style={s.row}>
+            <Card
+              onPress={() => open('disaster', () => router.push(`/hazard/${h.id}`))}
+              style={s.row}
+            >
               <IconTile name={h.icon as IconName} {...HUES[h.hue]} size={42} />
               <View style={{ flex: 1 }}>
                 <Text style={[s.title, { color: t.text }]}>{h.title}</Text>
@@ -421,7 +446,7 @@ export default function Search() {
         return (
           <Card
             onPress={() =>
-              open(() =>
+              open(saved ? 'guide' : 'locked', () =>
                 saved
                   ? router.push(`/item/${item.id}`)
                   : needsUnlock(item.tier)
@@ -454,7 +479,7 @@ export default function Search() {
             </View>
             {saved && easy ? (
               <Pressable
-                onPress={() => open(() => router.push(`/item/${easy.id}`))}
+                onPress={() => open('guide', () => router.push(`/item/${easy.id}`))}
                 accessibilityRole="button"
                 accessibilityLabel={`${plainTitle(item)}, short version in simple words`}
                 hitSlop={8}

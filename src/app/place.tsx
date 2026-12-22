@@ -4,7 +4,7 @@
 
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import {
   Glass,
@@ -18,6 +18,7 @@ import {
   sceneType,
 } from '../components/Scene';
 import { AppIcon, FadeIn, IconName, Text } from '../components/ui';
+import { trackUse } from '../lib/analytics';
 import { HAZARDS } from '../lib/hazards';
 import { locate } from '../lib/locate';
 import {
@@ -48,6 +49,9 @@ const GOAL_TITLES = Object.fromEntries(
 ) as Record<Goal, string>;
 
 type Step = 'where' | 'near' | 'states' | 'quiz' | 'risks' | 'goal' | 'home';
+
+// The question counted last, so opening the page twice in a row counts once.
+let lastQuestion = '';
 
 // "Make it fit where you live." Three ways in: let the phone find you, pick a
 // state, or answer two questions about your weather. Then confirm what can
@@ -84,6 +88,17 @@ export default function Place() {
   const [people, setPeople] = useState(old?.people ?? 2);
   const [pets, setPets] = useState(old?.pets ?? 0);
   const [goal, setGoal] = useState<Goal | undefined>(old?.goal);
+
+  // First setup only: which of the four questions people reach, so we can see where they give
+  // up. Never the answers, and not how they told us where they live.
+  const question = step === 'risks' || step === 'goal' || step === 'home' ? step : 'place';
+  const settingUp = !old;
+  useEffect(() => {
+    if (settingUp && question !== lastQuestion) trackUse('setup_step', { step: question });
+    lastQuestion = question;
+    // `settingUp` turns off once the answers are saved, which isn't a new step.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [question]);
 
   const go = (next: Step) => {
     setTrail((tr) => [...tr, step]);

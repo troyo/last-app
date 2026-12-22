@@ -12,7 +12,7 @@ import { HtmlView, HtmlViewHandle } from '../../components/HtmlView';
 import { findItem, getCatalog, Item } from '../../lib/catalog';
 import { noteGuideClosed, noteGuideOpened } from '../../lib/pack-popup';
 import { noteGuideReadForRating } from '../../lib/rate';
-import { trackGuideOpen } from '../../lib/analytics';
+import { trackGuideOpen, trackUse } from '../../lib/analytics';
 import { openPaywall } from '../../lib/paywall';
 import { canOpen, useTier } from '../../lib/purchases';
 import { cardForGuide, isEasy, otherVersion, plainTitle } from '../../lib/guide-rows';
@@ -224,6 +224,10 @@ function Article({ item }: { item: Item }) {
                       stopFinding();
                       const next = stepTextSize(by);
                       setSize(next);
+                      trackUse('setting_change', {
+                        setting: 'guide_text_size',
+                        choice: TEXT_SIZE_NAMES[next],
+                      });
                       setSizeNote(TEXT_SIZE_NAMES[next]);
                       if (noteTimer.current) clearTimeout(noteTimer.current);
                       noteTimer.current = setTimeout(() => setSizeNote(null), 1600);

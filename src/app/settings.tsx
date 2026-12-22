@@ -7,6 +7,7 @@ import { useCallback, useState } from 'react';
 import { ScrollView, Switch, View } from 'react-native';
 import { guidePicture, Heading, PhotoRow, Picture, Row, Rows } from '../components/blocks';
 import { Book, BookPage, useBook } from '../components/Book';
+import { switchNight } from '../components/NightMode';
 import { sharePitch } from '../components/SharePrompt';
 import { Button, Card, Text } from '../components/ui';
 import { UpgradeHero } from '../components/UpgradeCard';
@@ -15,7 +16,7 @@ import { useLibrary } from '../lib/LibraryContext';
 import { invitesOn } from '../lib/paywall';
 import { getProfile, GOALS } from '../lib/place';
 import { getTextScale, TEXT_SCALES, useTextScale } from '../lib/text-scale';
-import { setNight, useNight, useTheme } from '../lib/theme';
+import { useNight, useTheme } from '../lib/theme';
 import { topicPicture } from '../lib/topic-pictures';
 
 // Everything you set once and rarely touch, behind the gear: your home, this phone, the app.
@@ -88,7 +89,7 @@ export default function Settings() {
           end={
             <Switch
               value={night}
-              onValueChange={setNight}
+              onValueChange={switchNight}
               accessibilityLabel="Night mode"
               trackColor={{ true: t.accent }}
             />
