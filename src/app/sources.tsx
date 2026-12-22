@@ -13,14 +13,14 @@ import { useTheme } from '../lib/theme';
 const FIRST = 8;
 
 /** One publisher. Tap it for the pages we used, each a link. */
-function Publisher(props: { by: string; items: Source[] }) {
+function Publisher(props: { by: string; items: Source[]; open: boolean; onPress: () => void }) {
   const t = useTheme();
-  const [open, setOpen] = useState(false);
+  const { open } = props;
   const n = props.items.length;
   return (
     <View>
       <Pressable
-        onPress={() => setOpen(!open)}
+        onPress={props.onPress}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         style={({ pressed }) => [s.row, pressed && { opacity: 0.6 }]}
@@ -58,6 +58,8 @@ export default function Sources() {
   const t = useTheme();
   const { version } = useLibrary();
   const [allCards, setAllCards] = useState(false);
+  // One open at a time: opening the next closes the last.
+  const [open, setOpen] = useState('');
   const [allGuides, setAllGuides] = useState(false);
   const groups = useMemo(() => {
     const m = new Map<string, { source: string; license: string; count: number }>();
@@ -94,7 +96,13 @@ export default function Sources() {
       </Text>
       <Rows>
         {(allCards ? publishers : publishers.slice(0, FIRST)).map((g) => (
-          <Publisher key={g.by} by={g.by} items={g.items} />
+          <Publisher
+            key={g.by}
+            by={g.by}
+            items={g.items}
+            open={open === g.by}
+            onPress={() => setOpen(open === g.by ? '' : g.by)}
+          />
         ))}
         {!allCards && more(publishers.length, () => setAllCards(true))}
       </Rows>
