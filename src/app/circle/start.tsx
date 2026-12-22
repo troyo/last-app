@@ -60,7 +60,7 @@ export default function StartCircle() {
   if (step === 'name')
     return (
       <NameStep
-        lead={'It goes on your invites.\nNext, tap Allow to pick your people.'}
+        lead={'It goes on your invites.\nNext, tap Continue to pick your people.'}
         onBack={() => setStep('home')}
         onDone={(name) => keep({ name }) && setStep('people')}
       />

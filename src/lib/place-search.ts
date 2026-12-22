@@ -34,9 +34,8 @@ const BOROUGHS = ['Manhattan', 'Brooklyn', 'Queens', 'Bronx', 'The Bronx', 'Stat
 function whereIn(p: { city?: string; area?: string; state?: string; zip?: string }) {
   const borough = p.area && BOROUGHS.includes(p.area) ? p.area : '';
   const town = borough || p.city || '';
-  const part = !borough && p.area !== p.city ? p.area : '';
   const end = [p.state, p.zip].filter(Boolean).join(' ');
-  return { town, area: [part, town, end].filter(Boolean).join(', ') };
+  return { town, area: [town, end].filter(Boolean).join(', ') };
 }
 
 /** Apple's parts in the same shape as Photon's: an address has no name, so it leads with the street. */
