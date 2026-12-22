@@ -11,7 +11,7 @@ import { Spread } from '../components/Book';
 import { Button, Card, Text } from '../components/ui';
 import type { Art } from '../lib/art';
 import { useHeading } from '../lib/compass';
-import { canLocateQuietly, followMe, locate } from '../lib/locate';
+import { JUST_NOW, canLocateQuietly, followMe, locate } from '../lib/locate';
 import { formatMiles, kindOf, Nearby, nearestHelp, PlaceKind } from '../lib/places-db';
 import { getProfile, findState } from '../lib/place';
 import { useTheme } from '../lib/theme';
@@ -81,7 +81,7 @@ export default function Closest() {
 
   const find = () => {
     setState('looking');
-    locate(60000).then((fix) => {
+    locate(60000, JUST_NOW).then((fix) => {
       if (fix) setMe([fix.lon, fix.lat]);
       setState(fix ? 'idle' : 'failed');
     });

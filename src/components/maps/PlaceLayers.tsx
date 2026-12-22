@@ -98,8 +98,10 @@ export function PlaceLayers(props: {
               'text-field': ['get', 'name'],
               'text-font': ['Noto Sans Bold'],
               'text-size': 15,
-              'text-anchor': 'top',
-              'text-offset': [0, 1.7],
+              // Under the pin, or wherever there's room when two places sit close together.
+              'text-variable-anchor': ['top', 'bottom', 'left', 'right'],
+              'text-radial-offset': 1.7,
+              'text-justify': 'auto',
               'text-max-width': 9,
             }}
             paint={NAME}
