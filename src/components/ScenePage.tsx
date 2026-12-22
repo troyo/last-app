@@ -1,14 +1,14 @@
 // A page under the cabin picture: a title in the sky, and the page sliding up over the lake.
 // Power's out, Settings and the other calm pages share it, so they feel like one place.
 import { router, useFocusEffect } from 'expo-router';
-import { ReactNode, Ref, useCallback, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ReactNode, useCallback, useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../lib/theme';
 import { RoundButton } from './blocks';
 import { Book, BOOK_EDGE, BookPage, SPINE, useBook, useBookPages } from './Book';
 import { HomeScene, SceneName } from './HomeScene';
-import { TAB_PAGE, Text } from './ui';
+import { Text } from './ui';
 
 export const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -21,8 +21,6 @@ export function ScenePage(props: {
   first: ReactNode;
   /** What follows it, or the right page. */
   rest?: ReactNode;
-  /** One of the pages in the tab bar: no way back, and room for the bar at the bottom. */
-  tab?: { right?: ReactNode; scroller: Ref<React.ComponentRef<typeof ScrollView>> };
 }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
@@ -53,11 +51,10 @@ export function ScenePage(props: {
         }}
       >
         <View style={s.head}>
-          {!props.tab && <RoundButton solid icon="chevron-back" label="Back" onPress={goBack} />}
+          <RoundButton solid icon="chevron-back" label="Back" onPress={goBack} />
           <Text accessibilityRole="header" style={s.title}>
             {props.title}
           </Text>
-          {props.tab?.right}
         </View>
         {props.under}
       </View>
@@ -73,29 +70,16 @@ export function ScenePage(props: {
             <View style={s.page}>{props.first}</View>
           </BookPage>
         }
-        right={
-          <BookPage
-            ref={props.tab?.scroller}
-            top={props.tab && TAB_PAGE.top}
-            contentContainerStyle={{ gap: 14 }}
-          >
-            {props.rest}
-          </BookPage>
-        }
+        right={<BookPage contentContainerStyle={{ gap: 14 }}>{props.rest}</BookPage>}
       />
     );
 
-  // In a tab, iPhone adds the room for the clock and the tab bar itself, as on Home. The clock's
-  // room is taken back so the picture reaches the top.
-  const auto = !!props.tab && Platform.OS === 'ios';
   return (
     <ScrollView
-      ref={props.tab?.scroller}
       style={{ flex: 1, backgroundColor: t.solid }}
-      contentInsetAdjustmentBehavior={props.tab ? 'always' : 'never'}
-      scrollToOverflowEnabled={auto}
+      contentInsetAdjustmentBehavior="never"
     >
-      <View style={{ marginTop: auto ? -insets.top : 0 }}>{scene}</View>
+      {scene}
       <View style={[s.sheet, { backgroundColor: t.solid, borderColor: t.cardEdge }]}>
         <View
           style={[
@@ -103,7 +87,7 @@ export function ScenePage(props: {
             {
               paddingLeft: 18 + insets.left,
               paddingRight: 18 + insets.right,
-              paddingBottom: (auto ? 0 : insets.bottom) + (props.tab ? TAB_PAGE.bottom : 40),
+              paddingBottom: insets.bottom + 40,
             },
           ]}
         >

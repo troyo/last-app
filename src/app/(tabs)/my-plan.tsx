@@ -4,9 +4,9 @@
 
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, useScrollToTop } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useCallback, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   guidePicture,
   Heading,
@@ -16,14 +16,13 @@ import {
   RoundButton,
   Row,
   Rows,
+  TabHead,
   Tiles,
 } from '../../components/blocks';
-import { useBook } from '../../components/Book';
-import { sceneNow } from '../../components/HomeScene';
+import { Book, BookPage, useBook } from '../../components/Book';
 import { needPicture, needTitle, nextNeeds, tickNeed, useNeedSheet } from '../../components/NextUp';
 import { Box } from '../../components/PowerOut';
-import { ScenePage } from '../../components/ScenePage';
-import { Button, Card, ColorIcon, TabPage, Text, Tile } from '../../components/ui';
+import { Button, Card, ColorIcon, TAB_PAGE, TabPage, Text, Tile } from '../../components/ui';
 import { HAZARD_ART } from '../../lib/art';
 import { getChecklists, goalChecklist, progressOf } from '../../lib/checklists';
 import { HAZARDS } from '../../lib/hazards';
@@ -36,15 +35,9 @@ import { topicPicture } from '../../lib/topic-pictures';
 export default function MyPlan() {
   const t = useTheme();
   const book = useBook();
-  const insets = useSafeAreaInsets();
-  // Tapping the tab again jumps back to the top, which on iPhone is above zero (see Home).
+  const narrow = useWindowDimensions().width < 350;
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const y = Platform.OS === 'ios' && !book ? -insets.top : 0;
-  const top = useRef({ scrollToTop: () => {} });
-  useEffect(() => {
-    top.current.scrollToTop = () => scroller.current?.scrollTo({ y, animated: true });
-  }, [y]);
-  useScrollToTop(top);
+  useScrollToTop(scroller);
   const [, bump] = useState(0);
   const redraw = useCallback(() => bump((n) => n + 1), []);
   useFocusEffect(redraw); // ticks and answers may have changed on another page
@@ -71,14 +64,14 @@ export default function MyPlan() {
           style={{ gap: 14 }}
         >
           <View style={s.row}>
-            <ColorIcon name="family" size={58} />
+            <ColorIcon name="family" size={50} />
             <View style={{ flex: 1 }}>
-              <Text style={{ color: t.text, fontSize: 20, fontWeight: '800', lineHeight: 26 }}>
+              <Text style={{ color: t.text, fontSize: 19, fontWeight: '800', lineHeight: 25 }}>
                 Ready for {list.title}
               </Text>
               <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>{who}</Text>
             </View>
-            <Text style={{ color: t.accent, fontSize: 17, fontWeight: '800' }}>Edit</Text>
+            <Text style={{ color: t.accent, fontSize: 17, fontWeight: '800' }}>Change</Text>
           </View>
           <View style={s.row}>
             <View style={[s.bar, { backgroundColor: t.border }]}>
@@ -114,9 +107,13 @@ export default function MyPlan() {
             accessibilityLabel={`${needTitle(need.item)}. See why it matters`}
             style={({ pressed }) => [s.what, pressed && { opacity: 0.7 }]}
           >
-            <Picture source={needPicture(need.item.id)} style={s.photo} />
+            <Picture
+              source={needPicture(need.item.id)}
+              style={[s.photo, narrow && { width: 80 }]}
+            />
             <Text
-              style={{ color: t.text, fontSize: 17, fontWeight: '800', lineHeight: 23, flex: 1 }}
+              numberOfLines={3}
+              style={{ color: t.text, fontSize: 17, fontWeight: '800', lineHeight: 22, flex: 1 }}
             >
               {needTitle(need.item)}
             </Text>
@@ -206,31 +203,61 @@ export default function MyPlan() {
     </>
   );
 
+  const head = (
+    <TabHead
+      path="/my-plan"
+      title="My plan"
+      right={
+        <RoundButton
+          icon="settings-sharp"
+          label="Settings"
+          onPress={() => router.push('/settings')}
+        />
+      }
+    />
+  );
+
+  if (book)
+    return (
+      <TabPage tab="my-plan">
+        <Book
+          left={
+            <BookPage ref={scroller} top={TAB_PAGE.top} contentContainerStyle={s.page}>
+              {head}
+              {first}
+            </BookPage>
+          }
+          right={
+            <BookPage top={TAB_PAGE.top} contentContainerStyle={s.page}>
+              {rest}
+            </BookPage>
+          }
+        />
+        {sheet}
+      </TabPage>
+    );
+
   return (
     <TabPage tab="my-plan">
-      <ScenePage
-        scene={sceneNow()}
-        title="My plan"
-        first={first}
-        rest={rest}
-        tab={{
-          scroller,
-          right: (
-            <RoundButton
-              solid
-              icon="settings-sharp"
-              label="Settings"
-              onPress={() => router.push('/settings')}
-            />
-          ),
-        }}
-      />
+      <SafeAreaView edges={['top']} style={{ flex: 1 }}>
+        <ScrollView
+          ref={scroller}
+          contentContainerStyle={s.wrap}
+          contentInsetAdjustmentBehavior="always"
+        >
+          {head}
+          {first}
+          {rest}
+        </ScrollView>
+      </SafeAreaView>
       {sheet}
     </TabPage>
   );
 }
 
 const s = StyleSheet.create({
+  page: { gap: 12 },
+  wrap: { paddingHorizontal: 18, paddingTop: 14, gap: 12, paddingBottom: TAB_PAGE.bottom },
   row: { flexDirection: 'row', alignItems: 'center', gap: 13 },
   need: {
     flexDirection: 'row',
@@ -241,6 +268,6 @@ const s = StyleSheet.create({
   },
   what: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 13, padding: 10 },
   photo: { width: 104, height: 76, borderRadius: 14, overflow: 'hidden' },
-  tick: { alignSelf: 'stretch', width: 62, alignItems: 'center', justifyContent: 'center' },
+  tick: { alignSelf: 'stretch', width: 54, alignItems: 'center', justifyContent: 'center' },
   bar: { flex: 1, height: 10, borderRadius: 5, overflow: 'hidden' },
 });

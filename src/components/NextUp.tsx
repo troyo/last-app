@@ -134,8 +134,25 @@ export function nextNeeds(n: number, list: Checklist = goalChecklist()): Need[] 
   return out;
 }
 
-/** "42 gallons of stored water", without "for your 3 people": it is their list already. */
-export const needTitle = (item: Item) => item.text.replace(/ for your .*(people|person)$/, '');
+// Lines too long for a row even with the examples taken off. The panel shows the full line.
+const SHORT: Record<string, string> = {
+  bleach: 'Plain bleach and a dropper',
+  papers: 'Copies of ID and insurance papers',
+  otc: 'Pain, stomach and allergy medicine',
+  basics: 'Peanut butter, oil, salt and sugar',
+  bedding: 'Sleeping bags or warm blankets',
+  ors: 'Oral rehydration salts',
+  neighbors: 'A plan to check on neighbors',
+  meet: 'A meeting place for your family',
+  numbers: 'A list of phone numbers on paper',
+};
+/** A line short enough for a row: "42 gallons of stored water", without who it's for or examples. */
+export const needTitle = (item: Item) =>
+  SHORT[item.id] ??
+  item.text
+    .replace(/ for your .*(people|person)$/, '')
+    .replace(/ \(.*\)/, '')
+    .replace(/: .*/, '');
 
 /** Ticks a line, and says so with a way to take it back. */
 export function tickNeed(need: Need, redraw: () => void) {
