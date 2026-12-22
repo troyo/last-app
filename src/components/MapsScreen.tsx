@@ -184,7 +184,10 @@ export function MapsScreen() {
           </View>
         </Card>
       )}
-
+    </>
+  );
+  const help = (
+    <>
       {/* ----- Closest help: built in, no download needed ----- */}
       {!from && (
         <>
@@ -208,7 +211,7 @@ export function MapsScreen() {
                     ? 'Allow it for Last App'
                     : finding === 'failed'
                       ? 'Go where you can see the sky'
-                      : 'Hospital, shelter, water'
+                      : 'Hospital, fire station, water'
               }
               end={
                 finding === 'looking' ? (
@@ -346,8 +349,8 @@ export function MapsScreen() {
     </>
   );
 
-  // Open like a book: the map you'd reach for first on the left page, the rest of your maps
-  // and the places near you on the right.
+  // Open like a book: the map you'd reach for first on the left page, the places near you
+  // and the rest of your maps on the right.
   if (book)
     return (
       <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: t.bg }}>
@@ -366,6 +369,7 @@ export function MapsScreen() {
               contentContainerStyle={[s.wrap, { paddingTop: 62 }]}
               showsVerticalScrollIndicator={false}
             >
+              {help}
               {rest}
             </ScrollView>
           }
@@ -378,6 +382,7 @@ export function MapsScreen() {
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: t.bg }}>
       <ScrollView ref={scroller} contentContainerStyle={s.wrap}>
         {front}
+        {help}
         {rest}
       </ScrollView>
       {panels}

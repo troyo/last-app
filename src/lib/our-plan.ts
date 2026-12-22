@@ -180,7 +180,7 @@ export function planText(p: OurPlan): string {
     return kept.length ? `${title}\n${kept.map((x) => `- ${x}`).join('\n')}` : '';
   };
   return [
-    'What to do if the grid goes down. Save this on your phone or print it.',
+    'Our emergency plan. Save this on your phone or print it.',
     part('LEAVE NOW IF', LEAVE_IF),
     part(
       'IF YOU STAY, THE FIRST HOUR',

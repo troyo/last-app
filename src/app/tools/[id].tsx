@@ -14,7 +14,7 @@ import {
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 import { guidePicture, Heading, PhotoTile, Picture, Tiles } from '../../components/blocks';
 import { Book, useBook } from '../../components/Book';
-import { AppIcon, Button, Card, Text } from '../../components/ui';
+import { Button, Card, ColorIcon, Text } from '../../components/ui';
 import { pointWords, useHeading } from '../../lib/compass';
 import { Fix, locate } from '../../lib/locate';
 import { flashes, toMorse } from '../../lib/morse';
@@ -192,7 +192,7 @@ function Light() {
       }
     >
       <Card style={s.center}>
-        <AppIcon name="lightbulb-on" size={44} color={t.accent} />
+        <ColorIcon name="torch" size={64} />
         <Text style={{ color: t.text, fontSize: 17, lineHeight: 24, textAlign: 'center' }}>
           Turns your whole screen white, like a small lamp. Good for reading, finding things, or
           lighting a room a little.
@@ -455,7 +455,7 @@ function Where() {
         </Card>
       ) : (
         <Card style={s.center}>
-          <AppIcon name="crosshairs-gps" size={44} color={t.accent} />
+          <ColorIcon name="where" size={64} />
           <Text style={{ color: t.text, fontSize: 17, lineHeight: 24, textAlign: 'center' }}>
             Your phone can find where you are from satellites. It works with no cell signal and no
             Wi-Fi.
@@ -515,7 +515,7 @@ function Daylight() {
     return (
       <Page>
         <Card style={s.center}>
-          <AppIcon name="weather-sunset" size={44} color={t.accent} />
+          <ColorIcon name="daylight" size={64} />
           <Text style={{ color: t.text, fontSize: 17, lineHeight: 24, textAlign: 'center' }}>
             To work out when it gets dark, the app needs to know roughly where you are.
           </Text>
