@@ -7,7 +7,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Heading, Row, Rows } from '../../components/blocks';
-import { howFor } from '../../components/NextUp';
+import { howFor, useNeedSheet } from '../../components/NextUp';
 import { ShareRow } from '../../components/ShareCard';
 import { Card, Text } from '../../components/ui';
 import {
@@ -23,13 +23,14 @@ import { useTheme } from '../../lib/theme';
 import { Book, BookPage, useBook } from '../../components/Book';
 
 // One checklist. Tap a line to tick it; it's remembered on this phone.
-// "Why?" on a line opens a short, plain explanation of why it matters, and the way to its guide.
+// "Why?" on a line slides up the same panel My plan uses: a picture, why it matters, the way to
+// its guide. Nothing opens inside the list, so every line keeps its size and place.
 export default function ChecklistScreen() {
   const t = useTheme();
   const book = useBook();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [, refresh] = useState(0);
-  const [open, setOpen] = useState<string | null>(null);
+  const { sheet, show } = useNeedSheet(() => refresh((n) => n + 1));
   const list = findChecklist(id);
   if (!list) return null;
   const p = progressOf(list);
@@ -50,7 +51,6 @@ export default function ChecklistScreen() {
         {g.items.map((item, i) => {
           const key = itemKey(list.id, item.id);
           const on = isDone(key);
-          const showWhy = open === key;
           const how = howFor(item.id);
           return (
             <View
@@ -93,37 +93,18 @@ export default function ChecklistScreen() {
                 </Pressable>
                 {(item.why || how) && (
                   <Pressable
-                    onPress={() =>
-                      item.why ? setOpen(showWhy ? null : key) : router.push(`/help/${how}`)
-                    }
+                    onPress={() => show({ list, item })}
                     hitSlop={8}
                     accessibilityRole="button"
                     accessibilityLabel={`${item.why ? 'Why' : 'How'}: ${item.text}`}
                     style={s.whyBtn}
                   >
                     <Text style={{ color: t.accent, fontSize: 16, fontWeight: '800' }}>
-                      {showWhy ? 'Close' : item.why ? 'Why?' : 'How?'}
+                      {item.why ? 'Why?' : 'How?'}
                     </Text>
                   </Pressable>
                 )}
               </View>
-              {showWhy && (
-                <View style={[s.why, { backgroundColor: t.soft }]}>
-                  <Text style={{ color: t.text, fontSize: 15, lineHeight: 22 }}>{item.why}</Text>
-                  {how && (
-                    <Pressable
-                      onPress={() => router.push(`/help/${how}`)}
-                      accessibilityRole="button"
-                      style={s.how}
-                    >
-                      <Text style={{ color: t.accent, fontSize: 16, fontWeight: '800' }}>
-                        Show me how
-                      </Text>
-                      <Ionicons name="chevron-forward" size={18} color={t.accent} />
-                    </Pressable>
-                  )}
-                </View>
-              )}
             </View>
           );
         })}
@@ -216,6 +197,7 @@ export default function ChecklistScreen() {
           {foot}
         </ScrollView>
       )}
+      {sheet}
     </>
   );
 }
@@ -238,8 +220,9 @@ const s = StyleSheet.create({
   group: { fontSize: 18, fontWeight: '800' },
   badge: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999 },
   badgeText: { fontSize: 15, fontWeight: '800', color: '#3D2A00' },
-  line: { flexDirection: 'row', alignItems: 'center' },
-  item: { flex: 1, flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 13 },
+  // Room for three lines of words, so short and long ones are the same height.
+  line: { flexDirection: 'row', alignItems: 'stretch', minHeight: 72 },
+  item: { flex: 1, flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 3 },
   box: {
     width: 26,
     height: 26,
@@ -249,7 +232,5 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   itemText: { flex: 1, fontSize: 16, lineHeight: 22 },
-  whyBtn: { minWidth: 52, height: 44, alignItems: 'flex-end', justifyContent: 'center' },
-  how: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 },
-  why: { marginLeft: 38, marginBottom: 12, padding: 12, borderRadius: 14 },
+  whyBtn: { minWidth: 52, minHeight: 44, alignItems: 'flex-end', justifyContent: 'center' },
 });

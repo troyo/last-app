@@ -9,6 +9,7 @@ import {
   ScrollView,
   StyleProp,
   StyleSheet,
+  useWindowDimensions,
   View,
   ViewStyle,
 } from 'react-native';
@@ -239,7 +240,10 @@ export function Tiles(props: { across?: 2 | 3; children: ReactNode }) {
   );
 }
 
-/** A guide's own picture beside its name. */
+/**
+ * A guide's own picture beside its name. Every one is the same height, whatever it says: the
+ * words get the picture's height and no more, so a list of them always lines up.
+ */
 export function PhotoRow(props: {
   picture?: ImageSourcePropType;
   title: string;
@@ -249,18 +253,29 @@ export function PhotoRow(props: {
   strong?: boolean;
 }) {
   const t = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const scale = useTextScale() * Math.min(Math.max(fontScale, 1), 1.25);
+  // Little room for words: the name in full, and no half of a line under it.
+  const tight = scale > 1.2 || width < 350;
   return (
     <Card
       onPress={props.onPress}
-      style={[s.photoRow, props.strong && { borderColor: t.accent, borderWidth: 2 }]}
+      style={[
+        s.photoRow,
+        { minHeight: 18 + 86 * scale },
+        props.strong && { borderColor: t.accent, borderWidth: 2 },
+      ]}
     >
       <Picture source={props.picture} style={s.photo} />
       <View style={{ flex: 1 }}>
-        <Text style={{ color: t.text, fontSize: 18, fontWeight: '800', lineHeight: 23 }}>
+        <Text
+          numberOfLines={tight ? 3 : 2}
+          style={{ color: t.text, fontSize: 17, fontWeight: '800', lineHeight: 22 }}
+        >
           {props.title}
         </Text>
-        {!!props.sub && (
-          <Text style={{ color: t.muted, fontSize: 15, lineHeight: 20, marginTop: 2 }}>
+        {!!props.sub && !tight && (
+          <Text numberOfLines={2} style={{ color: t.muted, fontSize: 15, lineHeight: 20 }}>
             {props.sub}
           </Text>
         )}
@@ -282,7 +297,11 @@ export function Picture(props: {
   const source = usePicture(props.source);
   return (
     <View
-      style={[s.picture, dark && { backgroundColor: night ? '#000000' : PICTURE_DARK }, props.style]}
+      style={[
+        s.picture,
+        dark && { backgroundColor: night ? '#000000' : PICTURE_DARK },
+        props.style,
+      ]}
     >
       {!!source && (
         <Image
@@ -414,7 +433,7 @@ const s = StyleSheet.create({
     padding: 8,
     paddingRight: 14,
   },
-  photo: { width: 116, borderRadius: 16 },
+  photo: { width: 116, borderRadius: 14 },
   picture: {
     width: '100%',
     aspectRatio: 720 / 520,

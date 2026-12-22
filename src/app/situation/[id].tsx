@@ -13,6 +13,7 @@ import { SourcesCard } from '../../components/SourcesCard';
 import { Card, IconName, IconTile, Steps, Text, TitleBar } from '../../components/ui';
 import type { Art } from '../../lib/art';
 import { HAZARD_ART } from '../../lib/art';
+import { lineFor } from '../../lib/card-lines';
 import { findChecklist } from '../../lib/checklists';
 import { DIAGRAMS } from '../../lib/diagrams';
 import { HAZARDS } from '../../lib/hazards';
@@ -34,7 +35,7 @@ function rowFor(link: Link): Row | null {
           key: `help-${h.id}`,
           picture: guidePicture(h.id),
           title: h.title,
-          sub: h.when,
+          sub: lineFor(h.id),
           href: `/help/${h.id}`,
         }
       : null;
