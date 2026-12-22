@@ -14,11 +14,14 @@ export function HandsFree({
   last: boolean;
 }) {
   const t = useTheme();
-  const { hands, hearing, heard, problem, toggleHands } = talk;
+  const { hands, heard, stuck, problem, toggleHands } = talk;
+  const hearing = talk.hearing && !stuck;
   const title = hands
-    ? hearing
-      ? 'I’m listening'
-      : 'One moment…'
+    ? stuck
+      ? 'I can’t listen right now'
+      : hearing
+        ? 'I’m listening'
+        : 'One moment…'
     : problem === 'permission'
       ? 'The microphone is off'
       : problem === 'phone'
@@ -26,11 +29,13 @@ export function HandsFree({
         : 'Go hands-free';
   // Seeing the words it made out tells them it hears them, and what it got wrong.
   const sub = hands
-    ? hearing && heard
-      ? `I heard “${heard.length > 24 ? `…${heard.slice(-24)}` : heard}”`
-      : last
-      ? 'Say “done” or “repeat”'
-      : 'Say “next”, “back” or “repeat”'
+    ? stuck
+      ? `Tap ${last ? 'Done' : 'Next'} for now. I’ll keep trying.`
+      : hearing && heard
+        ? `I heard “${heard.length > 24 ? `…${heard.slice(-24)}` : heard}”`
+        : last
+          ? 'Say “done” or “repeat”'
+          : 'Say “next”, “back” or “repeat”'
     : problem === 'permission'
       ? 'Tap here, then allow Microphone and Speech Recognition'
       : problem === 'phone'

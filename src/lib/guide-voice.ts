@@ -147,6 +147,7 @@ export function useGuideVoice(props: {
   const [hands, setHands] = useState(false);
   const [hearing, setHearing] = useState(false);
   const [heard, setHeard] = useState('');
+  const [stuck, setStuck] = useState(false);
   const [quiet, setQuiet] = useState(false);
   const [problem, setProblem] = useState<HandsProblem>(null);
   // Reading waits until the microphone question is answered, so it doesn't talk over it.
@@ -163,6 +164,7 @@ export function useGuideVoice(props: {
     engine.open({
       onHearing: setHearing,
       onHeard: setHeard,
+      onStuck: setStuck,
       onCommand: (c) => onCommand.current(c),
       onFail: (why) => {
         setHands(false);
@@ -237,6 +239,8 @@ export function useGuideVoice(props: {
     hearing,
     /** The last thing it made out, shown so they can see it hears them. Never kept. */
     heard,
+    /** It keeps failing to listen. It's still trying, but they should tap for now. */
+    stuck,
     quiet,
     problem,
     toggleHands,
@@ -260,10 +264,17 @@ const WAIT = 900;
 const BREATH = 300;
 /** Listening longer than this without a word gets a fresh start: iPhones go deaf after a while. */
 const FRESH = 45000;
+/** Listening that ends sooner than this never really worked. */
+const WORKS = 3000;
+/** This many failed starts in a row, and it says so. */
+const GIVE_WORD = 3;
+/** No answer at all from the microphone for this long counts as failing too. */
+const NO_ANSWER = 6000;
 
 type Listeners = {
   onHearing: (on: boolean) => void;
   onHeard: (words: string) => void;
+  onStuck: (stuck: boolean) => void;
   onCommand: (c: Command) => void;
   onFail: (why: HandsProblem) => void;
 };
@@ -276,7 +287,10 @@ function makeEngine() {
   let turn = 0; // only the newest thing said may open the microphone when it ends
   let open = false; // the microphone, or on its way to being open
   let since = 0;
-  let failed = 0;
+  let failed = 0; // starts in a row that didn't work
+  let started = false; // this time, the microphone really opened
+  let stuck = false; // the person has been told it can't listen
+  let answer: ReturnType<typeof setTimeout> | undefined;
   let ear = makeHearing();
   let script = new Set<string>();
   let spoken = new Set<string>();
@@ -302,6 +316,13 @@ function makeEngine() {
     ear = makeHearing();
     setSound(true);
     open = true;
+    started = false;
+    clearTimeout(answer);
+    answer = setTimeout(() => {
+      setFailed(GIVE_WORD);
+      deafen();
+      retry();
+    }, NO_ANSWER);
     try {
       Ear?.start({
         lang: 'en-US',
@@ -316,8 +337,20 @@ function makeEngine() {
         iosCategory: TALK_AND_LISTEN,
       });
     } catch {
+      open = false;
+      clearTimeout(answer);
+      setFailed(failed + 1);
       retry();
     }
+  }
+
+  function setFailed(n: number) {
+    failed = n;
+    const now = n >= GIVE_WORD;
+    // One good start isn't proof: once told, they hear otherwise only when it has kept working.
+    if (now === stuck || (n > 0 && !now)) return;
+    stuck = now;
+    on?.onStuck(now);
   }
 
   function forget() {
@@ -327,6 +360,7 @@ function makeEngine() {
 
   function deafen() {
     clearTimeout(restart);
+    clearTimeout(answer);
     clearInterval(watch);
     forget();
     if (!open) return;
@@ -351,6 +385,7 @@ function makeEngine() {
   function check() {
     if (!open || !shouldListen()) return;
     const now = Date.now();
+    if (now - since > WORKS) setFailed(0);
     const silent = now - Math.max(lastSound, since) > 1500;
     if (silent && deaf < 3) deaf++;
     else if (now - Math.max(lastWord, since) < FRESH) return;
@@ -384,13 +419,13 @@ function makeEngine() {
       quietAt = Date.now();
       if (!shouldListen()) return;
       // A small tap to say "your turn", for someone not looking at the phone.
-      if (Platform.OS !== 'web')
+      if (Platform.OS !== 'web' && !stuck)
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
       clearTimeout(waiting);
       waiting = setTimeout(
         () => {
           // The voice may have taken the microphone's sound with it: open it again.
-          if (open && deaf < 3 && lastSound < quietAt + BREATH) {
+          if (open && started && deaf < 3 && lastSound < quietAt + BREATH) {
             deaf++;
             deafen();
           }
@@ -441,7 +476,7 @@ function makeEngine() {
 
   function onResult(e: ExpoSpeechRecognitionResultEvent) {
     if (!shouldListen()) return;
-    failed = 0;
+    setFailed(0);
     const now = Date.now();
     lastWord = now;
     const mix = echo(now);
@@ -493,7 +528,9 @@ function makeEngine() {
       subs = [
         Ear.addListener('start', () => {
           clearTimeout(restart);
+          clearTimeout(answer);
           open = true;
+          started = true;
           since = Date.now();
           // Started late, after the voice began again or the guide closed.
           if (!shouldListen()) return deafen();
@@ -509,7 +546,8 @@ function makeEngine() {
         Ear.addListener('end', () => {
           // Stopping by itself right after it started means something is in the way: wait longer
           // each time. (Not `open`: we stopped it ourselves.)
-          if (open) failed = Date.now() - since < 3000 ? failed + 1 : 0;
+          clearTimeout(answer);
+          if (open) setFailed(started && Date.now() - since > WORKS ? 0 : failed + 1);
           open = false;
           clearInterval(watch);
           on?.onHearing(false);
@@ -540,7 +578,7 @@ function makeEngine() {
     isOpen: () => !!on,
     setHands(next: boolean) {
       hands = next;
-      failed = 0;
+      setFailed(0);
       if (!next) deafen();
     },
     listen,
