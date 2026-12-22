@@ -144,7 +144,7 @@ export default function RootLayout() {
               options={{ headerShown: false, gestureEnabled: false, animation: 'none' }}
             />
             <Stack.Screen name="agree" options={{ headerShown: false, gestureEnabled: false }} />
-            <Stack.Screen name="ask" options={{ title: 'Ask anything' }} />
+            <Stack.Screen name="ask" options={{ title: 'Ask' }} />
             <Stack.Screen name="place" options={{ headerShown: false }} />
             <Stack.Screen name="ready" options={{ headerShown: false, gestureEnabled: false }} />
             <Stack.Screen name="hazard/[id]" options={{ title: '' }} />
