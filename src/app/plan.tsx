@@ -178,14 +178,22 @@ export default function PlanScreen() {
             left={
               <View style={{ flex: 1 }}>
                 {chips}
-                <ScrollView contentContainerStyle={s.wrap} showsVerticalScrollIndicator={false}>
+                <ScrollView
+                  bounces={false}
+                  contentContainerStyle={s.wrap}
+                  showsVerticalScrollIndicator={false}
+                >
                   {head}
                   {notes}
                 </ScrollView>
               </View>
             }
             right={
-              <ScrollView ref={page} contentContainerStyle={[s.wrap, { paddingTop: 12 }]}>
+              <ScrollView
+                bounces={false}
+                ref={page}
+                contentContainerStyle={[s.wrap, { paddingTop: 12 }]}
+              >
                 {list}
               </ScrollView>
             }
@@ -193,7 +201,7 @@ export default function PlanScreen() {
         ) : (
           <>
             {chips}
-            <ScrollView ref={page} contentContainerStyle={s.wrap}>
+            <ScrollView bounces={false} ref={page} contentContainerStyle={s.wrap}>
               {head}
               {list}
               {notes}

@@ -226,7 +226,11 @@ export default function Place() {
             )}
           </View>
 
-          <ScrollView contentContainerStyle={s.wrap} keyboardShouldPersistTaps="handled">
+          <ScrollView
+            bounces={false}
+            contentContainerStyle={s.wrap}
+            keyboardShouldPersistTaps="handled"
+          >
             {/* Each step drifts in, like the words on the first page. */}
             <FadeIn key={step} style={{ gap: 12 }}>
               {step === 'where' && (
@@ -377,8 +381,8 @@ export default function Place() {
                   </Glass>
                   <Text style={sceneType.q}>What can happen where you live?</Text>
                   <Text style={{ color: ON.soft, fontSize: 16, lineHeight: 22, marginTop: -6 }}>
-                    We checked the likely ones{state ? ` for ${findState(state)?.name}` : ''}. Add or
-                    remove any. You know your area best.
+                    We checked the likely ones{state ? ` for ${findState(state)?.name}` : ''}. Add
+                    or remove any. You know your area best.
                   </Text>
                   {HAZARDS.map((h) => (
                     <SceneOption

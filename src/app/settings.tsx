@@ -169,6 +169,7 @@ export default function Settings() {
     );
   return (
     <ScrollView
+      bounces={false}
       contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 6, gap: 14, paddingBottom: 40 }}
     >
       {first}

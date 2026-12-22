@@ -347,6 +347,7 @@ export default function Search() {
   );
   const hits = (
     <FlatList
+      bounces={false}
       contentInsetAdjustmentBehavior="always"
       data={rows}
       keyExtractor={(r) =>
@@ -557,6 +558,7 @@ export default function Search() {
 
         {!typing ? (
           <ScrollView
+            bounces={false}
             ref={scroller}
             contentContainerStyle={s.idle}
             keyboardShouldPersistTaps="handled"

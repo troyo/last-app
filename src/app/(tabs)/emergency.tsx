@@ -207,6 +207,7 @@ export default function Emergency() {
     <TabPage tab="emergency">
       <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: t.bg }}>
         <ScrollView
+          bounces={false}
           ref={scroller}
           contentContainerStyle={s.wrap}
           // Leaves room for the floating tab bar, so the last row can scroll clear of it.

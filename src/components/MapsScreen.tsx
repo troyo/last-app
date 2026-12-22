@@ -371,6 +371,7 @@ export function MapsScreen() {
         <Book
           left={
             <ScrollView
+              bounces={false}
               ref={scroller}
               contentContainerStyle={s.wrap}
               showsVerticalScrollIndicator={false}
@@ -380,6 +381,7 @@ export function MapsScreen() {
           }
           right={
             <ScrollView
+              bounces={false}
               contentContainerStyle={[s.wrap, { paddingTop: 62 }]}
               showsVerticalScrollIndicator={false}
             >
@@ -395,7 +397,7 @@ export function MapsScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView ref={scroller} contentContainerStyle={s.wrap}>
+      <ScrollView bounces={false} ref={scroller} contentContainerStyle={s.wrap}>
         {front}
         {arrow}
         {help}

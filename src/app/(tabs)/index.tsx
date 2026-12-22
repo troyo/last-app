@@ -472,6 +472,7 @@ export default function Home() {
   return (
     <TabPage tab="index" wide>
       <ScrollView
+        bounces={false}
         ref={scroller}
         style={{ flex: 1 }}
         // iPhone adds the room for the clock and the tab bar itself. It has to be asked for because

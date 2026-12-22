@@ -124,7 +124,11 @@ export function HelpCard({
           />
         )}
         {inPage && heading}
-        <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
+        <ScrollView
+          bounces={false}
+          style={{ backgroundColor: t.bg }}
+          contentContainerStyle={s.wrap}
+        >
           <Card style={{ gap: 10 }}>
             <Text style={[s.when, { color: t.text }]}>{h.when}</Text>
             <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>
@@ -152,8 +156,7 @@ export function HelpCard({
   // First aid and disasters get worse or better over days. A flat tire or a radio doesn't.
   const lasting = !h.group || ['crisis', 'outage', 'family'].includes(h.group);
   // First aid and disasters: the screen must not go dark while someone's hands are busy.
-  const urgent =
-    !h.group || h.group === 'crisis' || h.id === 'gas-smell' || h.id === 'tree-line';
+  const urgent = !h.group || h.group === 'crisis' || h.id === 'gas-smell' || h.id === 'tree-line';
 
   // On many cards the picture steps already say everything, so the written list would only
   // repeat them. The labelled drawings are only in the written list.
@@ -163,7 +166,9 @@ export function HelpCard({
     show.length === h.steps.length &&
     show.every((step, i) => stepWords(step) === h.steps[i]);
   // Nobody should meet an upgrade offer in the middle of an emergency.
-  const links = (...text: string[]) => <CardLinks text={text.join(' ')} self={h.id} free={urgent} />;
+  const links = (...text: string[]) => (
+    <CardLinks text={text.join(' ')} self={h.id} free={urgent} />
+  );
 
   // Where the advice comes from, easy to find: one line here, the full list with links below.
   const sources = (
@@ -380,7 +385,15 @@ export function HelpCard({
             <BookPage ref={scroller} safe={false} pad={18} top={4} contentContainerStyle={s.page}>
               {top}
               {show
-                ? show.map((step, i) => <ShowStepView key={i} id={id} step={step} n={i} links={links(stepWords(step))} />)
+                ? show.map((step, i) => (
+                    <ShowStepView
+                      key={i}
+                      id={id}
+                      step={step}
+                      n={i}
+                      links={links(stepWords(step))}
+                    />
+                  ))
                 : full}
             </BookPage>
           }
@@ -409,7 +422,9 @@ export function HelpCard({
         top={top}
         parts={[
           ...(show
-            ? show.map((step, i) => <ShowStepView key={i} id={id} step={step} n={i} links={links(stepWords(step))} />)
+            ? show.map((step, i) => (
+                <ShowStepView key={i} id={id} step={step} n={i} links={links(stepWords(step))} />
+              ))
             : []),
           <View key="full" style={{ gap: 12 }}>
             {/* With no pictures to walk through, the written steps are the guide. */}
@@ -604,6 +619,7 @@ function Walk(props: {
         </View>
       )}
       <ScrollView
+        bounces={false}
         ref={scroller}
         style={{ flex: 1 }}
         contentContainerStyle={s.walk}

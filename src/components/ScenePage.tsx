@@ -77,6 +77,7 @@ export function ScenePage(props: {
 
   return (
     <ScrollView
+      bounces={false}
       style={{ flex: 1, backgroundColor: t.solid }}
       contentInsetAdjustmentBehavior="never"
       onScroll={(e) => setBelow(e.nativeEvent.contentOffset.y > 156)}

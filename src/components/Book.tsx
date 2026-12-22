@@ -288,6 +288,7 @@ export function BookPage({
   const insets = useSafeAreaInsets();
   return (
     <ScrollView
+      bounces={false}
       style={{ flex: 1 }}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
@@ -326,7 +327,7 @@ export function Spread({
   const book = useBook();
   if (!book)
     return (
-      <ScrollView ref={ref} style={style} {...rest}>
+      <ScrollView bounces={false} ref={ref} style={style} {...rest}>
         {children}
       </ScrollView>
     );
@@ -336,12 +337,12 @@ export function Spread({
     <Book
       style={style}
       left={
-        <ScrollView showsVerticalScrollIndicator={false} {...rest}>
+        <ScrollView bounces={false} showsVerticalScrollIndicator={false} {...rest}>
           {all.slice(0, cut)}
         </ScrollView>
       }
       right={
-        <ScrollView ref={ref} showsVerticalScrollIndicator={false} {...rest}>
+        <ScrollView bounces={false} ref={ref} showsVerticalScrollIndicator={false} {...rest}>
           {all.slice(cut)}
         </ScrollView>
       }

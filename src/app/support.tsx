@@ -188,6 +188,7 @@ function Write() {
     <KeyboardPage>
       <View ref={frame} collapsable={false} style={{ flex: 1 }}>
         <ScrollView
+          bounces={false}
           ref={scroller}
           contentContainerStyle={s.wrap}
           keyboardShouldPersistTaps="handled"

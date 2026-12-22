@@ -43,7 +43,7 @@ export default function Agree() {
     <Scene dim={0.6}>
       <SceneSpread>
         <SceneSafe>
-          <ScrollView contentContainerStyle={s.wrap}>
+          <ScrollView bounces={false} contentContainerStyle={s.wrap}>
             <FadeIn>
               <Text style={[sceneType.title, { marginTop: 8 }]}>Before you start</Text>
               <Text style={[sceneType.lead, { marginTop: 8 }]}>

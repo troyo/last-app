@@ -834,6 +834,7 @@ export default function Paywall() {
         </View>
       )}
       <ScrollView
+        bounces={false}
         contentContainerStyle={[s.wrap, sides, tight && lean && s.wrapTight]}
         showsVerticalScrollIndicator={false}
         onContentSizeChange={(_, h) => setBodyH(h)}

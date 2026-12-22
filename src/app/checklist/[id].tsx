@@ -284,7 +284,11 @@ export default function ChecklistScreen() {
           }
         />
       ) : (
-        <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
+        <ScrollView
+          bounces={false}
+          style={{ backgroundColor: t.bg }}
+          contentContainerStyle={s.wrap}
+        >
           {head}
           {groups.map(group)}
           {foot}

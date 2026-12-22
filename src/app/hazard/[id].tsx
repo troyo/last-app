@@ -141,7 +141,11 @@ export default function HazardScreen() {
           }
         />
       ) : (
-        <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
+        <ScrollView
+          bounces={false}
+          style={{ backgroundColor: t.bg }}
+          contentContainerStyle={s.wrap}
+        >
           {doing}
           {around}
         </ScrollView>

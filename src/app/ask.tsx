@@ -458,6 +458,7 @@ export default function Ask() {
           left={
             <View style={{ flex: 1 }}>
               <ScrollView
+                bounces={false}
                 contentContainerStyle={s.wrap}
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
@@ -469,6 +470,7 @@ export default function Ask() {
           }
           right={
             <ScrollView
+              bounces={false}
               ref={scroller}
               contentContainerStyle={s.wrap}
               keyboardShouldPersistTaps="handled"
@@ -490,6 +492,7 @@ export default function Ask() {
     <KeyboardPage>
       <Stack.Screen options={{ title: 'Ask' }} />
       <ScrollView
+        bounces={false}
         ref={scroller}
         contentContainerStyle={s.wrap}
         keyboardShouldPersistTaps="handled"

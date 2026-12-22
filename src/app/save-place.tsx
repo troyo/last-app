@@ -279,6 +279,7 @@ export default function SavePlace() {
       {head}
       <View ref={boxes.frame} collapsable={false} style={{ flex: 1 }} onFocus={boxes.onFocus}>
         <ScrollView
+          bounces={false}
           contentContainerStyle={s.wrap}
           ref={scroller}
           onScroll={boxes.onScroll}

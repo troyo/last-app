@@ -274,7 +274,7 @@ export default function ShowMe() {
           right={
             <View style={{ flex: 1 }}>
               {top}
-              <ScrollView key={at} contentContainerStyle={s.bookWords}>
+              <ScrollView bounces={false} key={at} contentContainerStyle={s.bookWords}>
                 {words}
               </ScrollView>
               {tools}
@@ -298,6 +298,7 @@ export default function ShowMe() {
         {picture}
         {/* The picture stays put; a long step on a small phone scrolls under it. */}
         <ScrollView
+          bounces={false}
           key={at}
           style={[s.step, beside && { alignSelf: 'stretch', minHeight: 0 }]}
           contentContainerStyle={s.scroll}

@@ -182,7 +182,11 @@ export default function OurPlanPage() {
           }
         />
       ) : (
-        <ScrollView contentContainerStyle={s.wrap} contentInsetAdjustmentBehavior="automatic">
+        <ScrollView
+          bounces={false}
+          contentContainerStyle={s.wrap}
+          contentInsetAdjustmentBehavior="automatic"
+        >
           {choose}
           {rest}
         </ScrollView>

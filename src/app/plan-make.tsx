@@ -230,6 +230,7 @@ export default function PlanMake() {
         <KeyboardPage>
           <View ref={boxes.frame} collapsable={false} style={{ flex: 1 }} onFocus={boxes.onFocus}>
             <ScrollView
+              bounces={false}
               ref={scroller}
               onScroll={boxes.onScroll}
               scrollEventThrottle={32}

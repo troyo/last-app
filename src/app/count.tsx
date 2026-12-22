@@ -170,7 +170,7 @@ export default function CountPage() {
     );
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={s.wrap}>
+      <ScrollView bounces={false} contentContainerStyle={s.wrap}>
         {water}
         {eat}
       </ScrollView>

@@ -329,7 +329,7 @@ export default function Packs() {
 
   return (
     <>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={s.wrap}>
+      <ScrollView bounces={false} style={{ flex: 1 }} contentContainerStyle={s.wrap}>
         {status}
         {sizes}
         {rest}

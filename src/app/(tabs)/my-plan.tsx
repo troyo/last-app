@@ -390,6 +390,7 @@ export default function Prep() {
     <TabPage tab="my-plan">
       <SafeAreaView edges={['top']} style={{ flex: 1 }}>
         <ScrollView
+          bounces={false}
           ref={scroller}
           contentContainerStyle={s.wrap}
           contentInsetAdjustmentBehavior="always"

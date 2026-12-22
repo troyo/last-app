@@ -38,13 +38,18 @@ function Page(props: { children: ReactNode; tips?: ReactNode }) {
   const book = useBook();
   if (!book)
     return (
-      <ScrollView contentContainerStyle={s.wrap} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        bounces={false}
+        contentContainerStyle={s.wrap}
+        keyboardShouldPersistTaps="handled"
+      >
         {props.children}
         {props.tips}
       </ScrollView>
     );
   const page = (inside: ReactNode) => (
     <ScrollView
+      bounces={false}
       contentContainerStyle={s.wrap}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
@@ -745,7 +750,9 @@ function Watch() {
     return (
       <Page>
         <Card style={s.center}>
-          <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>Checking the air pressure…</Text>
+          <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>
+            Checking the air pressure…
+          </Text>
         </Card>
       </Page>
     );

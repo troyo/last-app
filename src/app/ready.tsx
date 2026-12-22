@@ -66,7 +66,7 @@ export default function Ready() {
       <SceneSpread>
         <SceneSafe>
           <View style={s.top} />
-          <ScrollView contentContainerStyle={s.wrap}>
+          <ScrollView bounces={false} contentContainerStyle={s.wrap}>
             {page === 'set' ? (
               <FadeIn key="set" style={s.page}>
                 {/* The app's own campfire, lit: you're ready. */}

@@ -183,7 +183,7 @@ export default function PlanCheck() {
         />
       ) : (
         <View style={{ flex: 1 }}>
-          <ScrollView ref={scroller} contentContainerStyle={s.wrap}>
+          <ScrollView bounces={false} ref={scroller} contentContainerStyle={s.wrap}>
             {count}
             {body}
           </ScrollView>

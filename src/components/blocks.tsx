@@ -470,7 +470,9 @@ export function FormPage(props: {
   if (!book)
     return (
       <View style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={s.form}>{children}</ScrollView>
+        <ScrollView bounces={false} contentContainerStyle={s.form}>
+          {children}
+        </ScrollView>
         <FloatBar label={label} note={note} disabled={disabled} onPress={onPress} />
       </View>
     );

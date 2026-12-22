@@ -1103,8 +1103,8 @@ export function AreaMap() {
         ]}
       >
         <ScrollView
+          bounces={false}
           contentContainerStyle={[s.inside, { paddingBottom: insets.bottom + 14 }]}
-          alwaysBounceVertical={false}
           showsVerticalScrollIndicator={false}
         >
           {panel}

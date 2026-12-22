@@ -215,11 +215,7 @@ export default function TopicScreen() {
       )
     ) : (
       <View style={s.empty}>
-        <Image
-          source={emptyArt}
-          style={{ width: '100%', height: 190 }}
-          resizeMode="contain"
-        />
+        <Image source={emptyArt} style={{ width: '100%', height: 190 }} resizeMode="contain" />
         <Text style={[s.emptyTitle, { color: t.text }]}>Nothing saved here yet</Text>
         <Text style={[s.emptyBody, { color: t.text }]}>
           {state.pack
@@ -289,6 +285,7 @@ export default function TopicScreen() {
   };
   const list = (header: ReactElement | null) => (
     <FlatList
+      bounces={false}
       style={{ backgroundColor: book ? undefined : t.bg }}
       contentContainerStyle={[s.list, book && { paddingBottom: insets.bottom + 32 }]}
       showsVerticalScrollIndicator={!book}

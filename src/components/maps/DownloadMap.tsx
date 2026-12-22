@@ -557,6 +557,7 @@ function TownSearch(props: { onClose: () => void; onPick: (at: LonLat) => void }
         </View>
       </View>
       <ScrollView
+        bounces={false}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 12, paddingBottom: 40 }}
