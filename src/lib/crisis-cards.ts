@@ -166,7 +166,7 @@ export const CRISIS_CARDS: QuickHelp[] = [
       'Don’t join in, even if you agree with the cause.',
       'Don’t take photos or videos. It can make you a target.',
       'Don’t argue with or try to stop looters. Things can be replaced; you can’t.',
-      'If police or soldiers stop you, don’t resist. Do what they say.',
+      'Don’t resist if police or soldiers stop you. Do what they say.',
     ],
     know: 'Being nearby or watching can be enough for police to treat you as part of the crowd. Distance is the best protection.',
   },
@@ -353,7 +353,7 @@ export const CLEANUP_CARDS: QuickHelp[] = [
     when: 'Fallen trees or branches block your way or lie on the house.',
     steps: [
       'Gear up: hard hat, safety glasses, ear protection, heavy gloves, boots that cover the ankle, and chainsaw chaps if you have them.',
-      'Look up and around first. Stay at least 10 feet from power lines, and treat every wire as live.',
+      'Look up and around first. Stay at least 10 feet from power lines overhead and 35 feet from any line that is down. Treat every wire as live.',
       'Fill the tank with the engine off, at least 10 feet from fires, sparks and cigarettes.',
       'Start the saw on the ground, with the chain brake on.',
       'Keep both hands on the handles and your feet firm and apart.',
