@@ -104,6 +104,16 @@
 // Click tracking for Google Analytics: every link tap, with App Store taps as their own event.
 (function () {
   var send = function (name, data) { if (typeof window.gtag === 'function') window.gtag('event', name, data); };
+  // Other scripts say "last-app-track" when something is used. Each kind counts once per page view, and
+  // only that it happened: never what was typed into search or a calculator, or which boxes were ticked.
+  var told = {};
+  document.addEventListener('last-app-track', function (e) {
+    var d = e.detail || {}, id = d.name + '|' + (d.once || '');
+    if (!d.name || told[id]) return;
+    told[id] = true;
+    var data = d.data || {}; data.page_path = location.pathname;
+    send(d.name, data);
+  });
   // Visits sent by an AI assistant (ChatGPT, Claude, Perplexity and so on), counted once per visit as "ai_referral".
   try {
     var from = (document.referrer.match(/^https?:\/\/([^\/]+)/) || [])[1] || '';
@@ -117,6 +127,7 @@
     }
   } catch (e) { /* private mode: skip */ }
   var where = function (a) {
+    if (a.closest('.finder')) return 'search';
     if (a.closest('.stick')) return 'sticky bar';
     if (a.closest('footer')) return 'footer';
     if (a.closest('.top')) return 'top bar';
@@ -143,6 +154,27 @@
     else if (a.host && a.host !== location.host) { data.outbound = true; send('outbound_click', data); }
     else send('link_click', data);
   }, true);
+
+  var tell = function (name, once, data) { document.dispatchEvent(new CustomEvent('last-app-track', { detail: { name: name, once: once, data: data } })); };
+  // Questions opened and the phone menu. The click comes first, so a closed one is about to open.
+  document.addEventListener('click', function (e) {
+    var top = e.target.closest && e.target.closest('summary'), box = top && top.parentNode;
+    if (!box || box.open) return;
+    var words = top.textContent.replace(/\s+/g, ' ').trim().slice(0, 100);
+    if (box.matches('.menu')) tell('menu_open');
+    else tell('faq_open', words, { faq_question: words });
+  }, true);
+  // How far down the page people get (Google counts 90% by itself).
+  var marks = [25, 50, 75], busy = false;
+  window.addEventListener('scroll', function () {
+    if (busy || !marks.length) return;
+    busy = true;
+    setTimeout(function () {
+      busy = false;
+      var full = document.documentElement.scrollHeight - window.innerHeight;
+      while (marks.length && full > 200 && (window.scrollY / full) * 100 >= marks[0]) { var m = marks.shift(); tell('scroll_depth', m, { percent_scrolled: m }); }
+    }, 250);
+  }, { passive: true });
 })();
 
 // Chimney smoke: wispy puffs that rise, curl and drift from the cabin's chimney, on top of the photo.
@@ -268,6 +300,7 @@ document.querySelectorAll('.faq').forEach(function (box) {
     li.setAttribute('tabindex', '0');
     li.setAttribute('aria-checked', saved[i] ? 'true' : 'false');
     var flip = function () {
+      document.dispatchEvent(new CustomEvent('last-app-track', { detail: { name: 'checklist_use' } }));
       var on = li.getAttribute('aria-checked') !== 'true';
       li.setAttribute('aria-checked', on ? 'true' : 'false');
       if (on) saved[i] = 1; else delete saved[i];
@@ -296,7 +329,12 @@ document.querySelectorAll('.faq').forEach(function (box) {
 (function () {
   var links = document.querySelectorAll('[data-find]');
   if (!links.length || !window.HTMLDialogElement) return;
-  var box, input, out, data, at = -1;
+  var box, input, out, data, at = -1, pause;
+  // Counts that search was used and whether anything matched, once typing stops. Never the words.
+  var count = function (found) {
+    clearTimeout(pause);
+    pause = setTimeout(function () { document.dispatchEvent(new CustomEvent('last-app-track', { detail: { name: 'site_search_use', once: found, data: { found: found } } })); }, 1500);
+  };
   var STOP = ' a an the to of in on for my me our your his her and or with without how do does can what when if it is are am was i im to from at no not help need ';
   var esc = function (t) { return t.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var norm = function (t) { return t.toLowerCase().replace(/[\u2019']/g, ''); };
@@ -323,6 +361,7 @@ document.querySelectorAll('.faq').forEach(function (box) {
     var q = input.value.trim(); at = -1;
     if (!q) { out.innerHTML = '<p>What\u2019s happening?</p>' + data.top.map(row).join(''); return; }
     var hits = find(q);
+    if (q.length > 2) count(hits.length ? 'yes' : 'no'); else clearTimeout(pause);
     out.innerHTML = hits.length ? hits.map(row).join('') : '<p>No guide matches that. Try one simple word, like \u201cwater\u201d or \u201cburn\u201d, or start here.</p>' + data.top.map(row).join('') + '<a href="/guides/"><b>See every guide</b></a>';
     out.scrollTop = 0;
   };

@@ -310,6 +310,7 @@ function head({ title, desc, url, image = '/img/og.jpg', type = 'website', extra
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
+  gtag('set', { content_group: location.pathname.split('/')[1] || 'home' });
   document.documentElement.className = 'js';
 </script>
 <meta charset="utf-8">
@@ -509,7 +510,12 @@ fs.copyFileSync(path.join(here, 'src/tools.js'), path.join(dist, 'tools.js'));
   gtag('js', new Date());
   var gone = false, go = function () { if (gone) return; gone = true; location.replace(${JSON.stringify(store)}); };
   gtag('event', 'qr_scan', { link_url: ${JSON.stringify(store)}, link_area: 'qr code', page_path: '/get/', transport_type: 'beacon', event_callback: go });
-  setTimeout(go, 900);
+  // Leave as soon as the scan has been sent, or after 2 seconds on a slow connection.
+  var wait = setInterval(function () {
+    var sent = performance.getEntriesByType('resource').some(function (r) { return /en=qr_scan/.test(r.name); });
+    if (sent) { clearInterval(wait); go(); }
+  }, 100);
+  setTimeout(go, 2000);
 </script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1571,7 +1577,7 @@ page({
 for (const [name, title] of [['privacy', 'Privacy Policy'], ['support', 'Support']]) {
   let html = fs.readFileSync(path.join(root, 'docs', `${name}.html`), 'utf8');
   html = html.slice(html.indexOf('</nav>') + 6, html.indexOf('</main>')).replace(/href="privacy\.html"/g, 'href="/privacy/"').replace(/href="support\.html"/g, 'href="/support/"').replace(/href="\.\/"/g, 'href="/"');
-  if (name === 'privacy') html += '<h2>This website</h2><p>This website (trylastapp.com) uses Google Analytics to count visits and see which pages and links people use, such as taps on the App Store button. Google may set cookies in your browser to do this. We do not ask for your name or email on this website, and this does not change how the app works: what you read and save in the app stays on your phone. You can block this with your browser settings or Google’s Analytics opt-out add-on.</p>';
+  if (name === 'privacy') html += '<h2>This website</h2><p>This website (trylastapp.com) uses Google Analytics to count visits and see which pages and links people use, such as taps on the App Store button, and that search, a calculator or a checklist was used. What you type or tick is never sent. Google may set cookies in your browser to do this. We do not ask for your name or email on this website, and this does not change how the app works: what you read and save in the app stays on your phone. You can block this with your browser settings or Google’s Analytics opt-out add-on.</p>';
   page({ url: `/${name}/`, title: `${title} | Last App`, desc: name === 'privacy' ? 'How Last App handles your information. No account, no ads in the app, and what you read and save stays on your phone.' : 'Help with Last App: restoring purchases, upgrades, downloads and using it offline.', trail: [['Home', '/'], [title, `/${name}/`]], body: `<div class="wrap"><div class="prose">${html}</div></div>`, priority: 0.3 });
 }
 
