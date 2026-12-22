@@ -43,6 +43,8 @@ const S = [
 ];
 // Film frames to use, night first, full morning last.
 const FRAME = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+// Closed, the headline sits lower, so the sun stays down for as long as the type is white.
+const FRAME_CLOSED = [0, 1, 1, 2, 3, 5, 6, 7, 8, 9];
 
 const base = (W, H) => `@font-face{font-family:I;font-weight:800;src:url(${font('InterDisplay-ExtraBold.otf')})}
 *{margin:0;box-sizing:border-box}
@@ -83,7 +85,7 @@ h1{position:relative;font-weight:800;font-size:${Math.round(118 * k)}px;line-hei
  background:linear-gradient(145deg,#3A3F3D,#0E1110 40%,#2B302E);box-shadow:0 ${40 * k}px ${120 * k}px rgba(0,20,10,.55),0 0 0 ${2 * k}px rgba(255,255,255,.18) inset}
 .sc{border-radius:${Math.round(105 * k)}px;overflow:hidden;background:#F4F7F6}
 .sc img{display:block;width:${sw}px}
-</style></head><body><img class="bg" src="${png(`${FR}/s${FRAME[i]}.png`)}"><div class="fade"></div><h1>${h}</h1>
+</style></head><body><img class="bg" src="${png(`${FR}/s${FRAME_CLOSED[i]}.png`)}"><div class="fade"></div><h1>${h}</h1>
 <div class="ph"><div class="sc"><img src="${png(`${RAW}/closed/${shot}.png`)}"></div></div></body></html>`;
 };
 

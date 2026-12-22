@@ -5,92 +5,98 @@
   {
    "clip": "01-opening",
    "start": 0,
-   "offset": 1.0,
+   "offset": 1.2,
    "head": "No power. No signal.<br>No problem."
   },
   {
    "clip": "02-map-b",
-   "start": 3.0,
-   "offset": 1.3,
+   "start": 3,
+   "offset": 1.9,
    "head": "Offline maps.<br>Walk to safety."
   },
   {
-   "clip": "02-map-b",
+   "clip": "02-map-a",
    "start": 4.7,
-   "offset": 5.8,
-   "head": null
-  },
-  {
-   "clip": "02-map-b",
-   "start": 5.6,
-   "offset": 7.7,
-   "head": null
-  },
-  {
-   "clip": "04-emergency",
-   "start": 7.8,
-   "offset": 2.2,
-   "head": "First aid,<br>step by step"
-  },
-  {
-   "clip": "04-emergency",
-   "start": 9.0,
-   "offset": 4.3,
-   "head": null
-  },
-  {
-   "clip": "05-burns",
-   "start": 11.1,
-   "offset": 1.2,
-   "head": "Pictures that<br>show you how"
-  },
-  {
-   "clip": "06-ask",
-   "start": 13.4,
-   "offset": 2.9,
-   "head": "Ask anything.<br>Get clear steps."
-  },
-  {
-   "clip": "06-ask",
-   "start": 15.4,
    "offset": 6.4,
    "head": null
   },
   {
+   "clip": "11-arrow",
+   "start": 7.2,
+   "offset": 2.6,
+   "head": "Follow the arrow.<br>No signal needed."
+  },
+  {
+   "clip": "04-emergency",
+   "start": 10.2,
+   "offset": 2.5,
+   "head": "First aid,<br>step by step"
+  },
+  {
+   "clip": "04-emergency",
+   "start": 11.3,
+   "offset": 4.8,
+   "head": null
+  },
+  {
+   "clip": "04-emergency",
+   "start": 12.3,
+   "offset": 7.4,
+   "head": null
+  },
+  {
+   "clip": "05-burns",
+   "start": 13.4,
+   "offset": 1.6,
+   "head": "Pictures that<br>show you how"
+  },
+  {
+   "clip": "06-ask",
+   "start": 15.3,
+   "offset": 6.0,
+   "head": "Ask anything.<br>Get clear steps."
+  },
+  {
+   "clip": "06-ask",
+   "start": 17.1,
+   "offset": 8.9,
+   "head": null
+  },
+  {
    "clip": "07-guides",
-   "start": 16.9,
-   "offset": 0.9,
+   "start": 18.2,
+   "offset": 1.4,
    "head": "Thousands of guides,<br>all offline"
   },
   {
    "clip": "08-power-out",
-   "start": 19.1,
-   "offset": 0.2,
+   "start": 20.2,
+   "offset": 0.6,
    "head": "Power goes out?<br>Know what to do."
   },
   {
    "clip": "09-prep",
-   "start": 21.7,
-   "offset": 0.4,
+   "start": 22.2,
+   "offset": 0.5,
    "head": "See how long<br>you can last"
   },
   {
    "clip": "09-prep",
-   "start": 23.2,
-   "offset": 5.2,
-   "speed": 2,
-   "head": null
+   "start": 23.4,
+   "offset": 5.4,
+   "head": null,
+   "speed": 2
   },
   {
    "clip": "10-tools",
-   "start": 24.8,
-   "offset": 1.1,
+   "start": 24.9,
+   "offset": 3.4,
    "head": "Tools that work<br>off the grid"
   },
   {
    "clip": "10-tools",
-   "start": 25.4,
-   "offset": 3.5,
+   "start": 25.5,
+   "offset": 8.6,
    "head": null
   }
  ]
