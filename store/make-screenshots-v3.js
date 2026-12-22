@@ -32,9 +32,9 @@ const S = (process.env.SLIDES ? JSON.parse(process.env.SLIDES) : [
   ['ask', 'Ask a question,<br>get clear steps'],
   ['guides', `${GUIDES} survival<br>how-to guides`],
   ['emergency', 'Help for every<br>emergency'],
-  ['hurricane', 'Ready for your<br>local disasters'],
+  ['power-out', 'Power goes out?<br>Know what to do.'],
   ['calculator', 'Know what your<br>home will need'],
-  ['checklist', 'Prep lists made<br>for your home'],
+  ['prep', 'See how long<br>you can last'],
 ]);
 
 const page = ([shot, h], i, W, H) => {

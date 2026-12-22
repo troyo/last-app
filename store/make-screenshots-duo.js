@@ -37,9 +37,9 @@ const S = [
   ['ask', 'Ask a question, get clear steps', 'Ask a question,<br>get clear steps'],
   ['guides', `${GUIDES} survival how-to guides`, `${GUIDES} survival<br>how-to guides`],
   ['emergency', 'Help for every emergency', 'Help for every<br>emergency'],
-  ['hurricane', 'Ready for your local disasters', 'Ready for your<br>local disasters'],
+  ['power-out', 'Power goes out? Know what to do.', 'Power goes out?<br>Know what to do.'],
   ['calculator', 'Know what your home will need', 'Know what your<br>home will need'],
-  ['checklist', 'Prep lists made for your home', 'Prep lists made<br>for your home'],
+  ['prep', 'See how long you can last', 'See how long<br>you can last'],
 ];
 // Film frames to use, night first, full morning last.
 const FRAME = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
