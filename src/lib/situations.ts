@@ -64,7 +64,7 @@ export const SITUATIONS: Situation[] = [
     title: 'Power’s out',
     blurb: 'Light, food, heat and your phone, with what’s in the house.',
     links: [
-      ...help('power', 'light', 'food-cold', 'insulin', 'cook', 'phone', 'car-charge', 'generator', 'warm', 'cool', 'store-water', 'baby-feed'),
+      ...help('power', 'light', 'food-cold', 'insulin', 'cook', 'phone', 'no-phones', 'no-cards', 'car-charge', 'generator', 'warm', 'cool', 'store-water', 'baby-feed'),
       { kind: 'checklist', id: '3-days' },
     ],
   },
@@ -91,7 +91,7 @@ export const SITUATIONS: Situation[] = [
     ],
     links: [
       ...hazard('hurricane', 'tornado', 'flood', 'winter'),
-      ...help('store-water', 'phone', 'generator', 'tree-line', 'gas-smell', 'pets'),
+      ...help('store-water', 'phone', 'no-phones', 'generator', 'tree-line', 'gas-smell', 'pets'),
       { kind: 'checklist', id: '3-days' },
     ],
   },
