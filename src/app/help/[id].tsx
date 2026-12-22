@@ -363,7 +363,7 @@ export function HelpCard({
           left={
             <BookPage ref={scroller} safe={false} pad={18} top={4} contentContainerStyle={s.page}>
               {top}
-              {show ? show.map((step, i) => <ShowStepView key={i} step={step} n={i} />) : full}
+              {show ? show.map((step, i) => <ShowStepView key={i} id={id} step={step} n={i} />) : full}
             </BookPage>
           }
           right={
@@ -390,7 +390,7 @@ export function HelpCard({
         top={top}
         parts={[
           ...(show
-            ? show.map((step, i) => <ShowStepView key={i} step={step} n={i} />)
+            ? show.map((step, i) => <ShowStepView key={i} id={id} step={step} n={i} />)
             : []),
           <View key="full" style={{ gap: 12 }}>
             {/* With no pictures to walk through, the written steps are the guide. */}
@@ -424,7 +424,7 @@ function SectionTitle({ children }: { children: string }) {
 }
 
 /** One picture step: a big picture, a few big words, and its timer or beat. */
-function ShowStepView({ step, n }: { step: ShowStep; n: number }) {
+function ShowStepView({ id, step, n }: { id: string; step: ShowStep; n: number }) {
   const t = useTheme();
   return (
     <View style={{ gap: 12 }}>

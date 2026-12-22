@@ -14,7 +14,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { ALARM, AppIcon, Card, Gradient, IconName, IconTile, PageTitle, Text } from './ui';
+import { ALARM, AppIcon, Card, ColorIcon, Gradient, IconName, IconTile, PageTitle, Text } from './ui';
+import type { Art } from '../lib/art';
 import { SHOW_ME } from '../lib/show-me';
 import { useTextScale } from '../lib/text-scale';
 import { useDark, useTheme } from '../lib/theme';
@@ -140,7 +141,9 @@ export function Rows(props: { children: ReactNode; style?: StyleProp<ViewStyle> 
 }
 
 export function Row(props: {
-  icon: IconName;
+  icon?: IconName;
+  /** A color picture in place of the icon. */
+  art?: Art;
   title: string;
   sub?: string;
   red?: boolean;
@@ -158,7 +161,11 @@ export function Row(props: {
       accessibilityLabel={props.label}
       style={({ pressed }) => [s.row, pressed && { opacity: 0.6 }]}
     >
-      <IconTile name={props.icon} hue={props.red ? 'red' : 'green'} size={42} />
+      {props.art ? (
+        <ColorIcon name={props.art} size={46} />
+      ) : (
+        <IconTile name={props.icon ?? 'help'} hue={props.red ? 'red' : 'green'} size={42} />
+      )}
       <View style={{ flex: 1 }}>
         <Text style={{ color: t.text, fontSize: 17, fontWeight: '700', lineHeight: 22 }}>
           {props.title}

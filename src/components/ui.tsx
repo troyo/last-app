@@ -3,6 +3,7 @@ import { memo, ReactNode, useEffect, useId, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
+  Image,
   Platform,
   Pressable,
   StyleProp,
@@ -17,6 +18,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { Art, ART } from '../lib/art';
 import { SYMBOL_NAME, SYMBOL_PATH } from '../lib/symbol-paths';
 import { BOOK_EDGE, SPINE, useBook, useBookPages } from './Book';
 import { TabName, TabSwipe } from './TabSwipe';
@@ -211,13 +213,43 @@ export const IconTile = memo(function IconTile(props: {
   );
 });
 
+/** A small color picture on a soft round light, so dark parts still show in dark mode. */
+export const ColorIcon = memo(function ColorIcon(props: { name: Art; size?: number }) {
+  const isDark = useDark();
+  const night = useNight();
+  const size = props.size ?? 54;
+  return (
+    <View
+      style={[
+        s.tile,
+        {
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: night ? '#2A2A2A' : isDark ? '#E3EFE9' : '#EAF6F0',
+        },
+      ]}
+    >
+      <Image
+        source={ART[props.name]}
+        accessibilityIgnoresInvertColors
+        style={{ width: size * 0.84, height: size * 0.84, opacity: night ? 0.75 : 1 }}
+        resizeMode="contain"
+      />
+    </View>
+  );
+});
+
 /**
  * A glass tile with its icon centered on top and the label centered underneath.
  * Used for every grid of choices (emergencies, situations, topics) so they all line up.
  * `alarm` fills it red, for the few things that can't wait.
  */
 export function Tile(props: {
-  icon: IconName;
+  /** Drawn when there is no color picture for it. */
+  icon?: IconName;
+  /** The small color picture, for everything but the red tiles. */
+  art?: Art;
   hue?: Hue;
   title: string;
   sub?: string;
@@ -236,7 +268,7 @@ export function Tile(props: {
   const scale = useTextScale();
   const line = props.small ? 19 : 22;
   const extra = props.sub || props.locked ? 20 : 0;
-  const base = (props.small ? 110 : 122) + extra;
+  const base = (props.small ? (props.art ? 120 : 110) : 122) + extra;
   const taller = Math.ceil((scale - 1) * (line * 2 + extra));
   const color = props.alarm ? '#FFFFFF' : t.text;
   return (
@@ -253,11 +285,15 @@ export function Tile(props: {
     >
       {props.alarm && <Gradient colors={ALARM} radius={props.small ? 21 : 23} />}
       <View>
-        <AppIcon
-          name={props.icon}
-          size={props.alarm ? 40 : 34}
-          color={props.alarm ? '#FFFFFF' : t.accent}
-        />
+        {props.art ? (
+          <ColorIcon name={props.art} />
+        ) : (
+          <AppIcon
+            name={props.icon ?? 'help'}
+            size={props.alarm ? 40 : 34}
+            color={props.alarm ? '#FFFFFF' : t.accent}
+          />
+        )}
       </View>
       <Text
         style={{

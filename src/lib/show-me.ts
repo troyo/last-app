@@ -34,6 +34,10 @@ const P = {
   burnNoIce: require('../../assets/show/ai/burn-no-ice.webp'),
   sipA: require('../../assets/show/ai/sip.webp'),
   sipB: require('../../assets/show/ai/sip.webp'),
+  // Plain water, no blanket: for heat and for drinking through the day.
+  sipWater: require('../../assets/show/ai/sip-water.webp'),
+  toothSwish: require('../../assets/show/ai/tooth-swish.webp'),
+  snakeCover: require('../../assets/show/ai/snake-cover.webp'),
   warmDrinkA: require('../../assets/show/ai/warm-drink.webp'),
   warmDrinkB: require('../../assets/show/ai/warm-drink.webp'),
   boneStill: require('../../assets/show/ai/bone-still.webp'),
@@ -468,7 +472,7 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
     { say: 'Put wet cloths on the neck, armpits and groin.', pics: [P.heatCloths] },
     {
       say: 'Fully awake? Give small sips of water. Sleepy or confused? No drinks.',
-      pics: [P.sipA, P.sipB],
+      pics: [P.sipWater],
       holdMs: 1200,
     },
   ],
@@ -523,7 +527,7 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
     },
     {
       say: 'Sip your water. Do not eat plants you don’t know.',
-      pics: [P.sipA, P.sipB],
+      pics: [P.sipWater],
       holdMs: 1200,
     },
   ],
@@ -762,7 +766,7 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
       say: 'Keep the bitten arm or leg still, level with the heart. Splint it loosely.',
       pics: [P.boneSplint],
     },
-    { say: 'Wash the bite gently. Cover it with a clean, dry cloth.', pics: [P.burnCover] },
+    { say: 'Wash the bite gently. Cover it with a clean, dry cloth.', pics: [P.snakeCover] },
     {
       say: 'Mark the edge of the swelling with a pen and write the time. Mark it again every 30 minutes.',
       pics: [P.snakeMark],
@@ -799,7 +803,7 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
     },
   ],
   cool: [
-    { say: 'Sip water all day, before you feel thirsty.', pics: [P.sipA, P.sipB], holdMs: 1200 },
+    { say: 'Sip water all day, before you feel thirsty.', pics: [P.sipWater] },
     { say: 'Put a wet cloth on your neck, wrists and head.', pics: [P.heatCloths] },
     { say: 'Close curtains on sunny windows during the day.', pics: [P.coolCurtain] },
     { say: 'Go low. The lowest floor is the coolest.', pics: [P.coolLow] },
@@ -855,7 +859,7 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
     { say: 'Add 6 level teaspoons of sugar.', pics: [P.orsSugar] },
     { say: 'Add half a level teaspoon of salt. No more.', pics: [P.orsSalt] },
     { say: 'Stir until it is clear.', pics: [P.orsStirA, P.orsStirB], holdMs: 600 },
-    { say: 'Give small sips, every minute or two.', pics: [P.sipA, P.sipB], holdMs: 1200 },
+    { say: 'Give small sips, every minute or two.', pics: [P.sipWater] },
     {
       say: 'If they vomit, wait 10 minutes. Then start again, slower.',
       pics: [P.orsWait],
@@ -1005,7 +1009,7 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
     },
   ],
   'hazard-heat': [
-    { say: 'Drink before you are thirsty.', pics: [P.sipA, P.sipB], holdMs: 1200 },
+    { say: 'Drink before you are thirsty.', pics: [P.sipWater] },
     {
       say: 'Stay in the coolest room. Close curtains by day. Open everything at night.',
       pics: [P.coolCurtain, P.coolNight],
@@ -1055,7 +1059,7 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
       pics: [P.ratServe],
     },
     { say: 'Count again every week. Change the shares early.', pics: [P.ratRecount] },
-    { say: 'Never cut water to save it.', pics: [P.sipA, P.sipB], holdMs: 1200 },
+    { say: 'Never cut water to save it.', pics: [P.sipWater] },
   ],
   sick: [
     { say: 'Give them their own space, away from the others.', pics: [P.sickApart] },
@@ -1143,7 +1147,7 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
     { say: 'Stir half a teaspoon of salt into a cup of warm water.', pics: [P.toothRinse] },
     {
       say: 'Swish it around the tooth and spit. Do this several times a day.',
-      pics: [P.sipA, P.sipB],
+      pics: [P.toothSwish],
       holdMs: 1200,
     },
     { say: 'Use thread to get out any food stuck beside the tooth.', pics: [P.toothClean] },

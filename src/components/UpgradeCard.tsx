@@ -15,6 +15,7 @@ import { dismissGiftEnded, priceOf, trialDays, usePlan, useTier } from '../lib/p
 import { useTheme } from '../lib/theme';
 import { Pitch, pitchFor } from '../lib/upgrade';
 import { AppIcon, Button, Card, Gradient, Text } from './ui';
+import { guidePicture, Picture } from './blocks';
 
 export const UPGRADE_ART = {
   medium: require('../../assets/illustrations/upgrade-medium.png'),
@@ -339,6 +340,9 @@ function useWaiting(): number {
   return Math.max(0, guideCount('large') - guideCount(state.pack));
 }
 
+/** The guides whose pictures show on that card. All three need Unlimited. */
+const HERO_GUIDES = ['flat-tire', 'solar-phone', 'camp-sleep'];
+
 /**
  * The upgrade card at the top of Home for people on the free plan: how many guides they have
  * out of the whole library, and one green button. Calm on purpose: no meter (the plan card
@@ -373,22 +377,27 @@ export function UpgradeHero() {
   const all = guideCount('large');
   const have = all - p.extra;
   return (
-    <Card
-      onPress={() => openPaywall('home')}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 }}
-    >
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ color: t.text, fontWeight: '800', fontSize: 18, lineHeight: 23 }}>
-          {have.toLocaleString()} of {all.toLocaleString()} guides
-        </Text>
-        <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>
-          Get the other {p.extra.toLocaleString()} too.
-        </Text>
+    <Card onPress={() => openPaywall('home')} style={{ padding: 0, overflow: 'hidden' }}>
+      {/* A look at what is inside, from guides that really are in Unlimited. */}
+      <View style={{ flexDirection: 'row', gap: 2 }}>
+        {HERO_GUIDES.map((id) => (
+          <Picture key={id} source={guidePicture(id)} style={{ flex: 1, borderRadius: 0 }} />
+        ))}
       </View>
-      <View style={[s.heroPill, { backgroundColor: t.accent }]}>
-        <Text style={{ color: t.accentText, fontWeight: '800', fontSize: 15 }}>
-          {days > 0 ? 'Try for free' : 'Get it'}
-        </Text>
+      <View style={s.heroRow}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={{ color: t.text, fontWeight: '800', fontSize: 18, lineHeight: 23 }}>
+            {have.toLocaleString()} of {all.toLocaleString()} guides
+          </Text>
+          <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>
+            Get the other {p.extra.toLocaleString()} too.
+          </Text>
+        </View>
+        <View style={[s.heroPill, { backgroundColor: t.accent }]}>
+          <Text style={{ color: t.accentText, fontWeight: '800', fontSize: 16 }}>
+            {days > 0 ? 'Try for free' : 'Get it'}
+          </Text>
+        </View>
       </View>
     </Card>
   );
@@ -453,7 +462,8 @@ const s = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
   },
   nudgeArt: { width: 44, height: 44 },
-  heroPill: { paddingVertical: 9, paddingHorizontal: 16, borderRadius: 999 },
+  heroRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, paddingLeft: 16 },
+  heroPill: { paddingVertical: 12, paddingHorizontal: 18, borderRadius: 999 },
   nudgeGo: {
     width: 28,
     height: 28,

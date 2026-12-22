@@ -18,7 +18,7 @@ export default function TextSize() {
       {TEXT_SCALES.map((size, i) => {
         const on = i === at;
         // The page is already drawn at the chosen size, so undo that to show each one's own.
-        const px = (n: number) => (n * size.scale) / now;
+        const px = (n: number) => (n * size.by) / now;
         return (
           <Pressable
             key={size.name}

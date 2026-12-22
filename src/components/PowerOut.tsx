@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { createContext, ReactNode, useContext, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { guidePicture, Heading, Picture, Row, Rows, Sheet, Tiles } from './blocks';
-import { AppIcon, Button, Card, IconName, Text, Tile } from './ui';
+import { AppIcon, Button, Card, Text, Tile } from './ui';
 import {
   FREEZER_HOURS,
   FRIDGE_HOURS,
@@ -16,6 +16,7 @@ import {
   useMinute,
   useOutage,
 } from '../lib/power-out';
+import { CARD_ART } from '../lib/art';
 import { useTheme } from '../lib/theme';
 import { say } from './Floats';
 
@@ -176,13 +177,13 @@ export function Box({ on }: { on: boolean }) {
   );
 }
 
-const NEEDS: [string, IconName, string][] = [
-  ['light', 'lightbulb-on', 'Make light'],
-  ['cook', 'pot-steam', 'Cook food'],
-  ['cool', 'fan-off', 'Stay cool'],
-  ['warm', 'radiator-off', 'Stay warm'],
-  ['toilet', 'toilet', 'Use the toilet'],
-  ['phone', 'battery-charging', 'Save my phone'],
+const NEEDS: [string, string][] = [
+  ['light', 'Make light'],
+  ['cook', 'Cook food'],
+  ['cool', 'Stay cool'],
+  ['warm', 'Stay warm'],
+  ['toilet', 'Use the toilet'],
+  ['phone', 'Save my phone'],
 ];
 
 /** Is the food safe, the one thing that can kill you, and the guides people need. */
@@ -254,11 +255,10 @@ export function OutageMore({ outage }: { outage: Outage }) {
       </Card>
       <Heading>What do you need?</Heading>
       <Tiles across={2}>
-        {NEEDS.map(([id, icon, title]) => (
+        {NEEDS.map(([id, title]) => (
           <Tile
             key={id}
-            icon={icon}
-            hue="green"
+            art={CARD_ART[id]}
             title={title}
             onPress={() => router.push(`/help/${id}`)}
           />

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, useScrollToTop } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Heading, Row, Rows, TabHead, Tiles } from '../../components/blocks';
 import { PickUp } from '../../components/PickUp';
@@ -16,6 +16,7 @@ import {
   HURT,
   URGENT,
 } from '../../lib/emergency-tiles';
+import { CARD_ART, HAZARD_ART } from '../../lib/art';
 import { HAZARDS } from '../../lib/hazards';
 import { getProfile } from '../../lib/place';
 import { useLeftOff } from '../../lib/left-off';
@@ -41,7 +42,6 @@ export default function Emergency() {
   // Tapping the Emergency tab again jumps back to the top.
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   useScrollToTop(scroller);
-  const hurtAt = useRef(0);
   // Your place may have changed while this tab was out of view.
   const [, refresh] = useState(0);
   useFocusEffect(useCallback(() => refresh((n) => n + 1), []));
@@ -59,6 +59,7 @@ export default function Emergency() {
         small
         alarm={alarm}
         icon={iconOf(c)}
+        art={alarm ? undefined : CARD_ART[c.id]}
         title={c.title}
         label={`${c.title}. ${findQuickHelp(c.id)?.when ?? ''}`}
         onPress={() => open(c.id)}
@@ -75,41 +76,40 @@ export default function Emergency() {
       <TabHead path="/emergency" title="What’s happening?" />
       <PickUp left={left} onPress={open} />
       <Tiles>{tiles(URGENT, true)}</Tiles>
-      <Rows>
-        <Row
-          icon="medical-bag"
-          red
-          title="Hurt or sick another way"
-          sub="Burns, broken bones, bites and more"
-          end={<Ionicons name="arrow-down" size={22} color={t.muted} />}
-          onPress={() => scroller.current?.scrollTo({ y: hurtAt.current - 10, animated: true })}
-        />
-        <Row
-          icon="question"
-          red
-          title="Not sure what’s wrong?"
-          sub="Answer 3 quick questions"
-          onPress={sit('hurt')}
-        />
-      </Rows>
+      <Pressable
+        onPress={sit('hurt')}
+        accessibilityRole="button"
+        accessibilityLabel="Not sure what’s wrong? Answer 3 quick questions"
+        style={({ pressed }) => [
+          s.unsure,
+          { backgroundColor: t.dangerTint },
+          pressed && { opacity: 0.7 },
+        ]}
+      >
+        <AppIcon name="question" size={24} color={t.bad} />
+        <Text style={{ color: t.bad, fontSize: 18, fontWeight: '800', flex: 1 }}>
+          Not sure what’s wrong?
+        </Text>
+        <Ionicons name="chevron-forward" size={20} color={t.bad} />
+      </Pressable>
       <Heading>Something’s wrong around you</Heading>
       <Tiles>
-        <Tile small icon="power-off" title="Power’s out" onPress={powerOut} />
-        <Tile small icon="water-off" title="No water" onPress={sit('water')} />
+        <Tile small art="bulb" title="Power’s out" onPress={powerOut} />
+        <Tile small art="nowater" title="No water" onPress={sit('water')} />
         <Tile
           small
-          icon="weather-lightning-rainy"
+          art="storm"
           title="Storm coming"
           onPress={sit('storm')}
         />
-        <Tile small icon="exit-run" title="Need to leave" onPress={sit('leave')} />
+        <Tile small art="leave" title="Need to leave" onPress={sit('leave')} />
         <Tile
           small
-          icon="thermometer-alert"
+          art="hotcold"
           title="Too hot or too cold"
           onPress={sit('temp')}
         />
-        <Tile small icon="compass" title="Lost outdoors" onPress={() => open('lost')} />
+        <Tile small art="lost" title="Lost outdoors" onPress={() => open('lost')} />
       </Tiles>
       <Text
         style={{
@@ -123,10 +123,8 @@ export default function Emergency() {
       >
         If your phone works, call for help first.
       </Text>
-      <View style={{ gap: 12 }} onLayout={(e) => (hurtAt.current = e.nativeEvent.layout.y)}>
-        <Heading>Hurt or sick</Heading>
-        <Tiles>{tiles(HURT)}</Tiles>
-      </View>
+      <Heading>Hurt or sick</Heading>
+      <Tiles>{tiles(HURT)}</Tiles>
     </>
   );
   const more = (
@@ -138,6 +136,7 @@ export default function Emergency() {
             key={h.id}
             small
             icon={h.icon}
+            art={HAZARD_ART[h.id]}
             title={h.title.replace(' and deep cold', '')}
             onPress={() => router.push(`/hazard/${h.id}`)}
           />
@@ -243,6 +242,14 @@ export default function Emergency() {
 const s = StyleSheet.create({
   page: { gap: 12 },
   wrap: { paddingHorizontal: 18, paddingTop: 14, gap: 12, paddingBottom: TAB_PAGE.bottom },
+  unsure: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 56,
+    paddingHorizontal: 18,
+    borderRadius: 28,
+  },
   find: {
     flexDirection: 'row',
     alignItems: 'center',
