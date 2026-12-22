@@ -11,13 +11,13 @@ import { AppIcon, Text } from '../ui';
 // the phone, kept as a file, and shown instantly after that. A tap on it opens the full map.
 
 const FOLDER = new Directory(Paths.document, 'map-pictures');
-const fileFor = (b: Bounds) =>
+const fileFor = (b: Bounds, size = '') =>
   new File(
     FOLDER,
     `${b
       .map((n) => n.toFixed(4))
       .join('_')
-      .replace(/[^0-9_-]/g, 'p')}.png`,
+      .replace(/[^0-9_-]/g, 'p')}${size}.png`,
   );
 
 // Pictures already made this session, so switching maps never waits.
@@ -49,19 +49,27 @@ function edgeIn(area: Bounds, view: Bounds, w: number, h: number) {
   };
 }
 
-export function AreaPreview(props: { bounds: Bounds; height: number }) {
+export function AreaPreview(props: {
+  bounds: Bounds;
+  height: number;
+  /** For a small tile: its exact width. Left out, it fills the page. */
+  width?: number;
+  /** Not on the phone yet: no "Works offline" badge, and the picture isn't kept. */
+  unsaved?: boolean;
+}) {
   const t = useTheme();
   const { width: screen } = useWindowDimensions();
   // The card is about as wide as the page; Duo's book layout uses half of a wide screen.
-  const width = Math.round(Math.min(screen - 40, 560));
-  const key = props.bounds.join(',');
+  const width = Math.round(props.width ?? Math.min(screen - 40, 560));
+  const size = props.width ? `_${width}x${props.height}` : '';
+  const key = props.bounds.join(',') + size;
   const [uri, setUri] = useState<string | undefined>(() => made.get(key));
 
   useEffect(() => {
     if (made.has(key)) return setUri(made.get(key));
     let live = true;
     (async () => {
-      const file = fileFor(props.bounds);
+      const file = fileFor(props.bounds, size);
       if (file.exists) {
         made.set(key, file.uri);
         if (live) setUri(file.uri);
@@ -75,6 +83,10 @@ export function AreaPreview(props: { bounds: Bounds; height: number }) {
           height: props.height,
           output: 'file',
         });
+        if (props.unsaved) {
+          if (live) setUri(tmp);
+          return;
+        }
         if (!FOLDER.exists) FOLDER.create({ intermediates: true, idempotent: true });
         new File(tmp).copy(file);
         made.set(key, file.uri);
@@ -103,23 +115,25 @@ export function AreaPreview(props: { bounds: Bounds; height: number }) {
           <AppIcon name="map" size={56} color={t.good} />
         </View>
       )}
-      {/* Says plainly that this one is on the phone. */}
-      <View style={{ position: 'absolute', left: 12, top: 12 }}>
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 5,
-            backgroundColor: '#FFFFFF',
-            borderRadius: 12,
-            paddingHorizontal: 10,
-            paddingVertical: 5,
-          }}
-        >
-          <AppIcon name="offline-pin" size={17} color="#0B6B4F" />
-          <Text style={{ color: '#0B6B4F', fontSize: 15, fontWeight: '800' }}>Works offline</Text>
+      {/* Says plainly that this one is on the phone. A small tile says it underneath. */}
+      {!props.width && (
+        <View style={{ position: 'absolute', left: 12, top: 12 }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 5,
+              backgroundColor: '#FFFFFF',
+              borderRadius: 12,
+              paddingHorizontal: 10,
+              paddingVertical: 5,
+            }}
+          >
+            <AppIcon name="offline-pin" size={17} color="#0B6B4F" />
+            <Text style={{ color: '#0B6B4F', fontSize: 15, fontWeight: '800' }}>Works offline</Text>
+          </View>
         </View>
-      </View>
+      )}
     </View>
   );
 }

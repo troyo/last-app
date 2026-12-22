@@ -1,4 +1,3 @@
-import { checkMapLimit } from '../../lib/map-limit';
 import {
   Camera,
   CameraRef,
@@ -179,7 +178,6 @@ export function AreaMap() {
   const closestSaved = plain ? closestFirst(saved, center)[0] : undefined;
   const here = plain ? labelArea(boxAround(center, 4) as Bounds) : undefined;
   const saveHere = () =>
-    checkMapLimit() &&
     router.replace({
       pathname: '/map-download',
       params: { lon: center[0], lat: center[1], then: 'view' },

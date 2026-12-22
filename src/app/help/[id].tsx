@@ -138,7 +138,7 @@ export function HelpCard({
               Unlimited opens this guide and the whole library, saved on your phone for when there
               is no signal.
             </Text>
-            <Button label={tryLabel()} onPress={() => openPaywall('guide')} />
+            <Button label={tryLabel()} onPress={() => openPaywall('guide', { guide: h.id })} />
           </Card>
         </ScrollView>
       </>

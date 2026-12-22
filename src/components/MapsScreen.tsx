@@ -1,7 +1,7 @@
 import { router, useFocusEffect, useScrollToTop } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { checkMapLimit, FREE_MAPS } from '../lib/map-limit';
+import { FREE_MAPS } from '../lib/map-limit';
 import { useTier } from '../lib/purchases';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { closestFirst, labelArea, middleOf } from '../lib/area-names';
@@ -204,7 +204,7 @@ export function MapsScreen() {
       )}
 
       <Pressable
-        onPress={() => checkMapLimit() && router.push('/map-download')}
+        onPress={() => router.push('/map-download')}
         accessibilityRole="button"
         style={({ pressed }) => [
           s.cta,

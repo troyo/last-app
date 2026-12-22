@@ -6,8 +6,8 @@ import {
   Map,
   UserLocation,
 } from '@maplibre/maplibre-react-native';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { labelArea } from '../../lib/area-names';
@@ -23,7 +23,7 @@ import {
   outsideOf,
   planDownload,
 } from '../../lib/map-areas';
-import { checkMapLimit } from '../../lib/map-limit';
+import { checkMapLimit, pickedMapSaved } from '../../lib/map-limit';
 import { downloadArea, getAreas } from '../../lib/offline-maps';
 import { walkMegabytes } from '../../lib/walk-routes';
 import { placesInBox } from '../../lib/places-db';
@@ -115,20 +115,35 @@ export function DownloadMap() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const leave = () => {
+    // Came from a map that was missing its streets: go back to that map, not past it.
+    if (params.then === 'view' && params.lon && params.lat)
+      router.replace({ pathname: '/map-view', params: { lon: params.lon, lat: params.lat } });
+    else router.back();
+  };
+  const leaveNow = useRef(leave);
+  leaveNow.current = leave;
+  // Back from the paywall, which already started saving this map: nothing left to do here.
+  useFocusEffect(
+    useCallback(() => {
+      if (!pickedMapSaved()) return;
+      const timer = setTimeout(() => leaveNow.current(), 350);
+      return () => clearTimeout(timer);
+    }, []),
+  );
+
   const begin = async () => {
     if (starting) return;
-    // The last check: the free pack keeps one map (see map-limit.ts).
-    if (!checkMapLimit()) return;
-    setStarting(true);
     // "Home · Town", and "Home · Town 2" if there is one already.
     const base = `${areaName} · ${size.label}`;
     const same = getAreas().filter((a) => a.name === base || a.name.startsWith(`${base} `)).length;
+    const name = same ? `${base} ${same + 1}` : base;
+    // Free keeps one map. Anyone can pick a place; the limit comes up here, on Save.
+    if (!checkMapLimit({ bounds, title: place.title, name, walk })) return;
+    setStarting(true);
     try {
-      await downloadArea(bounds, same ? `${base} ${same + 1}` : base, { walk });
-      // Came from a map that was missing its streets: go back to that map, not past it.
-      if (params.then === 'view' && params.lon && params.lat)
-        router.replace({ pathname: '/map-view', params: { lon: params.lon, lat: params.lat } });
-      else router.back();
+      await downloadArea(bounds, name, { walk });
+      leave();
     } catch {
       setStarting(false);
       Alert.alert(
