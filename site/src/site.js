@@ -274,47 +274,6 @@ document.querySelectorAll('.faq').forEach(function (box) {
   });
 })();
 
-// The app tour on the homepage: pick a feature on wide screens, swipe through them on phones.
-(function () {
-  var tour = document.querySelector('.tour');
-  if (!tour) return;
-  var items = [].slice.call(tour.querySelectorAll('.tour-item')), wide = window.matchMedia('(min-width: 860px)');
-  var pick = function (it) { items.forEach(function (x) { x.classList.toggle('on', x === it); if (wide.matches) x.firstElementChild.setAttribute('aria-expanded', x === it); }); };
-  items.forEach(function (it) {
-    var h = it.querySelector('h3');
-    h.addEventListener('click', function () { if (wide.matches) pick(it); });
-    h.addEventListener('keydown', function (e) { if (wide.matches && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(it); } });
-  });
-  var setup = function () {
-    items.forEach(function (it) {
-      var h = it.querySelector('h3');
-      if (wide.matches) { h.tabIndex = 0; h.setAttribute('role', 'button'); h.setAttribute('aria-expanded', it.classList.contains('on')); }
-      else { h.removeAttribute('tabindex'); h.removeAttribute('role'); h.removeAttribute('aria-expanded'); }
-    });
-  };
-  setup(); if (wide.addEventListener) wide.addEventListener('change', setup);
-  var dots = document.createElement('div');
-  dots.className = 'tour-dots'; dots.setAttribute('aria-hidden', 'true');
-  dots.innerHTML = items.map(function (_, i) { return '<i' + (i ? '' : ' class="on"') + '></i>'; }).join('');
-  tour.after(dots);
-  tour.addEventListener('scroll', function () {
-    var end = tour.scrollLeft + tour.clientWidth >= tour.scrollWidth - 8;
-    var at = end ? items.length - 1 : Math.round(tour.scrollLeft / (items[1].offsetLeft - items[0].offsetLeft));
-    [].forEach.call(dots.children, function (d, i) { d.classList.toggle('on', i === at); });
-  }, { passive: true });
-})();
-
-// Phones: long lists of links (the guide index and the footer) open one heading at a time.
-document.querySelectorAll('.fold').forEach(function (box) {
-  var h = box.querySelector('h3, h4'), b = document.createElement('button');
-  b.type = 'button'; b.className = 'fold-btn'; b.textContent = h.textContent;
-  h.textContent = ''; h.appendChild(b);
-  var small = window.matchMedia('(max-width: 760px)');
-  var sync = function () { if (small.matches) { b.removeAttribute('tabindex'); b.setAttribute('aria-expanded', box.classList.contains('open')); } else { b.tabIndex = -1; b.removeAttribute('aria-expanded'); } };
-  b.addEventListener('click', function () { box.classList.toggle('open'); sync(); });
-  sync(); if (small.addEventListener) small.addEventListener('change', sync);
-});
-
 // Search: a window over the page. The list of guides loads the first time it opens, and what you type stays on your device.
 (function () {
   var links = document.querySelectorAll('[data-find]');
