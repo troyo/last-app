@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Heading, PhotoTile, Row, Rows, Tiles, guidePicture } from '../components/blocks';
 import { Spread } from '../components/Book';
-import { Arrow, bearingTo } from '../components/HelpArrow';
+import { Arrow, bearingTo, CompassDial } from '../components/HelpArrow';
 import { Button, Card, Text } from '../components/ui';
 import type { Art } from '../lib/art';
 import { useHeading } from '../lib/compass';
@@ -39,8 +39,10 @@ const ART: Partial<Record<PlaceKind, Art>> = {
 type LonLat = [number, number];
 type Spot = Nearby & { art: Art; kind: PlaceKind; bearing: number };
 
+const ahead = (a: number) => a < 25 || a > 335;
+
 function turnWords(a: number): string {
-  if (a < 25 || a > 335) return 'Straight ahead';
+  if (ahead(a)) return 'Straight ahead';
   if (a < 65) return 'Ahead, to your right';
   if (a <= 135) return 'On your right';
   if (a < 225) return 'Behind you';
@@ -56,42 +58,6 @@ function walkWords(miles: number): string {
   if (min < 60) return `about a ${min} minute walk`;
   const hours = Math.round(min / 30) / 2;
   return `about ${hours} ${hours === 1 ? 'hour' : 'hours'} on foot`;
-}
-
-const DIAL = 244;
-const POINTS = ['N', '', 'E', '', 'S', '', 'W', ''];
-
-/** N, E, S and W around the arrow, each on its real side, staying upright as the phone turns. */
-function CompassRing({ heading }: { heading: number }) {
-  const t = useTheme();
-  return POINTS.map((name, i) => {
-    const a = ((i * 45 - heading) * Math.PI) / 180;
-    const far = DIAL / 2 - 20;
-    return (
-      <View
-        key={i}
-        style={[
-          s.point,
-          { left: DIAL / 2 - 20 + far * Math.sin(a), top: DIAL / 2 - 20 - far * Math.cos(a) },
-        ]}
-      >
-        {name ? (
-          <Text
-            maxFontSizeMultiplier={1}
-            style={{
-              color: name === 'N' ? t.accent : t.text,
-              fontSize: name === 'N' ? 24 : 19,
-              fontWeight: name === 'N' ? '800' : '700',
-            }}
-          >
-            {name}
-          </Text>
-        ) : (
-          <View style={[s.dot, { backgroundColor: t.accent }]} />
-        )}
-      </View>
-    );
-  });
 }
 
 export default function Closest() {
@@ -180,10 +146,11 @@ export default function Closest() {
             accessibilityLabel={`${live ? turnWords(turn(main)) : `Go ${main.direction}`}. ${nameOf(main)}, ${formatMiles(main.miles)} ${main.direction}`}
             style={{ alignItems: 'center', gap: 4 }}
           >
-            <View style={[s.dial, { backgroundColor: t.soft }]}>
-              <CompassRing heading={live ? heading : 0} />
-              <Arrow turn={turn(main)} size={176} color={t.accent} />
-            </View>
+            <CompassDial
+              turn={turn(main)}
+              heading={live ? heading : 0}
+              facing={live && ahead(turn(main))}
+            />
             <Text style={{ color: t.text, fontSize: 28, fontWeight: '800', lineHeight: 34 }}>
               {live ? turnWords(turn(main)) : `Go ${main.direction}`}
             </Text>
@@ -291,22 +258,6 @@ export default function Closest() {
 const s = StyleSheet.create({
   wrap: { paddingHorizontal: 18, paddingTop: 6, gap: 14, paddingBottom: 40 },
   main: { alignItems: 'center', gap: 8, paddingVertical: 24 },
-  dial: {
-    width: DIAL,
-    height: DIAL,
-    borderRadius: DIAL / 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 10,
-  },
-  point: {
-    position: 'absolute',
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dot: { width: 5, height: 5, borderRadius: 3, opacity: 0.45 },
   name: { fontSize: 20, fontWeight: '700', lineHeight: 26, textAlign: 'center' },
   say: { fontSize: 17, lineHeight: 24, textAlign: 'center' },
 });
