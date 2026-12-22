@@ -25,8 +25,26 @@
       stage.dataset.phase = phases[at];
     };
     var play = function () { clearInterval(timer); timer = setInterval(function () { show(at + 1); }, 7000); };
-    if (calm) show(2);
-    else { show(0); setTimeout(function () { show(1); play(); }, 2600); }
+    // The later photos arrive after the page is ready, and the sky only moves on once the next one is there.
+    var late = function (done) {
+      var pics = Array.prototype.slice.call(stage.querySelectorAll('.ph')).filter(function (p) { return p.querySelector('img[data-src]'); });
+      var next = function (k) {
+        if (k >= pics.length) return;
+        var src = pics[k].querySelector('source'), img = pics[k].querySelector('img');
+        var on = function () { img.onload = img.onerror = null; done(k); next(k + 1); };
+        img.onload = img.onerror = on;
+        if (src && src.dataset.srcset) src.srcset = src.dataset.srcset;
+        img.src = img.dataset.src; img.removeAttribute('data-src');
+      };
+      next(0);
+    };
+    var ready = function () {
+      // Reduced motion: one still morning photo. Otherwise the sky starts moving once dawn has loaded.
+      if (calm) late(function (k) { if (k === 1) show(2); });
+      else late(function (k) { if (k === 0) setTimeout(function () { show(1); play(); }, 1500); });
+    };
+    show(0);
+    if (document.readyState === 'complete') ready(); else window.addEventListener('load', ready);
   }
 
   // "Are you prepared for ____?"

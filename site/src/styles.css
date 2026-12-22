@@ -524,13 +524,13 @@ span.ico, .row span.ico, .tile span.ico { display: grid; place-items: center; }
 .bhp ol.steps + .more-in-app { margin: 4px 0 0 68px; }
 @media (min-width: 700px) { .bhp .picgrid { grid-template-columns: 1fr 1fr; } }
 
-/* lists: ruled lines, one small mark */
+/* lists: space between items, no lines, one small mark */
 .bhp ul.plain, .bhp ul.dont, .bhp ul.danger, .bhp ul.check { gap: 0; margin-top: 16px; }
-.bhp ul.plain li, .bhp ul.dont li, .bhp ul.danger li, .bhp ul.check li { background: none; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; padding: 13px 0 13px 34px; font-weight: 500; }
-.bhp ul.plain li::before, .bhp ul.dont li::before, .bhp ul.danger li::before, .bhp ul.check li::before { left: 0; top: 15px; width: 21px; height: 21px; font-size: 13px; }
-.bhp ul.plain li::before { left: 6px; top: 23px; width: 8px; height: 8px; background: var(--navy); }
+.bhp ul.plain li, .bhp ul.dont li, .bhp ul.danger li, .bhp ul.check li { background: none; border: 0; border-radius: 0; padding: 9px 0 9px 34px; font-weight: 500; }
+.bhp ul.plain li::before, .bhp ul.dont li::before, .bhp ul.danger li::before, .bhp ul.check li::before { left: 0; top: 11px; width: 21px; height: 21px; font-size: 13px; }
+.bhp ul.plain li::before { left: 6px; top: 19px; width: 8px; height: 8px; background: var(--navy); }
 .bhp ul.dont li::before, .bhp ul.danger li::before { background: #c9333a; }
-.bhp ul.danger { border-left: 4px solid #c9333a; padding-left: 18px; } .bhp ul.danger li:last-child { border-bottom: 0; }
+.bhp ul.danger { border-left: 4px solid #c9333a; padding-left: 18px; }
 .bhp ul.check li::before { border: 2px solid var(--navy); border-radius: 6px; width: 20px; height: 20px; }
 .bhp ul.check li small { color: var(--soft); }
 .bhp ul.have { column-gap: 44px; grid-template-columns: 1fr; }
@@ -717,6 +717,11 @@ table.amounts { width: 100%; border-collapse: collapse; font-size: 17px; line-he
 }
 .topic-jump { display: flex; flex-wrap: wrap; gap: 0 26px; margin: 26px 0 -20px; } .topic-jump a { padding: 9px 0; font-size: 17px; font-weight: 600; color: var(--ink); text-decoration-color: var(--fire); }
 .group { scroll-margin-top: 20px; }
+/* Lists on the hub pages: a guide's name, then what it is for. */
+.group h2 a { color: inherit; text-decoration: none; } .group h2 a:hover { text-decoration: underline; }
+.hub-list { margin: 16px 0 0; padding-left: 1.3em; max-width: 46em; font-size: 18px; line-height: 1.5; } .hub-list li { margin: 10px 0; } .hub-list a { font-weight: 600; } .hub-list span { display: block; }
+.bhp .amounts.words th, .bhp .amounts.words td { white-space: normal; text-align: left; vertical-align: top; } .bhp .amounts.words { min-width: 0; }
+@media (max-width: 520px) { .bhp .amounts.words th, .bhp .amounts.words td { padding: 12px 8px; } }
 .stick span { white-space: nowrap; } .stick .get { min-height: 44px; }
 @media (max-width: 520px) { .amounts td span { display: none; } .bhp .amounts th, .bhp .amounts td { padding: 11px 6px; } .bhp .amounts tr > :last-child { padding-right: 10px; } .bhp .amounts tr > :first-child { padding-left: 10px; } .bhp .amounts thead th { font-size: 14px; letter-spacing: -0.02em; } }
 
