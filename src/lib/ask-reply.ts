@@ -2,7 +2,9 @@
 // a line that answers first, a question back when the phrase was too vague, and what to ask
 // next. Nothing here gives advice of its own. Steps always come from a guide, word for word.
 
-import { Answer, missingWord } from './ask';
+import { Answer } from './ask';
+import { missingWord } from './card-match';
+import { needsCare } from './everyday';
 import { FREEZER_HOURS, FRIDGE_HOURS, Outage } from './power-out';
 import { readNext } from './read-next';
 import { broadQuestion, FollowUp, symptomsOf } from './symptoms';
@@ -41,6 +43,12 @@ export function replyTo(
   outage: Outage | null,
   now: number,
 ): Reply {
+  // Someone may be in danger from themselves: people first, no buttons, no other topics.
+  if (needsCare(question))
+    return {
+      say: 'I’m really glad you said that. Please don’t be alone with it. Go to someone you trust right now and tell them. If your phone works, call or text 988 in the US, at any hour, or your local emergency number. If it’s about someone else, stay with them and keep knives, ropes, guns and medicines out of reach.',
+      next: [],
+    };
   const top = answers[0];
   const sym = symptomsOf(question);
   const more = sym?.more ?? broadQuestion(question);

@@ -1,0 +1,78 @@
+// What people type when they are cold, scared or in a hurry, and the card that helps. These are
+// phrases that matching words alone gets wrong or misses ("too hot no ac", "alone", "break in").
+// Checked before anything else. Add a line here when a real question lands on the wrong guide.
+
+/** Someone may be thinking of ending their life. Answered with care, before anything else. */
+const CARE =
+  /\bsuicid\w*|\b(kill|hurt|harm|hurting|harming|killing)(ing)? (myself|himself|herself|themsel\w+)\b|\bend(ing)? (my|his|her|their|it) (own )?(life|lives|all)\b|\b(want|wants|wanting) to die\b|\bdon'?t want to (live|be here|be alive)\b|\bself[- ]?harm\w*|\bno reason to live\b/i;
+export const needsCare = (question: string) => CARE.test(question.replace(/’/g, "'"));
+
+const PHRASES: [when: RegExp, ...cards: string[]][] = [
+  [
+    /\b(survive|alone|stuck|stranded)\b.*\b(woods?|forest|wilderness|mountains?|desert)\b/,
+    'lost',
+    'shelter',
+  ],
+  [/\b(wash|clean|do)(ing)? (\w+ )?(clothes|laundry)\b/, 'soap', 'germs'],
+  [/\bchok(e|es|ing|ed)\b/, 'choking'],
+  [
+    /\b(in|into|going into) labou?r\b|\bwater(s)? broke\b|\bbaby is coming\b|\bgiv(e|ing) birth\b/,
+    'birth',
+  ],
+  [
+    /\bdehydrated\b.*\b(baby|infant)\b|\b(baby|infant)\b.*\bdehydrated\b/,
+    'dehydration',
+    'baby-feed',
+  ],
+  [/\b(carbon monoxide|co alarm|fumes)\b/, 'generator'],
+  [
+    /\b(downed?|fallen|fell|tree)\b.*\b(power ?lines?|wires?)\b|\b(power ?lines?|wires?)\b.*\b(down|fell|fallen)\b/,
+    'elec-safe',
+    'chainsaw',
+  ],
+  [
+    /^(?!.*\b(cook|warm|cold|baby|fridge|freezer|food|light|phone|charge|insulin|medicine|toilet|cool|sleep|generator|solar|inverter)).*(\b(power|electricity|lights?) (went|has gone|is|are|just went|'?s) (out|off)\b|\b(power|electric) outage\b|\bblackout\b|\blost power\b)/,
+    'power',
+  ],
+  [
+    /^(?!.*\b(generator|inverter|battery|solar|insulin|medicine|baby|breast ?milk|formula)).*(\b(fridge|freezer|refrigerator)\b|\bis my food (still )?(good|safe|ok)\b|\bfood (is )?(still )?(good|safe)\b)/,
+    'food-cold',
+  ],
+  [
+    /^(?!.*\b(engine|car|battery)\b).*(\btoo hot\b|\bno (ac|a\/c|air con\w*)\b|\bwithout (ac|air con\w*)\b)/,
+    'cool',
+    'heat',
+  ],
+  [
+    /^(?!.*\b(baby|infant|newborn|food|tent|camping|pet|dog|cat|chickens?|goats?)\b).*(\b(stay|keep|get|staying|keeping) (\w+ )?warm\b|\bno heat\b|\bheat(ing)? (is|went) (out|off)\b|\bfreezing (in|at) (my|the|our) (house|home|apartment)\b)/,
+    'warm',
+    'cold',
+  ],
+  [/\btoilet\b.*\b(flush|water|work)\w*\b|\bflush\b|\b(bathroom|toilet)\b.*\bno water\b/, 'toilet'],
+  [
+    /\b(bleach|boil|boiling|filter|purify|treat|pond|lake|pool)\b.*\bwater\b|\bwater\b.*\b(bleach|boil|filter|purify|flood|safe|ok to drink)\b|\b(safe|ok|okay) to drink\b|\bcan (i|we) drink\b/,
+    'water',
+  ],
+  [/\bsun ?burn(t|ed)?\b/, 'burn'],
+  [/\b(wet|damp) wood\b|\b(make|start|light|build)(ing)? (a |the )?(camp)?fire\b/, 'fire'],
+  [
+    /^(?!.*\b(boots?|shoes?)\b).*\b(break[- ]?in|breaking in|broke in|intruders?|looters?|looting|robbed|burglars?)\b/,
+    'watch',
+    'unrest',
+  ],
+  [
+    /\b(i'?m|i am|we'?re|feel|feeling) (so |really |very |all )?(scared|lonely|alone|afraid|hopeless|depressed|sad|panick\w*|anxious)\b|^(so )?(scared|lonely|alone|afraid|hopeless|depressed|sad|panic\w*|anxious)$/,
+    'morale',
+  ],
+  [/\b(find|which way is|where is) north\b/, 'find-way'],
+  [/\blost (in|on|at) (the |a )?(woods?|forest|trail|mountains?|hike|desert)\b/, 'lost'],
+  [/\bbears?\b(?! (fruit|weight))|\bmountain lions?\b|\bcougars?\b/, 'camp-animals', 'camp-food'],
+  [/\bfaint(ed|ing)?\b|\bpassed out\b/, 'cpr'],
+];
+
+/** The cards for a phrase we know, best first. Empty when it isn't one of them. */
+export function everydayCards(question: string): string[] {
+  const q = question.toLowerCase().trim().replace(/’/g, "'");
+  if (needsCare(q)) return ['morale'];
+  return (PHRASES.find(([when]) => when.test(q))?.slice(1) as string[] | undefined) ?? [];
+}
