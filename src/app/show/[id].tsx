@@ -161,7 +161,12 @@ export default function ShowMe() {
   // four lines of words have their room; the same on every step, so it never jumps.
   const controls = 84 + 88 + 112 + (talk.offered ? 82 : 0);
   const room = height - insets.top - insets.bottom - controls - 22 - 132;
-  const tall = Math.min(((width - 36) * 520) / 720, Math.max(150, room));
+  // An iPhone SE: everything a size smaller, so the whole step is still in sight.
+  const small = !book && height < 700;
+  const whole = ((width - 36) * 520) / 720;
+  const tall = Math.min(whole, Math.max(small ? 140 : 150, room));
+  // A little too tall only loses a sliver of its edge. More than that and it gets narrower too.
+  const trim = !book && tall > whole * 0.9;
   const go = () => (last ? router.back() : setAt((n) => n + 1));
   const picture = (
     <Pressable
@@ -170,18 +175,21 @@ export default function ShowMe() {
       accessibilityLabel={last ? 'Done' : 'Next step'}
       style={[
         s.picture,
-        !book && { aspectRatio: undefined, height: tall },
+        trim && { aspectRatio: undefined, height: tall },
+        !book && !trim && { width: (tall * 720) / 520, alignSelf: 'center' },
         dark && { backgroundColor: night ? '#000000' : PICTURE_DARK },
       ]}
     >
-      <Shot source={pic} dim={night} />
+      <Shot source={pic} dim={night} fill={trim} />
       {/* Get the coming pictures ready out of sight, so each swap is instant. */}
       {[...step.pics, ...(steps[at + 1]?.pics ?? [])].map((next, i) => (
         <Warm key={i} source={next} />
       ))}
       {counted > 0 && (
-        <View style={[s.count, { backgroundColor: t.accent }]}>
-          <Text style={{ color: t.accentText, fontSize: 34, fontWeight: '800' }}>{counted}</Text>
+        <View style={[s.count, small && s.countSmall, { backgroundColor: t.accent }]}>
+          <Text style={{ color: t.accentText, fontSize: small ? 24 : 34, fontWeight: '800' }}>
+            {counted}
+          </Text>
         </View>
       )}
     </Pressable>
@@ -193,7 +201,14 @@ export default function ShowMe() {
           <Text style={{ color: t.accentText, fontSize: 20, fontWeight: '800' }}>{at + 1}</Text>
         </View>
         <View style={{ flex: 1, gap: 8 }}>
-          <Text style={[s.say, { color: t.text }, book && { fontSize: 29, lineHeight: 37 }]}>
+          <Text
+            style={[
+              s.say,
+              { color: t.text },
+              book && { fontSize: 29, lineHeight: 37 },
+              small && { fontSize: 22, lineHeight: 28 },
+            ]}
+          >
             {step.say}
           </Text>
           {step.more ? <Text style={[s.more, { color: t.text }]}>{step.more}</Text> : null}
@@ -239,7 +254,11 @@ export default function ShowMe() {
         onPress={() => setAt((n) => Math.max(0, n - 1))}
         disabled={at === 0}
         accessibilityLabel="Step before"
-        style={[s.back, { backgroundColor: t.card, opacity: at === 0 ? 0.35 : 1 }]}
+        style={[
+          s.back,
+          small && { height: 68 },
+          { backgroundColor: t.card, opacity: at === 0 ? 0.35 : 1 },
+        ]}
       >
         <Ionicons name="arrow-back" size={28} color={t.text} />
       </Pressable>
@@ -248,6 +267,7 @@ export default function ShowMe() {
         accessibilityRole="button"
         style={({ pressed }) => [
           s.next,
+          small && { height: 68 },
           { backgroundColor: t.accent },
           pressed && { opacity: 0.85 },
         ]}
@@ -288,7 +308,7 @@ export default function ShowMe() {
     <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }}>
       <Stack.Screen options={{ headerShown: false }} />
       {top}
-      <View style={s.body}>
+      <View style={[s.body, small && { paddingTop: 12, gap: 14 }]}>
         {picture}
         {/* The picture stays put; a long step on a small phone scrolls under it. */}
         <ScrollView key={at} style={{ flex: 1 }} contentContainerStyle={s.scroll}>
@@ -303,12 +323,12 @@ export default function ShowMe() {
 }
 
 /** The step's picture, in the copy that fits the theme. */
-function Shot({ source, dim }: { source: number; dim: boolean }) {
+function Shot({ source, dim, fill }: { source: number; dim: boolean; fill: boolean }) {
   return (
     <Image
       source={usePicture(source)}
       style={{ width: '100%', height: '100%', opacity: dim ? 0.6 : 1 }}
-      resizeMode="contain"
+      resizeMode={fill ? 'cover' : 'contain'}
     />
   );
 }
@@ -360,6 +380,7 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 10,
   },
+  countSmall: { right: 8, top: 8, minWidth: 44, height: 44 },
   again: {
     flexDirection: 'row',
     alignItems: 'center',
