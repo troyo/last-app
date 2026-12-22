@@ -1,6 +1,7 @@
 // What the people at home would do: where they meet, where they go, who they call, what they
 // grab and how to shut things off. It never leaves this phone unless they send it themselves.
 
+import type { Art } from './art';
 import { isDone, itemKey, toggle } from './checklists';
 import { File, Paths } from './fs';
 import { getProfile } from './place';
@@ -39,6 +40,58 @@ export const HELPED: { id: Helped; title: string; grab: string }[] = [
   { id: 'medicine', title: 'Someone on daily medicine', grab: '' },
   { id: 'walking', title: 'Someone who needs help walking', grab: 'Walker or wheelchair' },
 ];
+
+// Places most people pick, each with its picture. What gets saved is the words, plus whatever
+// they add to make it exact: "The big tree, the oak across the street".
+export type Spot = { words: string; short: string; art: Art; loose?: boolean };
+/** `loose`: once they've typed which one, their own words say it all. */
+const spot = (words: string, short: string, art: Art, loose = false): Spot => ({
+  words,
+  short,
+  art,
+  loose,
+});
+export const SPOTS: Record<'meetNear' | 'meetFar' | 'goTo' | 'goBackup', Spot[]> = {
+  meetNear: [
+    spot('The mailbox', 'Mailbox', 'mailbox'),
+    spot('The big tree', 'Big tree', 'meet', true),
+    spot('The neighbor’s home', 'Neighbor', 'neighbor', true),
+    spot('The street corner', 'Corner', 'corner'),
+    spot('The parking lot', 'Parking lot', 'parking'),
+  ],
+  meetFar: [
+    spot('The library', 'Library', 'library'),
+    spot('The school', 'School', 'school'),
+    spot('The church', 'Church', 'church'),
+    spot('The park', 'Park', 'meet'),
+    spot('A friend’s home', 'Friend', 'neighbor', true),
+  ],
+  goTo: [
+    spot('Family', 'Family', 'family', true),
+    spot('A friend', 'Friend', 'neighbor', true),
+    spot('A hotel', 'Hotel', 'hotel'),
+    spot('A public shelter', 'Shelter', 'shelter'),
+  ],
+  goBackup: [
+    spot('Family', 'Family', 'family', true),
+    spot('A friend', 'Friend', 'neighbor', true),
+    spot('A hotel', 'Hotel', 'hotel'),
+    spot('A public shelter', 'Shelter', 'shelter'),
+  ],
+};
+const ALL_SPOTS = Object.values(SPOTS).flat();
+export const isSpot = (value: string, words: string) =>
+  value === words || value.startsWith(`${words}, `);
+/** An answer the way they'd say it: "The oak across the street", "The library, Main Street". */
+export function sayPlace(value: string): string {
+  const x = ALL_SPOTS.find((y) => isSpot(value, y.words));
+  const which = x ? value.slice(x.words.length + 2).trim() : '';
+  if (!x?.loose || !which) return value.replace(/, *$/, '').trim();
+  return which[0].toUpperCase() + which.slice(1);
+}
+/** The picture for an answer, or `other` for a place in their own words. */
+export const artFor = (value: string, other: Art): Art =>
+  ALL_SPOTS.find((x) => isSpot(value, x.words))?.art ?? other;
 
 const FILE = new File(Paths.document, 'our-plan.json');
 let cache: OurPlan | null = null;
@@ -97,12 +150,12 @@ export function planText(p: OurPlan): string {
   return [
     'Our emergency plan. Save this on your phone.',
     part('WHERE WE MEET', [
-      !!p.meetNear && `Near home: ${p.meetNear}`,
-      !!p.meetFar && `If we can’t get home: ${p.meetFar}`,
+      !!p.meetNear && `If there’s a fire at home: ${sayPlace(p.meetNear)}`,
+      !!p.meetFar && `If we can’t get home: ${sayPlace(p.meetFar)}`,
     ]),
     part('WHERE WE GO IF WE HAVE TO LEAVE', [
-      !!p.goTo && p.goTo,
-      !!p.goBackup && `Backup: ${p.goBackup}`,
+      !!p.goTo && sayPlace(p.goTo),
+      !!p.goBackup && `Backup: ${sayPlace(p.goBackup)}`,
     ]),
     part(
       'WHO WE CALL',

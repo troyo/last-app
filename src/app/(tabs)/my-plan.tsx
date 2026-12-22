@@ -16,7 +16,7 @@ import { Button, Card, ColorIcon, TAB_PAGE, TabPage, Text, Tile } from '../../co
 import type { Art } from '../../lib/art';
 import { progressOf } from '../../lib/checklists';
 import { setWin, Win, winsLeft } from '../../lib/free-wins';
-import { callable, getOurPlan, hasPlan } from '../../lib/our-plan';
+import { artFor, callable, getOurPlan, hasPlan, sayPlace } from '../../lib/our-plan';
 import { getProfile } from '../../lib/place';
 import { areasOf, currentStep, unasked } from '../../lib/plan';
 import { daysWords, homeLasts } from '../../lib/supplies';
@@ -79,7 +79,7 @@ export default function MyPlan() {
   const answer = (art: Art, value: string, what: string) => (
     <Row
       art={art}
-      title={value || what}
+      title={sayPlace(value) || what}
       sub={value ? what : 'Not picked yet'}
       end={<View />}
       onPress={() => router.push('/our-plan')}
@@ -94,8 +94,17 @@ export default function MyPlan() {
             If something happens
           </Heading>
           <Rows style={{ paddingBottom: 14 }}>
-            {!alone && answer('meet', plan.meetNear || plan.meetFar, 'Meet here')}
-            {answer('leave', plan.goTo || plan.goBackup, 'Go here if home isn’t safe')}
+            {!alone &&
+              answer(
+                artFor(plan.meetNear || plan.meetFar, 'meet'),
+                plan.meetNear || plan.meetFar,
+                'Meet here',
+              )}
+            {answer(
+              artFor(plan.goTo || plan.goBackup, 'leave'),
+              plan.goTo || plan.goBackup,
+              'Go here if home isn’t safe',
+            )}
             {answer('phone', call?.name.trim() || call?.phone.trim() || '', 'Call or text')}
             <Button
               label="Open the full plan"

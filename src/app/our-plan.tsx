@@ -11,7 +11,7 @@ import { Heading, Row, Rows } from '../components/blocks';
 import { Box } from '../components/PowerOut';
 import { Button, Card, Text } from '../components/ui';
 import type { Art } from '../lib/art';
-import { callable, getOurPlan, grabList, planText } from '../lib/our-plan';
+import { artFor, callable, getOurPlan, grabList, planText, sayPlace } from '../lib/our-plan';
 import { getProfile } from '../lib/place';
 import { useTheme } from '../lib/theme';
 import type { PlanPage } from './plan-make';
@@ -32,10 +32,10 @@ export default function OurPlanPage() {
     <Row
       key={what}
       art={art}
-      title={value || what}
+      title={sayPlace(value) || what}
       sub={value ? what : 'Not picked yet'}
-      end={value ? <View /> : <Text style={[s.add, { color: t.accent }]}>Add</Text>}
-      onPress={value ? undefined : change(only)}
+      end={<Text style={[s.add, { color: t.accent }]}>{value ? 'Change' : 'Add'}</Text>}
+      onPress={change(only)}
     />
   );
   const people = callable(p);
@@ -66,21 +66,17 @@ export default function OurPlanPage() {
       </Card>
       {!alone && (
         <>
-          <Heading action="Change" onAction={change('meet')}>
-            Meet here
-          </Heading>
+          <Heading>Meet here</Heading>
           <Rows>
-            {answer('meet', p.meetNear, 'Right by home', 'meet')}
-            {answer('where', p.meetFar, 'If you can’t get home', 'meet')}
+            {answer(artFor(p.meetNear, 'meet'), p.meetNear, 'If there’s a fire at home', 'near')}
+            {answer(artFor(p.meetFar, 'where'), p.meetFar, 'If you can’t get home', 'far')}
           </Rows>
         </>
       )}
-      <Heading action="Change" onAction={change('go')}>
-        If you leave, go here
-      </Heading>
+      <Heading>If you leave, go here</Heading>
       <Rows>
-        {answer('leave', p.goTo, 'First choice', 'go')}
-        {answer('shelter', p.goBackup, 'If you can’t get there', 'go')}
+        {answer(artFor(p.goTo, 'leave'), p.goTo, 'First choice', 'go')}
+        {answer(artFor(p.goBackup, 'shelter'), p.goBackup, 'If you can’t get there', 'go')}
       </Rows>
     </>
   );
@@ -138,13 +134,11 @@ export default function OurPlanPage() {
           );
         })}
       </Card>
-      <Heading action="Change" onAction={change('off')}>
-        Shut these off
-      </Heading>
+      <Heading>Shut these off</Heading>
       <Rows>
-        {answer('nowater', p.water, 'Water, if a pipe breaks', 'off')}
-        {answer('bulb', p.power, 'Power, before water gets in', 'off')}
-        {answer('gas', p.gas, 'Gas, only if it’s safe to reach', 'off')}
+        {answer('valve', p.water, 'Water, if a pipe breaks', 'off')}
+        {answer('breaker', p.power, 'Power, before water gets in', 'off')}
+        {answer('gasmeter', p.gas, 'Gas, only if it’s safe to reach', 'off')}
       </Rows>
       <Button
         label={alone ? 'Send it to someone I trust' : 'Send it to my family'}

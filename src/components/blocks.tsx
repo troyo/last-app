@@ -18,6 +18,7 @@ import { Ionicons } from '@expo/vector-icons';
 import {
   ALARM,
   AppIcon,
+  Button,
   Card,
   ColorIcon,
   Gradient,
@@ -345,6 +346,71 @@ export function HelpButton(props: {
   );
 }
 
+/** Room to leave under a page's last line when it has a FloatBar. */
+export const FLOAT_BAR = 130;
+
+/** The one thing to do on this page, floating over it so nobody has to scroll to find it. */
+export function FloatBar(props: {
+  label: string;
+  onPress: () => void;
+  onBack?: () => void;
+  /** Softer, for skipping. */
+  quiet?: boolean;
+  /** What the button is about to keep, said in a line above it. */
+  note?: string;
+}) {
+  const t = useTheme();
+  const { bottom } = useSafeAreaInsets();
+  return (
+    <View pointerEvents="box-none" style={[s.floatWrap, { paddingBottom: Math.max(bottom, 12) }]}>
+      <View
+        style={[
+          s.float,
+          { backgroundColor: t.sheet, borderColor: t.cardEdge },
+          !!props.note && { borderRadius: 30, paddingTop: 12 },
+        ]}
+      >
+        {!!props.note && (
+          <Text
+            accessibilityLiveRegion="polite"
+            style={{
+              color: t.text,
+              fontSize: 17,
+              fontWeight: '800',
+              lineHeight: 23,
+              textAlign: 'center',
+            }}
+          >
+            {props.note}
+          </Text>
+        )}
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {props.onBack && (
+            <Pressable
+              onPress={props.onBack}
+              accessibilityRole="button"
+              accessibilityLabel="Go back one question"
+              style={({ pressed }) => [
+                s.floatBack,
+                { backgroundColor: t.soft },
+                pressed && { opacity: 0.6 },
+              ]}
+            >
+              <Ionicons name="arrow-back" size={24} color={t.accent} />
+            </Pressable>
+          )}
+          <Button
+            label={props.label}
+            kind={props.quiet ? 'secondary' : 'primary'}
+            onPress={props.onPress}
+            style={{ flex: 1 }}
+          />
+        </View>
+      </View>
+    </View>
+  );
+}
+
 /** A panel that slides up over the page. Tap outside it, or swipe back, to put it away. */
 export function Sheet(props: { open: boolean; onClose: () => void; children: ReactNode }) {
   const t = useTheme();
@@ -385,6 +451,24 @@ export function Sheet(props: { open: boolean; onClose: () => void; children: Rea
 }
 
 const s = StyleSheet.create({
+  floatWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 12 },
+  float: {
+    borderRadius: 36,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 8,
+    gap: 10,
+    shadowColor: '#06281C',
+    shadowOpacity: 0.22,
+    shadowRadius: 22,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 10,
+  },
+  floatBack: {
+    width: 54,
+    borderRadius: 27,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   shelf: {
     ...(StyleSheet.absoluteFill as object),
     flexDirection: 'row',

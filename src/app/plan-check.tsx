@@ -7,6 +7,7 @@ import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Book, BookPage, useBook } from '../components/Book';
+import { FLOAT_BAR, FloatBar } from '../components/blocks';
 import { PlanPicture } from '../components/PlanParts';
 import { Box } from '../components/PowerOut';
 import { Button, Card, Text } from '../components/ui';
@@ -181,21 +182,30 @@ export default function PlanCheck() {
           }
         />
       ) : (
-        <SafeAreaView edges={['bottom']} style={{ flex: 1 }}>
+        <View style={{ flex: 1 }}>
           <ScrollView ref={scroller} contentContainerStyle={s.wrap}>
             {count}
             {body}
           </ScrollView>
-          {/* Always in the same place, so a thumb can run through the pages. */}
-          <View style={s.foot}>{buttons}</View>
-        </SafeAreaView>
+          {part ? (
+            <FloatBar
+              label={parts[at + 1] ? `Next: ${parts[at + 1].title}` : 'See where I stand'}
+              onPress={next}
+              onBack={at > 0 ? () => go(at - 1) : undefined}
+            />
+          ) : (
+            <SafeAreaView edges={['bottom']} style={s.foot}>
+              {buttons}
+            </SafeAreaView>
+          )}
+        </View>
       )}
     </>
   );
 }
 
 const s = StyleSheet.create({
-  wrap: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 16, gap: 18 },
+  wrap: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: FLOAT_BAR, gap: 18 },
   title: {
     fontSize: 27,
     fontWeight: '800',

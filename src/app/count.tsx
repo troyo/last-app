@@ -6,9 +6,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Book, BookPage, useBook } from '../components/Book';
-import { Heading, Row, Rows } from '../components/blocks';
+import { FLOAT_BAR, FloatBar, Heading, Row, Rows } from '../components/blocks';
 import { Button, ColorIcon, Text } from '../components/ui';
 import type { Art } from '../lib/art';
 import { getProfile } from '../lib/place';
@@ -70,13 +69,8 @@ export default function CountPage() {
   const book = useBook();
   const [c, setC] = useState(getCount);
   const people = getProfile()?.people ?? 1;
-  const all = people === 1 ? 'you' : `${people} people`;
   const days = waterDaysOf(c);
-  const answer = (words: string) => (
-    <Text accessibilityLiveRegion="polite" style={[s.answer, { color: t.accent }]}>
-      {words}
-    </Text>
-  );
+  const note = `${days === 0 ? 'Under a day' : daysWords(days)} of water, ${c.food} ${c.food === 1 ? 'day' : 'days'} of food`;
   const water = (
     <>
       <Heading>How much water do you have?</Heading>
@@ -89,9 +83,6 @@ export default function CountPage() {
         />
         <Counter title="5-gallon jugs" value={c.big} set={(big) => setC({ ...c, big })} />
       </Rows>
-      {answer(
-        c.jugs + c.cases + c.big ? `That’s ${daysWords(days).toLowerCase()} for ${all}` : ' ',
-      )}
     </>
   );
   const food = (
@@ -117,15 +108,10 @@ export default function CountPage() {
       </Rows>
     </>
   );
-  const save = (
-    <Button
-      label="Save"
-      onPress={() => {
-        saveCount(c);
-        router.back();
-      }}
-    />
-  );
+  const keep = () => {
+    saveCount(c);
+    router.back();
+  };
   if (book)
     return (
       <Book
@@ -137,24 +123,25 @@ export default function CountPage() {
         right={
           <BookPage safe={false} pad={22} top={10} contentContainerStyle={{ gap: 14 }}>
             {food}
-            {save}
+            <Text style={[s.answer, { color: t.accent }]}>{note}</Text>
+            <Button label="Save" onPress={keep} />
           </BookPage>
         }
       />
     );
   return (
-    <SafeAreaView edges={['bottom']} style={{ flex: 1 }}>
+    <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={s.wrap}>
         {water}
         {food}
       </ScrollView>
-      <View style={s.foot}>{save}</View>
-    </SafeAreaView>
+      <FloatBar label="Save" note={note} onPress={keep} />
+    </View>
   );
 }
 
 const s = StyleSheet.create({
-  wrap: { paddingHorizontal: 20, paddingBottom: 16, gap: 12 },
+  wrap: { paddingHorizontal: 20, paddingBottom: FLOAT_BAR + 40, gap: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 72, paddingVertical: 10 },
   round: {
     width: 48,
@@ -164,5 +151,4 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   answer: { fontSize: 19, fontWeight: '800', lineHeight: 26 },
-  foot: { paddingHorizontal: 20, paddingVertical: 8 },
 });

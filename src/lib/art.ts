@@ -1,6 +1,21 @@
 // Small color pictures for tiles, drawn to match the guide art. Each one must say what its
 // label says at a glance: check any new one next to its words before it ships.
 export const ART = {
+  bottle: require('../../assets/icons/bottle.webp'),
+  glasses: require('../../assets/icons/glasses.webp'),
+  walker: require('../../assets/icons/walker.webp'),
+  mailbox: require('../../assets/icons/mailbox.webp'),
+  neighbor: require('../../assets/icons/neighbor.webp'),
+  corner: require('../../assets/icons/corner.webp'),
+  parking: require('../../assets/icons/parking.webp'),
+  library: require('../../assets/icons/library.webp'),
+  school: require('../../assets/icons/school.webp'),
+  church: require('../../assets/icons/church.webp'),
+  hotel: require('../../assets/icons/hotel.webp'),
+  valve: require('../../assets/icons/valve.webp'),
+  breaker: require('../../assets/icons/breaker.webp'),
+  gasmeter: require('../../assets/icons/gasmeter.webp'),
+  pencil: require('../../assets/icons/pencil.webp'),
   alarm: require('../../assets/icons/alarm.webp'),
   jug: require('../../assets/icons/jug.webp'),
   cans: require('../../assets/icons/cans.webp'),
@@ -93,6 +108,21 @@ export const ART = {
 };
 /** The same pictures for dark mode, with the navy parts lightened. Made by tools/art/dark.py. */
 export const ART_DARK: typeof ART = {
+  bottle: require('../../assets/icons/dark/bottle.webp'),
+  glasses: require('../../assets/icons/dark/glasses.webp'),
+  walker: require('../../assets/icons/dark/walker.webp'),
+  mailbox: require('../../assets/icons/dark/mailbox.webp'),
+  neighbor: require('../../assets/icons/dark/neighbor.webp'),
+  corner: require('../../assets/icons/dark/corner.webp'),
+  parking: require('../../assets/icons/dark/parking.webp'),
+  library: require('../../assets/icons/dark/library.webp'),
+  school: require('../../assets/icons/dark/school.webp'),
+  church: require('../../assets/icons/dark/church.webp'),
+  hotel: require('../../assets/icons/dark/hotel.webp'),
+  valve: require('../../assets/icons/dark/valve.webp'),
+  breaker: require('../../assets/icons/dark/breaker.webp'),
+  gasmeter: require('../../assets/icons/dark/gasmeter.webp'),
+  pencil: require('../../assets/icons/dark/pencil.webp'),
   alarm: require('../../assets/icons/dark/alarm.webp'),
   jug: require('../../assets/icons/dark/jug.webp'),
   cans: require('../../assets/icons/dark/cans.webp'),
