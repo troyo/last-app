@@ -3,13 +3,14 @@
 // Why: Troy (December 2026) wants the site to be found in Google and AI search for MRE and generator questions.
 //
 // Rules for this writing (the rules at the top of prep-pages.mjs apply here too):
-// - These pages teach. They never say or hint that Last App sells MREs or generators, name a brand to buy, or show a price.
+// - These pages teach. They never say or hint that Last App sells MREs or generators, or show a price.
+//   Brands are named only on the two comparison pages at the end, under the rules written there.
 // - Every number comes from a source in GEAR_SRC. The popular "130 months at 60 degrees" MRE chart is left out on
 //   purpose: the agencies that buy and check MREs publish shorter, more careful numbers.
 // - Generator safety wording matches the app's own guide, "Run a generator safely".
 // - Watts live in WATTS only. The chart, the examples and the calculator all read them from there.
 //
-// Extra block kinds here: text (paragraphs, HTML allowed), table ({ head, rows }), calc ('mre' or 'gen').
+// Extra block kinds here: table ({ head, rows }), calc ('mre' or 'gen'), picks ([what for, name, why]).
 
 export const GEAR_SRC = {
   dlaMre: { by: 'Defense Logistics Agency (DLA)', title: 'Meal, Ready-to-Eat (MRE)', url: 'https://www.dla.mil/Troop-Support/Subsistence/Operational-rations/MRE/' },
@@ -33,6 +34,22 @@ export const GEAR_SRC = {
   oldHouse: { by: 'This Old House', title: 'Generator buying guide', url: 'https://www.thisoldhouse.com/electrical/23493931/generator-buying-guide' },
   hondaSmall: { by: 'Honda', title: 'Run times for a 2,200-watt inverter generator', url: 'https://direct.powerequipment.honda.com/generators/models/eu2200i' },
   hondaLarge: { by: 'Honda', title: 'Run times for a 7,000-watt inverter generator', url: 'https://direct.powerequipment.honda.com/generators/models/eu7000is' },
+  mksFaq: { by: 'Meal Kit Supply', title: 'Questions and answers', url: 'https://us.mealkitsupply.com/pages/faqs' },
+  mreCompare: { by: 'MREInfo', title: 'Civilian MRE comparison', url: 'https://www.mreinfo.com/?p=148' },
+  xmreSheet: { by: 'XMRE', title: '1300XT product sheet (PDF)', url: 'https://www.campsaver.com/i/pdf/opplanet-xmre-1300xt-pdf.pdf' },
+  xmreStore: { by: 'CampSaver', title: 'XMRE 1300XT case details', url: 'https://www.campsaver.com/xmre-1300xt.html' },
+  mps: { by: 'My Patriot Supply', title: 'MRE case pack with heaters', url: 'https://www.mypatriotsupply.com/products/12-mre-case-pack-with-heaters' },
+  mreStar: { by: 'The Epicenter', title: 'MRE STAR meal spec sheet', url: 'https://theepicenter.com/mrestar-specs' },
+  surePak: { by: 'MREInfo', title: 'Sopakco Sure-Pak MREs', url: 'https://www.mreinfo.com/civilian-mres/sopakco-sure-pak-mres/' },
+  wIgen: { by: 'Westinghouse', title: 'iGen5000DFcv specs', url: 'https://westinghouse.com/products/igen5000dfcv-inverter-generator-dual-fuel-with-co-sensor' },
+  wGen: { by: 'Westinghouse', title: 'WGen9500DFc specs', url: 'https://westinghouse.com/products/wgen9500dfc-dual-fuel-with-co-sensor' },
+  championGen: { by: 'Champion', title: '4500-watt dual fuel inverter (201531) specs', url: 'https://www.championpowerequipment.com/product/201531-4500w-dual-fuel-inverter/' },
+  generac: { by: 'Generac', title: '24 kW standby generator specs', url: 'https://www.generac.com/residential-products/standby-generators/gaseous/standby-generator-24kw-7326/' },
+  ecoflow: { by: 'NoOutage', title: 'EcoFlow DELTA Pro 3 specs', url: 'https://nooutage.com/delta_pro3.htm' },
+  ecoflowRei: { by: 'REI', title: 'EcoFlow DELTA Pro 3 specs', url: 'https://www.rei.com/product/247337' },
+  cpscGenerac: { by: 'US Consumer Product Safety Commission (CPSC)', title: 'Generac portable generator recall, 2026', url: 'https://www.cpsc.gov/Recalls/2026/Generac-Power-Systems-Recalls-Portable-Generators-Due-to-Risk-of-Serious-Injury-or-Death-from-Burn-and-Fire-Hazards' },
+  cpscEcoflow: { by: 'US Consumer Product Safety Commission (CPSC)', title: 'EcoFlow Delta Max 2000 recall', url: 'https://cpsc.gov/Recalls/2026/EcoFlow-Technology-Recalls-Delta-Max-2000-Power-Stations-Due-to-Risk-of-Serious-Burn-Injury-and-Fire-Hazard' },
+  cpscHonda: { by: 'US Consumer Product Safety Commission (CPSC)', title: 'Honda portable generator recall, 2020', url: 'https://www.cpsc.gov/Recalls/2020/american-honda-recall-of-portable-generators-due-to-fire-and-burn-hazards' },
   station: { by: 'PowerOutage.us', title: 'Power stations and generators compared', url: 'https://poweroutage.us/generators/portable-power-station-vs-generator' },
 };
 
@@ -153,7 +170,7 @@ export const GEAR_PAGES = [
     ],
     peeks: [['store-water', 'Food is half the job. This is the other half.'], ['cook', 'For warm meals when the stove is dead.'], ['ration', 'How to make the food you have last.']],
     rows: ['food-cold', 'keep-food', 'water'],
-    refs: ['prep:mre-shelf-life', 'prep:bug-out-bag-list', 'list:3-days', 'list:2-weeks', 'tool:food', 'tool:water'],
+    refs: ['prep:best-mres', 'prep:mre-shelf-life', 'prep:bug-out-bag-list', 'list:3-days', 'list:2-weeks', 'tool:food', 'tool:water'],
     lock: MRE_LOCK,
     faq: [
       ['What does MRE stand for?', 'Meal, Ready to Eat. It is a full, already cooked meal in a sealed bag, made for the US military and also made in versions for the public.'],
@@ -227,7 +244,7 @@ export const GEAR_PAGES = [
     ],
     peeks: [['ration', 'How to make the food you have last.'], ['keep-food', 'How to keep other food for months with no fridge.'], ['food-cold', 'What to eat first when the power goes out.']],
     rows: ['store-water', 'sick', 'cook'],
-    refs: ['prep:mre-guide', 'list:3-days', 'list:2-weeks', 'list:3-months', 'tool:food', 'tool:fridge'],
+    refs: ['prep:best-mres', 'prep:mre-guide', 'list:3-days', 'list:2-weeks', 'list:3-months', 'tool:food', 'tool:fridge'],
     lock: MRE_LOCK,
     faq: [
       ['How long do MREs last?', 'About 3 years at 80°F. They can last 7 years or more at 60°F, but only about 6 months at 100°F and about 1 month at 120°F.'],
@@ -285,7 +302,7 @@ export const GEAR_PAGES = [
     ],
     peeks: [['generator', 'How to set it up and run it safely.'], ['food-cold', 'How to save food between generator runs.'], ['fuel', 'How to store gasoline, and how to spot bad fuel.']],
     rows: ['elec-safe', 'power', 'car-charge'],
-    refs: ['prep:generator-for-power-outage', 'prep:power-outage-checklist', 'tool:fridge', 'sit:power'],
+    refs: ['prep:best-home-generators', 'prep:generator-for-power-outage', 'prep:power-outage-checklist', 'tool:fridge', 'sit:power'],
     lock: GEN_LOCK,
     faq: [
       ['What size generator do I need to run a refrigerator?', `Plan on about ${n0(WATTS.fridge[1])} running watts, plus ${n0(WATTS.fridge[2])} more for the moment it starts, so about ${n0(load(['fridge']).start)} starting watts. Newer fridges can need much less. Check the label.`],
@@ -359,7 +376,7 @@ export const GEAR_PAGES = [
     ],
     peeks: [['generator', 'Every step, with pictures.'], ['fuel', 'How to store gasoline, and how to spot bad fuel.'], ['solar-phone', 'Power that never runs out of fuel.']],
     rows: ['elec-safe', 'food-cold', 'car-charge'],
-    refs: ['prep:what-size-generator-do-i-need', 'prep:power-outage-checklist', 'haz:hurricane', 'haz:winter', 'grid:what-to-do-if-the-power-grid-goes-down'],
+    refs: ['prep:best-home-generators', 'prep:what-size-generator-do-i-need', 'prep:power-outage-checklist', 'haz:hurricane', 'haz:winter', 'grid:what-to-do-if-the-power-grid-goes-down'],
     lock: GEN_LOCK,
     faq: [
       ['Do I need a generator for a power outage?', 'Not for a short one. Flashlights, power banks and a cooler get most homes through a day. A generator helps when you need to keep a fridge, a sump pump, a well or a medical device running.'],
@@ -372,6 +389,147 @@ export const GEAR_PAGES = [
       ['Do I need a transfer switch?', 'Only to power things wired into the house, like a furnace or a well pump. For a fridge, lights and phones, heavy outdoor extension cords are enough.'],
     ],
     src: ['cpsc', 'esfi', 'oldHouse', 'illinois', 'hondaSmall', 'hondaLarge', 'station'],
+    inline: ['Keep the safety steps where you can reach them', 'Last App has the generator, fuel and power outage guides saved on your iPhone, so they open in the dark with no Wi-Fi.'],
+    side: 'Keep generator safety and power outage steps on your iPhone, where they open with no power and no internet.',
+  },
+
+  // ---------- comparison pages ----------
+  // These two name brands. Rules: published specs only, say plainly that we have not tested them, no prices, no star scores.
+  // THE DAY LAST APP SELLS OR EARNS FROM ANY OF THESE, change the "How we chose" block on both pages and label our own product as ours.
+  {
+    slug: 'best-mres',
+    name: 'Best MREs compared',
+    sub: 'Five brands by calories, weight, heater and shelf life',
+    icon: 'food-apple',
+    hue: 'orange',
+    h1: 'Best MREs you can buy: 5 brands compared',
+    title: 'Best MREs You Can Buy: 5 Brands Compared',
+    desc: 'Five MRE brands civilians can buy, compared by calories per meal, case weight, heater and shelf life, with a pick for each kind of emergency kit.',
+    when: 'Which MRE brand fits your kit, by the numbers the makers and sellers publish.',
+    intro: 'Military MREs are not made for stores, but several companies make the same kind of meal for the public. They look alike and differ where it counts: calories, weight, how many menus are in a case and whether a heater comes with it. We compared five you can buy today.',
+    answer: 'For most homes, Meal Kit Supply is the closest to a military MRE: about 1,250 calories, 12 different menus and a heater in every meal. XMRE 1300XT has the most calories, at 1,300 to 1,500. My Patriot Supply has one of the lightest cases. MRE STAR gives the clearest shelf life. Whichever you choose, check the packed date first.',
+    nums: [['5 brands', 'compared'], ['1,060 to 1,500', 'calories in one meal'], ['12', 'meals in every case here'], ['15 to 22 lb', 'a case, where the seller lists it']],
+    blocks: [
+      { h: 'MRE brands side by side', lead: 'For one meal, from a 12-meal case.', kind: 'table', words: true, head: ['Brand', 'Calories', 'Heater', 'Shelf life'], rows: [
+        ['Meal Kit Supply', 'About 1,250', 'Yes', '5 years at 70°F or cooler'],
+        ['XMRE 1300XT', '1,300 to 1,500', 'Sold with or without', '3 years or more'],
+        ['My Patriot Supply', 'About 1,200', 'Yes', 'Up to 3 years'],
+        ['MRE STAR', '1,100 to 1,300', 'Yes', '3 years at 80°F'],
+        ['Sopakco Sure-Pak', 'About 1,060', 'Sold with or without', 'Not listed. Ask for the packed date'],
+        ['US military MRE', 'About 1,250', 'Yes', '3 years at 80°F'],
+      ], after: 'The military MRE is there to compare against. The government sells it only to the armed forces and approved agencies.' },
+      { h: 'Our picks', kind: 'picks', items: [
+        ['Best for most homes', 'Meal Kit Supply', 'Closest to the real thing: about 1,250 calories, 12 different main dishes in a case and a heater in each meal. The case is the heaviest here, at about 22 pounds.'],
+        ['Most calories', 'XMRE 1300XT', '1,300 to 1,500 calories a meal, in a case of about 17 pounds. Good for hard work or cold weather. A case has 6 menus, and some versions come without a heater.'],
+        ['Best light case with heaters', 'My Patriot Supply MRE Case Pack', 'About 1,200 calories a meal and 15 pounds a case, with a heater in each meal. You get 6 kinds, and they pick which.'],
+        ['Clearest shelf life', 'MRE STAR', 'The maker gives a plain best-by rule: 3 years from the day it was made, kept at 80°F. Each meal has a heater and 1,100 to 1,300 calories.'],
+        ['From a military supplier', 'Sopakco Sure-Pak', 'Sopakco also makes MREs for the US military. These run a little smaller, at about 1,060 calories, so count calories and not bags.'],
+      ] },
+      { h: 'How we chose', kind: 'plain', items: [
+        '<b>We compared published numbers.</b> Calories, weight, heaters and shelf life come from the makers, sellers and MREInfo, checked in December 2026.',
+        '<b>We have not taste-tested them.</b> Buy one or two meals before you buy a case.',
+        '<b>Nobody paid to be on this page,</b> and we earn nothing if you buy one.',
+        '<b>Recipes and packs change.</b> Trust the label on the case over any list, including this one.',
+      ] },
+      { h: 'Which one fits your kit?', kind: 'plain', items: [
+        '<b>Staying home for a few days:</b> pick more menus, so nobody gets sick of the same meal.',
+        '<b>A bag you have to carry:</b> look at calories per pound, and take two or three meals, not a case.',
+        '<b>Hard work or cold weather:</b> pick more calories, or plan on 3 meals a day.',
+        '<b>Someone who needs less salt:</b> Sopakco also makes a reduced-sodium version. Check the label.',
+        '<b>Long storage:</b> no MRE is good at this. Look at freeze-dried food. <a href="/prep/mre-shelf-life/">How long MREs last</a>.',
+      ] },
+      { h: 'Before you buy a case', kind: 'check', items: [
+        ['Ask for the packed date', 'A new case matters more than the brand. Avoid sellers who won’t tell you.'],
+        ['Check whether heaters are included', 'Some brands sell the same case both ways.'],
+        ['Read the calories per meal', 'Lighter lines from the same brand can have hundreds fewer.'],
+        ['Look for real menus and ingredients', 'You need them for allergies, and for picky eaters.'],
+        ['Be careful with “military surplus”', 'You can’t tell how hot it got in storage.'],
+      ] },
+    ],
+    peeks: [['ration', 'How to make the food you have last.'], ['store-water', 'Food is half the job. This is the other half.'], ['cook', 'For warm meals when the stove is dead.']],
+    rows: ['keep-food', 'food-cold', 'water'],
+    refs: ['prep:mre-guide', 'prep:mre-shelf-life', 'prep:bug-out-bag-list', 'list:3-days', 'tool:food'],
+    lock: MRE_LOCK,
+    faq: [
+      ['What is the best MRE you can buy?', 'For most homes, Meal Kit Supply: about 1,250 calories, 12 different main dishes in a case and a heater in each meal. For the most calories, XMRE 1300XT.'],
+      ['Which MRE has the most calories?', 'Of the five we compared, XMRE 1300XT, with 1,300 to 1,500 calories a meal. A US military MRE averages about 1,250.'],
+      ['Which MREs come with a heater?', 'Meal Kit Supply, My Patriot Supply and MRE STAR include one with each meal. XMRE and Sopakco Sure-Pak are sold with or without, so check before you buy.'],
+      ['Are civilian MREs the same as military MREs?', 'They are close. Some come from the same companies and use similar food. Calories, menus and extras differ from brand to brand.'],
+      ['Which MRE brand lasts the longest?', 'Meal Kit Supply lists 5 years at 70°F or cooler, and most others list about 3 years. The storage temperature matters more than the brand.'],
+      ['Are Eversafe and APack MREs still made?', 'MREInfo lists Wornick Eversafe as discontinued and Ameriqual APack as largely unavailable. If you see a case for sale, it may be old, so check the date.'],
+    ],
+    src: ['mksFaq', 'mreCompare', 'xmreSheet', 'xmreStore', 'mps', 'mreStar', 'surePak', 'dlaMre', 'navyMre'],
+    inline: ['Food is one part of being ready', 'Last App saves its prep lists, first aid steps and your maps on your iPhone, so they open with no power, no Wi-Fi and no cell service.'],
+    side: 'Last App sizes your food and water list for your household and keeps it on your iPhone, with no signal needed.',
+  },
+  {
+    slug: 'best-home-generators',
+    name: 'Best home generators compared',
+    sub: 'Six picks for a power outage, from a quiet small one to the whole house',
+    icon: 'engine',
+    hue: 'blue',
+    h1: 'Best home generators for a power outage: 6 compared',
+    title: 'Best Home Generators for Power Outages: 6 Compared',
+    desc: 'Six home generators compared by running watts, starting watts, run time and weight: small and quiet, dual fuel, whole house, and one safe to use indoors.',
+    when: 'Which generator fits your home, by the watts, run time and weight the makers publish.',
+    intro: 'The best generator is the smallest one that starts everything you need. Bigger ones burn more fuel and are harder to move. So work out your watts first, then find the match below. We picked one for each kind of home, not six that do the same job.',
+    answer: 'For a fridge, lights and a furnace fan, the Westinghouse iGen5000DFcv fits most homes: 3,900 running watts, two kinds of fuel and a shutoff for deadly fumes. For pumps and big loads, the Westinghouse WGen9500DFc. For the whole house, a Generac 24 kW standby. For an apartment, a battery power station like the EcoFlow DELTA Pro 3.',
+    nums: [['1,800 to 24,000', 'running watts, smallest to largest'], ['3,100', 'starting watts for a fridge, lights and phones'], ['20 feet', 'keep an engine this far from the house'], ['1 of 6', 'is safe to use indoors']],
+    blocks: [
+      { h: 'Generators side by side', lead: 'Watts on gasoline, unless it says otherwise.', kind: 'table', words: true, head: ['Model', 'Running / starting watts', 'Run time', 'Weight'], rows: [
+        ['Westinghouse iGen5000DFcv', '3,900 / 5,000', '18 hours', '106 lb'],
+        ['Champion 4500 dual fuel (201531)', '3,250 / 4,500', '10 hours', '52 lb'],
+        ['Honda EU2200i', '1,800 / 2,200', '8 hours', '47 lb'],
+        ['Westinghouse WGen9500DFc', '9,500 / 12,500', 'Up to 12 hours', '212 lb'],
+        ['Generac 24 kW standby', '24,000 on propane, 22,500 on natural gas', 'As long as the gas flows', '461 lb'],
+        ['EcoFlow DELTA Pro 3 (battery)', '4,000 / 8,000', 'Holds 4,096 watt-hours', '114 lb'],
+      ], after: 'Run times are for one tank. For the first three, that is at a quarter of full power, and it drops fast as you plug in more.' },
+      { h: 'Our picks', kind: 'picks', items: [
+        ['Best for most homes', 'Westinghouse iGen5000DFcv', 'Enough to start a typical fridge and run lights, phones and a furnace fan. Runs on gasoline or propane, is quiet for its size, and shuts itself off if carbon monoxide builds up.'],
+        ['Best to carry', 'Champion 4500-watt dual fuel inverter (201531)', 'The same starting push as much heavier models, at 52 pounds. Runs on gasoline or propane, with a carbon monoxide shutoff. It is louder than the closed-in ones.'],
+        ['Best small and quiet', 'Honda EU2200i', 'Light, quiet and easy on fuel: about 8 hours on under a gallon at light use. Good for lights, phones, a laptop and some newer fridges. It may not start an older fridge or a pump.'],
+        ['Best for pumps and big loads', 'Westinghouse WGen9500DFc', 'Has 240-volt outlets and one ready for a transfer switch, which well pumps and wired-in circuits need. It is loud, burns a lot of fuel and weighs 212 pounds.'],
+        ['Best for the whole house', 'Generac 24 kW home standby', 'Sits outside like an AC unit, runs on natural gas or propane and starts by itself. A professional has to install it, so plan well before storm season.'],
+        ['Best for indoors and apartments', 'EcoFlow DELTA Pro 3', 'A big battery, not an engine, so there are no fumes. It can start a fridge and keep a newer one cold for about a day. Then you have to recharge it from the wall, the sun or a generator.'],
+      ] },
+      { h: 'How we chose', kind: 'plain', items: [
+        '<b>We compared published specs.</b> Watts, run time and weight come from the makers and stores, checked in December 2026.',
+        '<b>We have not run these ourselves.</b> For hands-on tests, read a testing lab like Consumer Reports before you spend.',
+        '<b>Nobody paid to be on this page,</b> and we earn nothing if you buy one.',
+        '<b>We left out engines with no carbon monoxide shutoff</b> when the maker sells the same model with one.',
+      ] },
+      { h: 'Check for recalls first', lead: 'Some generators and power stations have been recalled for fire risk.', kind: 'plain', items: [
+        '<b>Generac portable generators:</b> about 149,000 sold from May 2025 to February 2026 were recalled in April 2026 for leaking fuel. The home standby above is a different product.',
+        '<b>EcoFlow Delta Max 2000:</b> an older power station, recalled for overheating. It is not the DELTA Pro 3.',
+        '<b>Honda EU2200i:</b> some older units were recalled in 2019 and 2020. Check the serial number if you buy a used one.',
+        '<b>Before you buy any model,</b> new or used, search its name at cpsc.gov/recalls.',
+      ] },
+      { h: 'Before you buy', kind: 'check', items: [
+        ['Work out your watts', 'Use the generator size calculator, then add 10 to 20 percent.'],
+        ['Look for a carbon monoxide shutoff', 'It turns the engine off when fumes build up. You still have to keep it 20 feet from the house.'],
+        ['Choose your fuel', 'Propane keeps for years. Gasoline starts to go bad in 3 to 6 months. Dual fuel gives you both.'],
+        ['Make sure you can move it', 'Over 100 pounds takes two people or good wheels.'],
+        ['Plan for a transfer switch if anything is wired in', 'Furnaces and well pumps need one, fitted by an electrician.'],
+        ['Buy before storm season', 'Stores sell out when a storm is on the way.'],
+      ] },
+      { h: 'Never do these', kind: 'dont', items: [
+        'Never run a generator inside a house, garage, basement, shed or porch, even with the doors open. A shutoff does not make it safe.',
+        'Never plug a generator into a wall socket. It sends power back down the lines and can kill a neighbor or a repair worker.',
+      ] },
+    ],
+    peeks: [['generator', 'How to set it up and run it safely.'], ['fuel', 'How to store gasoline, and how to spot bad fuel.'], ['food-cold', 'How to save food between generator runs.']],
+    rows: ['elec-safe', 'power', 'solar-phone'],
+    refs: ['prep:what-size-generator-do-i-need', 'prep:generator-for-power-outage', 'prep:power-outage-checklist', 'haz:hurricane', 'haz:winter'],
+    lock: GEN_LOCK,
+    faq: [
+      ['What is the best generator for home use?', 'For a fridge, lights and a furnace fan, a 4,000 to 5,000-watt inverter generator like the Westinghouse iGen5000DFcv. For a whole house, a standby generator like the Generac 24 kW, put in by a professional.'],
+      ['What is the best generator for an apartment?', 'A battery power station, such as the EcoFlow DELTA Pro 3 or a smaller one. It has no fumes, so it can be used indoors. Never run an engine on a balcony.'],
+      ['What is the best small generator for a power outage?', 'The Honda EU2200i is light and quiet. The Champion 4500-watt dual fuel weighs only a few pounds more and gives about twice the starting watts.'],
+      ['Is dual fuel worth it?', 'For emergencies, yes. If gas stations have no power, you can run on propane, and propane keeps for years. You get a little less power on propane.'],
+      ['Which generators shut off for carbon monoxide?', 'Of the engines here, both Westinghouse models, the Champion and the current Honda EU2200i have a sensor that stops the engine. It is a backup, not a reason to run one near the house.'],
+      ['Do I need a 240-volt generator?', 'Only for things like a well pump, a large AC or an electric water heater. A fridge, lights, phones and most furnace fans use 120 volts.'],
+    ],
+    src: ['wIgen', 'championGen', 'hondaSmall', 'wGen', 'generac', 'ecoflow', 'ecoflowRei', 'cpscGenerac', 'cpscEcoflow', 'cpscHonda'],
     inline: ['Keep the safety steps where you can reach them', 'Last App has the generator, fuel and power outage guides saved on your iPhone, so they open in the dark with no Wi-Fi.'],
     side: 'Keep generator safety and power outage steps on your iPhone, where they open with no power and no internet.',
   },
