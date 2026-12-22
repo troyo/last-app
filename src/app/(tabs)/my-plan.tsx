@@ -9,7 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Heading, RoundButton, Row, Rows, TabHead, Tiles } from '../../components/blocks';
 import { Book, BookPage, useBook } from '../../components/Book';
 import { ItemPicture, needTitle, nextNeeds, tickNeed, useNeedSheet } from '../../components/NextUp';
-import { FamilyPicture, Trail } from '../../components/PlanParts';
+import { PlanPicture, Trail } from '../../components/PlanParts';
 import { Button, Card, TAB_PAGE, TabPage, Text, Tile } from '../../components/ui';
 import { getChecklists, progressOf } from '../../lib/checklists';
 import { getProfile } from '../../lib/place';
@@ -61,7 +61,7 @@ export default function MyPlan() {
       {toAsk > 0 ? (
         // Not checked yet: one question they can answer, instead of a list of boxes.
         <Card style={s.hero}>
-          <FamilyPicture />
+          <PlanPicture />
           <View style={s.heroWords}>
             {title(`Could your home\nlast ${step.title}?`)}
             <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>
@@ -99,8 +99,8 @@ export default function MyPlan() {
             >
               <ItemPicture
                 id={next.item.id}
-                size={narrow ? 78 : 104}
-                style={[s.nextPicture, narrow && { width: 96, height: 96 }]}
+                size={narrow ? 56 : 68}
+                style={[s.nextPicture, narrow && { width: 72, height: 72 }]}
               />
               <View style={{ flex: 1, gap: 4 }}>
                 <Text style={{ color: t.text, fontSize: 21, fontWeight: '800', lineHeight: 27 }}>
@@ -130,7 +130,7 @@ export default function MyPlan() {
         </>
       ) : (
         <Card style={s.hero}>
-          <FamilyPicture />
+          <PlanPicture />
           <View style={s.heroWords}>
             {title('Your home can\nlast a year')}
             <Text style={{ color: t.text, fontSize: 17, lineHeight: 24, marginBottom: 8 }}>
@@ -255,5 +255,5 @@ const s = StyleSheet.create({
   heroWords: { padding: 18, gap: 8 },
   big: { fontSize: 26, fontWeight: '800', lineHeight: 32, letterSpacing: -0.4 },
   next: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 14 },
-  nextPicture: { width: 132, height: 132, aspectRatio: undefined, borderRadius: 20 },
+  nextPicture: { width: 88, height: 88, aspectRatio: undefined, borderRadius: 20 },
 });

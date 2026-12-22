@@ -4,11 +4,11 @@ import { Checklist, isGoal } from '../lib/checklists';
 import { useNight, useTheme } from '../lib/theme';
 import { Text } from './ui';
 
-/** The family that's ready: lantern on, shelf full, power out. */
-export function FamilyPicture({ style }: { style?: StyleProp<ViewStyle> }) {
+/** The picture on My plan. Calm and serious, no cartoon people: this is a survival app. */
+export function PlanPicture({ style }: { style?: StyleProp<ViewStyle> }) {
   const night = useNight();
   return (
-    <View style={[{ aspectRatio: 16 / 10, overflow: 'hidden' }, style]}>
+    <View style={[{ aspectRatio: 17 / 10, overflow: 'hidden' }, style]}>
       <Image
         source={require('../../assets/illustrations/ready-home.webp')}
         accessibilityIgnoresInvertColors
