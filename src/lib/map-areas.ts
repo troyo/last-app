@@ -52,6 +52,42 @@ export function boundsAround(lng: number, lat: number, miles: number): Bounds {
   ];
 }
 
+// The map draws the whole world this many pixels wide at zoom 0, twice that at zoom 1, and on.
+const WORLD = 512;
+const AROUND = 24901; // miles around the equator
+const mercator = (lat: number) =>
+  (1 - Math.log(Math.tan((lat * Math.PI) / 360 + Math.PI / 4)) / Math.PI) / 2;
+const unmercator = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI;
+
+/** A square frame drawn over the map, in pixels: its side, and how far its middle sits from the
+ * middle of the map (down and right are plus). */
+export type Frame = { side: number; x: number; y: number };
+
+/** What's inside the frame, with the map's middle and zoom. */
+export function boundsInFrame([lng, lat]: [number, number], zoom: number, f: Frame): Bounds {
+  const world = WORLD * 2 ** zoom;
+  const x = (lng + 180) / 360 + f.x / world;
+  const y = mercator(lat) + f.y / world;
+  const half = f.side / 2 / world;
+  return [
+    Math.max((x - half) * 360 - 180, -180),
+    Math.max(unmercator(Math.min(y + half, 0.99)), -85),
+    Math.min((x + half) * 360 - 180, 180),
+    Math.min(unmercator(Math.max(y - half, 0.01)), 85),
+  ];
+}
+
+/** The other way: where the map has to sit so the frame reaches `miles` each way from a place. */
+export function viewForFrame([lng, lat]: [number, number], miles: number, f: Frame) {
+  const zoom = Math.log2((AROUND * Math.cos((lat * Math.PI) / 180) * f.side) / (WORLD * 2 * miles));
+  const world = WORLD * 2 ** zoom;
+  const center: [number, number] = [
+    lng - (f.x / world) * 360,
+    unmercator(mercator(lat) - f.y / world),
+  ];
+  return { center, zoom };
+}
+
 const tileX = (lng: number, z: number) => Math.floor(((lng + 180) / 360) * 2 ** z);
 const tileY = (lat: number, z: number) => {
   const r = (lat * Math.PI) / 180;

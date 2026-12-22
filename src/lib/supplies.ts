@@ -13,15 +13,30 @@ export type Count = {
   cases: number;
   /** 5-gallon jugs. */
   big: number;
+  /** Single 16.9-ounce bottles. */
+  bottles: number;
+  /** 1-liter bottles. */
+  liters: number;
+  /** 55-gallon drums. */
+  drums: number;
   /** Days everyone at home could eat with no power and no shops. */
   food: number;
   /** When it was last counted (ms). 0 = never. */
   at: number;
 };
 
-/** 24 bottles of 16.9 ounces. */
-const CASE = 3.17;
-const NONE: Count = { jugs: 0, cases: 0, big: 0, food: 0, at: 0 };
+/** Gallons in one of each. A case is 24 bottles of 16.9 ounces. */
+export const HOLDS = { bottles: 0.132, liters: 0.264, jugs: 1, cases: 3.17, big: 5, drums: 55 };
+const NONE: Count = {
+  jugs: 0,
+  cases: 0,
+  big: 0,
+  bottles: 0,
+  liters: 0,
+  drums: 0,
+  food: 0,
+  at: 0,
+};
 /** The marks people work toward, in days. */
 const MARKS = [3, 7, 14, 30, 90, 365];
 // How many days of water and food each list asks for.
@@ -41,8 +56,10 @@ export function getCount(): Count {
   return cache;
 }
 
-export const gallonsOf = (c: Count) => c.jugs + c.cases * CASE + c.big * 5;
-const perDay = () => Math.max(1, getProfile()?.people ?? 1) * waterPerDay(getProfile());
+export const gallonsOf = (c: Count) =>
+  (Object.keys(HOLDS) as (keyof typeof HOLDS)[]).reduce((n, k) => n + c[k] * HOLDS[k], 0);
+/** Gallons everyone at home uses in a day. */
+export const perDay = () => Math.max(1, getProfile()?.people ?? 1) * waterPerDay(getProfile());
 // The longest list with this line ticked. A tick there means they have that much.
 const ticked = (id: 'water' | 'food') =>
   Math.max(

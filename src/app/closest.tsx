@@ -2,17 +2,26 @@
 // places ship inside the app and the arrow is the phone's own compass, so it needs no map, no
 // signal and no internet.
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 import { Heading, PhotoTile, Row, Rows, Tiles, guidePicture } from '../components/blocks';
 import { Spread } from '../components/Book';
+import { Arrow, bearingTo } from '../components/HelpArrow';
 import { Button, Card, Text } from '../components/ui';
 import type { Art } from '../lib/art';
 import { useHeading } from '../lib/compass';
 import { JUST_NOW, canLocateQuietly, followMe, locate } from '../lib/locate';
-import { formatMiles, kindOf, Nearby, nearestHelp, PlaceKind } from '../lib/places-db';
+import {
+  directionTo,
+  formatMiles,
+  kindOf,
+  milesBetween,
+  Nearby,
+  nearestHelp,
+  placeById,
+  PlaceKind,
+} from '../lib/places-db';
 import { getProfile, findState } from '../lib/place';
 import { useTheme } from '../lib/theme';
 
@@ -22,18 +31,13 @@ const LOOK: { kind: PlaceKind; art: Art }[] = [
   { kind: 'shelter', art: 'shelter' },
   { kind: 'police', art: 'police' },
 ];
+const ART: Partial<Record<PlaceKind, Art>> = {
+  clinic: 'firstaid',
+  pharmacy: 'firstaid',
+  water: 'jug',
+};
 type LonLat = [number, number];
 type Spot = Nearby & { art: Art; kind: PlaceKind; bearing: number };
-
-/** Degrees clockwise from true north, from one place to another. */
-function bearingTo([lon1, lat1]: LonLat, [lon2, lat2]: LonLat): number {
-  const r = Math.PI / 180;
-  const y = Math.sin((lon2 - lon1) * r) * Math.cos(lat2 * r);
-  const x =
-    Math.cos(lat1 * r) * Math.sin(lat2 * r) -
-    Math.sin(lat1 * r) * Math.cos(lat2 * r) * Math.cos((lon2 - lon1) * r);
-  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
-}
 
 function turnWords(a: number): string {
   if (a < 25 || a > 335) return 'Straight ahead';
@@ -54,22 +58,6 @@ function walkWords(miles: number): string {
     : `about ${Math.round(min / 30) / 2} hours on foot`;
 }
 
-function Arrow({ turn, size, color }: { turn: number; size: number; color: string }) {
-  return (
-    <View style={{ width: size, height: size, transform: [{ rotate: `${turn}deg` }] }}>
-      <Svg width={size} height={size} viewBox="0 0 100 100">
-        <Path
-          d="M50 14 78 50H61V84a5 5 0 0 1-5 5H44a5 5 0 0 1-5-5V50H22Z"
-          fill={color}
-          stroke={color}
-          strokeWidth={5}
-          strokeLinejoin="round"
-        />
-      </Svg>
-    </View>
-  );
-}
-
 export default function Closest() {
   const t = useTheme();
   const { heading, missing, trueNorth } = useHeading();
@@ -77,7 +65,9 @@ export default function Closest() {
   const [state, setState] = useState<'idle' | 'looking' | 'failed'>(() =>
     canLocateQuietly() ? 'looking' : 'idle',
   );
-  const [picked, setPicked] = useState<PlaceKind>('hospital');
+  const [picked, setPicked] = useState<PlaceKind | null>(null);
+  // One place picked on a map, by its id. Otherwise the closest hospital.
+  const { to } = useLocalSearchParams<{ to?: string }>();
 
   const find = () => {
     setState('looking');
@@ -112,7 +102,20 @@ export default function Closest() {
       return p ? [{ ...p, art, kind, bearing: bearingTo(me, [p.lon, p.lat]) }] : [];
     });
   }, [me]);
-  const main = spots.find((p) => p.kind === picked) ?? spots[0];
+  const asked = useMemo<Spot | undefined>(() => {
+    const p = to && me ? placeById(Number(to)) : undefined;
+    if (!p || !me) return undefined;
+    const at: LonLat = [p.lon, p.lat];
+    const art = LOOK.find((l) => l.kind === p.kind)?.art ?? ART[p.kind] ?? 'where';
+    return {
+      ...p,
+      art,
+      miles: milesBetween(me, at),
+      direction: directionTo(me, at),
+      bearing: bearingTo(me, at),
+    };
+  }, [to, me]);
+  const main = (picked ? spots.find((p) => p.kind === picked) : asked) ?? spots[0];
   const live = heading !== null && !missing;
   // With no compass the arrow still helps: up is north.
   const turn = (p: Spot) => (p.bearing - (live ? heading : 0) + 360) % 360;

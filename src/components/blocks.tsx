@@ -44,6 +44,8 @@ const COVER: Record<string, number> = {
   birth: 3,
   latrine: 2,
   'camp-ticks': 1,
+  fire: 5,
+  shelter: 5,
 };
 
 /** The picture for a step of a guide, or the one that shows best what the guide is about. */
@@ -191,6 +193,8 @@ export function Row(props: {
   icon?: IconName;
   /** A color picture in place of the icon. */
   art?: Art;
+  /** Anything else in its place. */
+  lead?: ReactNode;
   title: string;
   sub?: string;
   red?: boolean;
@@ -208,7 +212,9 @@ export function Row(props: {
       accessibilityLabel={props.label}
       style={({ pressed }) => [s.row, pressed && { opacity: 0.6 }]}
     >
-      {props.art ? (
+      {props.lead ? (
+        props.lead
+      ) : props.art ? (
         <ColorIcon name={props.art} size={46} />
       ) : (
         <IconTile name={props.icon ?? 'help'} hue={props.red ? 'red' : 'green'} size={42} />

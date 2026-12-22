@@ -2,12 +2,14 @@
 // drawing, and the compiler would keep showing the first ones. See docs/react-compiler.md.
 'use no memo';
 
+import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { ReactNode, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { Spread } from '../../components/Book';
+import { ComponentRef, ReactNode, useRef, useState } from 'react';
+import { Image, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Spread, useBook } from '../../components/Book';
 import { Choice, Counter, Heading, Row, Rows } from '../../components/blocks';
-import { Card, ColorIcon, Text, Warning } from '../../components/ui';
+import { Button, Card, ColorIcon, Text, Warning } from '../../components/ui';
 import type { Art } from '../../lib/art';
 import {
   bottlesFor,
@@ -21,11 +23,15 @@ import {
   dropsFor,
   foodFor,
   generatorFor,
+  getRunning,
   LENGTHS,
   LOADS,
   MRE,
+  MRE_KEEPS,
   mresFor,
   perPerson,
+  Running,
+  saveRunning,
   waterFor,
 } from '../../lib/calc';
 import { getProfile } from '../../lib/place';
@@ -49,8 +55,10 @@ export default function Calc() {
 const plural = (n: number, one: string, many = `${one}s`) =>
   `${n.toLocaleString()} ${n === 1 ? one : many}`;
 
+type AnswerProps = { art: Art; big: string; sub: string; children?: ReactNode };
+
 /** The answer. */
-function Answer(props: { art: Art; big: string; sub: string; children?: ReactNode }) {
+function Answer(props: AnswerProps) {
   const t = useTheme();
   return (
     <Card style={{ gap: 14 }}>
@@ -65,6 +73,74 @@ function Answer(props: { art: Art; big: string; sub: string; children?: ReactNod
       </View>
       {props.children}
     </Card>
+  );
+}
+
+/**
+ * A calculator: the answer first, then what changes it. Once the answer scrolls off the top, a
+ * small copy floats at the bottom, so a tap always shows what it did. On an open folding phone
+ * the answer keeps the left page to itself, always in sight.
+ */
+function Sheet(
+  props: AnswerProps & {
+    /** The answer in a few words, for the small copy. */
+    short: string;
+    /** What the answer card holds besides the words. */
+    more?: ReactNode;
+    /** How many blocks, the answer included, go on the left page. */
+    split: number;
+  },
+) {
+  const t = useTheme();
+  const book = useBook();
+  const { bottom } = useSafeAreaInsets();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const end = useRef(9999);
+  const [away, setAway] = useState(false);
+  return (
+    <View style={{ flex: 1 }}>
+      <Spread
+        ref={scroll}
+        contentContainerStyle={[s.wrap, !book && { paddingBottom: 130 }]}
+        split={props.split}
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
+        scrollEventThrottle={32}
+        onScroll={(e) => setAway(e.nativeEvent.contentOffset.y > end.current - 60)}
+      >
+        <View
+          onLayout={(e) => (end.current = e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
+        >
+          <Answer art={props.art} big={props.big} sub={props.sub}>
+            {props.more}
+          </Answer>
+        </View>
+        {props.children}
+      </Spread>
+      {away && !book && (
+        <View pointerEvents="box-none" style={[s.barWrap, { paddingBottom: Math.max(bottom, 12) }]}>
+          <Pressable
+            onPress={() => scroll.current?.scrollTo({ y: 0, animated: true })}
+            accessibilityRole="button"
+            accessibilityLabel={`${props.big}, ${props.short}`}
+            accessibilityHint="Goes back up to the full answer"
+            style={({ pressed }) => [
+              s.bar,
+              { backgroundColor: t.sheet, borderColor: t.cardEdge },
+              pressed && { opacity: 0.8 },
+            ]}
+          >
+            <ColorIcon name={props.art} size={46} />
+            <View style={{ flex: 1 }} accessibilityLiveRegion="polite">
+              <Text style={{ color: t.text, fontSize: 21, fontWeight: '800', lineHeight: 26 }}>
+                {props.big}
+              </Text>
+              <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>{props.short}</Text>
+            </View>
+          </Pressable>
+        </View>
+      )}
+    </View>
   );
 }
 
@@ -99,31 +175,37 @@ function HowLong(props: { days: number; onChange: (days: number) => void }) {
   );
 }
 
+const lengthOf = (days: number) =>
+  (LENGTHS.find((l) => l.days === days)?.title ?? `${days} days`).toLowerCase();
 const GOAL_DAYS = { '3-days': 3, '2-weeks': 14, '3-months': 90, '1-year': 90 } as const;
 const startDays = () => GOAL_DAYS[getProfile()?.goal ?? '2-weeks'];
 
 function Water() {
   const p = getProfile();
   const [people, setPeople] = useState(p?.people ?? 2);
-  const [pets, setPets] = useState(p?.pets ?? 0);
+  // We know how many pets, not how big: count them as the thirstier kind until they say.
+  const [big, setBig] = useState(p?.pets ?? 0);
+  const [little, setLittle] = useState(0);
   const [days, setDays] = useState<number>(startDays);
-  const gallons = waterFor(people, pets, days);
+  const gallons = waterFor(people, big, little, days);
   const jugs = Math.ceil(gallons / 5);
   return (
-    <Spread contentContainerStyle={s.wrap} split={3}>
-      <Answer
-        art="jug"
-        big={plural(gallons, 'gallon')}
-        sub={`That’s ${plural(jugs, 'five-gallon jug')}, or ${plural(casesFor(gallons), 'case')} of 24 bottles.`}
-      />
+    <Sheet
+      art="jug"
+      big={plural(gallons, 'gallon')}
+      sub={`That’s ${plural(jugs, 'five-gallon jug')}, or ${plural(casesFor(gallons), 'case')} of 24 bottles.`}
+      short={`for ${plural(people, 'person', 'people')}, ${lengthOf(days)}`}
+      split={3}
+    >
       <Heading>Who’s it for?</Heading>
       <Rows>
         <Counter art="family" label="People" value={people} min={1} onChange={setPeople} />
-        <Counter art="pets" label="Pets" value={pets} onChange={setPets} />
+        <Counter art="bigdog" label="Bigger dogs" value={big} onChange={setBig} />
+        <Counter art="littlepets" label="Cats and small dogs" value={little} onChange={setLittle} />
       </Rows>
       <HowLong days={days} onChange={setDays} />
       <Note>
-        {`${perPerson()} ${perPerson() === 1 ? 'gallon' : 'gallons'} a day for each person${perPerson() > 1 ? ', because it gets hot where you live' : ''}, and half a gallon for a pet. It covers drinking, cooking and a quick wash.`}
+        {`${perPerson()} ${perPerson() === 1 ? 'gallon' : 'gallons'} a day for each person${perPerson() > 1 ? ', because it gets hot where you live' : ''}. It covers drinking, cooking and a quick wash. A 60-pound dog drinks about half a gallon, and a cat or small dog 2 to 3 cups.`}
       </Note>
       <Rows>
         <Row
@@ -137,7 +219,7 @@ function Water() {
           onPress={() => router.push('/help/find-water')}
         />
       </Rows>
-    </Spread>
+    </Sheet>
   );
 }
 
@@ -148,17 +230,22 @@ function Food() {
   const [days, setDays] = useState<number>(startDays);
   const short = days <= 3;
   return (
-    <Spread contentContainerStyle={s.wrap} split={3}>
-      <Answer
-        art="cans"
-        big={LENGTHS.find((l) => l.days === days)?.title ?? `${days} days`}
-        sub={
-          short
-            ? `${caloriesFor(adults, kids, days).toLocaleString()} calories in all, in food that needs no cooking: cans, peanut butter, crackers, bars. The labels show the calories.`
-            : `of food for ${plural(adults + kids, 'person', 'people')}, cheap and easy to store:`
-        }
-      >
-        {!short && (
+    <Sheet
+      art="cans"
+      big={LENGTHS.find((l) => l.days === days)?.title ?? `${days} days`}
+      sub={
+        short
+          ? `${caloriesFor(adults, kids, days).toLocaleString()} calories in all, in food that needs no cooking: cans, peanut butter, crackers, bars. The labels show the calories.`
+          : `of food for ${plural(adults + kids, 'person', 'people')}, cheap and easy to store:`
+      }
+      short={
+        short
+          ? `${caloriesFor(adults, kids, days).toLocaleString()} calories in all`
+          : `of food for ${plural(adults + kids, 'person', 'people')}`
+      }
+      split={3}
+      more={
+        !short && (
           <View>
             {foodFor(adults, kids, days).map((f) => (
               <View key={f.name} style={[s.line, { borderTopColor: t.border }]}>
@@ -171,8 +258,9 @@ function Food() {
               </View>
             ))}
           </View>
-        )}
-      </Answer>
+        )
+      }
+    >
       <Heading>Who’s it for?</Heading>
       <Rows>
         <Counter
@@ -197,7 +285,7 @@ function Food() {
         />
         <Row art="list" title="Make food last" onPress={() => router.push('/help/ration')} />
       </Rows>
-    </Spread>
+    </Sheet>
   );
 }
 
@@ -207,12 +295,13 @@ function Bleach() {
   const [cloudy, setCloudy] = useState(false);
   const drops = dropsFor(gallons, strong, cloudy);
   return (
-    <Spread contentContainerStyle={s.wrap} split={4}>
-      <Answer
-        art="nowater"
-        big={`${drops} drops`}
-        sub={`of plain bleach in ${plural(gallons, 'gallon')} of water. Stir, wait 30 minutes, then drink.`}
-      />
+    <Sheet
+      art="nowater"
+      big={`${drops} drops`}
+      sub={`of plain bleach in ${plural(gallons, 'gallon')} of water. Stir, wait 30 minutes, then drink.`}
+      short={`of ${strong ? '8.25%' : '6%'} bleach in ${plural(gallons, 'gallon')}`}
+      split={4}
+    >
       <Warning
         title="Boil it if you can"
         why="Bleach kills germs. It can’t take out fuel, chemicals or salt."
@@ -244,7 +333,7 @@ function Bleach() {
           onPress={() => router.push('/help/water')}
         />
       </Rows>
-    </Spread>
+    </Sheet>
   );
 }
 
@@ -261,12 +350,13 @@ function Phone() {
   const charges = chargesFrom(mah);
   const days = Math.max(1, Math.round((charges * DAYS_A_CHARGE) / phones));
   return (
-    <Spread contentContainerStyle={s.wrap} split={3}>
-      <Answer
-        art="powerbank"
-        big={`About ${plural(days, 'day')}`}
-        sub={`${phones === 1 ? 'for one phone' : `for ${phones} phones`} in airplane mode, on top of the charge they have now.`}
-      />
+    <Sheet
+      art="powerbank"
+      big={`About ${plural(days, 'day')}`}
+      sub={`${phones === 1 ? 'for one phone' : `for ${phones} phones`} in airplane mode, on top of the charge they have now.`}
+      short={phones === 1 ? 'for one phone' : `for ${phones} phones`}
+      split={3}
+    >
       <Heading>How many phones?</Heading>
       <Rows>
         <Counter art="phone" label="Phones" value={phones} min={1} max={10} onChange={setPhones} />
@@ -295,7 +385,7 @@ function Phone() {
           onPress={() => router.push('/help/solar-phone')}
         />
       </Rows>
-    </Spread>
+    </Sheet>
   );
 }
 
@@ -309,12 +399,13 @@ function Fuel() {
   const [minutes, setMinutes] = useState(45);
   const [days, setDays] = useState<number>(() => Math.min(startDays(), 30));
   return (
-    <Spread contentContainerStyle={s.wrap} split={4}>
-      <Answer
-        art="cook"
-        big={plural(bottlesFor(minutes, days), 'bottle')}
-        sub="of propane, the green 1-pound kind that screws onto a camp stove."
-      />
+    <Sheet
+      art="cook"
+      big={plural(bottlesFor(minutes, days), 'bottle')}
+      sub="of propane, the green 1-pound kind that screws onto a camp stove."
+      short={`of propane for ${lengthOf(days)}`}
+      split={4}
+    >
       <Warning
         title="Cook outside, always"
         why="Camp stoves and grills make a gas you can’t smell. Indoors it kills."
@@ -339,25 +430,46 @@ function Fuel() {
       <Rows>
         <Row art="cook" title="Cook with no power" onPress={() => router.push('/help/cook')} />
       </Rows>
-    </Spread>
+    </Sheet>
   );
 }
 
+const MRE_LENGTHS = [
+  { days: 3, title: '3 days' },
+  { days: 7, title: '1 week' },
+  { days: 14, title: '2 weeks' },
+  { days: 21, title: '3 weeks' },
+];
+// From the heater's own instructions: the same on every one that comes with an MRE.
+const HEAT = [
+  'Go outside, or sit by an open window, away from flames.',
+  'Tear off the top of the heater bag and slide the sealed food pouch in.',
+  'Pour in water up to the lines on the bag. It takes only a splash.',
+  'Fold the top over and slide it back in the box. Keep it flat for a minute.',
+  'Prop it up at a slant and wait 10 to 15 minutes. Mind your fingers, it’s hot.',
+];
+
 function Mres() {
+  const t = useTheme();
   const [adults, setAdults] = useState(getProfile()?.people ?? 2);
   const [kids, setKids] = useState(0);
-  const [days, setDays] = useState<number>(() => Math.min(startDays(), 14));
   const [hard, setHard] = useState(false);
-  const meals = mresFor(adults, kids, days, hard);
-  const cases = Math.ceil(meals / MRE.inCase);
   return (
-    <Spread contentContainerStyle={s.wrap} split={3}>
-      <Answer
-        art="mre"
-        big={plural(meals, 'MRE')}
-        sub={`That’s ${plural(cases, 'case')} of ${MRE.inCase}, about ${(cases * MRE.casePounds).toLocaleString()} pounds to store.`}
-      />
-      <Heading>Who’s it for?</Heading>
+    <Spread contentContainerStyle={s.wrap} split={4}>
+      <View style={s.picture}>
+        <Image
+          source={require('../../../assets/show/ai/mre-inside.webp')}
+          accessibilityLabel="An open MRE: the main dish, crackers, a drink mix, a spoon and a heater bag"
+          accessibilityIgnoresInvertColors
+          resizeMode="cover"
+          style={{ width: '100%', height: '100%' }}
+        />
+      </View>
+      <Text style={{ color: t.text, fontSize: 17, lineHeight: 25 }}>
+        An MRE is a “meal, ready to eat”: a main dish, sides, a drink mix and usually a heater, all
+        in one tough pouch. Each has about 1,250 calories, and you can eat it cold.
+      </Text>
+      <Heading>How many do you need?</Heading>
       <Rows>
         <Counter
           art="family"
@@ -367,89 +479,339 @@ function Mres() {
           onChange={setAdults}
         />
         <Counter art="bottle" label="Children under 7" value={kids} onChange={setKids} />
+        <View style={{ paddingVertical: 8 }}>
+          {MRE_LENGTHS.map((l) => {
+            const meals = mresFor(adults, kids, l.days, hard);
+            return (
+              <View key={l.days} accessible style={s.count}>
+                <Text style={{ color: t.text, fontSize: 18, fontWeight: '700', flex: 1 }}>
+                  {l.title}
+                </Text>
+                <View style={{ alignItems: 'flex-end' }}>
+                  <Text style={{ color: t.accent, fontSize: 21, fontWeight: '800' }}>
+                    {plural(meals, 'MRE')}
+                  </Text>
+                  <Text style={{ color: t.text, fontSize: 15 }}>
+                    {plural(Math.ceil(meals / MRE.inCase), 'case')}
+                  </Text>
+                </View>
+              </View>
+            );
+          })}
+        </View>
         <Choice
           many
           title="Hard work or very cold"
-          sub="3 a day each, not 2"
+          sub="Counts 3 a day each, not 2"
           on={hard}
           onPress={() => setHard(!hard)}
         />
       </Rows>
-      <HowLong days={days} onChange={setDays} />
-      <Heading>What to know first</Heading>
-      <Card style={{ gap: 16 }}>
-        <Fact title="What it is">
-          MRE means “meal, ready to eat”. It’s a main dish, sides and a drink mix in one sealed
-          pouch, about 1,250 calories. You can eat it cold.
-        </Fact>
-        <Fact title="How long they keep">
-          About 3 years at 80°F or cooler. At 100°F it’s closer to 6 months, so keep them in a
-          closet, not a garage or car.
-        </Fact>
-        <Fact title="Which ones to buy">
-          Ones made for the public, with a packed date and calories on the box. Army ones are marked
-          not for resale.
-        </Fact>
-        <Fact title="Heat them outside or by a window">
-          The heater pack only needs a splash of water. It gives off a gas that can burn, so keep it
-          away from flames.
-        </Fact>
-        <Fact title="Mix them with other food">
-          They’re salty, so drink plenty. Use them for the first days and in a go bag, and lean on
-          cans and rice for longer.
-        </Fact>
-      </Card>
       <Note>
-        You still need a gallon of water a day for each person. Calories, case size and storage from
-        the US Defense Logistics Agency. Other brands can differ, so check the label.
+        A case holds 12 and weighs about 22 pounds. Three weeks is the longest to live on MREs
+        alone, so for longer, add food like rice and cans.
       </Note>
       <Rows>
         <Row art="cans" title="Cheaper food for longer" onPress={() => router.push('/calc/food')} />
-        <Row art="jug" title="Water to store" onPress={() => router.push('/calc/water')} />
+        <Row
+          art="jug"
+          title="Water to go with them"
+          sub="They’re salty, so you’ll drink more"
+          onPress={() => router.push('/calc/water')}
+        />
       </Rows>
+      <Heading>How long they keep</Heading>
+      <Rows>
+        {MRE_KEEPS.map((k) => (
+          <View key={k.title} accessible style={s.keep}>
+            <ColorIcon name={k.art} size={44} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: t.text, fontSize: 17, fontWeight: '700', lineHeight: 22 }}>
+                {k.title}
+              </Text>
+              <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>{k.sub}</Text>
+            </View>
+            <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>{k.keeps}</Text>
+          </View>
+        ))}
+      </Rows>
+      <Note>
+        The cooler the spot, the longer they last. Throw out any pouch that’s swollen or leaking.
+      </Note>
+      <Heading>How to heat one</Heading>
+      <Card style={{ gap: 14 }}>
+        {HEAT.map((line, i) => (
+          <View key={line} accessible style={{ flexDirection: 'row', gap: 12 }}>
+            <View style={[s.step, { backgroundColor: t.accent }]}>
+              <Text style={{ color: t.accentText, fontSize: 16, fontWeight: '800' }}>{i + 1}</Text>
+            </View>
+            <Text style={{ color: t.text, fontSize: 17, lineHeight: 24, flex: 1 }}>{line}</Text>
+          </View>
+        ))}
+      </Card>
+      <Warning
+        title="Keep it away from fire"
+        why="The heater gives off a gas that can burn. Never drink the water from the bag."
+      />
+      <Heading>What to look for on the box</Heading>
+      <Card style={{ gap: 16 }}>
+        <Fact title="The date they were packed">
+          Newer is better. Skip a box with no date, because you can’t tell what’s left.
+        </Fact>
+        <Fact title="Calories in each meal">
+          Some have far fewer than 1,250. Add them up to about 2,000 a day for an adult.
+        </Fact>
+        <Fact title="A heater in each pouch">Not every kind comes with one.</Fact>
+        <Fact title="Made for the public">
+          Army ones are marked not for resale, so nobody can promise how they were stored.
+        </Fact>
+      </Card>
+      <Note>
+        Calories, case size and storage from the US Defense Logistics Agency, USDA and US Navy.
+        Other kinds can differ, so check the label.
+      </Note>
     </Spread>
   );
 }
 
+const MOST = 9;
+/** One thing to run: a plus to add it, then a minus, the number and a plus. */
+function Thing(props: {
+  art?: Art;
+  title: string;
+  run: number;
+  start: number;
+  wired?: boolean;
+  value: number;
+  set: (n: number) => void;
+}) {
+  const t = useTheme();
+  const { value, set } = props;
+  const button = (icon: 'remove' | 'add', to: number, label: string, off = false) => (
+    <Pressable
+      onPress={() => set(to)}
+      disabled={off}
+      accessibilityRole="button"
+      accessibilityLabel={`${label} ${props.title}`}
+      hitSlop={6}
+      style={({ pressed }) => [
+        s.round,
+        { backgroundColor: t.soft },
+        (pressed || off) && { opacity: 0.45 },
+      ]}
+    >
+      <Ionicons name={icon} size={22} color={t.accent} />
+    </Pressable>
+  );
+  return (
+    <View style={s.thing}>
+      {props.art ? <ColorIcon name={props.art} size={46} /> : <ColorIcon name="plug" size={46} />}
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: t.text, fontSize: 17, fontWeight: '700', lineHeight: 22 }}>
+          {props.title}
+        </Text>
+        <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>
+          {`${props.run.toLocaleString()} watts${props.start > props.run ? `, ${props.start.toLocaleString()} to start` : ''}${props.wired ? '. Wired in' : ''}`}
+        </Text>
+      </View>
+      {value > 0 && (
+        <>
+          {button('remove', value - 1, 'One less')}
+          <Text
+            accessibilityLiveRegion="polite"
+            style={{ color: t.text, fontSize: 20, fontWeight: '800', minWidth: 14 }}
+          >
+            {value}
+          </Text>
+        </>
+      )}
+      {button('add', value + 1, value ? 'One more' : 'Add', value >= MOST)}
+    </View>
+  );
+}
+
+/** Anything not on the list, with the watts off its own label. */
+function AddYourOwn(props: { onAdd: (title: string, run: number, motor: boolean) => void }) {
+  const t = useTheme();
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState('');
+  const [watts, setWatts] = useState('');
+  const [motor, setMotor] = useState(false);
+  const run = Math.min(20000, Number(watts) || 0);
+  if (!open)
+    return (
+      <Rows>
+        <Row
+          art="plug"
+          title="Something not on the list?"
+          sub="Add it with the watts from its label"
+          onPress={() => setOpen(true)}
+        />
+      </Rows>
+    );
+  const field = [s.field, { color: t.text, borderColor: t.border, backgroundColor: t.bg }];
+  return (
+    <Card style={{ gap: 12 }}>
+      <Text style={s.label}>What is it?</Text>
+      <TextInput
+        value={title}
+        onChangeText={setTitle}
+        maxLength={30}
+        placeholder="Fish tank, power tools"
+        placeholderTextColor={t.muted}
+        accessibilityLabel="What is it?"
+        style={field}
+      />
+      <Text style={s.label}>How many watts does it use?</Text>
+      <TextInput
+        value={watts}
+        onChangeText={(w) => setWatts(w.replace(/\D/g, ''))}
+        keyboardType="number-pad"
+        maxLength={5}
+        placeholder="300"
+        placeholderTextColor={t.muted}
+        accessibilityLabel="How many watts does it use?"
+        style={field}
+      />
+      <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
+        Look at the sticker on the back or bottom. If it only shows amps, multiply them by 120.
+      </Text>
+      <Choice
+        many
+        title="It has a motor"
+        sub="A pump, fan or compressor. We’ll allow 3 times as much to start it"
+        on={motor}
+        onPress={() => setMotor(!motor)}
+      />
+      <Button
+        label="Add it"
+        disabled={!title.trim() || !run}
+        onPress={() => {
+          props.onAdd(title.trim(), run, motor);
+          setTitle('');
+          setWatts('');
+          setMotor(false);
+          setOpen(false);
+        }}
+      />
+    </Card>
+  );
+}
+
 function Generator() {
-  const [on, setOn] = useState<string[]>(['fridge', 'small']);
-  const { run, start } = generatorFor(on);
+  const [r, setR] = useState(getRunning);
+  const { things, wired, run, start } = generatorFor(r);
+  const keep = (next: Running) => {
+    setR(next);
+    saveRunning(next);
+  };
+  const set = (id: string) => (n: number) => keep({ ...r, counts: { ...r.counts, [id]: n } });
   // Nothing with a motor or a heating part: a battery does it with no fuel and no fumes.
   const light = start <= 400;
+  // More than a portable one can give.
+  const huge = run > 12000 || start > 15000;
   return (
-    <Spread contentContainerStyle={s.wrap} split={4}>
-      <Answer
-        art={light ? 'powerbank' : 'generator'}
-        big={on.length === 0 ? 'Pick below' : `${start.toLocaleString()} watts`}
-        sub={
-          on.length === 0
-            ? 'Tick what you’d run at the same time.'
-            : light
-              ? 'A battery power station can do this. It’s quiet, needs no gas and is safe indoors.'
-              : `to start, and ${run.toLocaleString()} to keep running. Look for both numbers on the box.`
-        }
-      />
-      <Warning
-        title="Only run it outside"
-        why="Keep it 20 feet from the house, exhaust pointed away. The fumes can kill, even in a garage with the door open."
-      />
+    <Sheet
+      art={light && things > 0 ? 'powerbank' : 'generator'}
+      big={things === 0 ? 'Pick below' : `${start.toLocaleString()} watts`}
+      sub={
+        things === 0
+          ? 'Add what you’d run at the same time.'
+          : light
+            ? 'A battery power station can do this. It’s quiet, needs no gas and is safe indoors.'
+            : `to start, and ${run.toLocaleString()} to keep running. Look for both numbers on the box.`
+      }
+      short={
+        things === 0
+          ? 'Add what you’d run at once'
+          : light
+            ? 'A battery can do this'
+            : `to start, ${run.toLocaleString()} to keep running`
+      }
+      split={2}
+    >
+      <View style={{ gap: 12 }}>
+        <Warning
+          title="Only run it outside"
+          why="Keep it 20 feet from the house, exhaust pointed away. The fumes can kill, even in a garage with the door open."
+        />
+        {(wired || huge) && (
+          <Card style={{ gap: 14 }}>
+            {huge && (
+              <Fact title="That’s more than a portable one gives">
+                Take turns: turn off the big things you don’t need right then. To run it all, ask an
+                electrician about a generator for the whole house.
+              </Fact>
+            )}
+            {wired && (
+              <Fact title="Some of this is wired into the house">
+                You can’t plug it into a generator. An electrician has to fit a transfer switch
+                first.
+              </Fact>
+            )}
+          </Card>
+        )}
+      </View>
       <Heading>What would you run at once?</Heading>
-      <Rows>
-        {LOADS.map((l) => (
-          <Choice
-            key={l.id}
-            many
-            title={l.title}
-            sub={
-              l.start > l.run
-                ? `${l.run.toLocaleString()} watts, ${l.start.toLocaleString()} to start`
-                : `${l.run.toLocaleString()} watts`
-            }
-            on={on.includes(l.id)}
-            onPress={() => setOn(on.includes(l.id) ? on.filter((x) => x !== l.id) : [...on, l.id])}
-          />
-        ))}
-      </Rows>
+      <Note>
+        Add one for each you have. Taking turns with the big things means a smaller, cheaper
+        generator.
+      </Note>
+      {LOADS.map((g) => (
+        <View key={g.title} style={{ gap: 10, marginTop: 6 }}>
+          <Text accessibilityRole="header" style={s.label}>
+            {g.title}
+          </Text>
+          <Rows>
+            {g.items.map((l) => (
+              <Thing
+                key={l.id}
+                art={l.art}
+                title={l.title}
+                run={l.run}
+                start={l.start}
+                wired={l.wired}
+                value={r.counts[l.id] ?? 0}
+                set={set(l.id)}
+              />
+            ))}
+          </Rows>
+        </View>
+      ))}
+      <View style={{ gap: 10, marginTop: 6 }}>
+        <Text accessibilityRole="header" style={s.label}>
+          Your own
+        </Text>
+        {r.own.length > 0 && (
+          <Rows>
+            {r.own.map((l) => (
+              <Thing
+                key={l.id}
+                title={l.title}
+                run={l.run}
+                start={l.start}
+                value={r.counts[l.id] ?? 0}
+                // Down to none takes it off the list: they typed it, so nothing else would.
+                set={(n) =>
+                  keep({
+                    counts: { ...r.counts, [l.id]: n },
+                    own: n ? r.own : r.own.filter((o) => o.id !== l.id),
+                  })
+                }
+              />
+            ))}
+          </Rows>
+        )}
+        <AddYourOwn
+          onAdd={(title, watts, motor) => {
+            const id = `own-${Date.now()}`;
+            keep({
+              counts: { ...r.counts, [id]: 1 },
+              own: [...r.own, { id, title, run: watts, start: motor ? watts * 3 : watts }],
+            });
+          }}
+        />
+      </View>
       <Heading>Before you buy</Heading>
       <Card style={{ gap: 16 }}>
         <Fact title="Get one that shuts itself off">
@@ -468,9 +830,9 @@ function Generator() {
         </Fact>
       </Card>
       <Note>
-        A rough guide, from Honda and utility company charts. Your own things may need more, so
-        check the watts on the label. For a medical machine, ask its maker. Safety advice from the
-        US Consumer Product Safety Commission.
+        A rough guide, from maker, store and utility company charts. Your own things may need more,
+        so check the watts on the label. For a medical machine, ask its maker. Safety advice from
+        the US Consumer Product Safety Commission.
       </Note>
       <Rows>
         <Row
@@ -484,7 +846,7 @@ function Generator() {
           onPress={() => router.push('/calc/phone')}
         />
       </Rows>
-    </Spread>
+    </Sheet>
   );
 }
 
@@ -527,6 +889,47 @@ const s = StyleSheet.create({
     gap: 12,
     paddingVertical: 10,
     borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  picture: { width: '100%', aspectRatio: 1.7, borderRadius: 22, overflow: 'hidden' },
+  count: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
+  keep: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 66, paddingVertical: 8 },
+  step: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  thing: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 72, paddingVertical: 8 },
+  round: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  label: { fontSize: 18, fontWeight: '800', lineHeight: 24 },
+  field: {
+    minHeight: 54,
+    borderWidth: 1,
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    fontSize: 18,
+  },
+  barWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 12 },
+  bar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderRadius: 32,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    shadowColor: '#06281C',
+    shadowOpacity: 0.22,
+    shadowRadius: 22,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 10,
   },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   pill: {

@@ -214,10 +214,16 @@ export const IconTile = memo(function IconTile(props: {
 });
 
 /** A small color picture: on a soft round light by day, straight on the tile in dark mode. */
-export const ColorIcon = memo(function ColorIcon(props: { name: Art; size?: number }) {
+export const ColorIcon = memo(function ColorIcon(props: {
+  name: Art;
+  size?: number;
+  /** Just the picture, with no circle behind it. */
+  bare?: boolean;
+}) {
   const isDark = useDark();
   const night = useNight();
   const size = props.size ?? 54;
+  const bare = props.bare || isDark || night;
   return (
     <View
       style={[
@@ -226,7 +232,7 @@ export const ColorIcon = memo(function ColorIcon(props: { name: Art; size?: numb
           width: size,
           height: size,
           borderRadius: size / 2,
-          backgroundColor: isDark || night ? 'transparent' : '#EAF6F0',
+          backgroundColor: bare ? 'transparent' : '#EAF6F0',
         },
       ]}
     >
@@ -235,8 +241,8 @@ export const ColorIcon = memo(function ColorIcon(props: { name: Art; size?: numb
         accessibilityIgnoresInvertColors
         // With no circle behind it, it can use the whole space.
         style={{
-          width: size * (isDark || night ? 0.98 : 0.84),
-          height: size * (isDark || night ? 0.98 : 0.84),
+          width: size * (bare ? 0.98 : 0.84),
+          height: size * (bare ? 0.98 : 0.84),
           opacity: night ? 0.75 : 1,
         }}
         resizeMode="contain"

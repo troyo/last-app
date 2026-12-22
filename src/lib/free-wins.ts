@@ -27,7 +27,7 @@ const WINS: Win[] = [
     title: 'Save a map of your area',
     time: '2 minutes',
     art: 'map',
-    how: 'A saved map works with no signal. It shows where you are, and the closest hospitals and shelters.',
+    how: 'A saved map works with no signal. It shows where you are and the closest hospitals and shelters, with an arrow to follow.',
     go: { label: 'Open Maps', path: '/maps' },
   },
   {

@@ -723,6 +723,14 @@ export function AreaMap() {
         ) : (
           <Button label="Follow an arrow to the closest" onPress={() => router.push('/closest')} />
         )}
+        {list.length > 0 && picked && (
+          <Row
+            art="compass"
+            title="Follow an arrow instead"
+            sub="Turns with you, no streets needed"
+            onPress={() => router.push({ pathname: '/closest', params: { to: picked.id } })}
+          />
+        )}
         {kind === 'shelter' &&
           note('These may not be open. In a disaster, listen to the radio for the ones that are.')}
       </>

@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import {
   Camera,
   CameraRef,
@@ -14,23 +15,22 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
+  TextInput,
   useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { labelArea } from '../../lib/area-names';
+import { labelArea, reachOf, searchTowns } from '../../lib/area-names';
+import type { Art } from '../../lib/art';
 import { canLocateQuietly, locate } from '../../lib/locate';
 import {
-  AREA_NAMES,
-  AREA_SIZES,
-  AreaSizeId,
-  Bounds,
   boundsAround,
+  boundsInFrame,
+  Frame,
   MAP_STYLE,
   outlineOf,
-  outsideOf,
   planDownload,
+  viewForFrame,
 } from '../../lib/map-areas';
 import { checkMapLimit, pickedMapSaved } from '../../lib/map-limit';
 import { downloadArea, getAreas } from '../../lib/offline-maps';
@@ -38,13 +38,11 @@ import { walkMegabytes, walkReach } from '../../lib/walk-routes';
 import { placesInBox } from '../../lib/places-db';
 import { findState, getProfile } from '../../lib/place';
 import { useTheme } from '../../lib/theme';
-import { Row } from '../blocks';
 import { useBook } from '../Book';
-import { AppIcon, Button, Text } from '../ui';
+import { AppIcon, Button, ColorIcon, Text } from '../ui';
 
 type LonLat = [number, number];
 const USA: LonLat = [-96, 38.5];
-const BOX = '#2B6CB0'; // the area you're choosing: blue, so it never looks like a finished map
 const DONE = '#1F7A55'; // areas you already have: green
 
 function startCenter(lon?: string, lat?: string): { center: LonLat; zoom: number } {
@@ -53,44 +51,65 @@ function startCenter(lon?: string, lat?: string): { center: LonLat; zoom: number
   return st ? { center: [st.lon, st.lat], zoom: 9 } : { center: USA, zoom: 3 };
 }
 
-// Choosing an area to download. This is the only place the app shows a live, online map:
-// you move it so the blue box covers what you want, pick a size, and tap Download. The
+/** The most a saved map can cover, in miles each way from its middle. */
+const MOST = 125;
+/** What the frame covers when it first lands on a place: a town and what's around it. */
+const FIRST = 15;
+
+// Choosing an area to save. This is the only place the app shows a live, online map. The frame
+// stays put and the map moves under it: whatever is inside the frame is what gets saved. The
 // download carries on after this screen closes, and shows its progress on the Maps page.
 export function DownloadMap() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   // Open like a book: the map on the left page, the choices on the right.
   const side = useBook();
-  const { width: screenW, height: screenH } = useWindowDimensions();
+  const { width: screenW } = useWindowDimensions();
   const sideW = side ? Math.round(screenW / 2) : 0;
   const params = useLocalSearchParams<{ lon?: string; lat?: string; then?: string }>();
   const camera = useRef<CameraRef>(null);
   const start = useMemo(() => startCenter(params.lon, params.lat), [params.lon, params.lat]);
-  const [center, setCenter] = useState<LonLat>(start.center);
-  const [sizeId, setSizeId] = useState<AreaSizeId>('town');
-  const [areaName, setAreaName] = useState<string>(AREA_NAMES[0]);
+  const [view, setView] = useState(start);
+  const [room, setRoom] = useState<{ width: number; height: number } | null>(null);
   const [ready, setReady] = useState(false);
   const [offline, setOffline] = useState(false);
   const [starting, setStarting] = useState(false);
-  // Walking directions are saved with the map, since they need internet to get.
-  const [walk, setWalk] = useState(true);
   const [located, setLocated] = useState(false);
-  // With no state set, the map opens on the whole country, so nothing is offered to save until
-  // the phone finds you or you zoom in on a place yourself.
-  const [chosen, setChosen] = useState(start.center !== USA);
   const [finding, setFinding] = useState(false);
+  const [searching, setSearching] = useState(false);
+  // The hint goes once they've moved the map: they know how it works.
+  const [moved, setMoved] = useState(false);
 
-  const size = AREA_SIZES.find((s) => s.id === sizeId)!;
-  const bounds = useMemo(() => boundsAround(center[0], center[1], size.miles), [center, size]);
-  const plan = useMemo(() => planDownload(bounds), [bounds]);
-  const reach = useMemo(() => walkReach(bounds), [bounds]);
-  const place = useMemo(() => labelArea(bounds), [bounds]);
-  const hospitals = useMemo(
-    () => placesInBox(bounds).filter((p) => p.kind === 'hospital').length,
-    [bounds],
+  // The frame: as big as fits between the buttons on top and the panel below.
+  const top = insets.top + 118;
+  const under = side ? 40 : 26 + 18; // the panel overlaps the map by 26
+  const frame = useMemo<Frame | null>(() => {
+    if (!room) return null;
+    const box = Math.max(120, Math.min(room.width - 36, room.height - top - under));
+    const middle = top + (room.height - top - under) / 2;
+    return { side: box, x: 0, y: middle - room.height / 2 };
+  }, [room, top, under]);
+
+  const bounds = useMemo(
+    () =>
+      frame ? boundsInFrame(view.center, view.zoom, frame) : boundsAround(...view.center, FIRST),
+    [view, frame],
   );
-  const detail =
-    plan.maxZoom >= 14 ? 'Every street' : plan.maxZoom >= 13 ? 'Most streets' : 'Main roads';
+  // Zoomed out to a whole state or country there is nothing useful to save yet.
+  const chosen = reachOf(bounds) <= MOST;
+  const area = useMemo(() => {
+    if (!chosen) return null;
+    const plan = planDownload(bounds);
+    return {
+      place: labelArea(bounds),
+      across: Math.max(1, reachOf(bounds) * 2),
+      megabytes: plan.megabytes + walkMegabytes(bounds),
+      streets:
+        plan.maxZoom >= 14 ? 'Every street' : plan.maxZoom >= 13 ? 'Most streets' : 'Main roads',
+      hospitals: placesInBox(bounds).filter((p) => p.kind === 'hospital').length,
+      reach: walkReach(bounds),
+    };
+  }, [bounds, chosen]);
 
   // The areas you already have, shaded green, so you don't download the same place twice.
   const have = useMemo(
@@ -103,28 +122,27 @@ export function DownloadMap() {
     [],
   );
 
-  const lastFit = useRef<Bounds | null>(null);
-  const fit = (b: Bounds, duration = 600) => {
-    lastFit.current = b;
-    camera.current?.fitBounds(b, {
-      duration,
-      // The panel overlaps the map by 26, so leave that much extra under the box.
-      padding: { top: insets.top + 74, right: 24, bottom: 46, left: 24 },
-    });
+  // The place the frame should sit on, until they move the map by hand. Its room on the screen
+  // changes as the panel fills in or a Duo folds, so it is lined up again each time.
+  const target = useRef<{ at: LonLat; miles: number } | null>(
+    start.center === USA ? null : { at: start.center, miles: FIRST },
+  );
+  const line = (duration: number) => {
+    if (!frame || !target.current) return;
+    const next = viewForFrame(target.current.at, target.current.miles, frame);
+    setView(next);
+    camera.current?.easeTo({ ...next, duration });
   };
-
-  // The panel below grows once a place is picked, and a Duo folds: both change the map's room.
-  // The map underneath takes its new size a moment later, so fit it then.
-  const refit = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const stopRefit = () => refit.current.forEach(clearTimeout);
-  useEffect(() => stopRefit, []);
-  const onMapSize = () => {
-    stopRefit();
-    refit.current = [100, 600].map((ms) =>
-      setTimeout(() => {
-        if (lastFit.current) fit(lastFit.current, 300);
-      }, ms),
-    );
+  const lineUp = useRef(line);
+  lineUp.current = line;
+  useEffect(() => {
+    // The map underneath takes its new size a moment after the screen does.
+    const timers = [50, 500].map((ms) => setTimeout(() => lineUp.current(ms > 50 ? 200 : 0), ms));
+    return () => timers.forEach(clearTimeout);
+  }, [frame]);
+  const goTo = (at: LonLat) => {
+    target.current = { at, miles: FIRST };
+    lineUp.current(700);
   };
 
   const goToMe = async (quiet = false) => {
@@ -140,16 +158,13 @@ export function DownloadMap() {
       return;
     }
     setLocated(true);
-    setChosen(true);
-    const here: LonLat = [fix.lon, fix.lat];
-    setCenter(here);
-    fit(boundsAround(here[0], here[1], size.miles), 900);
+    // They moved the map while the phone was still looking: leave it where they put it.
+    if (quiet && !target.current && start.center !== USA) return;
+    goTo([fix.lon, fix.lat]);
   };
 
   useEffect(() => {
     // Start on you if you've already allowed location (and no spot was asked for).
-    // Frame the box first: finding the phone can take a while, or never happen.
-    if (chosen) setTimeout(() => lastFit.current ?? fit(bounds, 0), 300);
     if (!params.lon && canLocateQuietly()) goToMe(true);
     // Never leave a cover up for long: the map draws in as its pieces arrive.
     const timer = setTimeout(() => setReady(true), 5000);
@@ -175,16 +190,17 @@ export function DownloadMap() {
   );
 
   const begin = async () => {
-    if (starting) return;
-    // "Home · Town", and "Home · Town 2" if there is one already.
-    const base = `${areaName} · ${size.label}`;
+    if (starting || !area) return;
+    // The list names a map by its town. This is what it falls back on outside the US.
+    const base = 'Saved map';
     const same = getAreas().filter((a) => a.name === base || a.name.startsWith(`${base} `)).length;
     const name = same ? `${base} ${same + 1}` : base;
     // Free keeps one map. Anyone can pick a place; the limit comes up here, on Save.
-    if (!checkMapLimit({ bounds, title: place.title, name, walk })) return;
+    if (!checkMapLimit({ bounds, title: area.place.title, name, walk: true })) return;
     setStarting(true);
     try {
-      await downloadArea(bounds, name, { walk });
+      // Walking directions come with every map: they need internet to get, so later is too late.
+      await downloadArea(bounds, name, { walk: true });
       leave();
     } catch {
       setStarting(false);
@@ -195,23 +211,46 @@ export function DownloadMap() {
     }
   };
 
+  const round = ({ pressed }: { pressed: boolean }) => [
+    s.round,
+    { backgroundColor: t.sheet },
+    pressed && { opacity: 0.8 },
+  ];
+  const dim = { position: 'absolute' as const, backgroundColor: 'rgba(11,26,21,0.34)' };
+  const edge = frame &&
+    room && {
+      left: (room.width - frame.side) / 2,
+      top: room.height / 2 + frame.y - frame.side / 2,
+    };
+
   return (
     <View style={{ flex: 1, backgroundColor: t.solid, flexDirection: side ? 'row' : 'column' }}>
-      <View style={{ flex: 1 }} onLayout={onMapSize}>
+      <View
+        style={{ flex: 1 }}
+        onLayout={(e) => {
+          const { width, height } = e.nativeEvent.layout;
+          setRoom((r) => (r && r.width === width && r.height === height ? r : { width, height }));
+        }}
+      >
         <Map
           style={{ flex: 1 }}
           mapStyle={MAP_STYLE}
           logo={false}
           attribution={false}
-          compass
+          compass={false}
+          // The frame only matches what gets saved while the map is flat and north is up.
+          touchRotate={false}
+          touchPitch={false}
           onRegionDidChange={(e: {
             nativeEvent: { center: number[]; zoom?: number; userInteraction?: boolean };
           }) => {
             const { center: c, zoom, userInteraction } = e.nativeEvent;
-            if (c) setCenter([c[0], c[1]]);
+            if (c) setView((v) => ({ center: [c[0], c[1]], zoom: zoom ?? v.zoom }));
             // Moved by hand: leave the map where they put it.
-            if (userInteraction) lastFit.current = null;
-            if (userInteraction && (zoom ?? 0) >= 7) setChosen(true);
+            if (userInteraction) {
+              target.current = null;
+              setMoved(true);
+            }
           }}
           // Show the map as soon as it can start drawing, not once every street has loaded
           // (that waited up to 15 seconds).
@@ -221,7 +260,7 @@ export function DownloadMap() {
             setOffline(true);
           }}
         >
-          <Camera ref={camera} initialViewState={start} />
+          <Camera ref={camera} initialViewState={start} maxZoom={14} />
           <GeoJSONSource id="have" data={have}>
             <Layer
               id="have-fill"
@@ -230,28 +269,41 @@ export function DownloadMap() {
             />
             <Layer id="have-line" type="line" paint={{ 'line-color': DONE, 'line-width': 2 }} />
           </GeoJSONSource>
-          {chosen && (
-            <>
-              {/* Dim everything outside the box, so what you'll get stands out. */}
-              <GeoJSONSource id="box-outside" data={outsideOf(bounds)}>
-                <Layer
-                  id="box-dim"
-                  type="fill"
-                  paint={{ 'fill-color': '#0B1A15', 'fill-opacity': 0.28 }}
-                />
-              </GeoJSONSource>
-              <GeoJSONSource id="box" data={outlineOf(bounds)}>
-                <Layer
-                  id="box-halo"
-                  type="line"
-                  paint={{ 'line-color': '#FFFFFF', 'line-width': 7 }}
-                />
-                <Layer id="box-line" type="line" paint={{ 'line-color': BOX, 'line-width': 4 }} />
-              </GeoJSONSource>
-            </>
-          )}
           {located && <UserLocation />}
         </Map>
+
+        {/* The frame, with everything that won't be saved dimmed around it. */}
+        {frame && edge && chosen && (
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <View style={[dim, { left: 0, right: 0, top: 0, height: edge.top }]} />
+            <View style={[dim, { left: 0, right: 0, top: edge.top + frame.side, bottom: 0 }]} />
+            <View style={[dim, { left: 0, width: edge.left, top: edge.top, height: frame.side }]} />
+            <View
+              style={[dim, { right: 0, width: edge.left, top: edge.top, height: frame.side }]}
+            />
+            <View style={[s.frame, { ...edge, width: frame.side, height: frame.side }]}>
+              <View
+                style={[s.corner, { left: -4, top: -4, borderLeftWidth: 7, borderTopWidth: 7 }]}
+              />
+              <View
+                style={[s.corner, { right: -4, top: -4, borderRightWidth: 7, borderTopWidth: 7 }]}
+              />
+              <View
+                style={[
+                  s.corner,
+                  { left: -4, bottom: -4, borderLeftWidth: 7, borderBottomWidth: 7 },
+                ]}
+              />
+              <View
+                style={[
+                  s.corner,
+                  { right: -4, bottom: -4, borderRightWidth: 7, borderBottomWidth: 7 },
+                ]}
+              />
+              <Text style={s.credit}>© OpenStreetMap</Text>
+            </View>
+          </View>
+        )}
         {!ready && (
           <View pointerEvents="none" style={[s.cover, { backgroundColor: t.solid }]}>
             <ActivityIndicator size="large" color={t.accent} />
@@ -262,7 +314,7 @@ export function DownloadMap() {
           <View style={[s.cover, { backgroundColor: t.solid, padding: 28, gap: 10 }]}>
             <AppIcon name="wifi-off" size={44} color={t.text} />
             <Text style={{ color: t.text, fontSize: 20, fontWeight: '800', textAlign: 'center' }}>
-              You need internet to download a map
+              You need internet to save a map
             </Text>
             <Text style={{ color: t.text, fontSize: 16, lineHeight: 22, textAlign: 'center' }}>
               Connect to Wi-Fi or turn on mobile data, then try again. Maps you already have still
@@ -280,7 +332,7 @@ export function DownloadMap() {
         )}
       </View>
 
-      {/* Top: back, what this screen is for, and find me */}
+      {/* Top: back, look for a town, and find me */}
       <View
         pointerEvents="box-none"
         style={[
@@ -292,10 +344,179 @@ export function DownloadMap() {
           },
         ]}
       >
+        <View style={[s.bar, { alignSelf: 'stretch' }]}>
+          <Pressable
+            onPress={() => router.back()}
+            accessibilityRole="button"
+            accessibilityLabel="Back"
+            style={round}
+          >
+            <AppIcon name="chevron-left" size={30} color={t.text} />
+          </Pressable>
+          <Pressable
+            onPress={() => setSearching(true)}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              s.search,
+              { backgroundColor: t.sheet },
+              pressed && { opacity: 0.8 },
+            ]}
+          >
+            <Ionicons name="search" size={21} color={t.accent} />
+            <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }} numberOfLines={1}>
+              Find a town
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => goToMe()}
+            disabled={finding}
+            accessibilityRole="button"
+            accessibilityLabel={finding ? 'Looking for you' : 'Go to where I am'}
+            style={round}
+          >
+            {finding ? (
+              <ActivityIndicator color={t.accent} />
+            ) : (
+              <AppIcon name="crosshairs-gps" size={25} color={t.accent} />
+            )}
+          </Pressable>
+        </View>
+        {chosen && !moved && ready && !offline && (
+          <View pointerEvents="none" style={s.hint}>
+            <Text
+              style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700', textAlign: 'center' }}
+            >
+              Move and pinch the map to fit your area
+            </Text>
+          </View>
+        )}
+      </View>
+
+      {/* Bottom, or the right page: what you'd get, and save */}
+      <View
+        style={[
+          s.panel,
+          { backgroundColor: t.sheet, paddingBottom: insets.bottom + 12 },
+          side && {
+            width: sideW,
+            marginTop: 0,
+            borderTopLeftRadius: 0,
+            borderTopRightRadius: 0,
+            paddingTop: Math.max(insets.top, 22),
+            paddingRight: 18 + insets.right,
+            justifyContent: 'center',
+          },
+        ]}
+      >
+        {area ? (
+          <>
+            <View accessible accessibilityLiveRegion="polite" style={{ gap: 2 }}>
+              <Text
+                accessibilityRole="header"
+                style={{ color: t.text, fontSize: 24, fontWeight: '800', lineHeight: 30 }}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                {area.place.title === 'Downloaded area' ? 'This area' : area.place.title}
+              </Text>
+              <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
+                {`${area.across} miles across, about ${area.megabytes} MB`}
+              </Text>
+            </View>
+            <View style={s.gets}>
+              <Get art="map" label={area.streets} />
+              {area.hospitals > 0 && (
+                <Get
+                  art="hospital"
+                  label={area.hospitals === 1 ? '1 hospital' : `${area.hospitals} hospitals`}
+                />
+              )}
+              <Get
+                art="walkroute"
+                label={
+                  // On a big map they only reach part of the way out.
+                  area.reach && area.reach * 2 < area.across - 2
+                    ? `Walking routes, ${area.reach} miles out`
+                    : 'Walking directions'
+                }
+              />
+            </View>
+            <Button
+              label={starting ? 'Starting…' : 'Save this map'}
+              disabled={starting || offline}
+              onPress={begin}
+            />
+          </>
+        ) : (
+          <>
+            <View style={{ gap: 2 }}>
+              <Text
+                accessibilityRole="header"
+                style={{ color: t.text, fontSize: 24, fontWeight: '800', lineHeight: 30 }}
+              >
+                Where should this map be?
+              </Text>
+              <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
+                Let your phone find you, look for a town, or zoom in on the map.
+              </Text>
+            </View>
+            <Button
+              label={finding ? 'Finding you…' : 'Find me'}
+              disabled={finding}
+              onPress={() => goToMe()}
+            />
+          </>
+        )}
+      </View>
+      {searching && (
+        <TownSearch
+          onClose={() => setSearching(false)}
+          onPick={(at) => {
+            setSearching(false);
+            goTo(at);
+          }}
+        />
+      )}
+    </View>
+  );
+}
+
+/** One thing the map comes with. */
+function Get(props: { art: Art; label: string }) {
+  const t = useTheme();
+  return (
+    <View accessible style={{ flex: 1, alignItems: 'center', gap: 6 }}>
+      <ColorIcon name={props.art} size={50} />
+      <Text
+        style={{
+          color: t.text,
+          fontSize: 15,
+          fontWeight: '700',
+          lineHeight: 20,
+          textAlign: 'center',
+        }}
+      >
+        {props.label}
+      </Text>
+    </View>
+  );
+}
+
+/** Look up a town by name. The list ships with the app, so this part needs no internet. */
+function TownSearch(props: { onClose: () => void; onPick: (at: LonLat) => void }) {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const [typed, setTyped] = useState('');
+  const found = useMemo(() => searchTowns(typed), [typed]);
+  return (
+    <View
+      style={[StyleSheet.absoluteFill, { backgroundColor: t.solid, paddingTop: insets.top + 8 }]}
+    >
+      <View style={[s.bar, { paddingHorizontal: 16 }]}>
         <Pressable
-          onPress={() => router.back()}
+          onPress={props.onClose}
           accessibilityRole="button"
-          accessibilityLabel="Back"
+          accessibilityLabel="Back to the map"
           style={({ pressed }) => [
             s.round,
             { backgroundColor: t.sheet },
@@ -304,181 +525,53 @@ export function DownloadMap() {
         >
           <AppIcon name="chevron-left" size={30} color={t.text} />
         </Pressable>
-        <View accessibilityRole="header" style={[s.title, { backgroundColor: t.sheet }]}>
-          <Text style={{ color: t.text, fontSize: 18, fontWeight: '800' }} numberOfLines={1}>
-            Save a map
-          </Text>
+        <View style={[s.search, { backgroundColor: t.sheet }]}>
+          <Ionicons name="search" size={21} color={t.accent} />
+          <TextInput
+            value={typed}
+            onChangeText={setTyped}
+            // They tapped "Find a town" to get here, so typing is what comes next.
+            autoFocus
+            autoCorrect={false}
+            autoCapitalize="words"
+            returnKeyType="search"
+            onSubmitEditing={() => found[0] && props.onPick([found[0].lon, found[0].lat])}
+            placeholder="Town or city"
+            placeholderTextColor={t.muted}
+            accessibilityLabel="Town or city"
+            style={{ flex: 1, minWidth: 0, color: t.text, fontSize: 18, paddingVertical: 12 }}
+          />
         </View>
-        <Pressable
-          onPress={() => goToMe()}
-          disabled={finding}
-          accessibilityRole="button"
-          accessibilityLabel={finding ? 'Looking for you' : 'Go to where I am'}
-          style={({ pressed }) => [
-            s.round,
-            { backgroundColor: t.sheet },
-            pressed && { opacity: 0.8 },
-          ]}
-        >
-          {finding ? (
-            <ActivityIndicator color={t.accent} />
-          ) : (
-            <AppIcon name="crosshairs-gps" size={25} color={t.accent} />
-          )}
-        </Pressable>
       </View>
-
-      {/* Bottom, or the right page: which place, how big, and save */}
-      <View
-        style={[
-          s.panel,
-          { backgroundColor: t.sheet },
-          side
-            ? {
-                width: sideW,
-                marginTop: 0,
-                borderTopLeftRadius: 0,
-                borderTopRightRadius: 0,
-                paddingTop: Math.max(insets.top, 18) - 18,
-                paddingRight: insets.right,
-              }
-            : { maxHeight: screenH * 0.62 },
-        ]}
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 12, paddingBottom: 40 }}
       >
-        <ScrollView
-          contentContainerStyle={[s.inside, { paddingBottom: chosen ? 10 : insets.bottom + 14 }]}
-          alwaysBounceVertical={false}
-          showsVerticalScrollIndicator={false}
-        >
-          {chosen ? (
-            <>
-              <View style={{ gap: 2 }}>
-                <Text
-                  accessibilityRole="header"
-                  style={{ color: t.text, fontSize: 24, fontWeight: '800', lineHeight: 30 }}
-                  numberOfLines={2}
-                >
-                  {place.title}
-                </Text>
-                <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
-                  Drag the map until the blue box covers your area.
-                </Text>
-              </View>
-
-              <View style={s.sizes} accessibilityRole="radiogroup">
-                {AREA_SIZES.map((opt) => {
-                  const on = opt.id === sizeId;
-                  const ink = on ? t.accentText : t.text;
-                  return (
-                    <Pressable
-                      key={opt.id}
-                      onPress={() => {
-                        setSizeId(opt.id);
-                        fit(boundsAround(center[0], center[1], opt.miles));
-                      }}
-                      style={[s.size, { backgroundColor: on ? t.accent : t.soft }]}
-                      accessibilityRole="radio"
-                      accessibilityLabel={`${opt.label}, ${opt.miles} miles around`}
-                      accessibilityState={{ checked: on }}
-                    >
-                      <Text
-                        style={{ color: ink, fontSize: 16, fontWeight: '800' }}
-                        numberOfLines={1}
-                        adjustsFontSizeToFit
-                      >
-                        {opt.short}
-                      </Text>
-                      <Text style={{ color: ink, fontSize: 15 }} numberOfLines={1}>
-                        {opt.miles} miles
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-              <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
-                {detail}
-                {hospitals
-                  ? ` and ${hospitals === 1 ? '1 hospital' : `${hospitals} hospitals`}`
-                  : ''}
-                . About {plan.megabytes + (walk ? walkMegabytes(bounds) : 0)} MB.
-              </Text>
-
-              <View>
-                <Row
-                  art="walkroute"
-                  title="Walking directions"
-                  sub={reach ? `Within ${reach} miles of the middle` : 'Work with no signal'}
-                  onPress={() => setWalk(!walk)}
-                  end={
-                    <Switch
-                      value={walk}
-                      onValueChange={setWalk}
-                      trackColor={{ true: t.accent, false: undefined }}
-                      accessibilityLabel="Save walking directions too"
-                    />
-                  }
-                />
-                <View
-                  style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.border }}
-                >
-                  {/* The short name it's saved under: Home, Family, Work... */}
-                  <Row
-                    art="map"
-                    title={areaName}
-                    sub="What to call this map"
-                    label={`Call it ${areaName}. Change`}
-                    onPress={() =>
-                      Alert.alert(
-                        'What is this place?',
-                        'A short name so you can tell your maps apart.',
-                        [
-                          ...AREA_NAMES.map((n) => ({ text: n, onPress: () => setAreaName(n) })),
-                          { text: 'Cancel', style: 'cancel' as const },
-                        ],
-                      )
-                    }
-                    end={
-                      <Text style={{ color: t.accent, fontSize: 16, fontWeight: '800' }}>
-                        Change
-                      </Text>
-                    }
-                  />
-                </View>
-              </View>
-            </>
-          ) : (
-            <>
-              <Text
-                accessibilityRole="header"
-                style={{ color: t.text, fontSize: 24, fontWeight: '800', lineHeight: 30 }}
-              >
-                Where should this map be?
-              </Text>
-              <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
-                Let your phone find you, or zoom in on your town.
-              </Text>
-              <Button
-                label={finding ? 'Finding you…' : 'Find me'}
-                disabled={finding}
-                onPress={() => goToMe()}
-              />
-            </>
-          )}
-          <Text style={{ color: t.text, fontSize: 15, lineHeight: 20, textAlign: 'center' }}>
-            © OpenStreetMap contributors, OpenFreeMap, GeoNames
+        {found.map((town) => (
+          <Pressable
+            key={`${town.name}${town.state}${town.lon}`}
+            onPress={() => props.onPick([town.lon, town.lat])}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              s.town,
+              { borderBottomColor: t.border },
+              pressed && { opacity: 0.6 },
+            ]}
+          >
+            <Text style={{ color: t.text, fontSize: 18, fontWeight: '700', lineHeight: 24 }}>
+              {`${town.name}, ${town.state}`}
+            </Text>
+          </Pressable>
+        ))}
+        {!found.length && (
+          <Text style={{ color: t.text, fontSize: 17, lineHeight: 25, paddingTop: 8 }}>
+            {typed.trim().length < 2
+              ? 'Type any town or city in the US. For anywhere else, go back and move the map there.'
+              : 'No US town by that name. Check the spelling, or go back and move the map there.'}
           </Text>
-        </ScrollView>
-        {/* Always in sight, however long the choices get. */}
-        {chosen && (
-          <View style={[s.save, { paddingBottom: insets.bottom + 12 }]}>
-            <Button
-              label={starting ? 'Starting…' : 'Save this map'}
-              disabled={starting || offline}
-              onPress={begin}
-            />
-          </View>
         )}
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -501,13 +594,8 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  top: {
-    position: 'absolute',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 10,
-  },
+  top: { position: 'absolute', gap: 10, alignItems: 'center' },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   round: {
     width: 50,
     height: 50,
@@ -516,23 +604,49 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     ...shadow,
   },
-  title: {
-    flexShrink: 1,
+  search: {
+    flex: 1,
     minHeight: 50,
     borderRadius: 25,
-    justifyContent: 'center',
-    paddingHorizontal: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 18,
     ...shadow,
   },
-  panel: { borderTopLeftRadius: 28, borderTopRightRadius: 28, marginTop: -26, ...shadow },
-  inside: { paddingHorizontal: 18, paddingTop: 18, gap: 12 },
-  save: { paddingHorizontal: 18, paddingTop: 4 },
-  sizes: { flexDirection: 'row', gap: 8 },
-  size: {
-    flex: 1,
-    alignItems: 'center',
-    borderRadius: 18,
-    paddingVertical: 10,
-    paddingHorizontal: 6,
+  hint: {
+    backgroundColor: 'rgba(11,26,21,0.82)',
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+  },
+  frame: { position: 'absolute', borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 6 },
+  corner: { position: 'absolute', width: 30, height: 30, borderColor: '#FFFFFF', borderRadius: 7 },
+  credit: {
+    position: 'absolute',
+    right: 6,
+    bottom: 4,
+    color: '#1B2B25',
+    backgroundColor: 'rgba(255,255,255,0.78)',
+    fontSize: 12,
+    lineHeight: 16,
+    paddingHorizontal: 5,
+    borderRadius: 4,
+    overflow: 'hidden',
+  },
+  panel: {
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    marginTop: -26,
+    paddingHorizontal: 18,
+    paddingTop: 18,
+    gap: 16,
+    ...shadow,
+  },
+  gets: { flexDirection: 'row', gap: 10 },
+  town: {
+    minHeight: 58,
+    justifyContent: 'center',
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
 });

@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import type { Art } from '../lib/art';
 import { FREE_MAPS } from '../lib/map-limit';
+import { ArrowCard } from './HelpArrow';
 import { useTier } from '../lib/purchases';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { closestFirst, labelArea, middleOf } from '../lib/area-names';
@@ -184,6 +185,49 @@ export function MapsScreen() {
           </View>
         </Card>
       )}
+      {/* ----- Your other maps, and the way to add one, right under the first ----- */}
+      {(others.length > 0 || !!shown) && (
+        <Rows>
+          <Row
+            title="Save another map"
+            sub={
+              tier === 'free' && areas.length >= FREE_MAPS
+                ? 'Free keeps one. Unlimited keeps them all'
+                : 'Family, work, or where you’d go'
+            }
+            lead={
+              <View style={[s.plus, { backgroundColor: t.accent }]}>
+                <Ionicons name="add" size={30} color={t.accentText} />
+              </View>
+            }
+            onPress={add}
+          />
+          {others.map((a) => (
+            <MapRow
+              key={a.id}
+              area={a}
+              me={me}
+              onOpen={() => (a.state === 'done' ? openArea(a) : finish(a))}
+              onMore={() => more(a)}
+            />
+          ))}
+        </Rows>
+      )}
+    </>
+  );
+  // Neither needs a saved map, so they come before anything that does.
+  const arrow = (
+    <>
+      <Heading>No map? No signal?</Heading>
+      <ArrowCard me={me} to={me ? quick[0]?.place : undefined} />
+      <Rows>
+        <Row
+          art="compass"
+          title="Compass"
+          sub="Find north anywhere"
+          onPress={() => router.push('/tools/compass')}
+        />
+      </Rows>
     </>
   );
   const help = (
@@ -272,12 +316,6 @@ export function MapsScreen() {
                   />
                 );
               })}
-              <Row
-                art="compass"
-                title="Follow an arrow there"
-                sub="No map or signal needed"
-                onPress={() => router.push('/closest')}
-              />
             </Rows>
           )}
           {!me && (
@@ -298,33 +336,6 @@ export function MapsScreen() {
   );
   const rest = (
     <>
-      {/* ----- Your other maps ----- */}
-      {(others.length > 0 || !!shown) && (
-        <>
-          <Heading>{others.length ? 'Your other maps' : 'More maps'}</Heading>
-          {others.length > 0 && (
-            <Rows>
-              {others.map((a) => (
-                <MapRow
-                  key={a.id}
-                  area={a}
-                  me={me}
-                  onOpen={() => (a.state === 'done' ? openArea(a) : finish(a))}
-                  onMore={() => more(a)}
-                />
-              ))}
-            </Rows>
-          )}
-          <Button label="Save another map" kind="secondary" onPress={add} />
-          {/* Free includes one map. Say so plainly, before anyone hits the limit. */}
-          {tier === 'free' && areas.length >= FREE_MAPS && (
-            <Text style={{ color: t.text, fontSize: 15, lineHeight: 21, textAlign: 'center' }}>
-              Your free map is saved. Unlimited lets you save as many as you like.
-            </Text>
-          )}
-        </>
-      )}
-
       <Text style={{ color: t.text, fontSize: 15, lineHeight: 21, textAlign: 'center' }}>
         Map data © OpenStreetMap contributors · OpenFreeMap · Town names © GeoNames
       </Text>
@@ -369,6 +380,7 @@ export function MapsScreen() {
               contentContainerStyle={[s.wrap, { paddingTop: 62 }]}
               showsVerticalScrollIndicator={false}
             >
+              {arrow}
               {help}
               {rest}
             </ScrollView>
@@ -382,6 +394,7 @@ export function MapsScreen() {
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: t.bg }}>
       <ScrollView ref={scroller} contentContainerStyle={s.wrap}>
         {front}
+        {arrow}
         {help}
         {rest}
       </ScrollView>
@@ -460,7 +473,7 @@ function ShownMap(props: {
         accessibilityLabel={`Open your ${name} map`}
         style={({ pressed }) => pressed && { opacity: 0.85 }}
       >
-        <AreaPreview key={a.id} bounds={a.bounds} height={210} />
+        <AreaPreview key={a.id} bounds={a.bounds} height={180} />
       </Pressable>
       <View style={{ padding: 16, gap: 12 }}>
         <View style={s.rowTop}>
@@ -559,6 +572,7 @@ function AboutMap(props: {
 }
 
 const s = StyleSheet.create({
+  plus: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   // Room at the bottom so the last card clears the floating tab bar.
   // iPhone didn't make room for the tab bar on this page, so add it here (extra room is harmless).
   wrap: {

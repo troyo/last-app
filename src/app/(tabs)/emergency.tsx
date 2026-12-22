@@ -137,7 +137,7 @@ export default function Emergency() {
         <Row
           icon="hospital-box"
           title="Closest hospital or shelter"
-          sub="Works with no signal"
+          sub="An arrow points the way, no signal needed"
           onPress={() => router.push('/closest')}
         />
         <Row
@@ -161,9 +161,7 @@ export default function Emergency() {
         ]}
       >
         <AppIcon name="forum" size={24} color={t.accent} />
-        <Text style={{ color: t.text, fontSize: 18, fontWeight: '700' }}>
-          Can’t find it? Ask
-        </Text>
+        <Text style={{ color: t.text, fontSize: 18, fontWeight: '700' }}>Can’t find it? Ask</Text>
       </Pressable>
       {/* Health and safety advice must show where it comes from, right where it is offered. */}
       <Pressable

@@ -26,7 +26,7 @@ const made = new Map<string, string>();
 // The map engine prints a long credit along the bottom of every picture, too wide for a card. So
 // the picture is made taller, that part is cut off, and a short credit gets a strip of its own
 // under the green edge.
-const EXTRA = 66;
+const EXTRA = 74;
 const STRIP = 18;
 
 /** The area with a little room round it, so its green edge sits inside the part that shows. */
@@ -75,13 +75,16 @@ export function AreaPreview(props: {
 }) {
   const t = useTheme();
   const { width: screen } = useWindowDimensions();
-  // The card is about as wide as the page; Duo's book layout uses half of a wide screen.
-  const width = Math.round(props.width ?? Math.min(screen - 40, 560));
-  const size = `_${width}x${props.height}c`;
+  // Exactly as wide as the card it sits in, which is half a page or less on an open Duo. The
+  // guess only holds the space until the card has been measured.
+  const [room, setRoom] = useState(props.width);
+  const width = Math.round(room ?? Math.min(screen - 40, 560));
+  const size = `_${width}x${props.height}d`;
   const key = props.bounds.join(',') + size;
   const [uri, setUri] = useState<string | undefined>(() => made.get(key));
 
   useEffect(() => {
+    if (!room) return;
     if (made.has(key)) return setUri(made.get(key));
     let live = true;
     (async () => {
@@ -116,12 +119,16 @@ export function AreaPreview(props: {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [key, !room]);
 
   const tall = props.height + EXTRA;
   const edge = edgeIn(props.bounds, padded(props.bounds, props.height), width, tall);
   return (
-    <View pointerEvents="none" style={{ height: props.height, backgroundColor: t.soft }}>
+    <View
+      pointerEvents="none"
+      onLayout={(e) => props.width ?? setRoom(Math.round(e.nativeEvent.layout.width))}
+      style={{ height: props.height, backgroundColor: t.soft }}
+    >
       {uri ? (
         <View style={{ width, height: props.height, alignSelf: 'center', overflow: 'hidden' }}>
           <View style={{ height: tall, marginTop: -(STRIP + EXTRA) / 2 }}>
