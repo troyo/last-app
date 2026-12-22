@@ -298,7 +298,7 @@ export const PREP_PAGES = [
     nums: [['3 blankets', 'or a sleeping bag for each person'], ['1 gallon', 'of water per person, per day'], ['20 feet', 'keep a generator this far from the house'], ['10 minutes', 'an hour: how long to run a stuck car’s engine']],
     blocks: [
       { h: 'Staying warm with no power', kind: 'check', items: [
-        ['A sleeping bag or 3 blankets for each person', 'Plus hats, gloves and wool socks. You lose less heat in layers than under one thick coat.'],
+        ['A sleeping bag or 3 blankets for each person', 'Plus hats, gloves and wool socks.'],
         ['A way to heat one room that is safe to use indoors', 'A fireplace or wood stove works if the chimney was checked this year. Never use a grill, camp stove, oven or generator for heat.'],
         ['Dry firewood or other fuel for at least 2 weeks, if you heat with it', 'Roads may stay closed, and wet wood barely burns.'],
         ['A battery carbon monoxide alarm', 'The fumes from heaters, fires and generators have no smell. Test it before the storm.'],
@@ -318,7 +318,7 @@ export const PREP_PAGES = [
       ] },
       { h: 'Your home', kind: 'check', items: [
         ['A snow shovel, and rock salt or sand', 'Sand gives grip on ice. Salt melts it.'],
-        ['Wrap water pipes that run along outside walls', 'Those freeze first.'],
+        ['Wrap water pipes that run along outside walls', 'They are the ones most likely to freeze.'],
         ['Find your main water shut-off', 'If a pipe bursts, closing it fast saves your floors.'],
         'Seal drafts around windows and doors',
         'Bring pets inside',

@@ -815,3 +815,4 @@ table.amounts.soft tbody th { white-space: normal; }
 .phone-pic { margin: 34px 0 0; }
 .phone-pic img { display: block; width: 260px; max-width: 70%; height: auto; border-radius: 26px; }
 .phone-pic figcaption { margin-top: 12px; }
+.bh .hub-head p a { color: #fff; }
