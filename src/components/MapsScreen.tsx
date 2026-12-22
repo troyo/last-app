@@ -10,6 +10,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import type { Art } from '../lib/art';
 import { FREE_MAPS } from '../lib/map-limit';
 import { useTier } from '../lib/purchases';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -24,12 +25,12 @@ import {
   useAreas,
 } from '../lib/offline-maps';
 import { findState, getProfile } from '../lib/place';
-import { formatMiles, kindOf, nearest, Nearby, PlaceKind, shortDirection } from '../lib/places-db';
+import { formatMiles, kindOf, nearestHelp, PlaceKind } from '../lib/places-db';
 import { useHues, useTheme } from '../lib/theme';
 import { useWalkState } from '../lib/walk-routes';
 import { AreaPreview } from './maps/AreaPreview';
 import { areaLine, howFar } from './maps/MapSwitcher';
-import { KindBadge, PlaceFilterSheet } from './maps/PlaceFilters';
+import { PlaceFilterSheet } from './maps/PlaceFilters';
 import { guidePicture, Heading, Picture, Row, Rows, Sheet, TabHead } from './blocks';
 import { Button, Card, ColorIcon, TAB_PAGE, Text } from './ui';
 import { WalkLine } from './maps/WalkLine';
@@ -39,6 +40,11 @@ type LonLat = [number, number];
 
 // The three things people look for first when things go wrong.
 const QUICK: PlaceKind[] = ['hospital', 'shelter', 'water'];
+const HELP_ART: Partial<Record<PlaceKind, Art>> = {
+  hospital: 'hospital',
+  shelter: 'shelter',
+  water: 'nowater',
+};
 
 const titleOf = (a: Area) => labelArea(a.bounds, a.name).title;
 
@@ -102,7 +108,7 @@ export function MapsScreen() {
       from
         ? QUICK.map((kind) => ({
             kind,
-            place: nearest(from, kind, 1)[0] as Nearby | undefined,
+            place: nearestHelp(from, kind),
           }))
         : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -168,19 +174,23 @@ export function MapsScreen() {
       {quick.length > 0 && (
         <>
           <Heading>Closest help</Heading>
+          {/* By name: "0.8 miles" means little until you know which hospital it is. */}
           {anyNear && (
-            <View style={s.quickRow}>
+            <Rows>
               {quick.map(({ kind, place }) => {
                 const k = kindOf(kind)!;
+                const far = place && `${formatMiles(place.miles)} ${place.direction}`;
                 return (
-                  <Card
+                  <Row
                     key={kind}
-                    style={s.quick}
+                    art={HELP_ART[kind]}
+                    title={place?.name || k.one}
+                    sub={!place ? 'None near' : place.name ? `${k.one}, ${far}` : far}
                     label={
-                      place
-                        ? `Closest ${k.short.toLowerCase()}, ${formatMiles(place.miles)} ${place.direction}. Show on the map`
-                        : undefined
+                      place &&
+                      `Closest ${k.one.toLowerCase()}: ${place.name}, ${far}. Show on the map`
                     }
+                    end={place ? undefined : <View />}
                     onPress={
                       place
                         ? () =>
@@ -197,30 +207,13 @@ export function MapsScreen() {
                             })
                         : undefined
                     }
-                  >
-                    <KindBadge kind={k} size={46} />
-                    <Text
-                      style={{ color: t.text, fontSize: 16, fontWeight: '800' }}
-                      numberOfLines={1}
-                    >
-                      {k.short}
-                    </Text>
-                    <Text style={{ color: t.text, fontSize: 15 }} numberOfLines={1}>
-                      {place
-                        ? `${formatMiles(place.miles)} ${shortDirection(place.direction)}`
-                        : 'None near'}
-                    </Text>
-                  </Card>
+                  />
                 );
               })}
-            </View>
-          )}
-          {anyNear && (
-            <Rows>
               <Row
                 art="compass"
-                title="Point me there"
-                sub="Follow an arrow on foot"
+                title="Follow an arrow there"
+                sub="No map or signal needed"
                 onPress={() => router.push('/closest')}
               />
             </Rows>
@@ -522,13 +515,5 @@ const s = StyleSheet.create({
     borderRadius: 21,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  quickRow: { flexDirection: 'row', gap: 10 },
-  quick: {
-    flex: 1,
-    alignItems: 'center',
-    gap: 4,
-    paddingVertical: 14,
-    paddingHorizontal: 6,
   },
 });

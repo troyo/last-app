@@ -37,29 +37,28 @@ export function WalkLine({ area }: { area: Area }) {
         </Text>
       </View>
     );
+  // A quiet row, not a second big button: Open map is the thing to do here.
   return (
-    <View style={[s.row, s.box, { backgroundColor: t.soft }]}>
-      <AppIcon name="walk" size={22} color={t.warn} />
+    <Pressable
+      onPress={() => addWalking(area)}
+      accessibilityRole="button"
+      accessibilityLabel="Add walking directions to this map"
+      style={({ pressed }) => [s.row, { minHeight: 48 }, pressed && { opacity: 0.6 }]}
+    >
+      <AppIcon name="walk" size={26} color={t.accent} />
       <View style={{ flex: 1 }}>
-        <Text style={{ color: t.text, fontSize: 15, fontWeight: '800' }}>
-          {walk.state === 'failed' ? 'Walking directions didn’t save' : 'No walking directions'}
+        <Text style={{ color: t.text, fontSize: 16, fontWeight: '700' }}>
+          {walk.state === 'failed' ? 'Walking directions didn’t save' : 'Walking directions'}
         </Text>
-        <Text style={{ color: t.text, fontSize: 15 }}>Needs internet once</Text>
+        <Text style={{ color: t.text, fontSize: 15 }}>Needs internet to add</Text>
       </View>
-      <Pressable
-        onPress={() => addWalking(area)}
-        accessibilityRole="button"
-        accessibilityLabel="Add walking directions to this map"
-        style={({ pressed }) => [s.btn, { backgroundColor: t.accent }, pressed && { opacity: 0.8 }]}
-      >
-        <Text style={{ color: t.accentText, fontSize: 15, fontWeight: '800' }}>Add</Text>
-      </Pressable>
-    </View>
+      <Text style={{ color: t.accent, fontSize: 16, fontWeight: '800' }}>
+        {walk.state === 'failed' ? 'Try again' : 'Add'}
+      </Text>
+    </Pressable>
   );
 }
 
 const s = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  box: { paddingHorizontal: 12, paddingVertical: 10, borderRadius: 14, gap: 10 },
-  btn: { paddingHorizontal: 18, paddingVertical: 9, borderRadius: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
 });

@@ -12,7 +12,7 @@ import { Button, Card, Text } from '../components/ui';
 import type { Art } from '../lib/art';
 import { useHeading } from '../lib/compass';
 import { canLocateQuietly, followMe, locate } from '../lib/locate';
-import { formatMiles, kindOf, Nearby, nearest, PlaceKind } from '../lib/places-db';
+import { formatMiles, kindOf, Nearby, nearestHelp, PlaceKind } from '../lib/places-db';
 import { getProfile, findState } from '../lib/place';
 import { useTheme } from '../lib/theme';
 
@@ -22,10 +22,6 @@ const LOOK: { kind: PlaceKind; art: Art }[] = [
   { kind: 'shelter', art: 'shelter' },
   { kind: 'police', art: 'police' },
 ];
-// "Hospital" in the list also covers places with no emergency room: mental health, rehab,
-// surgery centers. Pointing a hurt person at one costs them time, so pass them over.
-const NO_ER =
-  /behavior|psychiatr|mental|rehab|recovery|surg(ery|ical) cent|long.?term|hospice|nursing|veterinar|animal|\bpet\b|dental|\beye\b/i;
 type LonLat = [number, number];
 type Spot = Nearby & { art: Art; kind: PlaceKind; bearing: number };
 
@@ -111,8 +107,7 @@ export default function Closest() {
   const spots = useMemo<Spot[]>(() => {
     if (!me) return [];
     return LOOK.flatMap(({ kind, art }) => {
-      const near = nearest(me, kind, kind === 'hospital' ? 12 : 1);
-      const p = near.find((x) => !NO_ER.test(x.name ?? '')) ?? near[0];
+      const p = nearestHelp(me, kind);
       return p ? [{ ...p, art, kind, bearing: bearingTo(me, [p.lon, p.lat]) }] : [];
     });
   }, [me]);

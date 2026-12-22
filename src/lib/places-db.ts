@@ -258,6 +258,35 @@ export function nearest(from: LonLat, kind?: PlaceKind, limit = 5, reachMiles = 
   return [];
 }
 
+// "Hospital" in the list also covers places with no emergency room: mental health, rehab,
+// surgery, cancer and long-term care (Kindred, Select Specialty and other chains). Pointing a
+// hurt person at one costs them time, so pass them over.
+const NO_ER = new RegExp(
+  [
+    'behavior|psychiatr|mental|rehab|recovery|surg(ery|ical) (cent|hosp)|long.?term|ltac|sub.?acute',
+    'hospice|nursing|veterinar|animal|\\bpet\\b|dental|\\beye\\b|therapy|treatment|addiction',
+    'eating disorder|state hospital|cancer|orthop|spine|shriners|imaging|wellness center',
+    'medical office|urgent care|specialty|kindred|encompass|\\bvibra\\b|promise hosp',
+    'vascular|gastro|senior|cornerstone hosp|lifecare hosp|\\bpam health',
+  ].join('|'),
+  'i',
+);
+
+// The list also has doctors' offices and unnamed buildings, so a name that sounds like a full
+// hospital wins when it isn't much farther.
+const FULL_HOSPITAL = /hospital|medical cent|emergency|trauma|health system/i;
+const WORTH_THE_TRIP_MILES = 10;
+
+/** The one place to send someone: the closest, skipping hospitals that can't treat an emergency. */
+export function nearestHelp(from: LonLat, kind: PlaceKind): Nearby | undefined {
+  if (kind !== 'hospital') return nearest(from, kind, 1)[0];
+  const near = nearest(from, kind, 40);
+  const ok = near.filter((p) => !NO_ER.test(p.name));
+  const full = ok.find((p) => FULL_HOSPITAL.test(p.name));
+  if (full && full.miles - ok[0].miles <= WORTH_THE_TRIP_MILES) return full;
+  return ok[0] ?? near[0];
+}
+
 // ---------- For the map ----------
 
 /** Map features for these places; the map colors and letters them by `kind`. */
