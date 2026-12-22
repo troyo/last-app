@@ -21,13 +21,14 @@ export type Use = {
   search_use: { found: YesNo };
   /** A search result was opened: what kind it was. */
   search_open: { kind: 'emergency' | 'disaster' | 'guide' | 'locked' | 'ask' };
-  /** The step-by-step pictures were closed: how far they got, and if the voice was on. */
+  /** The step-by-step pictures were closed: how far they got, and if the voice and hands-free were on. */
   picture_steps: {
     guide_id: string;
     reached: number;
     steps: number;
     finished: YesNo;
     voice: YesNo;
+    hands_free: YesNo;
   };
   /** "Power's out" was started or ended. Not when it began. */
   power_out: { status: 'started' | 'ended' };

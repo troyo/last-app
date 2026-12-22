@@ -201,7 +201,7 @@ export function HelpCard({
               Hands busy?
             </Text>
             <Text style={{ color: t.text, fontSize: 16, lineHeight: 21 }}>
-              I’ll read each step out loud
+              I’ll read each step. Say “next” to go on.
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={22} color={t.accent} />
