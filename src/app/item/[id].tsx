@@ -3,15 +3,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  StyleSheet,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardPage } from '../../components/KeyboardPage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Text } from '../../components/ui';
 import { BookCover, BookHead, useBook, useBookPages, usePaper } from '../../components/Book';
@@ -200,15 +193,7 @@ function Article({ item }: { item: Item }) {
   const typed = query.trim().length > 1;
 
   return (
-    <KeyboardAvoidingView
-      style={{
-        flex: 1,
-        backgroundColor: t.bg,
-      }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      // The header is part of this screen, so the keyboard needs no extra offset.
-      keyboardVerticalOffset={0}
-    >
+    <KeyboardPage>
       <Stack.Screen
         options={{
           headerRight: () => (
@@ -375,7 +360,7 @@ function Article({ item }: { item: Item }) {
           </Pressable>
         </View>
       )}
-    </KeyboardAvoidingView>
+    </KeyboardPage>
   );
 }
 

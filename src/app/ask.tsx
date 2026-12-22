@@ -4,15 +4,14 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Keyboard,
-  KeyboardAvoidingView,
   Linking,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   TextInput,
   View,
 } from 'react-native';
+import { KeyboardPage } from '../components/KeyboardPage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { guidePicture, PhotoRow, Picture, Row, Rows } from '../components/blocks';
 import { Button, ColorIcon, FadeIn, Steps, Text } from '../components/ui';
@@ -446,12 +445,7 @@ export default function Ask() {
   // fill the right page, so the keyboard never covers what you are reading.
   if (book)
     return (
-      <KeyboardAvoidingView
-        style={{ flex: 1, backgroundColor: t.bg }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        // The header is part of this screen, so the keyboard needs no extra offset.
-        keyboardVerticalOffset={0}
-      >
+      <KeyboardPage>
         <Stack.Screen options={{ title: 'Ask' }} />
         <Book
           left={
@@ -482,16 +476,11 @@ export default function Ask() {
             </ScrollView>
           }
         />
-      </KeyboardAvoidingView>
+      </KeyboardPage>
     );
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: t.bg }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      // The header is part of this screen, so the keyboard needs no extra offset.
-      keyboardVerticalOffset={0}
-    >
+    <KeyboardPage>
       <Stack.Screen options={{ title: 'Ask' }} />
       <ScrollView
         ref={scroller}
@@ -504,7 +493,7 @@ export default function Ask() {
       </ScrollView>
 
       {bar}
-    </KeyboardAvoidingView>
+    </KeyboardPage>
   );
 }
 
