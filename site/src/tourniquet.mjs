@@ -30,7 +30,7 @@ export const TOURNIQUET = {
   ],
   dont: [
     'Don’t use wire, cord, shoelaces or a cable. They are too narrow to work.',
-    'Don’t count on a belt. Most are too stiff to twist tight enough.',
+    'Don’t use a belt. It isn’t likely to work.',
     'Don’t use one anywhere but an arm or a leg. Anywhere else, press hard and keep pressing.',
     'Don’t loosen it or take it off yourself once the bleeding has stopped.',
     'Don’t use one for a snake bite. It can do more harm.',
@@ -39,7 +39,7 @@ export const TOURNIQUET = {
   faq: [
     ['When should you use a tourniquet?', 'Only for an arm or leg that is bleeding so badly it could kill, when hard pressure is not stopping it or you can’t keep pressing. For most cuts, even bad ones, steady pressure works.'],
     ['Do homemade tourniquets work?', 'Sometimes. In one study on a training dummy, homemade ones with no stick to twist failed 99% of the time. With a stick they still failed about 1 time in 3. That is why you press first, keep pressing, and keep a real one in your first aid kit.'],
-    ['Can you use a belt as a tourniquet?', 'It is a poor choice. Most belts are too stiff to twist tight enough to stop the blood. A strong strip of cloth and a stick is better, and a real tourniquet is better still.'],
+    ['Can you use a belt as a tourniquet?', 'No. It isn’t likely to work. A strong strip of cloth and a stick is better, and a real tourniquet is better still.'],
     ['How long can a tourniquet stay on?', 'Doctors generally count about 2 hours as the time before lasting damage becomes more likely. Get to medical care as fast as you can, but don’t take it off yourself, even after 2 hours. That is a job for someone with medical training.'],
     ['Where do you put a tourniquet?', 'On an arm or leg, 2 to 3 inches above the wound, between the wound and the body. Never on a joint and never on the wound itself.'],
     ['Should a tourniquet hurt?', 'Yes. One that is tight enough hurts a lot. Pain is not a reason to loosen it.'],
