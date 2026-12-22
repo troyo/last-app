@@ -32,7 +32,7 @@ const GUIDES = JSON.parse(
 const S = [
   ['home', 'Opens like a survival guide', 'Survive anything.<br>No signal needed.'],
   ['map', 'Offline maps of your town', 'Offline maps<br>of your town'],
-  ['arrow', 'Follow the arrow, no signal needed', 'Follow the arrow.<br>No signal needed.'],
+  ['arrow', 'Offline compass guides you back', 'Offline compass<br>guides you back'],
   ['walk', 'Walk to safety, street by street', 'Walk to safety,<br>street by street'],
   ['bleeding', 'First aid, step by step', 'First aid,<br>step by step'],
   ['ask', 'Ask a question, get clear steps', 'Ask a question,<br>get clear steps'],

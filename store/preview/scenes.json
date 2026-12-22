@@ -5,78 +5,84 @@
   {
    "clip": "01-opening",
    "start": 0,
-   "offset": 1.2,
+   "offset": 1.4,
    "head": "No power. No signal.<br>No problem."
   },
   {
-   "clip": "02-map-b",
-   "start": 3,
-   "offset": 1.9,
+   "clip": "7-02-map",
+   "start": 2.7,
+   "offset": 2.5,
    "head": "Offline maps.<br>Walk to safety."
   },
   {
-   "clip": "02-map-a",
-   "start": 4.7,
-   "offset": 6.4,
+   "clip": "7-02-map",
+   "start": 4.4,
+   "offset": 8.1,
    "head": null
   },
   {
-   "clip": "11-arrow",
-   "start": 7.2,
-   "offset": 2.6,
+   "clip": "7-11-arrow",
+   "start": 6.7,
+   "offset": 2.7,
    "head": "Follow the arrow.<br>No signal needed."
   },
   {
+   "clip": "7-12-arrow-place",
+   "start": 9.0,
+   "offset": 2.7,
+   "head": "Save your places.<br>Find your way back."
+  },
+  {
    "clip": "04-emergency",
-   "start": 10.2,
+   "start": 11.3,
    "offset": 2.5,
    "head": "First aid,<br>step by step"
   },
   {
    "clip": "04-emergency",
-   "start": 11.3,
+   "start": 12.3,
    "offset": 4.8,
    "head": null
   },
   {
    "clip": "04-emergency",
-   "start": 12.3,
+   "start": 13.2,
    "offset": 7.4,
    "head": null
   },
   {
    "clip": "05-burns",
-   "start": 13.4,
+   "start": 14.2,
    "offset": 1.6,
    "head": "Pictures that<br>show you how"
   },
   {
    "clip": "06-ask",
-   "start": 15.3,
+   "start": 15.9,
    "offset": 6.0,
    "head": "Ask anything.<br>Get clear steps."
   },
   {
    "clip": "06-ask",
-   "start": 17.1,
+   "start": 17.6,
    "offset": 8.9,
    "head": null
   },
   {
    "clip": "07-guides",
-   "start": 18.2,
+   "start": 18.7,
    "offset": 1.4,
    "head": "Thousands of guides,<br>all offline"
   },
   {
    "clip": "08-power-out",
-   "start": 20.2,
+   "start": 20.5,
    "offset": 0.6,
    "head": "Power goes out?<br>Know what to do."
   },
   {
    "clip": "09-prep",
-   "start": 22.2,
+   "start": 22.3,
    "offset": 0.5,
    "head": "See how long<br>you can last"
   },
