@@ -205,7 +205,13 @@ export function AreaMap() {
   }, [plain]);
 
   // The room left for places: clear of the buttons on top, with space for their names.
-  const padding = { top: insets.top + 90, right: 70, bottom: 92, left: 70 };
+  // On a closed Duo that includes the clock and camera column; open, the panel covers it.
+  const padding = {
+    top: insets.top + 90,
+    right: 70 + (side ? 0 : insets.right),
+    bottom: 92,
+    left: 70 + insets.left,
+  };
   // What the map is showing, so it can fit it again when the panel grows or a Duo folds. Empty
   // once someone moves the map themselves.
   const showing = useRef<LonLat[]>([]);

@@ -159,14 +159,26 @@ export default function ShowMe() {
   );
   // The picture gives way before the words do. What's left once the bar on top, the buttons and
   // four lines of words have their room; the same on every step, so it never jumps.
-  const controls = 84 + 88 + 112 + (talk.offered ? 82 : 0);
+  // A guide with a very long step in it (bleach amounts) gives up a little more picture.
+  const isLong = (words: string) => words.length > 110;
+  const long = isLong(step.say);
+  const controls =
+    (steps.some((one) => isLong(one.say)) ? 50 : 0) + 84 + 88 + 112 + (talk.offered ? 82 : 0);
   const room = height - insets.top - insets.bottom - controls - 22 - 132;
   // An iPhone SE: everything a size smaller, so the whole step is still in sight.
   const small = !book && height < 700;
+  // A closed Duo turned on its side: wide and short, so the picture sits beside the words.
+  const beside = !book && width > height;
   const whole = ((width - insets.left - insets.right - 36) * 520) / 720;
   const tall = Math.min(whole, Math.max(small ? 140 : 150, room));
   // A little too tall only loses a sliver of its edge. More than that and it gets narrower too.
-  const trim = !book && tall > whole * 0.9;
+  const trim = !book && !beside && tall > whole * 0.9;
+  const wide = width - insets.left - insets.right - 36;
+  const across = Math.min(
+    wide * 0.45,
+    (Math.max(120, height - insets.top - insets.bottom - 172 - (talk.offered ? 82 : 0)) * 720) /
+      520,
+  );
   const go = () => (last ? router.back() : setAt((n) => n + 1));
   const picture = (
     <Pressable
@@ -176,7 +188,8 @@ export default function ShowMe() {
       style={[
         s.picture,
         trim && { aspectRatio: undefined, height: tall },
-        !book && !trim && { width: (tall * 720) / 520, alignSelf: 'center' },
+        !book && !trim && !beside && { width: (tall * 720) / 520, alignSelf: 'center' },
+        beside && { width: across, flexShrink: 0 },
         dark && { backgroundColor: night ? '#000000' : PICTURE_DARK },
       ]}
     >
@@ -207,6 +220,10 @@ export default function ShowMe() {
               { color: t.text },
               book && { fontSize: 29, lineHeight: 37 },
               small && { fontSize: 22, lineHeight: 28 },
+              // The few very long steps: a little smaller, so all of it is in sight at once.
+              long && { fontSize: 20, lineHeight: 26 },
+              book && long && { fontSize: 23, lineHeight: 30 },
+              small && long && { fontSize: 19, lineHeight: 25 },
             ]}
           >
             {step.say}
@@ -221,18 +238,19 @@ export default function ShowMe() {
       )}
     </>
   );
-  // Outside the scrolling part, so a long step never hides them. Beside a timer there's only room
-  // for the sign.
+  // Outside the scrolling part, so a long step never hides them. Beside a timer, or
+  // with the phone on its side, there's only room for the sign.
+  const round = beside || !!step.minutes;
   const again = voice && (
     <Pressable
       onPress={talk.again}
       accessibilityRole="button"
       accessibilityLabel="Say it again"
       hitSlop={8}
-      style={[step.minutes ? s.againRound : s.again, { backgroundColor: t.soft }]}
+      style={[round ? s.againRound : s.again, beside && s.againBeside, { backgroundColor: t.soft }]}
     >
-      <Ionicons name="refresh" size={step.minutes ? 26 : 22} color={t.accent} />
-      {!step.minutes && (
+      <Ionicons name="refresh" size={round ? 26 : 22} color={t.accent} />
+      {!round && (
         <Text style={{ color: t.accent, fontSize: 17, fontWeight: '800' }}>Say it again</Text>
       )}
     </Pressable>
@@ -245,7 +263,7 @@ export default function ShowMe() {
       {again}
     </View>
   ) : (
-    again
+    !beside && again
   );
   const hands = talk.offered && <HandsFree talk={talk} last={last} />;
   const nav = (
@@ -262,6 +280,7 @@ export default function ShowMe() {
       >
         <Ionicons name="arrow-back" size={28} color={t.text} />
       </Pressable>
+      {beside && !step.minutes && again}
       <Pressable
         onPress={go}
         accessibilityRole="button"
@@ -309,10 +328,20 @@ export default function ShowMe() {
     <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: t.bg }}>
       <Stack.Screen options={{ headerShown: false }} />
       {top}
-      <View style={[s.body, small && { paddingTop: 12, gap: 14 }]}>
+      <View
+        style={[
+          s.body,
+          small && { paddingTop: 12, gap: 14 },
+          beside && { flexDirection: 'row', alignItems: 'flex-start', gap: 18 },
+        ]}
+      >
         {picture}
         {/* The picture stays put; a long step on a small phone scrolls under it. */}
-        <ScrollView key={at} style={s.step} contentContainerStyle={s.scroll}>
+        <ScrollView
+          key={at}
+          style={[s.step, beside && { alignSelf: 'stretch', minHeight: 0 }]}
+          contentContainerStyle={s.scroll}
+        >
           {words}
         </ScrollView>
       </View>
@@ -404,6 +433,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  againBeside: { marginTop: 0, alignSelf: 'center' },
   tools: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 18 },
   words: { flexDirection: 'row', gap: 14, alignItems: 'flex-start' },
   num: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },

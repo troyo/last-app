@@ -125,7 +125,7 @@ export function PhotoTile(props: {
             lineHeight: 19,
             textAlign: 'center',
           }}
-          numberOfLines={3}
+          numberOfLines={4}
         >
           {props.title}
         </Text>

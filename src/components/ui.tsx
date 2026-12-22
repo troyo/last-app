@@ -799,7 +799,7 @@ const s = StyleSheet.create({
     gap: 8,
     padding: 0,
     paddingVertical: 10,
-    paddingHorizontal: 5,
+    paddingHorizontal: 3,
     borderRadius: 22,
   },
   tileAlarm: {
