@@ -458,7 +458,7 @@ function Where() {
           <ColorIcon name="where" size={64} />
           <Text style={{ color: t.text, fontSize: 17, lineHeight: 24, textAlign: 'center' }}>
             Your phone can find where you are from satellites. It works with no cell signal and no
-            Wi-Fi.
+            Wi‑Fi.
           </Text>
         </Card>
       )}

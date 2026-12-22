@@ -27,6 +27,8 @@ import { artOf, useMyPlaces } from '../lib/my-places';
 import { useAreas } from '../lib/offline-maps';
 import { getProfile, findState } from '../lib/place';
 import { useTheme } from '../lib/theme';
+import { walkTime } from '../lib/walk-graph';
+import { useWalkState, walkRoute } from '../lib/walk-routes';
 
 const LOOK: { kind: PlaceKind; art: Art }[] = [
   { kind: 'hospital', art: 'hospital' },
@@ -70,6 +72,9 @@ function walkWords(miles: number): string {
   const hours = Math.round(min / 30) / 2;
   return `about ${hours} ${hours === 1 ? 'hour' : 'hours'} on foot`;
 }
+
+const inside = (b: number[], p: { lon: number; lat: number }) =>
+  p.lon >= b[0] && p.lon <= b[2] && p.lat >= b[1] && p.lat <= b[3];
 
 export default function Closest() {
   const t = useTheme();
@@ -164,18 +169,33 @@ export default function Closest() {
       },
     });
 
-  // A saved place has nothing to show on a map that isn't saved.
-  const onMap =
-    !!main &&
-    (!!main.kind ||
-      areas.some(
-        ({ state: st, bounds: b }) =>
-          st === 'done' &&
-          main.lon >= b[0] &&
-          main.lon <= b[2] &&
-          main.lat >= b[1] &&
-          main.lat <= b[3],
-      ));
+  // The saved map this place is on. A saved place has nothing to show without one.
+  const mapFor = main && areas.find((a) => a.state === 'done' && inside(a.bounds, main));
+  const onMap = !!main && (!!main.kind || !!mapFor);
+
+  // With a saved map that has walking directions, the real walk, so this page and the map agree.
+  const walks =
+    mapFor && me && inside(mapFor.bounds, { lon: me[0], lat: me[1] }) ? mapFor : undefined;
+  const ready = useWalkState(walks?.id).state === 'ready';
+  const trip =
+    walks && ready && me && main && main.miles <= 3
+      ? [walks.id, me[0].toFixed(3), me[1].toFixed(3), main.lon, main.lat].join()
+      : '';
+  const [onFoot, setOnFoot] = useState<{ trip: string; meters: number } | null>(null);
+  useEffect(() => {
+    if (!trip) return;
+    const [id, ...n] = trip.split(',');
+    const [fromLon, fromLat, lon, lat] = n.map(Number);
+    // After the page has settled: opening a big map's streets takes a moment.
+    const timer = setTimeout(() => {
+      const res = walkRoute(id, [fromLon, fromLat], [lon, lat]);
+      if (res.ok) setOnFoot({ trip, meters: res.route.meters });
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [trip]);
+  const footWords = (miles: number) =>
+    trip && onFoot?.trip === trip ? `${walkTime(onFoot.meters)} on foot` : walkWords(miles);
+
   const way = !main
     ? ''
     : there
@@ -209,7 +229,7 @@ export default function Closest() {
                 ? 'Look around. It should be within sight.'
                 : main.miles < 0.1
                   ? farWords(main)
-                  : [farWords(main), walkWords(main.miles)].filter(Boolean).join(', ')}
+                  : [farWords(main), footWords(main.miles)].filter(Boolean).join(', ')}
             </Text>
           </View>
         </Card>
