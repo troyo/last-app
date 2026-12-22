@@ -193,7 +193,7 @@ function drawConfetti(t) {
       G.closePath(); G.fill();
     };
     // Close to the eye it is out of focus: soft edges from a few see-through layers.
-    if (p.big) { for (const k of [1.35, 1.2, 1.05, 0.9, 0.75]) draw(j, 0.2, k); continue; }
+    if (p.big) { for (const k of [1.42, 1.34, 1.26, 1.18, 1.1, 1.02, 0.94, 0.86, 0.78, 0.7]) draw(j, 0.1, k); continue; }
     const b = j - 5;
     if (n > 0 && p.f[b + 4] > 0 && Math.hypot(p.f[j] - p.f[b], p.f[j + 1] - p.f[b + 1]) > 11) {
       for (let m = 1; m < 4; m++) { const q = j - m * 5; if (q >= 0 && p.f[q + 4] > 0) draw(q, 0.34 - m * 0.08, 1); }
