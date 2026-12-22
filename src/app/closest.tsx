@@ -165,13 +165,15 @@ export default function Closest() {
             <>
               <ActivityIndicator size="large" color={t.accent} />
               <Text style={[s.name, { color: t.text }]}>Finding where you are</Text>
-              <Text style={s.say}>It can take a minute with no signal. Stand under open sky.</Text>
+              <Text style={[s.say, { color: t.text }]}>
+                It can take a minute with no signal. Stand under open sky.
+              </Text>
             </>
           ) : me ? (
             <>
               <Ionicons name="map-outline" size={46} color={t.accent} />
               <Text style={[s.name, { color: t.text }]}>Nothing within 60 miles on our list</Text>
-              <Text style={s.say}>
+              <Text style={[s.say, { color: t.text }]}>
                 It covers the US for now. Save a map of your area while you have internet.
               </Text>
             </>
@@ -181,7 +183,7 @@ export default function Closest() {
               <Text style={[s.name, { color: t.text }]}>
                 {state === 'failed' ? 'Still can’t find you' : 'Point me to the closest hospital'}
               </Text>
-              <Text style={s.say}>
+              <Text style={[s.say, { color: t.text }]}>
                 {state === 'failed'
                   ? 'Step outside where you can see the sky, and check that Location is on.'
                   : 'Your phone finds you by satellite, so this works with no signal.'}

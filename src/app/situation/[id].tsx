@@ -181,7 +181,14 @@ export default function SituationScreen() {
                 accessibilityRole="button"
                 style={s.link}
               >
-                <Text style={{ color: t.accent, fontSize: 17, fontWeight: '700' }}>
+                <Text
+                  style={{
+                    color: t.accent,
+                    fontSize: 17,
+                    fontWeight: '700',
+                    textAlign: 'center',
+                  }}
+                >
                   Choking on something? Open Choking
                 </Text>
               </Pressable>

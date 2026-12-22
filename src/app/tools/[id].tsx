@@ -310,7 +310,7 @@ function Compass() {
         <Text style={[s.failed, { color: t.text }]}>
           {missing ? 'This phone has no compass' : 'The compass isn’t answering'}
         </Text>
-        <Text style={s.failedSay}>
+        <Text style={[s.failedSay, { color: t.text }]}>
           You can still find north. The sun rises in the east and sets in the west. At midday in
           North America it sits to the south.
         </Text>
@@ -404,7 +404,7 @@ function Where() {
       <Page>
         <Picture source={guidePicture('find-way', 5)} style={{ borderRadius: 24 }} />
         <Text style={[s.failed, { color: t.text }]}>Can’t find you yet</Text>
-        <Text style={s.failedSay}>
+        <Text style={[s.failedSay, { color: t.text }]}>
           Go outside, where you can see open sky. Hold still for a minute, then try again. No signal
           is needed.
         </Text>

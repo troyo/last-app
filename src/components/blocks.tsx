@@ -28,7 +28,7 @@ import {
 import type { Art } from '../lib/art';
 import { SHOW_ME } from '../lib/show-me';
 import { useTextScale } from '../lib/text-scale';
-import { useDark, useTheme } from '../lib/theme';
+import { useDark, useNight, useTheme } from '../lib/theme';
 import { useWayBack } from '../lib/way-back';
 
 // Guides whose first step is a "don't" or says little on its own get a clearer step as their
@@ -277,14 +277,17 @@ export function Picture(props: {
   children?: ReactNode;
 }) {
   const dark = useDark();
+  const night = useNight();
   return (
-    <View style={[s.picture, dark && { backgroundColor: '#C9D1CB' }, props.style]}>
+    <View
+      style={[s.picture, dark && { backgroundColor: night ? '#000000' : '#C9D1CB' }, props.style]}
+    >
       {!!props.source && (
         <Image
           source={props.source}
           accessibilityLabel={props.label}
           accessibilityIgnoresInvertColors
-          style={{ width: '100%', height: '100%', opacity: dark ? 0.86 : 1 }}
+          style={{ width: '100%', height: '100%', opacity: night ? 0.45 : dark ? 0.86 : 1 }}
           resizeMode="cover"
         />
       )}
