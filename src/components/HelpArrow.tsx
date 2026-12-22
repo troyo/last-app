@@ -7,7 +7,7 @@ import Svg, { Path } from 'react-native-svg';
 import { useHeading } from '../lib/compass';
 import { formatMiles, Nearby } from '../lib/places-db';
 import { useTheme } from '../lib/theme';
-import { AppIcon, Card, ColorIcon, Text } from './ui';
+import { AppIcon, Card, Text } from './ui';
 
 type LonLat = [number, number];
 
@@ -37,11 +37,16 @@ export function Arrow({ turn, size, color }: { turn: number; size: number; color
   );
 }
 
-/** The arrow itself, turning with the phone. A compass picture where the phone has no compass. */
+/** Before the phone has found you: just the sign for "arrow", not a way to go. */
+function StillArrow() {
+  return <Arrow turn={45} size={78} color={useTheme().accent} />;
+}
+
+/** The arrow itself, turning with the phone. */
 function LiveArrow({ bearing }: { bearing: number }) {
   const t = useTheme();
   const { heading, missing } = useHeading();
-  if (missing || heading === null) return <ColorIcon name="compass" size={64} />;
+  if (missing || heading === null) return <StillArrow />;
   return <Arrow turn={(bearing - heading + 360) % 360} size={78} color={t.accent} />;
 }
 
@@ -68,7 +73,7 @@ export function ArrowCard(props: { me: LonLat | null; to?: Nearby }) {
         {me && to && showing ? (
           <LiveArrow bearing={bearingTo(me, [to.lon, to.lat])} />
         ) : (
-          <ColorIcon name="compass" size={64} />
+          <StillArrow />
         )}
       </View>
       <View style={{ flex: 1, gap: 3 }}>
