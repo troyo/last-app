@@ -1,4 +1,4 @@
-// "Power's out": the question that starts it, and what Home shows while it lasts.
+// "Power's out": the question that starts it, and what its page (app/power-out) shows.
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { createContext, ReactNode, useContext, useState } from 'react';
@@ -37,7 +37,7 @@ export function PowerOutProvider({ children }: { children: ReactNode }) {
   const outage = useOutage();
   const [open, setOpen] = useState(false);
   const actions = {
-    ask: () => (outage ? router.navigate('/') : setOpen(true)),
+    ask: () => (outage ? router.push('/power-out') : setOpen(true)),
     change: () => setOpen(true),
   };
   return (
@@ -48,7 +48,7 @@ export function PowerOutProvider({ children }: { children: ReactNode }) {
           When did the power go out?
         </Text>
         <Text style={{ color: t.text, fontSize: 17, lineHeight: 24, marginBottom: 4 }}>
-          Home turns into a short list for right now, and keeps track of your food.
+          You’ll get a short list for right now, and we’ll keep track of your food.
         </Text>
         {WHEN.map(([label, hours]) => (
           <Button
@@ -58,8 +58,10 @@ export function PowerOutProvider({ children }: { children: ReactNode }) {
             onPress={() => {
               setOpen(false);
               if (outage) moveOutage(hours);
-              else startOutage(hours);
-              router.navigate('/');
+              else {
+                startOutage(hours);
+                router.push('/power-out');
+              }
             }}
           />
         ))}

@@ -11,7 +11,8 @@ import { Text } from '../../components/ui';
 import { findHazard } from '../../lib/hazards';
 import { findQuickHelp } from '../../lib/quick-help';
 import { SHOW_ME } from '../../lib/show-me';
-import { useDark, useTheme } from '../../lib/theme';
+import { PICTURE_DARK, usePicture } from '../../lib/pictures';
+import { useDark, useNight, useTheme } from '../../lib/theme';
 import { Book, useBook } from '../../components/Book';
 
 const tap = () => {
@@ -24,6 +25,7 @@ export default function ShowMe() {
   const t = useTheme();
   const book = useBook();
   const dark = useDark();
+  const night = useNight();
   useKeepAwake(); // the screen must not go dark in the middle of CPR
   const { id } = useLocalSearchParams<{ id: string }>();
   // Cards are keyed by their own id, disaster guides by "hazard-" plus theirs.
@@ -118,16 +120,12 @@ export default function ShowMe() {
       onPress={go}
       accessibilityRole="button"
       accessibilityLabel={last ? 'Done' : 'Next step'}
-      style={[s.picture, dark && { backgroundColor: '#C9D1CB' }]}
+      style={[s.picture, dark && { backgroundColor: night ? '#000000' : PICTURE_DARK }]}
     >
-      <Image
-        source={pic}
-        style={{ width: '100%', height: '100%', opacity: dark ? 0.86 : 1 }}
-        resizeMode="contain"
-      />
+      <Shot source={pic} dim={night} />
       {/* Get the coming pictures ready out of sight, so each swap is instant. */}
       {[...step.pics, ...(steps[at + 1]?.pics ?? [])].map((next, i) => (
-        <Image key={i} source={next} style={s.warm} fadeDuration={0} />
+        <Warm key={i} source={next} />
       ))}
       {counted > 0 && (
         <View style={[s.count, { backgroundColor: t.accent }]}>
@@ -221,6 +219,22 @@ export default function ShowMe() {
       {nav}
     </SafeAreaView>
   );
+}
+
+/** The step's picture, in the copy that fits the theme. */
+function Shot({ source, dim }: { source: number; dim: boolean }) {
+  return (
+    <Image
+      source={usePicture(source)}
+      style={{ width: '100%', height: '100%', opacity: dim ? 0.6 : 1 }}
+      resizeMode="contain"
+    />
+  );
+}
+
+/** A coming picture, loaded out of sight. */
+function Warm({ source }: { source: number }) {
+  return <Image source={usePicture(source)} style={s.warm} fadeDuration={0} />;
 }
 
 const s = StyleSheet.create({

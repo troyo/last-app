@@ -48,6 +48,7 @@ const NO_TITLE_BAR = new Set([
   'show/[id]',
   'map-download',
   'map-view',
+  'power-out',
 ]);
 
 // Pages that fill the screen edge to edge and keep clear of the camera and clock themselves:
@@ -57,6 +58,7 @@ const WIDE = new Set([
   'map-view',
   'map-download',
   'paywall',
+  'power-out',
   // Setup draws its scene edge to edge and keeps its words clear on its own (SceneSafe).
   'welcome',
   'agree',
@@ -153,6 +155,7 @@ export default function RootLayout() {
             <Stack.Screen name="settings" options={{ title: 'Settings' }} />
             <Stack.Screen name="text-size" options={{ title: 'Text size' }} />
             <Stack.Screen name="cards/[id]" options={{ title: '' }} />
+            <Stack.Screen name="power-out" options={{ headerShown: false, title: 'Power’s out' }} />
             <Stack.Screen name="closest" options={{ title: 'Closest help' }} />
             <Stack.Screen name="tools/index" options={{ title: 'Tools' }} />
             <Stack.Screen name="tools/[id]" options={{ title: 'Tools' }} />

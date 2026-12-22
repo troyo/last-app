@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { Heading } from '../../components/blocks';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Heading, Picture } from '../../components/blocks';
 import { SourcesCard } from '../../components/SourcesCard';
 import { UpgradeNudge } from '../../components/UpgradeCard';
 import { Bullets, Card, Steps, Text, TitleBar } from '../../components/ui';
@@ -41,7 +41,7 @@ export default function HazardScreen() {
           ]}
         >
           <View style={s.thumb}>
-            <Image source={show[0].pics[0]} style={{ width: '100%', height: '100%' }} />
+            <Picture source={show[0].pics[0]} style={{ borderRadius: 0, width: '100%', height: '100%' }} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={{ color: t.text, fontSize: 18, fontWeight: '700' }}>

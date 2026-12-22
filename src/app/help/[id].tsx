@@ -27,24 +27,25 @@ import { useTier } from '../../lib/purchases';
 import { DiagramId, DIAGRAMS } from '../../lib/diagrams';
 import { findQuickHelp } from '../../lib/quick-help';
 import { readNext } from '../../lib/read-next';
+import { usePicture } from '../../lib/pictures';
 import { stepPicture } from '../../lib/step-pictures';
 import { useLibrary } from '../../lib/LibraryContext';
 import { noteOpened } from '../../lib/recent';
 import { leftOff, noteStep } from '../../lib/left-off';
 import { hasShowMe, SHOW_ME, ShowStep } from '../../lib/show-me';
-import { HUES, useDark, useHues, useTheme } from '../../lib/theme';
+import { HUES, useDark, useHues, useNight, useTheme } from '../../lib/theme';
 import { Book, BookPage, useBook } from '../../components/Book';
 
 function Diagram({ id, source }: { id?: DiagramId; source?: number }) {
-  // The drawings are on a light panel. In dark mode they are dimmed a little so they don't glare.
-  const dim = useDark() ? 0.86 : 1;
+  const night = useNight();
+  const image = usePicture(id ? DIAGRAMS[id].image : source);
   return (
     <View style={s.diagram}>
       <Image
-        source={id ? DIAGRAMS[id].image : source}
+        source={image}
         accessibilityLabel={id ? DIAGRAMS[id].alt : undefined}
         accessibilityIgnoresInvertColors
-        style={{ width: '100%', height: '100%', opacity: dim }}
+        style={{ width: '100%', height: '100%', opacity: night ? 0.6 : 1 }}
         resizeMode="contain"
       />
     </View>

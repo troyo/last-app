@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import {
   guidePicture,
   Heading,
@@ -18,7 +18,7 @@ import { DIAGRAMS } from '../../lib/diagrams';
 import { HAZARDS } from '../../lib/hazards';
 import { findQuickHelp } from '../../lib/quick-help';
 import { findSituation, Link } from '../../lib/situations';
-import { HUES, useDark, useTheme } from '../../lib/theme';
+import { HUES, useTheme } from '../../lib/theme';
 import { Spread } from '../../components/Book';
 
 type Row = { key: string; title: string; sub?: string; href: string } & (
@@ -98,24 +98,34 @@ const QUESTIONS = [
   },
 ];
 
+// "Won't wake up" on Emergency: they aren't awake, so breathing is the only thing left to ask.
+const WAKE = [
+  {
+    ...QUESTIONS[0],
+    ask: 'Are they breathing normally?',
+    hint: 'Watch their chest for up to 10 seconds. Gasping now and then doesn’t count.',
+  },
+];
+
 // One situation ("Power's out", "Someone's hurt"): what to do first, then the cards to open.
 export default function SituationScreen() {
   const t = useTheme();
-  const dark = useDark();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, only } = useLocalSearchParams<{ id: string; only?: string }>();
+  const wake = only === 'wake';
+  const questions = wake ? WAKE : QUESTIONS;
   const sit = findSituation(id);
   // Which question we're on. 3 = all answered fine; 'side' = breathing but not awake.
   const [at, setAt] = useState<number | 'side'>(0);
   if (!sit) return null;
 
   const rows = sit.links.map(rowFor).filter((r): r is Row => !!r);
-  const asking = sit.triage && typeof at === 'number' && at < QUESTIONS.length;
-  const q = asking ? QUESTIONS[at as number] : null;
+  const asking = sit.triage && typeof at === 'number' && at < questions.length;
+  const q = asking ? questions[at as number] : null;
 
   const answer = (bad: boolean) => {
     if (!q) return;
     if (bad && q.go) router.push(q.go as never);
-    else if (bad) setAt('side');
+    else if (bad || wake) setAt('side');
     else setAt((at as number) + 1);
   };
 
@@ -125,7 +135,13 @@ export default function SituationScreen() {
         options={{
           header: () => (
             <TitleBar
-              title={q ? `Question ${(at as number) + 1} of ${QUESTIONS.length}` : sit.title}
+              title={
+                wake
+                  ? 'Won’t wake up'
+                  : q
+                    ? `Question ${(at as number) + 1} of ${QUESTIONS.length}`
+                    : sit.title
+              }
               icon={<IconTile name={sit.icon as IconName} {...HUES[sit.hue]} size={44} />}
             />
           ),
@@ -175,7 +191,7 @@ export default function SituationScreen() {
             >
               <Text style={[s.answerWord, { color: t.text }]}>{q.good}</Text>
             </Pressable>
-            {at === 0 && (
+            {at === 0 && !wake && (
               <Pressable
                 onPress={() => router.push('/help/choking')}
                 accessibilityRole="button"
@@ -210,14 +226,7 @@ export default function SituationScreen() {
                 'If the breathing stops, roll them onto their back and start CPR.',
               ]}
             />
-            <View style={s.diagram}>
-              <Image
-                source={DIAGRAMS.recovery.image}
-                accessibilityLabel={DIAGRAMS.recovery.alt}
-                style={{ width: '100%', height: '100%', opacity: dark ? 0.86 : 1 }}
-                resizeMode="contain"
-              />
-            </View>
+            <Picture source={DIAGRAMS.recovery.image} label={DIAGRAMS.recovery.alt} />
           </Card>
         )}
 
@@ -269,7 +278,11 @@ export default function SituationScreen() {
             style={s.link}
           >
             <Text style={{ color: t.accent, fontSize: 17, fontWeight: '700' }}>
-              {q ? 'Back to the last question' : 'Start the questions again'}
+              {q
+                ? 'Back to the last question'
+                : wake
+                  ? 'Ask about breathing again'
+                  : 'Start the questions again'}
             </Text>
           </Pressable>
         )}
@@ -301,5 +314,4 @@ const s = StyleSheet.create({
     padding: 10,
     gap: 2,
   },
-  diagram: { width: '100%', aspectRatio: 720 / 420, borderRadius: 16, overflow: 'hidden' },
 });

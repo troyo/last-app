@@ -18,15 +18,15 @@ import {
   Tiles,
 } from '../../components/blocks';
 import { Book, BOOK_EDGE, BookPage, SPINE, useBook, useBookPages } from '../../components/Book';
-import { say } from '../../components/Floats';
 import { HomeScene, sceneNow } from '../../components/HomeScene';
 import { needPicture, needTitle, nextNeeds, useNeedSheet } from '../../components/NextUp';
 import { PickUp } from '../../components/PickUp';
-import { OutageList, OutageMore, sinceWords, usePowerOut } from '../../components/PowerOut';
+import { sinceWords, usePowerOut } from '../../components/PowerOut';
 import {
   AppIcon,
   Button,
   Card,
+  ColorIcon,
   IconTile,
   TAB_PAGE,
   TabPage,
@@ -50,7 +50,7 @@ import { useSettledLeftOff } from '../../lib/left-off';
 import { isDownloaded, remainingBytes } from '../../lib/library';
 import { useLibrary, useProgress } from '../../lib/LibraryContext';
 import { getProfile, placeAsked } from '../../lib/place';
-import { endOutage, resumeOutage, useMinute, useOutage } from '../../lib/power-out';
+import { outageTasks, useMinute, useOutage } from '../../lib/power-out';
 import { logPressure } from '../../lib/pressure';
 import { needsUnlock } from '../../lib/purchases';
 import { cardFor, todaysSkill } from '../../lib/skills';
@@ -147,60 +147,27 @@ export default function Home() {
   // counts everywhere else, so Home never disagrees with the other screens.
   const savedCount = onPhone.length + (state.pack ? cardTotal(state.pack) : 0);
 
-  const backOn = () => {
-    const was = endOutage();
-    scroller.current?.scrollTo({ y: rest0, animated: false });
-    say('Good to hear. Home is back to normal.', () => was && resumeOutage(was));
-  };
-
   // The picture runs up behind the clock. Open like a book it sits on the left page instead.
   const clear = book ? 0 : insets.top;
   const scene = (
     <HomeScene
-      name={outage ? 'out' : sceneNow(new Date(now).getHours())}
-      height={(outage ? 176 : 188) + clear}
+      name={sceneNow(new Date(now).getHours())}
+      height={188 + clear}
       width={book ? pages.left - BOOK_EDGE - SPINE : undefined}
       light={focused && !book}
     >
       <View style={{ paddingHorizontal: 18, paddingTop: clear + 14 }}>
         <View style={s.head}>
           <Text accessibilityRole="header" style={s.hello}>
-            {outage ? 'Power’s out' : greeting()}
+            {greeting()}
           </Text>
-          {outage ? (
-            <Pressable
-              onPress={backOn}
-              accessibilityRole="button"
-              style={({ pressed }) => [s.backOn, pressed && { opacity: 0.8 }]}
-            >
-              <Text style={{ color: '#0B1A15', fontSize: 17, fontWeight: '800' }}>
-                It’s back on
-              </Text>
-            </Pressable>
-          ) : (
-            <RoundButton
-              solid
-              icon="settings-sharp"
-              label="Settings"
-              onPress={() => router.push('/settings')}
-            />
-          )}
+          <RoundButton
+            solid
+            icon="settings-sharp"
+            label="Settings"
+            onPress={() => router.push('/settings')}
+          />
         </View>
-        {outage && (
-          <Pressable
-            onPress={powerOut.change}
-            accessibilityRole="button"
-            accessibilityLabel={`${sinceWords(outage, now)}. Change the time`}
-            hitSlop={8}
-            style={{ minHeight: 40, justifyContent: 'center' }}
-          >
-            <Text style={s.since}>
-              {sinceWords(outage, now)}
-              {'  '}
-              <Text style={[s.since, { textDecorationLine: 'underline' }]}>Change</Text>
-            </Text>
-          </Pressable>
-        )}
       </View>
     </HomeScene>
   );
@@ -216,13 +183,10 @@ export default function Home() {
   const pickUp = <PickUp left={left} onPress={(id) => router.push(`/help/${id}`)} />;
   const tools = (
     <Tiles>
-      {!outage && <Tile small art="bulb" title="Power’s out" onPress={powerOut.ask} />}
+      <Tile small art="bulb" title="Power’s out" onPress={powerOut.ask} />
       <Tile small art="torch" title="Light" onPress={() => router.push('/tools/light')} />
       <Tile small art="sos" title="SOS" onPress={() => router.push('/tools/sos')} />
       <Tile small art="compass" title="Compass" onPress={() => router.push('/tools/compass')} />
-      {!!outage && (
-        <Tile small art="hospital" title="Closest help" onPress={() => router.push('/closest')} />
-      )}
       <Tile small art="where" title="Where am I" onPress={() => router.push('/tools/where')} />
       <Tile small art="tools" title="All tools" onPress={() => router.push('/tools')} />
     </Tiles>
@@ -292,7 +256,7 @@ export default function Home() {
 
   const ask = (
     <Pressable
-      onPress={() => hop({ pathname: '/search', params: { focus: String(Date.now()) } })}
+      onPress={() => router.push('/ask')}
       accessibilityRole="button"
       accessibilityLabel="Ask or search anything. Works offline"
       style={({ pressed }) => [
@@ -433,16 +397,30 @@ export default function Home() {
       <TrialOverBanner />
     </>
   );
-  const first = outage ? (
+  const outageNext = outage && outageTasks().find((k) => !outage.done.includes(k.id));
+  // While the power is out, a way back to that list. Home itself stays the same.
+  const lightsOut = !!outage && (
+    <Card
+      onPress={powerOut.ask}
+      label={`Power’s out. ${sinceWords(outage, now)}. Open your list`}
+      style={s.row}
+    >
+      <ColorIcon name="bulb" size={46} />
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: t.text, fontWeight: '800', fontSize: 18 }}>Power’s out</Text>
+        <Text style={{ color: t.text, fontSize: 16 }}>
+          {outageNext
+            ? `Next: ${outageNext.title.charAt(0).toLowerCase()}${outageNext.title.slice(1)}`
+            : sinceWords(outage, now)}
+        </Text>
+      </View>
+      <Ionicons name="chevron-forward" size={20} color={t.text} />
+    </Card>
+  );
+  const first = (
     <>
-      <OutageList outage={outage} />
-      {tools}
       {helpNow}
-      {pickUp}
-    </>
-  ) : (
-    <>
-      {helpNow}
+      {lightsOut}
       {pickUp}
       {ask}
       {tools}
@@ -450,14 +428,6 @@ export default function Home() {
       {banners}
       {nextUp}
     </>
-  );
-  const rest = outage ? (
-    <>
-      <OutageMore outage={outage} />
-      {ask}
-    </>
-  ) : (
-    more
   );
 
   if (book)
@@ -472,7 +442,7 @@ export default function Home() {
           }
           right={
             <BookPage ref={scroller} top={TAB_PAGE.top} contentContainerStyle={{ gap: 14 }}>
-              {rest}
+              {more}
             </BookPage>
           }
         />
@@ -508,7 +478,7 @@ export default function Home() {
         >
           <View style={s.page}>
             {first}
-            {rest}
+            {more}
           </View>
         </View>
         {/* The page's color carries on behind the tab bar, where iPhone adds its own room. */}
@@ -536,22 +506,6 @@ const s = StyleSheet.create({
     textShadowColor: 'rgba(0,0,0,0.4)',
     textShadowRadius: 10,
     textShadowOffset: { width: 0, height: 1 },
-  },
-  since: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '700',
-    textShadowColor: 'rgba(0,0,0,0.5)',
-    textShadowRadius: 8,
-    textShadowOffset: { width: 0, height: 1 },
-  },
-  backOn: {
-    minHeight: 46,
-    paddingHorizontal: 18,
-    borderRadius: 23,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   // The page slides up over the bottom of the picture.
   sheet: {

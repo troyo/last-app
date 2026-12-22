@@ -8,8 +8,9 @@
 import { getChecklists } from './checklists';
 import { HAZARDS } from './hazards';
 import { fileFor, isDownloaded } from './library';
-import { helpText, QUICK_HELP } from './quick-help';
-import { search, SYNONYMS, wordsOf } from './search';
+import { helpText, QUICK_HELP, QuickHelp } from './quick-help';
+import { found, search, SYNONYMS, wordScore, wordsOf } from './search';
+import { symptomsOf } from './symptoms';
 
 export type Answer = {
   key: string;
@@ -23,6 +24,8 @@ export type Answer = {
   /** Where "Read the full guide" goes. */
   href: string;
   linkLabel: string;
+  /** Only near the question, not an answer to it. Shown as "the closest I have". */
+  near?: boolean;
   /** A little more of the source than is shown, for the on-phone AI to read (ask-ai.ts). */
   context?: string;
 };
@@ -52,8 +55,8 @@ function hits(words: string[], text: string, weak?: Set<string>): number {
   let n = 0;
   for (const w of words) {
     const k = weak?.has(w) ? 0.5 : 1;
-    if (hay.includes(w)) n += 2 * k;
-    else if ((SYNONYMS[w] ?? []).some((alt) => hay.includes(alt))) n += k;
+    if (found(hay, w)) n += 2 * k;
+    else if ((SYNONYMS[w] ?? []).some((alt) => found(hay, alt))) n += k;
   }
   return n;
 }
@@ -113,6 +116,104 @@ function shorten(text: string, max = 420): string {
   return end > 120 ? cut.slice(0, end + 1) : cut.replace(/\s\S*$/, '') + '…';
 }
 
+// Words that say nothing about the subject, on top of the ones search already drops.
+const LOOSE = new Set(
+  'keep use using used make making go going come coming about after before why much many long last lasts thing things something anything everything everyone people year years week weeks month months day days night tonight today now ok okay give tell stay staying one two good best way ways know want happen happens happening wont won don doesn isn can cannot could will still too also some any more most again rule rules put take let safely properly'.split(
+    ' ',
+  ),
+);
+/** How much of the question a source has to speak to before it counts as an answer. */
+const ENOUGH = 0.55;
+
+// How many cards mention each word: "hurricane" says far more about a question than "water".
+const rarity = new Map<string, number>();
+function weigh(word: string): number {
+  let w = rarity.get(word);
+  if (w === undefined) {
+    const n = QUICK_HELP.filter((h) => found(helpText(h).toLowerCase(), word)).length;
+    w = 1 + Math.log((QUICK_HELP.length + 1) / (n + 1)) / 2;
+    rarity.set(word, w);
+  }
+  return w;
+}
+
+/** Does any card or disaster guide speak of this at all, in these words or similar ones? */
+const known = (word: string) =>
+  QUICK_HELP.some(
+    (h) => wordScore(word, helpText(h).toLowerCase(), h.steps.join(' ').toLowerCase()) > 0,
+  ) || HAZARDS.some((h) => wordScore(word, `${h.title} ${h.search}`.toLowerCase(), '') > 0);
+
+/** The share of the question's subject (0 to 1) that a title and its text speak to. */
+function coverOf(typed: string[], weak: Set<string>) {
+  const subject = typed.filter((w) => !LOOSE.has(w));
+  const words = subject.length ? subject : typed;
+  const all = words.reduce((n, w) => n + weigh(w), 0);
+  return (title: string, text: string) => {
+    const [t, x] = [title.toLowerCase(), text.toLowerCase()];
+    let got = 0;
+    for (const w of words) if (wordScore(w, t, x) > 0) got += weigh(w);
+    // The AI's words for the same thing can stand in for the ones typed, but not fully.
+    let extra = 0;
+    for (const w of weak) if (found(t, w)) extra = Math.max(extra, 0.6);
+    return Math.max(got / all, extra);
+  };
+}
+
+type Scored = Answer & { score: number };
+const helpAnswer = (h: QuickHelp, score: number): Scored => ({
+  key: `help-${h.id}`,
+  from: 'Emergency steps',
+  title: h.title,
+  steps: h.steps,
+  href: `/help/${h.id}`,
+  linkLabel: 'Open the full card',
+  score,
+});
+
+function cardsFor(question: string, typed: string[], weak: Set<string>) {
+  // Someone hurt or sick: the symptom reader was written and checked for exactly this.
+  const sym = symptomsOf(question);
+  if (sym?.cards.length) {
+    const fits = sym.cards
+      .map((id) => QUICK_HELP.find((h) => h.id === id))
+      .filter((h): h is QuickHelp => !!h)
+      .map((h, i) => helpAnswer(h, 40 - i * 6));
+    return { fits, near: [] as Answer[] };
+  }
+  const cover = coverOf(typed, weak);
+  const unknown = typed.filter((w) => !LOOSE.has(w) && !known(w));
+  const all: { answer: Scored; share: number }[] = [];
+  const add = (title: string, text: string, steps: string, make: (score: number) => Scored) => {
+    let share = Math.max(cover(title, text), cover(title, `${text} ${steps}`) * 0.8);
+    if (share === 0) return;
+    // The subject itself is missing ("insulin", "pool"): close at best, never the answer.
+    if (unknown.length) share = Math.min(share, ENOUGH - 0.01);
+    const named = cover(title, '');
+    all.push({ answer: make(share * 14 + named * 12), share });
+  };
+  for (const h of QUICK_HELP)
+    add(h.title, helpText(h), h.steps.join(' '), (score) => helpAnswer(h, score));
+  for (const h of HAZARDS)
+    add(h.title, h.search, h.during.join(' '), (score) => ({
+      key: `hazard-${h.id}`,
+      from: 'Disaster guide',
+      title: `${h.title}: if it’s happening now`,
+      steps: h.during,
+      href: `/hazard/${h.id}`,
+      linkLabel: 'See before, during and after',
+      score: score + 2,
+    }));
+  all.sort((a, b) => b.answer.score - a.answer.score);
+  // A health question no card covers gets guides only: a near miss could do harm.
+  const near = sym
+    ? []
+    : all
+        .filter((c) => c.share >= 0.25)
+        .slice(0, 2)
+        .map((c) => ({ ...c.answer, near: true }));
+  return { fits: all.filter((c) => c.share >= ENOUGH).map((c) => c.answer), near };
+}
+
 /**
  * `hints` are extra search words, such as the everyday terms the on-phone AI picked out of a
  * worried, rambling question ("my buddy's leg won't stop gushing" -> bleeding, tourniquet).
@@ -125,35 +226,12 @@ export async function ask(question: string, hints: string[] = []): Promise<Answe
   const answers: (Answer & { score: number })[] = [];
   const need = 2; // at least one of the question's words, said outright
 
-  // 1. Emergency cards: the most carefully written steps we have.
-  for (const h of QUICK_HELP) {
-    const about = hits(words, helpText(h), weak); // the card is about this
-    const inside = hits(words, h.steps.join(' '), weak); // or its steps mention it a lot
-    if (about < 2 && inside < 4) continue;
-    answers.push({
-      key: `help-${h.id}`,
-      from: 'Emergency steps',
-      title: h.title,
-      steps: h.steps,
-      href: `/help/${h.id}`,
-      linkLabel: 'Open the full card',
-      score: about * 3 + inside * 0.5 + 2,
-    });
-  }
-
-  // 2. Disaster guides.
-  for (const h of HAZARDS) {
-    if (hits(words, `${h.title} ${h.search}`, weak) < 2) continue;
-    answers.push({
-      key: `hazard-${h.id}`,
-      from: 'Disaster guide',
-      title: `${h.title}: if it’s happening now`,
-      steps: h.during,
-      href: `/hazard/${h.id}`,
-      linkLabel: 'See before, during and after',
-      score: hits(words, `${h.title} ${h.search}`, weak) * 2 + 2,
-    });
-  }
+  // 1 and 2. Emergency cards and disaster guides: the most carefully written steps we have,
+  // and the most harmful to get wrong. A card has to be about what was asked, not share a
+  // word with it ("her face is swelling" must never open Drowning).
+  const { fits, near } = cardsFor(question, typed, weak);
+  answers.push(...fits);
+  const cover = coverOf(typed, weak);
 
   // 3. The "why" notes on the get-ready lists: short and practical.
   for (const list of getChecklists())
@@ -161,7 +239,7 @@ export async function ask(question: string, hints: string[] = []): Promise<Answe
       for (const item of g.items) {
         if (!item.why) continue;
         const score = hits(words, `${item.text} ${item.why}`, weak);
-        if (score < 4) continue;
+        if (score < 4 || cover(item.text, item.why) < ENOUGH) continue;
         answers.push({
           key: `list-${list.id}-${item.id}`,
           from: `Get ready for ${list.title}`,
@@ -214,6 +292,8 @@ export async function ask(question: string, hints: string[] = []): Promise<Answe
   );
   for (const r of read) {
     if (!r || r.best.score < need) continue;
+    // One shared word in a long article is not an answer.
+    if (cover(r.item.title, `${r.best.heading} ${r.best.text}`) < ENOUGH) continue;
     answers.push({
       key: `guide-${r.item.id}`,
       from: r.best.heading || 'Saved guide',
@@ -228,6 +308,9 @@ export async function ask(question: string, hints: string[] = []): Promise<Answe
       score: r.best.score + (8 - r.rank) * 0.3,
     });
   }
+
+  // Nothing really answers it: offer what comes closest, and say that is what it is.
+  if (answers.length === 0) return near;
 
   // Best first, one answer per source, and never a wall of cards.
   const seen = new Set<string>();

@@ -1,5 +1,5 @@
-// "Power's out" mode. Say when the lights went off and Home turns into a short list of what
-// to do right now, with a clock on the food in the fridge. Kept on the phone, so closing the
+// "Power's out" mode. Say when the lights went off and get a short list of what to do
+// right now (app/power-out), with a clock on the food in the fridge. Kept on the phone, so closing the
 // app or a dead battery doesn't lose the time it started.
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { File, Paths } from './fs';

@@ -133,7 +133,7 @@ export function wordsOf(query: string): string[] {
 // Short words hide inside longer ones ("ink" in "drinking", "tea" in "teach"),
 // so a word of 4 letters or fewer has to be a whole word in the text, give or
 // take an ending ("cut" finds "cuts", "burn" finds "burned").
-const found = (text: string, word: string): boolean => {
+export const found = (text: string, word: string): boolean => {
   if (word.length > 4) return text.includes(word);
   let at = text.indexOf(word);
   while (at !== -1) {
@@ -146,7 +146,7 @@ const found = (text: string, word: string): boolean => {
 };
 
 /** How well one typed word matches one guide (0 = not at all). */
-function wordScore(word: string, title: string, rest: string): number {
+export function wordScore(word: string, title: string, rest: string): number {
   if (title.startsWith(word) && found(title, word)) return 12;
   if (found(title, word)) return 8;
   if (found(rest, word)) return 3;

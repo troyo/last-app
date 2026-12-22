@@ -77,10 +77,10 @@ export default function Emergency() {
         <Tile
           small
           alarm
-          icon="question"
-          title="Not sure"
-          label="Not sure what’s wrong? Answer 3 quick questions"
-          onPress={sit('hurt')}
+          icon="bed"
+          title="Won’t wake up"
+          label="Won’t wake up. Someone has passed out"
+          onPress={() => router.push('/situation/hurt?only=wake')}
         />
       </Tiles>
       <Heading>Something’s wrong around you</Heading>
@@ -150,7 +150,7 @@ export default function Emergency() {
       <Heading>If no one is coming for a while</Heading>
       <Rows>{rows(ALONE)}</Rows>
       <Pressable
-        onPress={() => hop({ pathname: '/search', params: { focus: '1' } })}
+        onPress={() => router.push('/ask')}
         accessibilityRole="button"
         style={({ pressed }) => [
           s.find,
@@ -158,9 +158,9 @@ export default function Emergency() {
           pressed && { opacity: 0.7 },
         ]}
       >
-        <AppIcon name="search" size={24} color={t.accent} />
+        <AppIcon name="forum" size={24} color={t.accent} />
         <Text style={{ color: t.text, fontSize: 18, fontWeight: '700' }}>
-          Can’t find it? Search
+          Can’t find it? Ask
         </Text>
       </Pressable>
       {/* Health and safety advice must show where it comes from, right where it is offered. */}

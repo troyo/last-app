@@ -18,7 +18,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { Art, ART } from '../lib/art';
+import { Art, ART, ART_DARK } from '../lib/art';
 import { SYMBOL_NAME, SYMBOL_PATH } from '../lib/symbol-paths';
 import { BOOK_EDGE, SPINE, useBook, useBookPages } from './Book';
 import { TabName, TabSwipe } from './TabSwipe';
@@ -213,7 +213,7 @@ export const IconTile = memo(function IconTile(props: {
   );
 });
 
-/** A small color picture on a soft round light, so dark parts still show in dark mode. */
+/** A small color picture: on a soft round light by day, straight on the tile in dark mode. */
 export const ColorIcon = memo(function ColorIcon(props: { name: Art; size?: number }) {
   const isDark = useDark();
   const night = useNight();
@@ -226,14 +226,19 @@ export const ColorIcon = memo(function ColorIcon(props: { name: Art; size?: numb
           width: size,
           height: size,
           borderRadius: size / 2,
-          backgroundColor: night ? '#2A2A2A' : isDark ? '#E3EFE9' : '#EAF6F0',
+          backgroundColor: isDark || night ? 'transparent' : '#EAF6F0',
         },
       ]}
     >
       <Image
-        source={ART[props.name]}
+        source={(isDark || night ? ART_DARK : ART)[props.name]}
         accessibilityIgnoresInvertColors
-        style={{ width: size * 0.84, height: size * 0.84, opacity: night ? 0.75 : 1 }}
+        // With no circle behind it, it can use the whole space.
+        style={{
+          width: size * (isDark || night ? 0.98 : 0.84),
+          height: size * (isDark || night ? 0.98 : 0.84),
+          opacity: night ? 0.75 : 1,
+        }}
         resizeMode="contain"
       />
     </View>

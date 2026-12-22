@@ -28,6 +28,7 @@ import {
 import type { Art } from '../lib/art';
 import { SHOW_ME } from '../lib/show-me';
 import { useTextScale } from '../lib/text-scale';
+import { PICTURE_DARK, usePicture } from '../lib/pictures';
 import { useDark, useNight, useTheme } from '../lib/theme';
 import { useWayBack } from '../lib/way-back';
 
@@ -269,7 +270,7 @@ export function PhotoRow(props: {
   );
 }
 
-/** A guide drawing on its light panel, dimmed a little in the dark so it doesn't glare. */
+/** A guide drawing on its light panel, or its dark copy on a dark one. */
 export function Picture(props: {
   source?: ImageSourcePropType;
   style?: StyleProp<ViewStyle>;
@@ -278,16 +279,17 @@ export function Picture(props: {
 }) {
   const dark = useDark();
   const night = useNight();
+  const source = usePicture(props.source);
   return (
     <View
-      style={[s.picture, dark && { backgroundColor: night ? '#000000' : '#C9D1CB' }, props.style]}
+      style={[s.picture, dark && { backgroundColor: night ? '#000000' : PICTURE_DARK }, props.style]}
     >
-      {!!props.source && (
+      {!!source && (
         <Image
-          source={props.source}
+          source={source}
           accessibilityLabel={props.label}
           accessibilityIgnoresInvertColors
-          style={{ width: '100%', height: '100%', opacity: night ? 0.45 : dark ? 0.86 : 1 }}
+          style={{ width: '100%', height: '100%', opacity: night ? 0.6 : 1 }}
           resizeMode="cover"
         />
       )}

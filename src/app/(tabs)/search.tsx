@@ -71,23 +71,23 @@ export default function Search() {
   }, [version]);
   const [, bump] = useState(0);
   // Other screens can open Search with words already typed in.
-  const { q, focus } = useLocalSearchParams<{ q?: string; focus?: string }>();
+  const { q } = useLocalSearchParams<{ q?: string }>();
   useEffect(() => {
     if (q) fill(q);
   }, [q]);
-  // "Ask or search anything" on Home lands with the keyboard already up. It waits for the
-  // tabs to finish switching, or iPhone drops the keyboard again.
   const box = useRef<React.ComponentRef<typeof TextInput>>(null);
-  useEffect(() => {
-    if (!focus) return;
-    const timer = setTimeout(() => box.current?.focus(), 350);
-    return () => clearTimeout(timer);
-  }, [focus]);
   const hop = useHop();
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   useScrollToTop(scroller);
   // A guide opened from here is in the list of opened ones on the way back.
-  useFocusEffect(useCallback(() => bump((n) => n + 1), []));
+  // Leaving lets go of the box, or iPhone brings the keyboard back up on the next visit.
+  useFocusEffect(
+    useCallback(() => {
+      bump((n) => n + 1);
+      const input = box.current;
+      return () => (input ?? box.current)?.blur();
+    }, []),
+  );
 
   // The letters show up at once; the list catches up a beat later.
   const asked = useDeferredValue(query);
