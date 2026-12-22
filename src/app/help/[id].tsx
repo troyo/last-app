@@ -151,7 +151,8 @@ export function HelpCard({
   // First aid and disasters get worse or better over days. A flat tire or a radio doesn't.
   const lasting = !h.group || ['crisis', 'outage', 'family'].includes(h.group);
   // First aid and disasters: the screen must not go dark while someone's hands are busy.
-  const urgent = !h.group || h.group === 'crisis';
+  const urgent =
+    !h.group || h.group === 'crisis' || h.id === 'gas-smell' || h.id === 'tree-line';
 
   // On many cards the picture steps already say everything, so the written list would only
   // repeat them. The labelled drawings are only in the written list.

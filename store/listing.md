@@ -31,6 +31,7 @@ Last App is a complete offline survival guide. Download it once and everything i
 
 KNOW WHAT TO DO IN SECONDS
 - Emergency cards with big, plain steps: bleeding, CPR, choking, drowning, burns, broken bones, overheating, hypothermia, safe water, lost outdoors and power outages
+- Stroke, asthma attack, low blood sugar, swallowed poison, head and eye injuries, and carbon monoxide
 - "Show me" mode: moving pictures, one step at a time, read out loud
 - Built-in timers and a CPR beat you can follow
 - Written for when help can't come, in words anyone can follow
@@ -38,7 +39,7 @@ KNOW WHAT TO DO IN SECONDS
 READY FOR YOUR DISASTERS
 - Hurricanes, tornadoes, earthquakes, wildfires, floods, winter storms and extreme heat
 - Nuclear blasts and fallout, pandemics, riots and tear gas
-- Babies and pets with no power, and storm cleanup without getting hurt
+- Babies and pets with no power, and storm cleanup without getting hurt: gas smells, downed power lines and flooded wells
 - Camping with no cell service: trip plans, the 10 essentials, bears, lightning and stream crossings
 - What to do before, during and after
 - Advice that fits where you live and who is in your home

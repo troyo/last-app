@@ -24,11 +24,26 @@ const PHRASES: [when: RegExp, ...cards: string[]][] = [
     'dehydration',
     'baby-feed',
   ],
-  [/\b(carbon monoxide|co alarm|fumes)\b/, 'generator'],
+  [/\b(carbon monoxide|co (alarm|detector|poisoning)|fumes)\b/, 'co-poison', 'generator'],
+  [
+    /\bgas (leak|smell)|\b(smell\w*|smells like|leaking) (of )?(gas|propane)\b|\brotten eggs?\b|\b(turn|shut)(ing)? off (the |my )?gas\b/,
+    'gas-smell',
+  ],
+  [/\binsulin\b/, 'insulin', 'low-sugar'],
+  [/\b(low|blood) (blood )?sugar\b|\bhypoglyc\w*|\bdiabetic (shaking|shaky|passed out|confused)\b/, 'low-sugar', 'insulin'],
+  [/^(?!.*\bheat\b).*\bstroke\b|\bface (is )?droop\w*|\bslurr\w*/, 'stroke'],
+  [/\bconcussion\b|\b(hit|bumped|banged|cracked|fell on|landed on) (my|his|her|their|the|your) head\b|\bhead injur\w*/, 'head-injury'],
+  [/\basthma\b|\binhaler\b/, 'asthma', 'allergy'],
+  [
+    /^(?!.*\b(food|ivy|oak|dogs?|cats?|pets?)\b).*(\bpoison(ed|ing)?\b|\b(swallowed|drank|ate) (some |a |the )?(bleach|cleaner|detergent|pills?|battery|batteries|chemicals?|gasoline|antifreeze|mushrooms?|berries)\b)|\boverdos\w*/,
+    'poison',
+  ],
+  [/\b(in|hit|poked|scratched) (my|his|her|their|the) eyes?\b|\beye injur\w*/, 'eye-injury'],
+  [/\bwell\b.*\bflood\w*|\bflood\w*.*\bwell\b|\bwell water\b/, 'well-flood', 'water'],
   [
     /\b(downed?|fallen|fell|tree)\b.*\b(power ?lines?|wires?)\b|\b(power ?lines?|wires?)\b.*\b(down|fell|fallen)\b/,
+    'tree-line',
     'elec-safe',
-    'chainsaw',
   ],
   [
     /^(?!.*\b(cook|warm|cold|baby|fridge|freezer|food|light|phone|charge|insulin|medicine|toilet|cool|sleep|generator|solar|inverter)).*(\b(power|electricity|lights?) (went|has gone|is|are|just went|'?s) (out|off)\b|\b(power|electric) outage\b|\bblackout\b|\blost power\b)/,

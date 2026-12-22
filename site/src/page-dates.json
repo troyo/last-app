@@ -1,11 +1,11 @@
 {
  "404.html": {
-  "day": "2026-12-18",
-  "print": "55b8705f2d32f9f4"
+  "day": "2026-12-22",
+  "print": "64add2cc3e358497"
  },
  "about/index.html": {
-  "day": "2026-12-16",
-  "print": "3266e120294634a9"
+  "day": "2026-12-22",
+  "print": "0ded60cebf7ef6e8"
  },
  "apps-to-download-before-a-hurricane/index.html": {
   "day": "2026-12-21",
@@ -16,40 +16,40 @@
   "print": "7b53f7ebf6d9907a"
  },
  "best-offline-survival-app/index.html": {
-  "day": "2026-12-21",
-  "print": "ddba7681d682fbdf"
+  "day": "2026-12-22",
+  "print": "fa266ba073951897"
  },
  "disasters/earthquake/index.html": {
-  "day": "2026-12-18",
-  "print": "f07e1774be5aad7c"
+  "day": "2026-12-22",
+  "print": "751b5ba2f4571555"
  },
  "disasters/extreme-heat/index.html": {
-  "day": "2026-12-18",
-  "print": "6cbcca9584c43738"
+  "day": "2026-12-22",
+  "print": "dbaabae64f27596a"
  },
  "disasters/flood/index.html": {
-  "day": "2026-12-20",
-  "print": "040e424151ef044d"
+  "day": "2026-12-22",
+  "print": "0efa659c6a159c12"
  },
  "disasters/hurricane/index.html": {
-  "day": "2026-12-20",
-  "print": "6ea5be8170b5b1ca"
+  "day": "2026-12-22",
+  "print": "ef2c2fd42cbfcfab"
  },
  "disasters/index.html": {
   "day": "2026-12-14",
   "print": "63379fdf3e10353f"
  },
  "disasters/tornado/index.html": {
-  "day": "2026-12-18",
-  "print": "dbecfa5b4319fcb8"
+  "day": "2026-12-22",
+  "print": "2f7965af55a69c92"
  },
  "disasters/wildfire/index.html": {
-  "day": "2026-12-20",
-  "print": "0e901f4c7e2e16dc"
+  "day": "2026-12-22",
+  "print": "a2552a95a489891c"
  },
  "disasters/winter-storm/index.html": {
-  "day": "2026-12-18",
-  "print": "098069bf7e4a93cd"
+  "day": "2026-12-22",
+  "print": "a1a29f7be30615aa"
  },
  "glossary/index.html": {
   "day": "2026-12-14",
@@ -83,561 +83,605 @@
   "day": "2026-12-18",
   "print": "d897cdde0be30dbb"
  },
+ "guides/asthma-attack-what-to-do-with-or-without-an-inhaler/index.html": {
+  "day": "2026-12-22",
+  "print": "14745b4bfc0059c5"
+ },
  "guides/babies-and-pets/index.html": {
-  "day": "2026-12-20",
-  "print": "1733a0c03db2dba5"
+  "day": "2026-12-22",
+  "print": "bf96a2a70cd3fa55"
  },
  "guides/bad-allergic-reaction-what-to-do/index.html": {
-  "day": "2026-12-18",
-  "print": "61f43947e2babd3e"
+  "day": "2026-12-22",
+  "print": "e12f810e255f8587"
  },
  "guides/bear-or-mountain-lion-nearby-what-to-do/index.html": {
-  "day": "2026-12-18",
-  "print": "a14ae8e342388581"
+  "day": "2026-12-22",
+  "print": "8b35a72774fc22ad"
  },
  "guides/big-emergencies/index.html": {
-  "day": "2026-12-20",
-  "print": "e65f5de356179bf9"
+  "day": "2026-12-22",
+  "print": "bb5a769f0db77b1a"
  },
  "guides/blisters-and-sore-feet-on-a-hike-how-to-treat-them/index.html": {
-  "day": "2026-12-18",
-  "print": "c9a4cfd49b6c364f"
+  "day": "2026-12-22",
+  "print": "f51b056c5c8a5a77"
  },
  "guides/camping-with-no-cell-service-what-to-do-before-and-during-your-trip/index.html": {
-  "day": "2026-12-18",
-  "print": "1b99f38bcd94b4d2"
+  "day": "2026-12-22",
+  "print": "228c1ce51305a394"
  },
  "guides/camping/index.html": {
-  "day": "2026-12-20",
-  "print": "bd5b8c045b02b7c1"
+  "day": "2026-12-22",
+  "print": "5ca7bb2f9e73a518"
  },
  "guides/car-wont-start-what-to-check-step-by-step/index.html": {
-  "day": "2026-12-18",
-  "print": "0db0cb8bf415fe75"
+  "day": "2026-12-22",
+  "print": "441e660c140496d0"
+ },
+ "guides/carbon-monoxide-poisoning-signs-and-what-to-do/index.html": {
+  "day": "2026-12-22",
+  "print": "a451c9b66e93db77"
  },
  "guides/diarrhea-and-vomiting-how-to-stop-dehydration/index.html": {
-  "day": "2026-12-18",
-  "print": "dac0a40c67d94df5"
+  "day": "2026-12-22",
+  "print": "7f559e9f6f5b3a35"
  },
  "guides/electricity-safety-rules-for-a-power-outage/index.html": {
-  "day": "2026-12-18",
-  "print": "9c04d1e7c8b3229e"
+  "day": "2026-12-22",
+  "print": "3e10f60e3b8a21b7"
  },
  "guides/engine-overheating-what-to-do/index.html": {
-  "day": "2026-12-18",
-  "print": "2426c31e51c67709"
+  "day": "2026-12-22",
+  "print": "4206da08abca46e7"
+ },
+ "guides/eye-injury-what-to-do-for-a-splash-dirt-or-a-hit/index.html": {
+  "day": "2026-12-22",
+  "print": "520d51f93d8b8c1a"
  },
  "guides/first-aid/index.html": {
-  "day": "2026-12-20",
-  "print": "3423b1b37310d3ce"
+  "day": "2026-12-22",
+  "print": "b7c7abf556b1e342"
+ },
+ "guides/gas-smell-in-the-house-what-to-do/index.html": {
+  "day": "2026-12-22",
+  "print": "e296d346d6d566ae"
  },
  "guides/germs-why-washing-and-boiling-keep-you-well/index.html": {
-  "day": "2026-12-18",
-  "print": "e69c4f253c6ec5a6"
+  "day": "2026-12-22",
+  "print": "570ae9f5f9ee246c"
+ },
+ "guides/head-injury-what-to-do-and-the-danger-signs-to-watch-for/index.html": {
+  "day": "2026-12-22",
+  "print": "89f057f080e6339b"
  },
  "guides/how-long-gas-lasts-and-how-to-store-fuel-safely/index.html": {
-  "day": "2026-12-18",
-  "print": "913c72443c20ffe2"
+  "day": "2026-12-22",
+  "print": "3d9a6767e937d143"
  },
  "guides/how-to-build-a-shelter/index.html": {
-  "day": "2026-12-18",
-  "print": "6875fc8c85f5c0cd"
+  "day": "2026-12-22",
+  "print": "567c4d447fb69a03"
  },
  "guides/how-to-build-with-mud-bricks/index.html": {
-  "day": "2026-12-18",
-  "print": "b88e7610f014cde2"
+  "day": "2026-12-22",
+  "print": "e164fafe349f272f"
  },
  "guides/how-to-care-for-someone-who-is-sick/index.html": {
-  "day": "2026-12-18",
-  "print": "7548ba96e994f934"
+  "day": "2026-12-22",
+  "print": "b80078d068797bce"
  },
  "guides/how-to-care-for-the-old-and-dying/index.html": {
-  "day": "2026-12-18",
-  "print": "ff84b38348674641"
+  "day": "2026-12-22",
+  "print": "5d5acf1717944373"
  },
  "guides/how-to-catch-fish-and-small-animals/index.html": {
-  "day": "2026-12-18",
-  "print": "819dcb93e06e0b08"
+  "day": "2026-12-22",
+  "print": "b8f78bd5fa3c5af9"
  },
  "guides/how-to-change-a-flat-tire/index.html": {
-  "day": "2026-12-18",
-  "print": "aec48325cdb1fd9e"
+  "day": "2026-12-22",
+  "print": "b0405fc995c95776"
  },
  "guides/how-to-charge-a-phone-from-a-car-in-a-power-outage/index.html": {
-  "day": "2026-12-18",
-  "print": "5dd4f50102735015"
+  "day": "2026-12-22",
+  "print": "943d10b73537e4b9"
  },
  "guides/how-to-charge-a-phone-with-a-small-solar-panel/index.html": {
-  "day": "2026-12-18",
-  "print": "e016839e235db3e0"
+  "day": "2026-12-22",
+  "print": "005201776dd57927"
+ },
+ "guides/how-to-clean-a-well-after-a-flood/index.html": {
+  "day": "2026-12-22",
+  "print": "839a59defe8309ee"
  },
  "guides/how-to-clean-and-cover-a-cut/index.html": {
-  "day": "2026-12-20",
-  "print": "2c2cd5c807b6b2f5"
+  "day": "2026-12-22",
+  "print": "12313f37aadbe167"
  },
  "guides/how-to-clean-up-a-flooded-house-and-stop-mold/index.html": {
-  "day": "2026-12-18",
-  "print": "a4adcc8f898558ef"
+  "day": "2026-12-22",
+  "print": "6e92c5ff567717ce"
  },
  "guides/how-to-connect-a-solar-panel-to-a-12-volt-battery/index.html": {
-  "day": "2026-12-18",
-  "print": "7c055863927febf7"
+  "day": "2026-12-22",
+  "print": "0388b62e030b6309"
  },
  "guides/how-to-cook-with-no-power/index.html": {
-  "day": "2026-12-18",
-  "print": "abd8da49d100f6a9"
+  "day": "2026-12-22",
+  "print": "3411a9fc314b3c6b"
  },
  "guides/how-to-cover-a-damaged-roof-with-a-tarp-safely/index.html": {
-  "day": "2026-12-18",
-  "print": "0812015af4c88ba1"
+  "day": "2026-12-22",
+  "print": "44931e9d2b7c5418"
  },
  "guides/how-to-cross-a-stream-or-river-safely-on-foot/index.html": {
-  "day": "2026-12-18",
-  "print": "12b4a9e1c9ae3450"
+  "day": "2026-12-22",
+  "print": "0609b526cf04bd20"
  },
  "guides/how-to-decide-things-as-a-group/index.html": {
-  "day": "2026-12-18",
-  "print": "0bd72cf6ed98a967"
+  "day": "2026-12-22",
+  "print": "c8128284469e5383"
  },
  "guides/how-to-dig-a-latrine/index.html": {
-  "day": "2026-12-18",
-  "print": "da4644e5d04ef2eb"
+  "day": "2026-12-22",
+  "print": "d90ec6766c816e39"
  },
  "guides/how-to-dig-a-shallow-well/index.html": {
-  "day": "2026-12-18",
-  "print": "862bc07cc75bca7c"
+  "day": "2026-12-22",
+  "print": "398cb1ed43d6a944"
  },
  "guides/how-to-do-cpr-when-someone-is-not-breathing/index.html": {
-  "day": "2026-12-20",
-  "print": "638f711018bde7da"
+  "day": "2026-12-22",
+  "print": "8965bbac26aa6d93"
  },
  "guides/how-to-dry-smoke-and-salt-meat/index.html": {
-  "day": "2026-12-18",
-  "print": "a213f032bd9a59e1"
+  "day": "2026-12-22",
+  "print": "d50c66b9f16d569f"
  },
  "guides/how-to-feed-a-baby-with-no-power-or-clean-water/index.html": {
-  "day": "2026-12-18",
-  "print": "32e52030f3d72227"
+  "day": "2026-12-22",
+  "print": "7008fda35b616ca5"
  },
  "guides/how-to-find-news-on-a-radio-when-phones-are-down/index.html": {
-  "day": "2026-12-18",
-  "print": "a6d1b3c89940c069"
+  "day": "2026-12-22",
+  "print": "eabcd334f2338037"
  },
  "guides/how-to-find-water/index.html": {
-  "day": "2026-12-18",
-  "print": "84b2b0df57bd6653"
+  "day": "2026-12-22",
+  "print": "f0e14d51e35c8ee1"
  },
  "guides/how-to-find-wild-food-you-can-trust/index.html": {
-  "day": "2026-12-18",
-  "print": "612521ba08d4e414"
+  "day": "2026-12-22",
+  "print": "444b428aaec8937f"
  },
  "guides/how-to-find-your-way-without-gps/index.html": {
-  "day": "2026-12-18",
-  "print": "7470733558e8d910"
+  "day": "2026-12-22",
+  "print": "37e35bef1d35b979"
  },
  "guides/how-to-fix-a-flashlight-that-wont-turn-on/index.html": {
-  "day": "2026-12-18",
-  "print": "4860b8bab42f1fdd"
+  "day": "2026-12-22",
+  "print": "3b170d35b82fbd83"
  },
  "guides/how-to-fix-a-flat-bike-tire/index.html": {
-  "day": "2026-12-18",
-  "print": "e5e98edf5ee16c71"
+  "day": "2026-12-22",
+  "print": "566cff55eb336b9a"
  },
  "guides/how-to-get-a-car-unstuck-from-mud-snow-or-sand/index.html": {
-  "day": "2026-12-18",
-  "print": "6c17a29a278e36f5"
+  "day": "2026-12-22",
+  "print": "f8616e3ec1e78667"
  },
  "guides/how-to-get-firewood-ready-for-winter/index.html": {
-  "day": "2026-12-18",
-  "print": "e6188950396e4adf"
+  "day": "2026-12-22",
+  "print": "ae735fce3ccea9bd"
  },
  "guides/how-to-go-to-the-toilet-outdoors-cathole/index.html": {
-  "day": "2026-12-18",
-  "print": "743184dc79668584"
+  "day": "2026-12-22",
+  "print": "176f4192bfe644bb"
  },
  "guides/how-to-grow-beans-and-potatoes/index.html": {
-  "day": "2026-12-18",
-  "print": "0edd4f819cff769c"
+  "day": "2026-12-22",
+  "print": "578f17834451ec2a"
  },
  "guides/how-to-help-a-baby-be-born/index.html": {
-  "day": "2026-12-18",
-  "print": "2a8a5216a9753ce6"
+  "day": "2026-12-22",
+  "print": "95b650cc5cc093fb"
  },
  "guides/how-to-join-a-broken-wire-safely/index.html": {
-  "day": "2026-12-18",
-  "print": "c08c741313b0dac3"
+  "day": "2026-12-22",
+  "print": "f10b0f1bb201eb69"
  },
  "guides/how-to-jump-start-a-car-safely/index.html": {
-  "day": "2026-12-18",
-  "print": "d005bc50a76b9fda"
+  "day": "2026-12-22",
+  "print": "b0ab4bdd2ac0e78b"
  },
  "guides/how-to-keep-a-baby-warm-and-safe-with-no-power/index.html": {
-  "day": "2026-12-18",
-  "print": "4ae6ca7286609111"
+  "day": "2026-12-22",
+  "print": "d5554185290e03c2"
  },
  "guides/how-to-keep-a-bicycle-running/index.html": {
-  "day": "2026-12-18",
-  "print": "fd35ee01ae138513"
+  "day": "2026-12-22",
+  "print": "763daf3fcda1fc1d"
  },
  "guides/how-to-keep-a-calendar-and-records/index.html": {
-  "day": "2026-12-18",
-  "print": "00ccc5b569b2c45b"
+  "day": "2026-12-22",
+  "print": "9462a531cd70e39d"
  },
  "guides/how-to-keep-a-car-battery-from-dying/index.html": {
-  "day": "2026-12-18",
-  "print": "d304564c8e259cd4"
+  "day": "2026-12-22",
+  "print": "937cf9bf15f26e03"
  },
  "guides/how-to-keep-chickens/index.html": {
-  "day": "2026-12-18",
-  "print": "c2bf42415c2abf41"
+  "day": "2026-12-22",
+  "print": "522d26e57c2885a8"
  },
  "guides/how-to-keep-food-away-from-bears-and-animals-at-camp/index.html": {
-  "day": "2026-12-18",
-  "print": "5e3ffd72abc90fb4"
+  "day": "2026-12-22",
+  "print": "dd70be40a4e1c481"
  },
  "guides/how-to-keep-food-from-spoiling-in-a-power-outage/index.html": {
-  "day": "2026-12-18",
-  "print": "bb213ebb6578751a"
+  "day": "2026-12-22",
+  "print": "fb6ea1483c44071f"
  },
  "guides/how-to-keep-food-without-a-fridge/index.html": {
-  "day": "2026-12-18",
-  "print": "8e32de1b52ff694c"
+  "day": "2026-12-22",
+  "print": "d4cb7b2f2a7041b4"
  },
  "guides/how-to-keep-goats-for-milk/index.html": {
-  "day": "2026-12-18",
-  "print": "fa2e53cf1a90da0b"
+  "day": "2026-12-22",
+  "print": "5a2a0191c1ce04d7"
+ },
+ "guides/how-to-keep-insulin-cool-with-no-power/index.html": {
+  "day": "2026-12-22",
+  "print": "0f2b17484f57cef6"
  },
  "guides/how-to-keep-pets-safe-in-a-disaster/index.html": {
-  "day": "2026-12-18",
-  "print": "efec13462205621a"
+  "day": "2026-12-22",
+  "print": "941c034e3d79fd4f"
  },
  "guides/how-to-keep-spirits-up/index.html": {
-  "day": "2026-12-18",
-  "print": "abfc85abc0c2addf"
+  "day": "2026-12-22",
+  "print": "83953703fdd28244"
  },
  "guides/how-to-keep-your-soil-alive/index.html": {
-  "day": "2026-12-18",
-  "print": "a2cb6dc33e72d4c9"
+  "day": "2026-12-22",
+  "print": "64cfdc3eb68592de"
  },
  "guides/how-to-leave-a-trip-plan-before-you-lose-signal/index.html": {
-  "day": "2026-12-18",
-  "print": "2fac1fd6b93acdff"
+  "day": "2026-12-22",
+  "print": "cc22862c085f196c"
  },
  "guides/how-to-live-at-a-camp-for-weeks-when-the-grid-is-down/index.html": {
-  "day": "2026-12-18",
-  "print": "10ae3293807360bb"
+  "day": "2026-12-22",
+  "print": "43bfa0b794540833"
  },
  "guides/how-to-make-charcoal/index.html": {
-  "day": "2026-12-18",
-  "print": "74dc2761de09c7a6"
+  "day": "2026-12-22",
+  "print": "ec86dd741a1ea2f4"
  },
  "guides/how-to-make-clay-pots/index.html": {
-  "day": "2026-12-18",
-  "print": "ae7d3e814b04ff86"
+  "day": "2026-12-22",
+  "print": "def5045996795402"
  },
  "guides/how-to-make-light-in-a-blackout/index.html": {
-  "day": "2026-12-18",
-  "print": "bd75db88561bc821"
+  "day": "2026-12-22",
+  "print": "db2cf16c1f84d80c"
  },
  "guides/how-to-make-lime-mortar/index.html": {
-  "day": "2026-12-18",
-  "print": "b6bffc4856f206d7"
+  "day": "2026-12-22",
+  "print": "4d6e16b8d5fba76a"
  },
  "guides/how-to-make-rope-and-string/index.html": {
-  "day": "2026-12-18",
-  "print": "ad2b26ba54835a92"
+  "day": "2026-12-22",
+  "print": "3eb3ab5fed04894c"
  },
  "guides/how-to-make-soap/index.html": {
-  "day": "2026-12-18",
-  "print": "4087387a5e70bad0"
+  "day": "2026-12-22",
+  "print": "a6c09e988d224455"
  },
  "guides/how-to-make-thread-and-cloth/index.html": {
-  "day": "2026-12-18",
-  "print": "cdfc61d3102f9d96"
+  "day": "2026-12-22",
+  "print": "93bb0ae3ccd40d9a"
  },
  "guides/how-to-make-water-safe-to-drink/index.html": {
-  "day": "2026-12-18",
-  "print": "a2d8d8870e2a3475"
+  "day": "2026-12-22",
+  "print": "8a3be09b7035b907"
  },
  "guides/how-to-make-your-phone-battery-last/index.html": {
-  "day": "2026-12-18",
-  "print": "5e7442c01e49ecae"
+  "day": "2026-12-22",
+  "print": "0224cde5274c87d6"
  },
  "guides/how-to-mend-clothes-and-sharpen-tools/index.html": {
-  "day": "2026-12-18",
-  "print": "b4de38e0f3a63666"
+  "day": "2026-12-22",
+  "print": "98beed3e27500c52"
  },
  "guides/how-to-move-fuel-between-tanks-safely/index.html": {
-  "day": "2026-12-18",
-  "print": "923a70fca9a0eb84"
+  "day": "2026-12-22",
+  "print": "f46d255e3bcd403f"
  },
  "guides/how-to-pick-a-safe-campsite/index.html": {
-  "day": "2026-12-18",
-  "print": "6209af31d23a8e19"
+  "day": "2026-12-22",
+  "print": "5e64053a8faba8ee"
  },
  "guides/how-to-ration-your-food/index.html": {
-  "day": "2026-12-18",
-  "print": "96f6b1f8303a0b28"
+  "day": "2026-12-22",
+  "print": "1e4cad2f2d50542f"
  },
  "guides/how-to-run-a-generator-safely/index.html": {
-  "day": "2026-12-18",
-  "print": "55376566ed44c457"
+  "day": "2026-12-22",
+  "print": "708560d22123f5e0"
  },
  "guides/how-to-run-a-plug-in-device-from-a-car-battery/index.html": {
-  "day": "2026-12-18",
-  "print": "fb4920f9cda20ba1"
+  "day": "2026-12-22",
+  "print": "a3fbb690448ccf16"
  },
  "guides/how-to-save-seed-for-next-year/index.html": {
-  "day": "2026-12-18",
-  "print": "5e22048c6a4b8501"
+  "day": "2026-12-22",
+  "print": "a365c043f651b198"
  },
  "guides/how-to-save-water-before-the-taps-stop/index.html": {
-  "day": "2026-12-20",
-  "print": "0a1805e0b75192a6"
+  "day": "2026-12-22",
+  "print": "1e6f4d4deb5be05b"
  },
  "guides/how-to-set-up-a-night-watch-and-group-rules/index.html": {
-  "day": "2026-12-18",
-  "print": "334309badc7776a3"
+  "day": "2026-12-22",
+  "print": "38d9c3c0c261b329"
  },
  "guides/how-to-shape-steel-in-a-forge/index.html": {
-  "day": "2026-12-18",
-  "print": "7e17370fe2d97d72"
+  "day": "2026-12-22",
+  "print": "9ed27dddeaa26ee8"
  },
  "guides/how-to-signal-for-help/index.html": {
-  "day": "2026-12-18",
-  "print": "0721ae1592b4e580"
+  "day": "2026-12-22",
+  "print": "044918d96711a70c"
  },
  "guides/how-to-sleep-warm-in-a-tent-on-a-cold-night/index.html": {
-  "day": "2026-12-18",
-  "print": "0029454e1a3f6f13"
+  "day": "2026-12-22",
+  "print": "004b9ebc881e7fe4"
  },
  "guides/how-to-start-a-fire/index.html": {
-  "day": "2026-12-18",
-  "print": "41b66770cff7a109"
+  "day": "2026-12-22",
+  "print": "b1255166bbdc9f7d"
  },
  "guides/how-to-start-a-food-garden/index.html": {
-  "day": "2026-12-18",
-  "print": "57f8ef786729d9a9"
+  "day": "2026-12-22",
+  "print": "38edd221120b961a"
  },
  "guides/how-to-stay-cool-with-no-ac/index.html": {
-  "day": "2026-12-18",
-  "print": "6a95abd391430e8e"
+  "day": "2026-12-22",
+  "print": "23c44d5ee2bdbdc0"
  },
  "guides/how-to-stay-warm-with-no-heat/index.html": {
-  "day": "2026-12-18",
-  "print": "294205b77cf52702"
+  "day": "2026-12-22",
+  "print": "adbf969a8f9e8c2a"
  },
  "guides/how-to-stay-well-when-a-disease-is-spreading/index.html": {
-  "day": "2026-12-18",
-  "print": "a73dd97438691ea5"
+  "day": "2026-12-22",
+  "print": "fbc9a2932a6338df"
  },
  "guides/how-to-stop-bad-bleeding/index.html": {
-  "day": "2026-12-20",
-  "print": "d1323719ef8ab372"
+  "day": "2026-12-22",
+  "print": "595403c60a2748d2"
  },
  "guides/how-to-store-a-car-for-months/index.html": {
-  "day": "2026-12-18",
-  "print": "8cb1e5c88b67c043"
+  "day": "2026-12-22",
+  "print": "7af46692ad885283"
  },
  "guides/how-to-tan-a-hide/index.html": {
-  "day": "2026-12-18",
-  "print": "608d2907f764a8a8"
+  "day": "2026-12-22",
+  "print": "a3053006d00d60cf"
  },
  "guides/how-to-teach-reading-and-counting/index.html": {
-  "day": "2026-12-18",
-  "print": "70d423d92433f943"
+  "day": "2026-12-22",
+  "print": "8f3c7995f2e3458d"
  },
  "guides/how-to-test-a-battery-with-a-multimeter/index.html": {
-  "day": "2026-12-18",
-  "print": "853590aa90db7fe4"
+  "day": "2026-12-22",
+  "print": "2e1848b8d98d9517"
  },
  "guides/how-to-treat-a-broken-bone-or-bad-sprain/index.html": {
-  "day": "2026-12-20",
-  "print": "22d662191712be90"
+  "day": "2026-12-22",
+  "print": "55d0fbf57a9c12ed"
  },
  "guides/how-to-treat-a-burn/index.html": {
-  "day": "2026-12-20",
-  "print": "9b8c01a7121574c0"
+  "day": "2026-12-22",
+  "print": "fc3ea81926ca0f6a"
  },
  "guides/how-to-turn-grain-into-bread/index.html": {
-  "day": "2026-12-18",
-  "print": "47326a7d878880f7"
+  "day": "2026-12-22",
+  "print": "a8186ebe7280ca35"
  },
  "guides/how-to-use-a-chainsaw-safely-after-a-storm/index.html": {
-  "day": "2026-12-18",
-  "print": "f06d55b8bb8609cf"
+  "day": "2026-12-22",
+  "print": "b25c9a4a122408ba"
  },
  "guides/how-to-use-a-toilet-with-no-running-water/index.html": {
-  "day": "2026-12-18",
-  "print": "3372f3015ade9368"
+  "day": "2026-12-22",
+  "print": "f54d7f392e8f124c"
  },
  "guides/how-to-use-walkie-talkies-in-an-emergency/index.html": {
-  "day": "2026-12-18",
-  "print": "9690ddef98542bfd"
+  "day": "2026-12-22",
+  "print": "a23adceaf54d72c3"
  },
  "guides/how-to-wash-off-radioactive-fallout/index.html": {
-  "day": "2026-12-18",
-  "print": "f76596bacf9f6c27"
+  "day": "2026-12-22",
+  "print": "40ca0fe81fd2f9ee"
  },
  "guides/index.html": {
-  "day": "2026-12-18",
-  "print": "8713438309053357"
+  "day": "2026-12-22",
+  "print": "0f0929a95d1ea410"
  },
  "guides/lightning-while-camping-how-to-stay-safe/index.html": {
-  "day": "2026-12-18",
-  "print": "16bfbd90e2adfd4f"
+  "day": "2026-12-22",
+  "print": "c1ec8968330087dc"
  },
  "guides/long-term-survival/index.html": {
-  "day": "2026-12-20",
-  "print": "446c811a732668a8"
+  "day": "2026-12-22",
+  "print": "7d20ae8fff797928"
  },
  "guides/lost-outdoors-what-to-do/index.html": {
-  "day": "2026-12-18",
-  "print": "2834ca56c7f94e86"
+  "day": "2026-12-22",
+  "print": "abec5a247acdc7f2"
+ },
+ "guides/low-blood-sugar-what-to-do/index.html": {
+  "day": "2026-12-22",
+  "print": "d737eb3abdb3be66"
  },
  "guides/nuclear-blast-or-fallout-what-to-do/index.html": {
-  "day": "2026-12-18",
-  "print": "4c91b47710bd468b"
+  "day": "2026-12-22",
+  "print": "7764f8678d7ac21b"
  },
  "guides/outdoor-survival/index.html": {
-  "day": "2026-12-20",
-  "print": "6985d576b9c76bd6"
+  "day": "2026-12-22",
+  "print": "974eed18204122ab"
  },
  "guides/overheating-how-to-cool-someone-down-fast/index.html": {
-  "day": "2026-12-18",
-  "print": "a89707fb02a11858"
+  "day": "2026-12-22",
+  "print": "6ec5fafffa90a0d2"
  },
  "guides/pet-first-aid-when-there-is-no-vet/index.html": {
-  "day": "2026-12-18",
-  "print": "892497bf01dfdfcc"
+  "day": "2026-12-22",
+  "print": "ac5f89477cddf883"
  },
  "guides/power-is-out-what-to-do-first/index.html": {
-  "day": "2026-12-18",
-  "print": "4c57b5e385db5d75"
+  "day": "2026-12-22",
+  "print": "9dbe4bfdd5134770"
  },
  "guides/power-outage/index.html": {
-  "day": "2026-12-20",
-  "print": "ecc09e930702b797"
+  "day": "2026-12-22",
+  "print": "67295e97d7be5118"
  },
  "guides/power-radio/index.html": {
-  "day": "2026-12-20",
-  "print": "1e7e92ffba8865d1"
+  "day": "2026-12-22",
+  "print": "5781b4bc10b83fb0"
  },
  "guides/rebuild/index.html": {
-  "day": "2026-12-20",
-  "print": "a7f8f4727d531cc1"
+  "day": "2026-12-22",
+  "print": "bf759d4d4440ca7f"
  },
  "guides/riots-or-civil-unrest-nearby-how-to-stay-safe/index.html": {
-  "day": "2026-12-18",
-  "print": "bfb21a09ff28d8e7"
+  "day": "2026-12-22",
+  "print": "39a872f357e733c8"
  },
  "guides/simple-safe-home-remedies/index.html": {
-  "day": "2026-12-18",
-  "print": "7372c9032bc5372d"
+  "day": "2026-12-22",
+  "print": "c3b1a33edfa2015d"
  },
  "guides/snake-bite-what-to-do/index.html": {
-  "day": "2026-12-18",
-  "print": "966e1140872f3c3e"
+  "day": "2026-12-22",
+  "print": "8e70f746a358368e"
  },
  "guides/someone-is-drowning-how-to-help-without-going-under/index.html": {
-  "day": "2026-12-18",
-  "print": "b92a0656bcab8bcb"
+  "day": "2026-12-22",
+  "print": "9d0bc1831ef3dc5e"
+ },
+ "guides/someone-swallowed-poison-what-to-do/index.html": {
+  "day": "2026-12-22",
+  "print": "700fdbd3856d25a4"
  },
  "guides/storm-cleanup/index.html": {
-  "day": "2026-12-20",
-  "print": "008a3890d107c99a"
+  "day": "2026-12-22",
+  "print": "8bbc35881a19d04b"
+ },
+ "guides/stroke-how-to-spot-it-and-what-to-do/index.html": {
+  "day": "2026-12-22",
+  "print": "515b0a1048246e33"
  },
  "guides/swollen-or-hot-battery-what-to-do/index.html": {
-  "day": "2026-12-18",
-  "print": "502e58eaadecd734"
+  "day": "2026-12-22",
+  "print": "dd084205d8e04baf"
  },
  "guides/tear-gas-or-pepper-spray-what-to-do/index.html": {
-  "day": "2026-12-18",
-  "print": "9bca7d2587562425"
+  "day": "2026-12-22",
+  "print": "619202bd3c12a66f"
  },
  "guides/the-10-essentials-what-to-pack-for-camping-with-no-signal/index.html": {
-  "day": "2026-12-18",
-  "print": "4714723c672bf3b6"
+  "day": "2026-12-22",
+  "print": "b828ca7b95c197e6"
  },
  "guides/the-5-minute-car-check-anyone-can-do/index.html": {
-  "day": "2026-12-18",
-  "print": "664b983747e469bf"
+  "day": "2026-12-22",
+  "print": "3c7fdf6a2d82880b"
  },
  "guides/ticks-and-poison-ivy-what-to-do-outdoors/index.html": {
-  "day": "2026-12-18",
-  "print": "75fe88c9a3217e5a"
+  "day": "2026-12-22",
+  "print": "2c41ff497f7c4a4e"
  },
  "guides/too-cold-how-to-warm-someone-up-safely/index.html": {
-  "day": "2026-12-18",
-  "print": "71a68189c6d34e58"
+  "day": "2026-12-22",
+  "print": "a5e43737b48b4f5b"
  },
  "guides/toothache-what-to-do-with-no-dentist/index.html": {
-  "day": "2026-12-18",
-  "print": "75bdd651adb47a53"
+  "day": "2026-12-22",
+  "print": "41ebd8ff8fba5863"
+ },
+ "guides/tree-or-wire-down-on-a-power-line-what-to-do/index.html": {
+  "day": "2026-12-22",
+  "print": "f741c23b0c9ca750"
  },
  "guides/vehicles/index.html": {
-  "day": "2026-12-20",
-  "print": "104a213b820b1028"
+  "day": "2026-12-22",
+  "print": "e3e270ee8bd73227"
  },
  "guides/what-to-do-when-someone-dies/index.html": {
-  "day": "2026-12-18",
-  "print": "09301297a6b4aa17"
+  "day": "2026-12-22",
+  "print": "5332ddd41d3cdc30"
  },
  "guides/what-to-do-when-someone-has-a-seizure/index.html": {
-  "day": "2026-12-18",
-  "print": "d622390e1a3f55be"
+  "day": "2026-12-22",
+  "print": "50dcb87a1fd77f63"
  },
  "guides/what-to-do-when-someone-is-choking/index.html": {
-  "day": "2026-12-20",
-  "print": "019364776f79183b"
+  "day": "2026-12-22",
+  "print": "6ec70af60dff55a6"
  },
  "help/index.html": {
   "day": "2026-12-14",
   "print": "e25436d04c4713a5"
  },
  "help/need-to-leave/index.html": {
-  "day": "2026-12-20",
-  "print": "ed1f10ed2d6e57a0"
+  "day": "2026-12-22",
+  "print": "996e9d611fb52aad"
  },
  "help/no-water/index.html": {
-  "day": "2026-12-18",
-  "print": "a34b793721742dfa"
+  "day": "2026-12-22",
+  "print": "b085479c3fc656b4"
  },
  "help/power-is-out/index.html": {
-  "day": "2026-12-20",
-  "print": "d8146ff0dfc29327"
+  "day": "2026-12-22",
+  "print": "d8da90b3704be627"
  },
  "help/someone-is-hurt/index.html": {
-  "day": "2026-12-18",
-  "print": "03f42e64a96c0702"
+  "day": "2026-12-22",
+  "print": "ae69faca66df6639"
  },
  "help/storm-coming/index.html": {
-  "day": "2026-12-20",
-  "print": "60ee9911d0a76825"
+  "day": "2026-12-22",
+  "print": "c8b3a9d7abc865ed"
  },
  "help/too-hot-or-too-cold/index.html": {
-  "day": "2026-12-18",
-  "print": "42a0457696d77bfb"
+  "day": "2026-12-22",
+  "print": "f939a0a5a1d15cc7"
  },
  "how-we-write/index.html": {
   "day": "2026-12-18",
   "print": "686c3580147790f1"
  },
  "index.html": {
-  "day": "2026-12-20",
-  "print": "5ff4baf986ac8bd8"
+  "day": "2026-12-22",
+  "print": "eef8bb6febca1680"
  },
  "iphone-duo-survival-app/index.html": {
-  "day": "2026-12-21",
-  "print": "f9d2d07c07b9c7a2"
+  "day": "2026-12-22",
+  "print": "30a80c5324c589e4"
  },
  "offline-ai-survival-app/index.html": {
   "day": "2026-12-21",
   "print": "38c5ba5f47342c44"
  },
  "offline-survival-manual/index.html": {
-  "day": "2026-12-21",
-  "print": "902ad5c2274771ea"
+  "day": "2026-12-22",
+  "print": "0bfbedc8b453eb76"
  },
  "prep/1-year-prepper-supply-list/index.html": {
   "day": "2026-12-20",
@@ -664,8 +708,8 @@
   "print": "4521beabefe586a7"
  },
  "prep/first-year-plan/index.html": {
-  "day": "2026-12-18",
-  "print": "382ef28ca5074b1c"
+  "day": "2026-12-22",
+  "print": "04c281c06c7e1987"
  },
  "prep/index.html": {
   "day": "2026-12-20",
@@ -712,8 +756,8 @@
   "print": "c4e1b1c6a34a564c"
  },
  "sources/index.html": {
-  "day": "2026-12-16",
-  "print": "94bbb02b969cefcf"
+  "day": "2026-12-22",
+  "print": "5f4c66ffa4b8c059"
  },
  "support/index.html": {
   "day": "2026-12-11",

@@ -381,6 +381,167 @@ const S = {
     title: 'NOAA Weather Radio',
     url: 'https://www.weather.gov/nwr/',
   },
+  // The 11 guides added after the December 2026 audit (read 2026-12-21)
+  medHeadInjury: {
+    by: 'MedlinePlus, US National Library of Medicine',
+    title: 'Head injury: first aid',
+    url: 'https://medlineplus.gov/ency/article/000028.htm',
+  },
+  cdcConcussion: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Signs and symptoms of concussion',
+    url: 'https://www.cdc.gov/heads-up/signs-symptoms/',
+  },
+  cdcAfterConcussion: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'What to do after a mild brain injury or concussion',
+    url: 'https://www.cdc.gov/traumatic-brain-injury/response',
+  },
+  mayoHead: {
+    by: 'Mayo Clinic',
+    title: 'Head trauma: first aid',
+    url: 'https://www.mayoclinic.org/health/first-aid-head-trauma/FA00008',
+  },
+  cdcStroke: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Signs and symptoms of stroke',
+    url: 'https://www.cdc.gov/stroke/signs-symptoms',
+  },
+  redcrossStroke: {
+    by: 'American Red Cross',
+    title: 'Stroke: signs and first aid',
+    url: 'https://www.redcross.org/take-a-class/resources/learn-first-aid/stroke',
+  },
+  mgbStroke: {
+    by: 'Mass General Brigham',
+    title: 'What to do in a stroke emergency',
+    url: 'https://www.massgeneralbrigham.org/en/health-wellness/what-to-do-in-a-stroke-emergency',
+  },
+  poisonFirstAid: {
+    by: 'National Capital Poison Center',
+    title: 'First aid for poisonings: act fast',
+    url: 'https://www.poison.org/first-aid-for-poisonings-act-fast',
+  },
+  poisonBattery: {
+    by: 'National Capital Poison Center',
+    title: 'Button battery guideline',
+    url: 'https://www.poison.org/battery/guideline',
+  },
+  medPoison: {
+    by: 'MedlinePlus, US National Library of Medicine',
+    title: 'Poisoning first aid',
+    url: 'https://medlineplus.gov/ency/article/007579.htm',
+  },
+  mayoPoison: {
+    by: 'Mayo Clinic',
+    title: 'Poisoning: first aid',
+    url: 'https://www.mayoclinic.org/first-aid/first-aid-poisoning/basics/art-20056657',
+  },
+  medEye: {
+    by: 'MedlinePlus, US National Library of Medicine',
+    title: 'Eye emergencies',
+    url: 'https://medlineplus.gov/ency/article/000054.htm',
+  },
+  nhsAsthma: {
+    by: 'National Health Service (NHS), UK',
+    title: 'Asthma attack',
+    url: 'https://www.nhs.uk/conditions/asthma/asthma-attack',
+  },
+  sjaAsthma: {
+    by: 'St John Ambulance, UK',
+    title: 'Asthma attack',
+    url: 'https://www.sja.org.uk/first-aid-advice/asthma-attack/',
+  },
+  ahaFirstAid2024: {
+    by: 'American Heart Association and American Red Cross',
+    title: '2024 first aid guidelines',
+    url: 'https://cpr.heart.org/en/resuscitation-science/2024-first-aid-guidelines',
+  },
+  cdcLowSugar: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Treatment of low blood sugar',
+    url: 'https://www.cdc.gov/diabetes/treatment/treatment-low-blood-sugar-hypoglycemia.html',
+  },
+  nhsLowSugar: {
+    by: 'National Health Service (NHS), UK',
+    title: 'Low blood sugar',
+    url: 'https://www.nhs.uk/conditions/low-blood-sugar-hypoglycaemia/',
+  },
+  medCarbonMonoxide: {
+    by: 'MedlinePlus, US National Library of Medicine',
+    title: 'Carbon monoxide poisoning',
+    url: 'https://medlineplus.gov/ency/article/002804.htm',
+  },
+  mayoCarbonMonoxide: {
+    by: 'Mayo Clinic',
+    title: 'Carbon monoxide poisoning',
+    url: 'https://www.mayoclinic.org/health/carbon-monoxide/DS00648',
+  },
+  fdaInsulin: {
+    by: 'US Food and Drug Administration (FDA)',
+    title: 'Insulin storage in an emergency',
+    url: 'https://www.fda.gov/drugs/emergency-preparedness-drugs/information-regarding-insulin-storage-and-switching-between-products-emergency',
+  },
+  cdcInsulin: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Managing insulin in an emergency',
+    url: 'https://www.cdc.gov/diabetes/articles/managing-insulin-in-emergency.html',
+  },
+  medInsulin: {
+    by: 'MedlinePlus, US National Library of Medicine',
+    title: 'Insulin and syringes: storage and safety',
+    url: 'https://medlineplus.gov/ency/patientinstructions/000962.htm',
+  },
+  lifeForAChild: {
+    by: 'Life for a Child',
+    title: 'Keeping insulin cool with clay pots',
+    url: 'https://lifeforachild.org/2017/02/06/keeping-insulin-cool/',
+  },
+  phmsaGas: {
+    by: 'US Department of Transportation (PHMSA)',
+    title: 'Recognizing and responding to pipeline emergencies',
+    url: 'https://primis.phmsa.dot.gov/stakeholder-comms/emergencyresponse',
+  },
+  cpucGas: {
+    by: 'California Public Utilities Commission',
+    title: 'How to recognize a gas leak',
+    url: 'https://webproda.cpuc.ca.gov/regulatory-services/safety/gas-safety-and-reliability-branch/emergency-response',
+  },
+  socalGasShutOff: {
+    by: 'SoCalGas',
+    title: 'How to shut off natural gas',
+    url: 'https://www.socalgas.com/safety/emergency-information/shut-off-natural-gas',
+  },
+  propaneSafety: {
+    by: 'Propane Education and Research Council',
+    title: 'Important propane safety information',
+    url: 'https://propane.com/safety/important-propane-safety-information/',
+  },
+  esfiDowned: {
+    by: 'Electrical Safety Foundation (ESFI)',
+    title: 'Downed power lines',
+    url: 'https://www.esfi.org/downed-power-line-electrical-safety-downed-and-dangerous/',
+  },
+  oshaDowned: {
+    by: 'Occupational Safety and Health Administration (OSHA)',
+    title: 'Working safely around downed electrical wires',
+    url: 'https://www.osha.gov/sites/default/files/downed_electrical_wires.pdf',
+  },
+  hydroTrees: {
+    by: 'Manitoba Hydro',
+    title: 'After a storm: trees and branches on power lines',
+    url: 'https://www.hydro.mb.ca/safety/storms/after/',
+  },
+  gridDowned: {
+    by: 'National Grid',
+    title: 'Downed power line safety',
+    url: 'https://www.nationalgrid.com/us/ma/electric/home/safety-outages/electrical-safety/downed-power-line-safety',
+  },
+  cdcWells: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'How to disinfect wells after an emergency',
+    url: 'https://www.cdc.gov/water-emergency/about/how-to-disinfect-wells-after-an-emergency.html',
+  },
   // Big emergencies, babies and pets, storm clean-up (2026-12-14)
   readyRadiation: {
     by: 'Ready.gov (FEMA)',
@@ -523,21 +684,41 @@ const S = {
     url: 'https://www.cdc.gov/natural-disasters/psa-toolkit/staying-safe-around-buildings-damaged-after-a-disaster.html',
   },
   // Camping with no signal
-  npsTenEssentials: { by: 'National Park Service', title: 'The 10 essentials', url: 'https://www.nps.gov/articles/10essentials.htm' },
+  npsTenEssentials: {
+    by: 'National Park Service',
+    title: 'The 10 essentials',
+    url: 'https://www.nps.gov/articles/10essentials.htm',
+  },
   npsTripPlan: {
     by: 'National Park Service',
     title: 'Trip planning guide and trip plan template',
     url: 'https://www.nps.gov/subjects/healthandsafety/trip-planning-guide.htm',
   },
-  npsBears: { by: 'National Park Service', title: 'Staying safe around bears', url: 'https://www.nps.gov/subjects/bears/safety.htm' },
-  npsLions: { by: 'National Park Service', title: 'Mountain lion safety', url: 'https://www.nps.gov/articles/mountain-lion-safety.htm' },
-  npsStoringFood: { by: 'National Park Service', title: 'Storing food in bear country', url: 'https://www.nps.gov/subjects/bears/storingfood.htm' },
+  npsBears: {
+    by: 'National Park Service',
+    title: 'Staying safe around bears',
+    url: 'https://www.nps.gov/subjects/bears/safety.htm',
+  },
+  npsLions: {
+    by: 'National Park Service',
+    title: 'Mountain lion safety',
+    url: 'https://www.nps.gov/articles/mountain-lion-safety.htm',
+  },
+  npsStoringFood: {
+    by: 'National Park Service',
+    title: 'Storing food in bear country',
+    url: 'https://www.nps.gov/subjects/bears/storingfood.htm',
+  },
   npsFoodHang: {
     by: 'National Park Service',
     title: 'Food storage: hanging a bear bag (Shenandoah National Park)',
     url: 'https://www.nps.gov/shen/planyourvisit/food-storage.htm',
   },
-  npsRiverCrossing: { by: 'National Park Service', title: 'Safe river crossings', url: 'https://www.nps.gov/articles/safe-river-crossings.htm' },
+  npsRiverCrossing: {
+    by: 'National Park Service',
+    title: 'Safe river crossings',
+    url: 'https://www.nps.gov/articles/safe-river-crossings.htm',
+  },
   npsSwiftWater: {
     by: 'National Park Service',
     title: 'Water safety: if you fall into swift water (Yosemite)',
@@ -558,13 +739,21 @@ const S = {
     title: 'Flood safety when camping and hiking',
     url: 'https://www.weather.gov/rnk/outdoorsflooding',
   },
-  fsHazardTrees: { by: 'US Forest Service', title: 'Hazard trees', url: 'https://www.fs.usda.gov/visit/know-before-you-go/hazard-trees' },
+  fsHazardTrees: {
+    by: 'US Forest Service',
+    title: 'Hazard trees',
+    url: 'https://www.fs.usda.gov/visit/know-before-you-go/hazard-trees',
+  },
   lntCamp: {
     by: 'Leave No Trace',
     title: 'Principle 2: travel and camp on durable surfaces',
     url: 'https://lnt.org/why/7-principles/travel-camp-on-durable-surfaces/',
   },
-  lntWaste: { by: 'Leave No Trace', title: 'Principle 3: dispose of waste properly', url: 'https://lnt.org/learn/principle-3' },
+  lntWaste: {
+    by: 'Leave No Trace',
+    title: 'Principle 3: dispose of waste properly',
+    url: 'https://lnt.org/learn/principle-3',
+  },
   cdcTickBite: {
     by: 'Centers for Disease Control and Prevention (CDC)',
     title: 'What to do after a tick bite',
@@ -609,6 +798,17 @@ const CARDS: Record<string, Key[]> = {
   dehydration: ['medDehydration', 'hesperianDoctor', 'whoBasicCare'],
   wound: ['medWounds', 'hesperianDoctor', 'armyFirstAid'],
   allergy: ['medAnaphylaxis', 'redcrossFirstAid'],
+  'head-injury': ['medHeadInjury', 'mayoHead', 'cdcConcussion', 'cdcAfterConcussion'],
+  stroke: ['cdcStroke', 'redcrossStroke', 'mgbStroke', 'ahaFirstAid2024'],
+  poison: ['poisonFirstAid', 'poisonBattery', 'medPoison', 'mayoPoison'],
+  'eye-injury': ['medEye', 'poisonFirstAid', 'mayoPoison'],
+  asthma: ['nhsAsthma', 'sjaAsthma', 'ahaFirstAid2024'],
+  'low-sugar': ['cdcLowSugar', 'ahaFirstAid2024', 'nhsLowSugar'],
+  'co-poison': ['medCarbonMonoxide', 'mayoCarbonMonoxide', 'cdcCarbonMonoxide', 'medPoison'],
+  insulin: ['fdaInsulin', 'cdcInsulin', 'medInsulin', 'lifeForAChild'],
+  'gas-smell': ['phmsaGas', 'cpucGas', 'socalGasShutOff', 'propaneSafety'],
+  'tree-line': ['esfiDowned', 'oshaDowned', 'hydroTrees', 'gridDowned'],
+  'well-flood': ['cdcWells'],
   // Staying alive outdoors
   water: ['cdcWater', 'epaWater', 'readyWater'],
   'find-water': ['armySurvival', 'cdcWater', 'epaWater'],
@@ -676,7 +876,13 @@ const CARDS: Record<string, Key[]> = {
   'radio-listen': ['nwsRadio', 'readyKit'],
   walkie: ['fccFrs'],
   // Big emergencies, babies and pets, storm clean-up
-  drowning: ['reachThrow', 'ahaDrowning', 'redcrossDrowningSigns', 'redcrossFirstAid', 'readyFloods'],
+  drowning: [
+    'reachThrow',
+    'ahaDrowning',
+    'redcrossDrowningSigns',
+    'redcrossFirstAid',
+    'readyFloods',
+  ],
   nuclear: ['readyRadiation', 'cdcGetInside', 'cdcPotassiumIodide'],
   'fallout-clean': ['cdcSelfDecon', 'readyRadiation', 'cdcGetInside'],
   pandemic: ['readyPandemic'],
@@ -690,10 +896,23 @@ const CARDS: Record<string, Key[]> = {
   'roof-tarp': ['oshaRoofs', 'oshaLadders', 'doeTarps', 'cdcDamagedBuildings'],
   mold: ['cdcCleanup', 'cdcMold', 'cdcDamagedBuildings'],
   // Camping with no signal
-  'camp-start': ['npsTenEssentials', 'npsTripPlan', 'nwsFloodCamping', 'nwsLightningOutdoors', 'appleSatellite', 'forestLost'],
+  'camp-start': [
+    'npsTenEssentials',
+    'npsTripPlan',
+    'nwsFloodCamping',
+    'nwsLightningOutdoors',
+    'appleSatellite',
+    'forestLost',
+  ],
   'camp-plan': ['npsTripPlan', 'npsTenEssentials'],
   'camp-pack': ['npsTenEssentials'],
-  'camp-site': ['fsHazardTrees', 'nwsFloodCamping', 'lntCamp', 'nwsLightningOutdoors', 'npsStoringFood'],
+  'camp-site': [
+    'fsHazardTrees',
+    'nwsFloodCamping',
+    'lntCamp',
+    'nwsLightningOutdoors',
+    'npsStoringFood',
+  ],
   'camp-animals': ['npsBears', 'npsLions'],
   'camp-food': ['npsStoringFood', 'npsFoodHang', 'npsBears', 'lntWaste'],
   'camp-lightning': ['nwsLightningOutdoors', 'cdcLightning'],
