@@ -2,14 +2,34 @@
 import type { Art } from './art';
 import { getProfile, waterPerDay } from './place';
 
-export type CalcId = 'water' | 'food' | 'bleach' | 'phone' | 'fuel';
+export type CalcId = 'water' | 'food' | 'bleach' | 'phone' | 'fuel' | 'mre' | 'generator';
 
-export const CALCS: { id: CalcId; title: string; short: string; art: Art }[] = [
+type Calc = { id: CalcId; title: string; short: string; art: Art };
+
+export const CALCS: Calc[] = [
   { id: 'water', title: 'Water to store', short: 'Water', art: 'jug' },
   { id: 'food', title: 'Food to store', short: 'Food', art: 'cans' },
   { id: 'bleach', title: 'Make water safe', short: 'Safe water', art: 'nowater' },
   { id: 'phone', title: 'Keep phones charged', short: 'Phone power', art: 'powerbank' },
   { id: 'fuel', title: 'Cooking fuel', short: 'Cooking fuel', art: 'cook' },
+];
+
+/** Bigger things to buy, each with its own section on the Prep page. */
+export const BUYS: (Calc & { sub: string })[] = [
+  {
+    id: 'mre',
+    title: 'MREs',
+    short: 'MREs',
+    art: 'mre',
+    sub: 'Full meals, no cooking',
+  },
+  {
+    id: 'generator',
+    title: 'Generator',
+    short: 'Generator',
+    art: 'generator',
+    sub: 'What size, and safe use',
+  },
 ];
 
 /** The lengths of time to plan for. */
@@ -67,3 +87,53 @@ export const DAYS_A_CHARGE = 3;
 /** 1-pound propane bottles, each good for about 2 hours on one burner. */
 export const bottlesFor = (minutesADay: number, days: number) =>
   Math.ceil((minutesADay * days) / 120);
+
+// MREs. The website's MRE page uses these same numbers, so change both together.
+// About 1,250 calories, 12 to a case, 22 lb a case, 3 years at 80°F (Defense Logistics Agency).
+export const MRE = { calories: 1250, inCase: 12, casePounds: 22 };
+/** Two a day covers someone resting at home, three hard work or cold. A small child eats half. */
+export const mresFor = (adults: number, kids: number, days: number, hard: boolean) =>
+  Math.ceil((adults + kids / 2) * days * (hard ? 3 : 2));
+
+// Watts to run, and to start, for common things (Honda and EWEB wattage guides). Things with a
+// motor pull far more for the second they start.
+export const LOADS: { id: string; title: string; run: number; start: number }[] = [
+  { id: 'fridge', title: 'Fridge', run: 700, start: 2200 },
+  { id: 'freezer', title: 'Separate freezer', run: 700, start: 2200 },
+  { id: 'small', title: 'Lights, phones and Wi-Fi', run: 200, start: 200 },
+  { id: 'tv', title: 'TV', run: 200, start: 200 },
+  { id: 'microwave', title: 'Microwave', run: 1500, start: 1500 },
+  { id: 'coffee', title: 'Coffee maker', run: 1000, start: 1000 },
+  { id: 'sump', title: 'Sump pump', run: 1050, start: 2200 },
+  { id: 'furnace', title: 'Furnace fan', run: 700, start: 1400 },
+  { id: 'ac', title: 'Window AC', run: 1500, start: 2200 },
+  { id: 'heater', title: 'Space heater', run: 1500, start: 1500 },
+];
+/** Everything running at once, plus the one biggest starting surge. */
+export function generatorFor(ids: string[]) {
+  const on = LOADS.filter((l) => ids.includes(l.id));
+  const run = on.reduce((n, l) => n + l.run, 0);
+  const surge = Math.max(0, ...on.map((l) => l.start - l.run));
+  const up = (n: number) => Math.ceil(n / 100) * 100;
+  return { run: up(run), start: up(run + surge) };
+}
+
+/** Questions these two pages answer better than any guide does. */
+export function buyFor(question: string, oneWord = false) {
+  const q = question.toLowerCase();
+  if (/\bmres?\b|\bmeals?,? ready.to.eat\b/.test(q))
+    return {
+      ...BUYS[0],
+      text: 'An MRE is a full meal in a sealed pouch, about 1,250 calories. It needs no cooking and no water, though you still have to drink. Plan on 2 a day for each adult, or 3 for hard work or cold. A case has 12. Kept at 80°F or cooler they last about 3 years, and heat cuts that short.',
+    };
+  if (
+    (oneWord && /^\s*generators?\s*$/.test(q)) ||
+    (/\bgenerators?\b/.test(q) &&
+      /\b(size|sized|big|small|large|watts?|wattage|buy|buying|which|need)\b/.test(q))
+  )
+    return {
+      ...BUYS[1],
+      text: 'Add up the watts of everything you’d run at the same time, then add the one biggest starting surge. A fridge, lights and phones need about 2,400 starting watts. Pick what you’d run and we’ll add it up. Only ever run it outside, at least 20 feet from the house.',
+    };
+  return undefined;
+}

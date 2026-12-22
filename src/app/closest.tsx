@@ -210,7 +210,7 @@ export default function Closest() {
                   key={p.kind}
                   art={p.art}
                   title={nameOf(p)}
-                  sub={`${kindOf(p.kind)!.short}, ${formatMiles(p.miles)} ${p.direction}`}
+                  sub={`${kindOf(p.kind)!.one}, ${formatMiles(p.miles)} ${p.direction}`}
                   end={<Arrow turn={turn(p)} size={36} color={t.accent} />}
                   onPress={() => setPicked(p.kind)}
                 />

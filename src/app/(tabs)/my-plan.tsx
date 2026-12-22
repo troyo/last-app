@@ -14,7 +14,7 @@ import { ItemPicture, needTitle, nextNeeds, useNeedSheet } from '../../component
 import { PlanPicture } from '../../components/PlanParts';
 import { Button, Card, ColorIcon, TAB_PAGE, TabPage, Text, Tile } from '../../components/ui';
 import { Art, HAZARD_ART } from '../../lib/art';
-import { CALCS } from '../../lib/calc';
+import { BUYS, CALCS } from '../../lib/calc';
 import { progressOf } from '../../lib/checklists';
 import { setWin, Win, winsLeft } from '../../lib/free-wins';
 import { HAZARDS } from '../../lib/hazards';
@@ -203,9 +203,26 @@ export default function Prep() {
       </Tiles>
     </>
   );
+  const buys = (
+    <>
+      <Heading>Bigger things to buy</Heading>
+      <Rows>
+        {BUYS.map((b) => (
+          <Row
+            key={b.id}
+            art={b.art}
+            title={b.title}
+            sub={b.sub}
+            onPress={() => router.push(`/calc/${b.id}`)}
+          />
+        ))}
+      </Rows>
+    </>
+  );
   const hazards = HAZARDS.filter((h) => profile?.hazards.includes(h.id));
   const rest = (
     <>
+      {buys}
       {wins.length > 0 && (
         <>
           <Heading>Free, and done in minutes</Heading>

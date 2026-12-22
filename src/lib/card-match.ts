@@ -2,6 +2,7 @@
 // both open the same card for the same words.
 
 import type { Answer } from './ask';
+import { buyFor } from './calc';
 import { everydayCards, needsCare } from './everyday';
 import { HAZARDS } from './hazards';
 import { findQuickHelp, helpText, QUICK_HELP, QuickHelp } from './quick-help';
@@ -84,6 +85,21 @@ export function cardsFor(question: string, typed: string[], weak: Set<string>) {
   const sym = symptomsOf(question);
   if (needsCare(question)) return cards(['morale']);
   if (sym?.cards.length) return cards(sym.cards);
+  // What to buy: the Prep page's own answer, then the safety card behind it.
+  const buy = buyFor(question);
+  if (buy) {
+    const more = cards(buy.id === 'generator' ? ['generator'] : ['ration', 'keep-food']);
+    const answer: Scored = {
+      key: `calc-${buy.id}`,
+      from: 'Prep',
+      title: buy.title,
+      text: buy.text,
+      href: `/calc/${buy.id}`,
+      linkLabel: buy.id === 'generator' ? 'Find the size you need' : 'See how many you need',
+      score: 46,
+    };
+    return { fits: [answer, ...more.fits], near: [] };
+  }
   // Then the everyday phrases we know the right card for.
   const everyday = everydayCards(question);
   if (everyday.length) return cards(everyday);

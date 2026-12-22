@@ -96,6 +96,8 @@ export default function Home() {
   const outage = useOutage();
   const now = useMinute(true); // the picture and the greeting follow the clock
   const { left, onScroll } = useSettledLeftOff(book);
+  // Once the picture has scrolled away, a white clock would vanish on the light page.
+  const [below, setBelow] = useState(false);
   // Tapping the Home tab again jumps back to the top.
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   // The top is above zero here: iPhone rests the page a clock's height higher (see the list below).
@@ -155,7 +157,7 @@ export default function Home() {
       name={sceneNow(new Date(now).getHours())}
       height={188 + clear}
       width={book ? pages.left - BOOK_EDGE - SPINE : undefined}
-      light={focused && !book}
+      light={focused && !book && !below}
     >
       <View style={{ paddingHorizontal: 18, paddingTop: clear + 14 }}>
         <View style={s.head}>
@@ -470,7 +472,10 @@ export default function Home() {
         contentInsetAdjustmentBehavior="always"
         // Lets the Home tab's jump to the top reach the room above zero.
         scrollToOverflowEnabled
-        onScroll={onScroll}
+        onScroll={(e) => {
+          onScroll(e);
+          setBelow(e.nativeEvent.contentOffset.y - rest0 > 188 - 20);
+        }}
         scrollEventThrottle={64}
       >
         {/* The room iPhone adds for the clock is taken back, so the picture reaches the top. */}

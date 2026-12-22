@@ -32,7 +32,6 @@ import { useHues, useTheme } from '../lib/theme';
 import { useWalkState } from '../lib/walk-routes';
 import { AreaPreview } from './maps/AreaPreview';
 import { areaLine, howFar } from './maps/MapSwitcher';
-import { PlaceFilterSheet } from './maps/PlaceFilters';
 import { guidePicture, Heading, Picture, Row, Rows, Sheet, TabHead } from './blocks';
 import { Button, Card, ColorIcon, TAB_PAGE, Text } from './ui';
 import { WalkLine } from './maps/WalkLine';
@@ -41,11 +40,11 @@ import { Book, useBook } from './Book';
 type LonLat = [number, number];
 
 // The three things people look for first when things go wrong.
-const QUICK: PlaceKind[] = ['hospital', 'shelter', 'water'];
+const QUICK: PlaceKind[] = ['hospital', 'fire', 'water'];
 const HELP_ART: Partial<Record<PlaceKind, Art>> = {
   hospital: 'hospital',
-  shelter: 'shelter',
-  water: 'nowater',
+  fire: 'truck',
+  water: 'jug',
 };
 
 const titleOf = (a: Area) => labelArea(a.bounds, a.name).title;
@@ -66,7 +65,7 @@ export function MapsScreen() {
   const [finding, setFinding] = useState<'no' | 'looking' | 'failed' | 'off'>('no');
   const find = useCallback(async () => {
     setFinding('looking');
-    const fix = await locate();
+    const fix = await locate(60000);
     if (fix) setMe([fix.lon, fix.lat]);
     setFinding(fix ? 'no' : locationRefused() ? 'off' : 'failed');
   }, []);
@@ -83,7 +82,7 @@ export function MapsScreen() {
     useCallback(() => {
       refreshAreas();
       // Only find you if you've already allowed it, so the prompt never appears unasked.
-      if (canLocateQuietly()) locate().then((fix) => fix && setMe([fix.lon, fix.lat]));
+      if (canLocateQuietly()) locate(60000).then((fix) => fix && setMe([fix.lon, fix.lat]));
     }, []),
   );
   useEffect(() => {
@@ -95,9 +94,8 @@ export function MapsScreen() {
     );
   }, []);
 
-  // The map whose details are open in the panel, and whether "What shows" is open.
+  // The map whose details are open in the panel.
   const [about, setAbout] = useState<{ area: Area; open: boolean } | null>(null);
-  const [filters, setFilters] = useState(false);
 
   // Which saved map is closest: from you when we know where you are, else from your state.
   const st = findState(getProfile()?.state);
@@ -132,7 +130,11 @@ export function MapsScreen() {
   const anyNear = quick.some((q) => q.place);
 
   const add = () => router.push('/map-download');
-  const openArea = (a: Area) => router.push({ pathname: '/map-view', params: { area: a.id } });
+  const openArea = (a: Area) =>
+    router.push({
+      pathname: '/map-view',
+      params: { area: a.id, ...(me && { fromLon: me[0], fromLat: me[1], fromWords: 'from you' }) },
+    });
   const finish = (a: Area) =>
     resumeArea(a.id).catch(() =>
       Alert.alert('Couldn’t carry on', 'Please check your internet connection and try again.'),
@@ -320,17 +322,6 @@ export function MapsScreen() {
         </>
       )}
 
-      <Heading>On your maps</Heading>
-      <Rows>
-        <Row
-          art="where"
-          title="What your maps show"
-          sub="Hospitals, water, police"
-          end={<Text style={{ color: t.accent, fontSize: 16, fontWeight: '800' }}>Change</Text>}
-          onPress={() => setFilters(true)}
-        />
-      </Rows>
-
       <Text style={{ color: t.text, fontSize: 15, lineHeight: 21, textAlign: 'center' }}>
         Map data © OpenStreetMap contributors · OpenFreeMap · Town names © GeoNames
       </Text>
@@ -352,7 +343,6 @@ export function MapsScreen() {
           />
         )}
       </Sheet>
-      <PlaceFilterSheet open={filters} onClose={() => setFilters(false)} />
     </>
   );
 

@@ -20,7 +20,7 @@ export type Use = {
   /** Search was used (once typing stops). Not the words. */
   search_use: { found: YesNo };
   /** A search result was opened: what kind it was. */
-  search_open: { kind: 'emergency' | 'disaster' | 'guide' | 'locked' | 'ask' };
+  search_open: { kind: 'emergency' | 'disaster' | 'guide' | 'locked' | 'ask' | 'prep' };
   /** The step-by-step pictures were closed: how far they got, and if the voice and hands-free were on. */
   picture_steps: {
     guide_id: string;

@@ -28,6 +28,7 @@ export function ScenePage(props: {
   const pages = useBookPages();
   // White clock and battery on the picture; back to normal on other screens.
   const [focused, setFocused] = useState(false);
+  const [below, setBelow] = useState(false);
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
@@ -40,7 +41,7 @@ export function ScenePage(props: {
       name={props.scene}
       height={176 + clear}
       width={book ? pages.left - BOOK_EDGE - SPINE : undefined}
-      light={focused && !book}
+      light={focused && !book && !below}
     >
       <View
         style={{
@@ -78,6 +79,8 @@ export function ScenePage(props: {
     <ScrollView
       style={{ flex: 1, backgroundColor: t.solid }}
       contentInsetAdjustmentBehavior="never"
+      onScroll={(e) => setBelow(e.nativeEvent.contentOffset.y > 156)}
+      scrollEventThrottle={64}
     >
       {scene}
       <View style={[s.sheet, { backgroundColor: t.solid, borderColor: t.cardEdge }]}>

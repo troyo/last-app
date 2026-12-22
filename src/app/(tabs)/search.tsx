@@ -22,6 +22,7 @@ import {
 import { AppIcon, Card, IconName, IconTile, TAB_PAGE, TabPage, Text } from '../../components/ui';
 import { findTopic, getCatalog } from '../../lib/catalog';
 import { plainTitle } from '../../lib/guide-rows';
+import { buyFor } from '../../lib/calc';
 import { Hazard } from '../../lib/hazards';
 import { isDownloaded } from '../../lib/library';
 import { useLibrary } from '../../lib/LibraryContext';
@@ -49,6 +50,7 @@ type Row =
   | { kind: 'hazard'; hazard: Hazard }
   | { kind: 'guide'; hit: GuideHit }
   | { kind: 'locked'; count: number }
+  | { kind: 'buy'; buy: NonNullable<ReturnType<typeof buyFor>> }
   | { kind: 'more' };
 const PACK_NAME = { small: 'Small', medium: 'Medium', large: 'Large' } as const;
 
@@ -102,6 +104,13 @@ export default function Search() {
     ...results.help.map((help) => ({ kind: 'help', help }) as Row),
     ...results.hazards.map((hazard) => ({ kind: 'hazard', hazard }) as Row),
   ];
+  // MREs and generators have a page of their own on Prep. The safety card still comes first.
+  const buy = buyFor(asked, true);
+  if (buy)
+    rows.splice(buy.id === 'generator' ? Math.min(results.help.length, 1) : 0, 0, {
+      kind: 'buy',
+      buy,
+    });
   // The follow-up question sits under the best two emergency cards, never above them:
   // the steps that can save a life stay at the very top.
   const sentence = asked.trim().split(/\s+/).length >= 3;
@@ -116,7 +125,7 @@ export default function Search() {
     rows.push(...locked.map((hit) => ({ kind: 'guide', hit }) as Row));
   }
   const typing = query.trim().length > 1;
-  const found = results.total + results.help.length + results.hazards.length;
+  const found = (buy ? 1 : 0) + results.total + results.help.length + results.hazards.length;
   const recent = recentSearches();
 
   // Counts a search once typing stops: only whether anything came up, never the words.
@@ -345,11 +354,13 @@ export default function Search() {
           ? `h-${r.help.id}`
           : r.kind === 'hazard'
             ? `z-${r.hazard.id}`
-            : r.kind === 'locked'
-              ? 'locked'
-              : r.kind === 'more'
-                ? 'more'
-                : r.hit.item.id
+            : r.kind === 'buy'
+              ? 'buy'
+              : r.kind === 'locked'
+                ? 'locked'
+                : r.kind === 'more'
+                  ? 'more'
+                  : r.hit.item.id
       }
       contentContainerStyle={s.list}
       keyboardShouldPersistTaps="handled"
@@ -425,6 +436,17 @@ export default function Search() {
             </Card>
           );
         }
+        if (row.kind === 'buy')
+          return (
+            <Rows>
+              <ListRow
+                art={row.buy.art}
+                title={row.buy.title}
+                sub={row.buy.sub}
+                onPress={() => open('prep', () => router.push(`/calc/${row.buy.id}`))}
+              />
+            </Rows>
+          );
         if (row.kind === 'more') return followUp;
         if (row.kind === 'locked')
           return (
