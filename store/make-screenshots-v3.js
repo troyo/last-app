@@ -27,13 +27,13 @@ if (!fs.existsSync(`${FR}/s9.png`)) {
 const S = (process.env.SLIDES ? JSON.parse(process.env.SLIDES) : [
   ['home', 'Survive anything.<br>No signal needed.'],
   ['map', 'Offline maps<br>of your town'],
-  ['walk', 'Walk to safety.<br>No signal needed.'],
+  ['arrow', 'Follow the arrow.<br>No signal needed.'],
+  ['walk', 'Walking directions,<br>step by step'],
   ['bleeding', 'First aid,<br>step by step'],
   ['ask', 'Ask a question,<br>get clear steps'],
   ['guides', `${GUIDES} survival<br>how-to guides`],
   ['emergency', 'Help for every<br>emergency'],
   ['power-out', 'Power goes out?<br>Know what to do.'],
-  ['calculator', 'Know what your<br>home will need'],
   ['prep', 'See how long<br>you can last'],
 ]);
 

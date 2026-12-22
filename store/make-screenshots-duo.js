@@ -32,13 +32,13 @@ const GUIDES = JSON.parse(
 const S = [
   ['home', 'Opens like a survival guide', 'Survive anything.<br>No signal needed.'],
   ['map', 'Offline maps of your town', 'Offline maps<br>of your town'],
-  ['walk', 'Walk to safety with no signal', 'Walk to safety.<br>No signal needed.'],
+  ['arrow', 'Follow the arrow, no signal needed', 'Follow the arrow.<br>No signal needed.'],
+  ['walk', 'Walking directions, step by step', 'Walking directions,<br>step by step'],
   ['bleeding', 'First aid, step by step', 'First aid,<br>step by step'],
   ['ask', 'Ask a question, get clear steps', 'Ask a question,<br>get clear steps'],
   ['guides', `${GUIDES} survival how-to guides`, `${GUIDES} survival<br>how-to guides`],
   ['emergency', 'Help for every emergency', 'Help for every<br>emergency'],
   ['power-out', 'Power goes out? Know what to do.', 'Power goes out?<br>Know what to do.'],
-  ['calculator', 'Know what your home will need', 'Know what your<br>home will need'],
   ['prep', 'See how long you can last', 'See how long<br>you can last'],
 ];
 // Film frames to use, night first, full morning last.
