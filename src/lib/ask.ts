@@ -170,6 +170,16 @@ const helpAnswer = (h: QuickHelp, score: number): Scored => ({
   score,
 });
 
+/** The words of the question no card or disaster guide speaks of. */
+const unknownIn = (typed: string[]) => typed.filter((w) => !LOOSE.has(w) && !known(w));
+
+/** The thing asked about that we have nothing on, as the person wrote it ("insulin"). */
+export function missingWord(question: string): string | undefined {
+  const w = unknownIn(wordsOf(question)).sort((a, b) => b.length - a.length)[0];
+  if (!w || w.length < 4) return undefined;
+  return question.toLowerCase().match(new RegExp(`\\b${w}[a-z]*`))?.[0];
+}
+
 function cardsFor(question: string, typed: string[], weak: Set<string>) {
   // Someone hurt or sick: the symptom reader was written and checked for exactly this.
   const sym = symptomsOf(question);
@@ -181,7 +191,7 @@ function cardsFor(question: string, typed: string[], weak: Set<string>) {
     return { fits, near: [] as Answer[] };
   }
   const cover = coverOf(typed, weak);
-  const unknown = typed.filter((w) => !LOOSE.has(w) && !known(w));
+  const unknown = unknownIn(typed);
   const all: { answer: Scored; share: number }[] = [];
   const add = (title: string, text: string, steps: string, make: (score: number) => Scored) => {
     let share = Math.max(cover(title, text), cover(title, `${text} ${steps}`) * 0.8);
@@ -208,7 +218,7 @@ function cardsFor(question: string, typed: string[], weak: Set<string>) {
   const near = sym
     ? []
     : all
-        .filter((c) => c.share >= 0.25)
+        .filter((c) => c.share >= 0.4)
         .slice(0, 2)
         .map((c) => ({ ...c.answer, near: true }));
   return { fits: all.filter((c) => c.share >= ENOUGH).map((c) => c.answer), near };
@@ -231,7 +241,13 @@ export async function ask(question: string, hints: string[] = []): Promise<Answe
   // word with it ("her face is swelling" must never open Drowning).
   const { fits, near } = cardsFor(question, typed, weak);
   answers.push(...fits);
-  const cover = coverOf(typed, weak);
+  const share = coverOf(typed, weak);
+  // A list or an article has to name the very thing asked about when no card does.
+  const unknown = weak.size ? [] : unknownIn(typed);
+  const cover = (title: string, text: string) =>
+    unknown.every((w) => wordScore(w, title.toLowerCase(), text.toLowerCase()) > 0)
+      ? share(title, text)
+      : 0;
 
   // 3. The "why" notes on the get-ready lists: short and practical.
   for (const list of getChecklists())
@@ -333,7 +349,7 @@ export const ASK_IDEAS = [
   'How do I make water safe to drink?',
   'What do I do for a deep cut?',
   'How do I stay warm with no power?',
-  'How long does food last in the fridge?',
+  'How long is fridge food safe?',
   'How do I start a fire?',
   'What should be in a first aid kit?',
 ];

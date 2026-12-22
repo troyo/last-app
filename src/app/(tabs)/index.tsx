@@ -256,7 +256,7 @@ export default function Home() {
 
   const ask = (
     <Pressable
-      onPress={() => router.push('/ask')}
+      onPress={() => router.push('/ask?type=1')}
       accessibilityRole="button"
       accessibilityLabel="Ask or search anything. Works offline"
       style={({ pressed }) => [

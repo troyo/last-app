@@ -24,6 +24,8 @@
 import { createSessionAsync, generateAsync, getAvailabilityAsync, schema } from 'expo-ai';
 import { Platform } from 'react-native';
 import { Answer, ask } from './ask';
+import { withEarlier } from './ask-reply';
+import { symptomsOf } from './symptoms';
 
 // Browsers' AI (only used by the web preview) rejects an output cap, so phones only.
 const cap = (n: number) => (Platform.OS === 'web' ? {} : { maximumOutputTokens: n });
@@ -178,17 +180,26 @@ export type SmartAnswer = {
  */
 export async function smartAsk(question: string, earlier?: string): Promise<SmartAnswer> {
   const status = await aiStatus();
-  if (status !== 'on') return { answers: await ask(question) };
+  const dosing = DOSE.test(question);
+  if (status !== 'on') {
+    const answers = await ask(withEarlier(question, earlier));
+    // "Closest" is no help with a medicine question: say what we can't do, and stop there.
+    if (dosing) return { answers: answers.filter((a) => !a.near), why: 'dose' };
+    return { answers };
+  }
+  // Someone is hurt and a checked card fits: show it at once, without waiting for the AI.
+  if (!dosing && symptomsOf(question)?.cards.length)
+    return { answers: await ask(question), why: 'checked' };
 
-  const dose = DOSE.test(question);
   const found = await ask(question, await searchWords(question, earlier));
-  if (found.length === 0) return { answers: found };
+  if (found.length === 0) return { answers: found, why: dosing ? 'dose' : undefined };
   const picked = await pickHelpful(question, found);
   // None of what the words found really fits: say so plainly, rather than show "Keep
   // chickens" for a question about glasses. "Search all guides" stays one tap away.
   if (!picked) return { answers: [] };
   const answers = picked;
-  if (dose) return { answers, why: 'dose' };
+  if (dosing) return { answers: answers.filter((a) => !a.near), why: 'dose' };
+  if (answers[0].near) return { answers };
   if (CHECKED.has(answers[0].from)) return { answers, why: 'checked' };
 
   const sources = answers.filter((a) => !CHECKED.has(a.from));
