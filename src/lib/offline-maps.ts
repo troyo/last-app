@@ -43,6 +43,10 @@ const update = (id: string, change: Partial<Area>) => {
   emit();
 };
 
+/** What the map engine says a finished map takes, in MB. The guess from before is only a guess. */
+const realSize = (st: { completedResourceSize?: number } | null) =>
+  Math.round(Number(st?.completedResourceSize ?? 0) / 1e6);
+
 function toArea(p: OfflinePack, percent: number, state: AreaState): Area {
   const bounds = p.bounds as Bounds;
   return {
@@ -81,7 +85,9 @@ export async function refreshAreas() {
             : mine?.state === 'downloading' || status.state === 'active'
               ? 'downloading'
               : 'paused';
-        return toArea(p, Math.min(percent, 100), state);
+        const area = toArea(p, Math.min(percent, 100), state);
+        const size = state === 'done' ? realSize(status) : 0;
+        return size ? { ...area, megabytes: size } : area;
       }),
     );
     areas = next;
@@ -93,13 +99,17 @@ export async function refreshAreas() {
   }
 }
 
-const onProgress = (pack: OfflinePack, status: { percentage: number; state: string }) => {
+const onProgress = (
+  pack: OfflinePack,
+  status: { percentage: number; state: string; completedResourceSize?: number },
+) => {
   const percent = Math.min(100, Math.floor(Number(status.percentage) || 0));
   if (status.state === 'complete' || percent >= 100) {
     // The map engine can say "done" more than once: count the first.
     if (areas.find((a) => a.id === pack.id)?.state === 'downloading')
       trackUse('map_download', { status: 'finished' });
-    update(pack.id, { state: 'done', percent: 100 });
+    const size = realSize(status);
+    update(pack.id, { state: 'done', percent: 100, ...(size && { megabytes: size }) });
     dropReplaced();
   } else update(pack.id, { state: 'downloading', percent });
 };

@@ -70,6 +70,45 @@ export type WalkGraph = {
   marks?: { lon: number[]; lat: number[]; name: string[] };
 };
 
+// ---------- Saving ----------
+
+// How it's written to the phone: each number as the step from the one before it, since
+// neighbors in the list are neighbors on the ground. A third of the size, same streets.
+export type SavedGraph = Omit<WalkGraph, 'v'> & { v: 2 };
+
+const steps = (list: number[]) => list.map((n, i) => (i ? n - list[i - 1] : n));
+function unsteps(list: number[]) {
+  for (let i = 1; i < list.length; i++) list[i] += list[i - 1];
+  return list;
+}
+
+export function pack(g: WalkGraph): SavedGraph {
+  return {
+    ...g,
+    v: 2,
+    lon: steps(g.lon),
+    lat: steps(g.lat),
+    a: steps(g.a),
+    b: g.b.map((b, i) => b - g.a[i]),
+    n: steps(g.n),
+  };
+}
+
+/** Reads both kinds: maps saved before 1.0.9 have the plain numbers. */
+export function unpack(g: WalkGraph | SavedGraph): WalkGraph {
+  if (g.v === 1) return g;
+  const a = unsteps(g.a);
+  return {
+    ...g,
+    v: 1,
+    lon: unsteps(g.lon),
+    lat: unsteps(g.lat),
+    a,
+    b: g.b.map((b, i) => b + a[i]),
+    n: unsteps(g.n),
+  };
+}
+
 // ---------- Building ----------
 
 // Flat x/y in meters around a center point. Plenty accurate for a town.
