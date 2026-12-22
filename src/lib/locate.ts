@@ -43,13 +43,16 @@ const fuzz = (p: Position) => {
   return Number.isFinite(a) && a > 0 ? a : 0;
 };
 
-/** True if the fix is known to be more than a few minutes old. */
-const stale = (p: Position) => {
+/** True if the fix is known to be older than this, a few minutes unless told otherwise. */
+const stale = (p: Position, limit = 5 * 60 * 1000) => {
   let ts = Number(p.timestamp);
   if (!Number.isFinite(ts) || ts <= 0) return false;
   if (ts < 1e12) ts *= 1000; // some phones report seconds
-  return Date.now() - ts > 5 * 60 * 1000;
+  return Date.now() - ts > limit;
 };
+
+/** For walking, where a fix from a few minutes ago can be blocks away. */
+export const JUST_NOW = 30 * 1000;
 
 // Good enough to tell which state you're in (about 2 miles).
 const GOOD_ENOUGH = 3000;
@@ -108,8 +111,9 @@ function listen(onUpdate: (p: Position) => void): () => void {
  * listen for live updates and take the first sharp one. If time runs out we
  * use the sharpest live one we got rather than nothing. The clock starts once they've answered
  * the permission question, which has a longer limit of its own, so a screen can't get stuck.
+ * `newest` is how old a saved fix may be to be used right away.
  */
-export function locate(timeoutMs = 20000): Promise<Fix | null> {
+export function locate(timeoutMs = 20000, newest?: number): Promise<Fix | null> {
   return new Promise((resolve) => {
     let finished = false;
     let stop: (() => void) | undefined;
@@ -118,7 +122,7 @@ export function locate(timeoutMs = 20000): Promise<Fix | null> {
       const fix = toFix(p);
       // An old fix could be from somewhere else entirely, so skip it.
       if (!fix || stale(p)) return;
-      if (fuzz(p) <= GOOD_ENOUGH) return finish(fix);
+      if (fuzz(p) <= GOOD_ENOUGH && !stale(p, newest)) return finish(fix);
       // Keep the sharpest so far in case nothing sharp arrives in time.
       if (!best || fuzz(p) < best.fuzz) best = { fix, fuzz: fuzz(p) };
     };
@@ -143,7 +147,9 @@ export function locate(timeoutMs = 20000): Promise<Fix | null> {
         // Use the phone's saved fix straight away if it's recent and sharp.
         const saved = (await LocationManager.getCurrentPosition()) as Position | undefined;
         const known = toFix(saved);
-        if (saved && known && !stale(saved) && fuzz(saved) <= GOOD_ENOUGH) return finish(known);
+        if (finished) return;
+        // Otherwise it's kept in case nothing better comes.
+        if (saved && known) onUpdate(saved);
         if (finished) return;
         stop = listen(onUpdate);
         // It can answer on the spot, before there was anything to stop.
@@ -162,7 +168,7 @@ export function locate(timeoutMs = 20000): Promise<Fix | null> {
 export function followMe(onMove: (fix: Fix) => void): () => void {
   const onUpdate = (p: Position) => {
     const fix = toFix(p);
-    if (fix && !stale(p) && fuzz(p) <= 150) onMove(fix);
+    if (fix && !stale(p, JUST_NOW) && fuzz(p) <= 150) onMove(fix);
   };
   try {
     return listen(onUpdate);

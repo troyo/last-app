@@ -8,7 +8,16 @@ import {
 } from '@maplibre/maplibre-react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Switch, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { labelArea } from '../../lib/area-names';
 import { canLocateQuietly, locate } from '../../lib/locate';
@@ -29,6 +38,8 @@ import { walkMegabytes } from '../../lib/walk-routes';
 import { placesInBox } from '../../lib/places-db';
 import { findState, getProfile } from '../../lib/place';
 import { useTheme } from '../../lib/theme';
+import { Row } from '../blocks';
+import { useBook } from '../Book';
 import { AppIcon, Button, Text } from '../ui';
 
 type LonLat = [number, number];
@@ -48,6 +59,10 @@ function startCenter(lon?: string, lat?: string): { center: LonLat; zoom: number
 export function DownloadMap() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  // Open like a book: the map on the left page, the choices on the right.
+  const side = useBook();
+  const { width: screenW, height: screenH } = useWindowDimensions();
+  const sideW = side ? Math.round(screenW / 2) : 0;
   const params = useLocalSearchParams<{ lon?: string; lat?: string; then?: string }>();
   const camera = useRef<CameraRef>(null);
   const start = useMemo(() => startCenter(params.lon, params.lat), [params.lon, params.lat]);
@@ -92,9 +107,23 @@ export function DownloadMap() {
     lastFit.current = b;
     camera.current?.fitBounds(b, {
       duration,
-      // The panel overlaps the map by 22, so leave that much extra under the box.
-      padding: { top: insets.top + 90, right: 24, bottom: 52, left: 24 },
+      // The panel overlaps the map by 26, so leave that much extra under the box.
+      padding: { top: insets.top + 74, right: 24, bottom: 46, left: 24 },
     });
+  };
+
+  // The panel below grows once a place is picked, and a Duo folds: both change the map's room.
+  // The map underneath takes its new size a moment later, so fit it then.
+  const refit = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const stopRefit = () => refit.current.forEach(clearTimeout);
+  useEffect(() => stopRefit, []);
+  const onMapSize = () => {
+    stopRefit();
+    refit.current = [100, 600].map((ms) =>
+      setTimeout(() => {
+        if (lastFit.current) fit(lastFit.current, 300);
+      }, ms),
+    );
   };
 
   const goToMe = async (quiet = false) => {
@@ -165,12 +194,8 @@ export function DownloadMap() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.solid }}>
-      <View
-        style={{ flex: 1 }}
-        // The panel below grows once a place is picked, which leaves the map less room.
-        onLayout={() => lastFit.current && fit(lastFit.current, 300)}
-      >
+    <View style={{ flex: 1, backgroundColor: t.solid, flexDirection: side ? 'row' : 'column' }}>
+      <View style={{ flex: 1 }} onLayout={onMapSize}>
         <Map
           style={{ flex: 1 }}
           mapStyle={MAP_STYLE}
@@ -253,202 +278,204 @@ export function DownloadMap() {
         )}
       </View>
 
-      {/* Top: back, and what this screen is for */}
+      {/* Top: back, what this screen is for, and find me */}
       <View
-        style={[s.top, { top: insets.top + 8, left: 12 + insets.left, right: 12 + insets.right }]}
+        pointerEvents="box-none"
+        style={[
+          s.top,
+          {
+            top: insets.top + 8,
+            left: 16 + insets.left,
+            right: side ? sideW + 16 : 16 + insets.right,
+          },
+        ]}
       >
         <Pressable
           onPress={() => router.back()}
           accessibilityRole="button"
           accessibilityLabel="Back"
-          style={[s.round, { backgroundColor: t.sheet }]}
+          style={({ pressed }) => [
+            s.round,
+            { backgroundColor: t.sheet },
+            pressed && { opacity: 0.8 },
+          ]}
         >
-          <AppIcon name="arrow-left" size={24} color={t.text} />
+          <AppIcon name="chevron-left" size={30} color={t.text} />
         </Pressable>
-        <View style={[s.title, { backgroundColor: t.sheet }]}>
-          <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>
-            Save a map for offline
-          </Text>
-          <Text style={{ color: t.text, fontSize: 15 }} numberOfLines={2}>
-            {chosen ? 'Drag the map to move the box.' : 'Pick a place first.'}
-            {have.features.length ? ' Green = already saved.' : ''}
+        <View accessibilityRole="header" style={[s.title, { backgroundColor: t.sheet }]}>
+          <Text style={{ color: t.text, fontSize: 18, fontWeight: '800' }} numberOfLines={1}>
+            Save a map
           </Text>
         </View>
         <Pressable
           onPress={() => goToMe()}
+          disabled={finding}
           accessibilityRole="button"
-          accessibilityLabel="Go to where I am"
-          style={[s.round, { backgroundColor: t.sheet }]}
+          accessibilityLabel={finding ? 'Looking for you' : 'Go to where I am'}
+          style={({ pressed }) => [
+            s.round,
+            { backgroundColor: t.sheet },
+            pressed && { opacity: 0.8 },
+          ]}
         >
-          <AppIcon name="crosshairs-gps" size={24} color={t.accent} />
+          {finding ? (
+            <ActivityIndicator color={t.accent} />
+          ) : (
+            <AppIcon name="crosshairs-gps" size={25} color={t.accent} />
+          )}
         </Pressable>
       </View>
 
-      {/* Bottom: name, size, and the download button */}
-      <View style={[s.panel, { backgroundColor: t.sheet, paddingBottom: insets.bottom + 12 }]}>
-        {!chosen && (
-          <>
-            <Text style={{ color: t.text, fontSize: 24, fontWeight: '800' }}>
-              Where should this map be?
-            </Text>
-            <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
-              Let your phone find you, or zoom in on your town.
-            </Text>
-            <Button
-              label={finding ? 'Finding you…' : 'Find me'}
-              onPress={() => {
-                if (!finding) goToMe();
-              }}
-            />
-          </>
-        )}
-        {chosen && (
-          <>
-            <View>
-              <Text style={{ color: t.text, fontSize: 24, fontWeight: '800' }} numberOfLines={1}>
-                {place.title}
-              </Text>
-              {place.covers.length > 0 && (
-                <Text style={{ color: t.text, fontSize: 15 }} numberOfLines={1}>
-                  Also covers {place.covers.join(', ')}
-                </Text>
-              )}
-            </View>
-
-            {/* How big: one row, miles on top */}
-            <View style={[s.seg, { backgroundColor: t.soft }]} accessibilityRole="radiogroup">
-              {AREA_SIZES.map((opt) => {
-                const on = opt.id === sizeId;
-                return (
-                  <Pressable
-                    key={opt.id}
-                    onPress={() => {
-                      setSizeId(opt.id);
-                      fit(boundsAround(center[0], center[1], opt.miles));
-                    }}
-                    style={[s.segItem, on && { backgroundColor: t.accent }]}
-                    accessibilityRole="radio"
-                    accessibilityLabel={`${opt.label}, ${opt.miles} miles around`}
-                    accessibilityState={{ checked: on }}
-                  >
-                    <Text
-                      style={{ color: on ? t.accentText : t.text, fontSize: 17, fontWeight: '800' }}
-                    >
-                      {opt.miles} mi
-                    </Text>
-                    <Text
-                      style={{ color: on ? t.accentText : t.text, fontSize: 15 }}
-                      numberOfLines={1}
-                      adjustsFontSizeToFit
-                    >
-                      {opt.short}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            {/* What you get, in a glance */}
-            <View style={s.facts}>
-              <View style={[s.fact, { backgroundColor: t.soft }]}>
-                <AppIcon name="download" size={18} color={t.accent} />
-                <Text style={{ color: t.text, fontSize: 15, fontWeight: '700' }}>
-                  {plan.megabytes + (walk ? walkMegabytes(bounds) : 0)} MB
-                </Text>
-              </View>
-              <View style={[s.fact, { backgroundColor: t.soft }]}>
-                <AppIcon name="map" size={18} color={t.accent} />
-                <Text style={{ color: t.text, fontSize: 15, fontWeight: '700' }}>{detail}</Text>
-              </View>
-              {hospitals > 0 && (
-                <View style={[s.fact, { backgroundColor: t.soft }]}>
-                  <AppIcon name="hospital-box" size={18} color="#D32F2F" />
-                  <Text style={{ color: t.text, fontSize: 15, fontWeight: '700' }}>
-                    {hospitals === 1 ? '1 hospital' : `${hospitals} hospitals`}
-                  </Text>
-                </View>
-              )}
-            </View>
-
-            <Pressable
-              onPress={() => setWalk(!walk)}
-              accessibilityRole="switch"
-              accessibilityState={{ checked: walk }}
-              style={s.walkRow}
-            >
-              <AppIcon name="walk" size={26} color={t.accent} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: t.text, fontSize: 16, fontWeight: '800' }}>
-                  Walking directions
-                </Text>
-                <Text style={{ color: t.text, fontSize: 15 }} numberOfLines={1}>
-                  Turn-by-turn with no signal
-                </Text>
-              </View>
-              <Switch
-                value={walk}
-                onValueChange={setWalk}
-                trackColor={{ true: t.accent, false: undefined }}
-                accessibilityElementsHidden
-                importantForAccessibility="no"
-              />
-            </Pressable>
-
-            {/* The short name it's saved under: Home, Family, Work... */}
-            <Pressable
-              onPress={() =>
-                Alert.alert(
-                  'What is this place?',
-                  'A short name so you can tell your maps apart.',
-                  [
-                    ...AREA_NAMES.map((n) => ({ text: n, onPress: () => setAreaName(n) })),
-                    { text: 'Cancel', style: 'cancel' as const },
-                  ],
-                )
+      {/* Bottom, or the right page: which place, how big, and save */}
+      <View
+        style={[
+          s.panel,
+          { backgroundColor: t.sheet },
+          side
+            ? {
+                width: sideW,
+                marginTop: 0,
+                borderTopLeftRadius: 0,
+                borderTopRightRadius: 0,
+                paddingTop: Math.max(insets.top, 18) - 18,
+                paddingRight: insets.right,
               }
-              accessibilityRole="button"
-              accessibilityLabel={`Call it ${areaName}. Change`}
-              style={({ pressed }) => [
-                s.nameRow,
-                { backgroundColor: t.soft },
-                pressed && { opacity: 0.8 },
-              ]}
-            >
-              <AppIcon name="pencil" size={20} color={t.accent} />
-              <Text style={{ color: t.text, fontSize: 16, fontWeight: '700', flex: 1 }}>
-                Call it{' '}
-                <Text style={{ color: t.accent, fontSize: 16, fontWeight: '800' }}>{areaName}</Text>
-              </Text>
-              <AppIcon name="chevron-right" size={22} color={t.accent} />
-            </Pressable>
+            : { maxHeight: screenH * 0.62 },
+        ]}
+      >
+        <ScrollView
+          contentContainerStyle={[s.inside, { paddingBottom: chosen ? 10 : insets.bottom + 14 }]}
+          alwaysBounceVertical={false}
+          showsVerticalScrollIndicator={false}
+        >
+          {chosen ? (
+            <>
+              <View style={{ gap: 2 }}>
+                <Text
+                  accessibilityRole="header"
+                  style={{ color: t.text, fontSize: 24, fontWeight: '800', lineHeight: 30 }}
+                  numberOfLines={2}
+                >
+                  {place.title}
+                </Text>
+                <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
+                  Drag the map until the blue box covers your area.
+                </Text>
+              </View>
 
-            <Pressable
-              onPress={begin}
-              disabled={starting || offline}
-              accessibilityRole="button"
-              style={({ pressed }) => [
-                s.cta,
-                { backgroundColor: t.accent },
-                (pressed || starting || offline) && { opacity: starting || offline ? 0.5 : 0.85 },
-              ]}
-            >
-              {starting ? (
-                <ActivityIndicator color={t.accentText} />
-              ) : (
-                <AppIcon name="download" size={24} color={t.accentText} />
-              )}
-              <Text
-                style={{ color: t.accentText, fontSize: 18, fontWeight: '800', flexShrink: 1 }}
-                numberOfLines={1}
-              >
-                {starting ? 'Starting…' : `Save ${place.title}`}
+              <View style={s.sizes} accessibilityRole="radiogroup">
+                {AREA_SIZES.map((opt) => {
+                  const on = opt.id === sizeId;
+                  const ink = on ? t.accentText : t.text;
+                  return (
+                    <Pressable
+                      key={opt.id}
+                      onPress={() => {
+                        setSizeId(opt.id);
+                        fit(boundsAround(center[0], center[1], opt.miles));
+                      }}
+                      style={[s.size, { backgroundColor: on ? t.accent : t.soft }]}
+                      accessibilityRole="radio"
+                      accessibilityLabel={`${opt.label}, ${opt.miles} miles around`}
+                      accessibilityState={{ checked: on }}
+                    >
+                      <Text
+                        style={{ color: ink, fontSize: 16, fontWeight: '800' }}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                      >
+                        {opt.short}
+                      </Text>
+                      <Text style={{ color: ink, fontSize: 15 }} numberOfLines={1}>
+                        {opt.miles} miles
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
+                {detail}
+                {hospitals
+                  ? ` and ${hospitals === 1 ? '1 hospital' : `${hospitals} hospitals`}`
+                  : ''}
+                . Takes {plan.megabytes + (walk ? walkMegabytes(bounds) : 0)} MB.
               </Text>
-            </Pressable>
-          </>
+
+              <View>
+                <Row
+                  art="walker"
+                  title="Walking directions"
+                  sub="Work with no signal"
+                  onPress={() => setWalk(!walk)}
+                  end={
+                    <Switch
+                      value={walk}
+                      onValueChange={setWalk}
+                      trackColor={{ true: t.accent, false: undefined }}
+                      accessibilityLabel="Save walking directions too"
+                    />
+                  }
+                />
+                <View
+                  style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.border }}
+                >
+                  {/* The short name it's saved under: Home, Family, Work... */}
+                  <Row
+                    art="map"
+                    title={areaName}
+                    sub="What to call this map"
+                    label={`Call it ${areaName}. Change`}
+                    onPress={() =>
+                      Alert.alert(
+                        'What is this place?',
+                        'A short name so you can tell your maps apart.',
+                        [
+                          ...AREA_NAMES.map((n) => ({ text: n, onPress: () => setAreaName(n) })),
+                          { text: 'Cancel', style: 'cancel' as const },
+                        ],
+                      )
+                    }
+                    end={
+                      <Text style={{ color: t.accent, fontSize: 16, fontWeight: '800' }}>
+                        Change
+                      </Text>
+                    }
+                  />
+                </View>
+              </View>
+            </>
+          ) : (
+            <>
+              <Text
+                accessibilityRole="header"
+                style={{ color: t.text, fontSize: 24, fontWeight: '800', lineHeight: 30 }}
+              >
+                Where should this map be?
+              </Text>
+              <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
+                Let your phone find you, or zoom in on your town.
+              </Text>
+              <Button
+                label={finding ? 'Finding you…' : 'Find me'}
+                disabled={finding}
+                onPress={() => goToMe()}
+              />
+            </>
+          )}
+          <Text style={{ color: t.text, fontSize: 15, lineHeight: 20, textAlign: 'center' }}>
+            © OpenStreetMap contributors, OpenFreeMap, GeoNames
+          </Text>
+        </ScrollView>
+        {/* Always in sight, however long the choices get. */}
+        {chosen && (
+          <View style={[s.save, { paddingBottom: insets.bottom + 12 }]}>
+            <Button
+              label={starting ? 'Starting…' : 'Save this map'}
+              disabled={starting || offline}
+              onPress={begin}
+            />
+          </View>
         )}
-        <Text style={{ color: t.muted, fontSize: 13, textAlign: 'center' }}>
-          Map data © OpenStreetMap contributors · OpenFreeMap · Town names © GeoNames
-        </Text>
       </View>
     </View>
   );
@@ -463,7 +490,6 @@ const shadow = {
 };
 
 const s = StyleSheet.create({
-  walkRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 2 },
   cover: {
     position: 'absolute',
     top: 0,
@@ -475,55 +501,36 @@ const s = StyleSheet.create({
   },
   top: {
     position: 'absolute',
-    left: 12,
-    right: 12,
     flexDirection: 'row',
-    gap: 8,
-    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 10,
   },
   round: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 50,
+    height: 50,
+    borderRadius: 25,
     alignItems: 'center',
     justifyContent: 'center',
     ...shadow,
   },
-  title: { flex: 1, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 9, ...shadow },
-  panel: {
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    gap: 10,
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
-    marginTop: -22,
+  title: {
+    flexShrink: 1,
+    minHeight: 50,
+    borderRadius: 25,
+    justifyContent: 'center',
+    paddingHorizontal: 20,
     ...shadow,
   },
-  seg: { flexDirection: 'row', borderRadius: 18, padding: 4, gap: 4 },
-  segItem: { flex: 1, alignItems: 'center', borderRadius: 14, paddingVertical: 7 },
-  facts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  fact: {
-    flexDirection: 'row',
+  panel: { borderTopLeftRadius: 28, borderTopRightRadius: 28, marginTop: -26, ...shadow },
+  inside: { paddingHorizontal: 18, paddingTop: 18, gap: 12 },
+  save: { paddingHorizontal: 18, paddingTop: 4 },
+  sizes: { flexDirection: 'row', gap: 8 },
+  size: {
+    flex: 1,
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 14,
-  },
-  nameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: 16,
-  },
-  cta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-    height: 56,
-    borderRadius: 28,
+    borderRadius: 18,
+    paddingVertical: 10,
+    paddingHorizontal: 6,
   },
 });

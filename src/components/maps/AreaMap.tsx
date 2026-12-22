@@ -25,7 +25,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { trackUse } from '../../lib/analytics';
 import { closestFirst, labelArea, middleOf } from '../../lib/area-names';
 import type { Art } from '../../lib/art';
-import { canLocateQuietly, followMe, locate, locationRefused } from '../../lib/locate';
+import { canLocateQuietly, followMe, JUST_NOW, locate, locationRefused } from '../../lib/locate';
 import { BLANK_STYLE, Bounds, MAP_STYLE, outlineOf, outsideOf } from '../../lib/map-areas';
 import { Area, getAreas, useAreas } from '../../lib/offline-maps';
 import {
@@ -200,18 +200,30 @@ export function AreaMap() {
     showing.current = spots;
     camera.current?.fitBounds(boxOf(spots), { padding, duration });
   };
+  const refit = useRef<ReturnType<typeof setTimeout>[]>([]);
   const onMapSize = (width: number, height: number) => {
     const was = mapSize.current;
     mapSize.current = { width, height };
     if (!was.width && !opened.current && !showing.current.length) showing.current = startSpots;
     if (!was.width || (Math.abs(was.width - width) < 2 && Math.abs(was.height - height) < 2))
       return;
-    if (showing.current.length) show(showing.current, 300);
+    // The map underneath takes its new size a moment after this, so fit it then, and once more
+    // in case it was slow.
+    refit.current.forEach(clearTimeout);
+    refit.current = [100, 600].map((ms) =>
+      setTimeout(() => {
+        if (showing.current.length) show(showing.current, 300);
+      }, ms),
+    );
   };
   // The map says where it is while it moves, but not always when a drag stops at its edge. So
   // wait for it to go quiet, then take the last word.
   const quiet = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(quiet.current), []);
+  const stopTimers = () => {
+    clearTimeout(quiet.current);
+    refit.current.forEach(clearTimeout);
+  };
+  useEffect(() => stopTimers, []);
   const onMapMove = (e: {
     nativeEvent: { center: number[]; bounds: number[]; userInteraction?: boolean };
   }) => {
@@ -245,9 +257,13 @@ export function AreaMap() {
   ];
 
   // Keeps up as you walk, once the phone has found you.
+  const lastFix = useRef(0);
   const following = useRef<(() => void) | undefined>(undefined);
   const follow = () => {
-    following.current ??= followMe(({ lon, lat }) => setMe([lon, lat]));
+    following.current ??= followMe(({ lon, lat }) => {
+      setMe([lon, lat]);
+      lastFix.current = Date.now();
+    });
   };
   // Find you quietly if you've said yes before.
   useEffect(() => {
@@ -258,7 +274,7 @@ export function AreaMap() {
       following.current = undefined;
     };
     if (!canLocateQuietly()) return leave;
-    locate(60000).then((fix) => {
+    locate(60000, JUST_NOW).then((fix) => {
       if (gone || !fix) return;
       const here: LonLat = [fix.lon, fix.lat];
       setMe(here);
@@ -279,7 +295,7 @@ export function AreaMap() {
   /** With no signal GPS can take a minute, so it keeps looking and the button shows it. */
   const findMe = async (): Promise<LonLat | null> => {
     setLooking(true);
-    const fix = await locate(60000);
+    const fix = await locate(60000, JUST_NOW);
     setLooking(false);
     if (fix) {
       const here: LonLat = [fix.lon, fix.lat];
@@ -401,10 +417,21 @@ export function AreaMap() {
       );
     return false;
   };
-  const walkTo = (to: Spot) => {
+  const walkTo = async (to: Spot) => {
     if (!canWalk()) return;
-    if (meHere) findWay({ at: meHere, name: 'from you' }, to);
-    else {
+    if (meHere) {
+      // Start from where you are now, not where you were a few minutes ago.
+      let at = meHere;
+      if (Date.now() - lastFix.current > JUST_NOW) {
+        setFinding(true);
+        const fix = await locate(8000, JUST_NOW);
+        if (fix && area && inside(area.bounds, [fix.lon, fix.lat])) {
+          at = [fix.lon, fix.lat];
+          setMe(at);
+        }
+      }
+      findWay({ at, name: 'from you' }, to);
+    } else {
       setPlan({ step: 'from', to });
       showing.current = [];
       camera.current?.flyTo({ center: to.at, zoom: 14, duration: 800 });
