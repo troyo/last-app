@@ -29,6 +29,7 @@ export const GEAR_SRC = {
   esfi: { by: 'Electrical Safety Foundation International (ESFI)', title: 'Generator safety', url: 'https://esfi.org/generator-safety' },
   illinois: { by: 'University of Illinois Extension', title: 'Generator safety', url: 'https://extension.illinois.edu/energy/generator-safety' },
   eweb: { by: 'Eugene Water & Electric Board (EWEB)', title: 'Generator sizing (PDF)', url: 'https://www.eweb.org/documents/emergency-preparedness/generator-sizing-considerations.pdf' },
+  hondaWatts: { by: 'Honda', title: 'Generator wattage guide', url: 'https://powerequipment.honda.com/generators/generator-wattage-estimation-guide' },
   oldHouse: { by: 'This Old House', title: 'Generator buying guide', url: 'https://www.thisoldhouse.com/electrical/23493931/generator-buying-guide' },
   hondaSmall: { by: 'Honda', title: 'Run times for a 2,200-watt inverter generator', url: 'https://direct.powerequipment.honda.com/generators/models/eu2200i' },
   hondaLarge: { by: 'Honda', title: 'Run times for a 7,000-watt inverter generator', url: 'https://direct.powerequipment.honda.com/generators/models/eu7000is' },
@@ -44,22 +45,24 @@ const mres = (people, days, each) => people * days * each;
 const cases = (n) => Math.ceil(n / MRE.perCase);
 const caseWord = (n) => `${n} case${n === 1 ? '' : 's'}`;
 
-// ---------- watts, from the EWEB sizing sheet ----------
+// ---------- watts ----------
+// From the EWEB sizing sheet, except the TV, microwave and window AC, which are Honda's figures.
+// Honda lists total starting watts, so its running watts are taken off here. The app's src/lib/calc.ts uses the same numbers.
 // id: [name, running watts, additional starting watts, ticked at first, wired into the house]
 export const WATTS = {
   fridge: ['Fridge with freezer', 700, 2200, true],
   lights: ['5 LED lights', 75, 0, true],
   phones: ['4 phone chargers', 80, 0, true],
   laptop: ['Laptop', 60, 0],
-  tv: ['TV', 400, 0],
+  tv: ['Flat TV (46 inch)', 200, 0],
   furnace: ['Furnace fan (1/3 hp)', 700, 1400, false, true],
   sump3: ['Sump pump (1/3 hp)', 800, 1300],
   sump2: ['Sump pump (1/2 hp)', 1050, 2200],
   well: ['Well pump (1/3 hp)', 1000, 2000, false, true],
-  microwave: ['Microwave (1,000 watts)', 1000, 0],
+  microwave: ['Microwave (sold as 1,000 watts)', 1500, 0],
   coffee: ['Coffee maker', 1000, 0],
   heater: ['Space heater', 1500, 0],
-  ac: ['Window AC (12,000 BTU)', 3250, 3950],
+  ac: ['Window AC (10,000 BTU)', 1500, 700],
   water: ['Electric water heater', 4500, 0, false, true],
 };
 const load = (ids) => {
@@ -293,7 +296,7 @@ export const GEAR_PAGES = [
       ['Can I run my furnace on a generator?', `The fan in a gas or oil furnace needs only about ${n0(WATTS.furnace[1])} watts to run, but most are wired into the house. An electrician needs to fit a transfer switch first. An electric furnace uses far more power than most portable generators can give.`],
       ['Is it bad to buy a generator that is too big?', 'It will work, but it burns more fuel, weighs more and is louder. In a long blackout, fuel is often the thing you run out of.'],
     ],
-    src: ['eweb', 'oldHouse', 'illinois', 'cpsc', 'esfi'],
+    src: ['eweb', 'hondaWatts', 'oldHouse', 'illinois', 'cpsc', 'esfi'],
     inline: ['Keep the safety steps where you can reach them', 'Last App has the generator, fuel and power outage guides saved on your iPhone, so they open in the dark with no Wi-Fi.'],
     side: 'Keep generator safety and power outage steps on your iPhone, where they open with no power and no internet.',
   },
