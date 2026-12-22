@@ -219,7 +219,7 @@ export default function ChecklistScreen() {
 
       {/* Says who the list was written for, or offers to tailor it. */}
       <Pressable
-        onPress={() => router.push('/home-edit?what=people')}
+        onPress={() => router.push(profile ? '/home-edit?what=people' : '/place')}
         style={[s.fit, { backgroundColor: t.soft }]}
       >
         <Ionicons name="location" size={18} color={t.accent} />

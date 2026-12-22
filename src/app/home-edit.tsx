@@ -3,7 +3,7 @@
 'use no memo';
 
 import { Ionicons } from '@expo/vector-icons';
-import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Choice, Counter, FormPage, Heading, Row, Rows } from '../components/blocks';
@@ -46,7 +46,8 @@ const TITLE: Record<What, string> = {
 export default function HomeEdit() {
   const { what = 'place' } = useLocalSearchParams<{ what?: What }>();
   const profile = getProfile();
-  if (!profile) return null;
+  // They skipped setup: there's nothing to change yet, so ask the questions instead.
+  if (!profile) return <Redirect href="/place" />;
   return (
     <>
       <Stack.Screen options={{ title: TITLE[what] }} />
