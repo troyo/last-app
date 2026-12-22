@@ -5,8 +5,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { Choice, Counter, FLOAT_BAR, FloatBar, Heading, Row, Rows } from '../components/blocks';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Choice, Counter, FormPage, Heading, Row, Rows } from '../components/blocks';
+import { Spread } from '../components/Book';
 import { Text } from '../components/ui';
 import { HAZARD_ART } from '../lib/art';
 import { HAZARDS } from '../lib/hazards';
@@ -78,36 +79,33 @@ function PlaceNow() {
     redraw((n) => n + 1);
   };
   return (
-    <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={s.wrap}>
-        <Rows>
-          <Row
-            art="where"
-            title={`${p.place[0].toUpperCase()}${p.place.slice(1)}`}
-            sub={CLIMATES[p.climate].title}
-            end={<Text style={{ color: t.accent, fontSize: 16, fontWeight: '800' }}>Change</Text>}
-            onPress={() => router.push('/home-edit?what=state')}
+    <FormPage split={3} label="Done" onPress={leave}>
+      <Rows>
+        <Row
+          art="where"
+          title={`${p.place[0].toUpperCase()}${p.place.slice(1)}`}
+          sub={CLIMATES[p.climate].title}
+          end={<Text style={{ color: t.accent, fontSize: 16, fontWeight: '800' }}>Change</Text>}
+          onPress={() => router.push('/home-edit?what=state')}
+        />
+      </Rows>
+      <Heading>What can happen there?</Heading>
+      <Text style={[s.lead, { color: t.text }]}>
+        Check what you want to be ready for. You know your area best.
+      </Text>
+      <Rows>
+        {HAZARDS.map((h) => (
+          <Choice
+            key={h.id}
+            many
+            art={HAZARD_ART[h.id]}
+            title={h.title}
+            on={p.hazards.includes(h.id)}
+            onPress={() => flip(h.id)}
           />
-        </Rows>
-        <Heading>What can happen there?</Heading>
-        <Text style={[s.lead, { color: t.text }]}>
-          Check what you want to be ready for. You know your area best.
-        </Text>
-        <Rows>
-          {HAZARDS.map((h) => (
-            <Choice
-              key={h.id}
-              many
-              art={HAZARD_ART[h.id]}
-              title={h.title}
-              on={p.hazards.includes(h.id)}
-              onPress={() => flip(h.id)}
-            />
-          ))}
-        </Rows>
-      </ScrollView>
-      <FloatBar label="Done" onPress={leave} />
-    </View>
+        ))}
+      </Rows>
+    </FormPage>
   );
 }
 
@@ -116,33 +114,31 @@ function People({ p }: { p: Profile }) {
   const [pets, setPets] = useState(p.pets);
   const [home, setHome] = useState<HomeType>(p.home);
   return (
-    <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={s.wrap}>
-        <Rows>
-          <Counter art="family" label="People" value={people} min={1} onChange={setPeople} />
-          <Counter art="pets" label="Pets" value={pets} onChange={setPets} />
-        </Rows>
-        <Heading>What kind of home?</Heading>
-        <Rows>
-          {(Object.keys(HOMES) as HomeType[]).map((k) => (
-            <Choice
-              key={k}
-              title={HOMES[k].title}
-              sub={HOMES[k].blurb}
-              on={home === k}
-              onPress={() => setHome(k)}
-            />
-          ))}
-        </Rows>
-      </ScrollView>
-      <FloatBar
-        label="Save"
-        onPress={() => {
-          saveProfile({ ...p, people, pets, home });
-          leave();
-        }}
-      />
-    </View>
+    <FormPage
+      split={1}
+      label="Save"
+      onPress={() => {
+        saveProfile({ ...p, people, pets, home });
+        leave();
+      }}
+    >
+      <Rows>
+        <Counter art="family" label="People" value={people} min={1} onChange={setPeople} />
+        <Counter art="pets" label="Pets" value={pets} onChange={setPets} />
+      </Rows>
+      <Heading>What kind of home?</Heading>
+      <Rows>
+        {(Object.keys(HOMES) as HomeType[]).map((k) => (
+          <Choice
+            key={k}
+            title={HOMES[k].title}
+            sub={HOMES[k].blurb}
+            on={home === k}
+            onPress={() => setHome(k)}
+          />
+        ))}
+      </Rows>
+    </FormPage>
   );
 }
 
@@ -150,32 +146,30 @@ function GoalPick({ p }: { p: Profile }) {
   const t = useTheme();
   const [goal, setGoal] = useState<Goal | undefined>(p.goal);
   return (
-    <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={s.wrap}>
-        <Text style={[s.lead, { color: t.text }]}>
-          How long do you want to be able to manage on your own?
-        </Text>
-        <Rows>
-          {(Object.keys(GOALS) as Goal[]).map((k) => (
-            <Choice
-              key={k}
-              title={GOALS[k].title}
-              sub={GOALS[k].blurb}
-              on={goal === k}
-              onPress={() => setGoal(k)}
-            />
-          ))}
-        </Rows>
-      </ScrollView>
-      <FloatBar
-        label="Save"
-        disabled={!goal}
-        onPress={() => {
-          saveProfile({ ...p, goal });
-          leave();
-        }}
-      />
-    </View>
+    <FormPage
+      split={1}
+      label="Save"
+      disabled={!goal}
+      onPress={() => {
+        saveProfile({ ...p, goal });
+        leave();
+      }}
+    >
+      <Text style={[s.lead, { color: t.text }]}>
+        How long do you want to be able to manage on your own?
+      </Text>
+      <Rows>
+        {(Object.keys(GOALS) as Goal[]).map((k) => (
+          <Choice
+            key={k}
+            title={GOALS[k].title}
+            sub={GOALS[k].blurb}
+            on={goal === k}
+            onPress={() => setGoal(k)}
+          />
+        ))}
+      </Rows>
+    </FormPage>
   );
 }
 
@@ -229,7 +223,8 @@ function StatePick({ p }: { p: Profile }) {
     </Rows>
   );
   return (
-    <ScrollView
+    <Spread
+      split={1}
       contentContainerStyle={[s.wrap, { paddingBottom: 40 }]}
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
@@ -276,7 +271,7 @@ function StatePick({ p }: { p: Profile }) {
           No state by that name. Check the spelling.
         </Text>
       )}
-    </ScrollView>
+    </Spread>
   );
 }
 
@@ -284,43 +279,41 @@ function Weather({ p }: { p: Profile }) {
   const [winter, setWinter] = useState<Winter | null>(null);
   const [summer, setSummer] = useState<Summer | null>(null);
   return (
-    <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={s.wrap}>
-        <Heading>What are your winters like?</Heading>
-        <Rows>
-          {(Object.keys(WINTERS) as Winter[]).map((k) => (
-            <Choice key={k} title={WINTERS[k]} on={winter === k} onPress={() => setWinter(k)} />
-          ))}
-        </Rows>
-        <Heading>And your summers?</Heading>
-        <Rows>
-          {(Object.keys(SUMMERS) as Summer[]).map((k) => (
-            <Choice key={k} title={SUMMERS[k]} on={summer === k} onPress={() => setSummer(k)} />
-          ))}
-        </Rows>
-      </ScrollView>
-      <FloatBar
-        label="Save"
-        disabled={!winter || !summer}
-        onPress={() => {
-          if (!winter || !summer) return;
-          const climate = climateFrom(winter, summer);
-          saveProfile({
-            ...p,
-            place: 'your area',
-            state: undefined,
-            climate,
-            hazards: likelyHazards(climate),
-          });
-          router.dismissTo('/home-edit?what=place');
-        }}
-      />
-    </View>
+    <FormPage
+      split={2}
+      label="Save"
+      disabled={!winter || !summer}
+      onPress={() => {
+        if (!winter || !summer) return;
+        const climate = climateFrom(winter, summer);
+        saveProfile({
+          ...p,
+          place: 'your area',
+          state: undefined,
+          climate,
+          hazards: likelyHazards(climate),
+        });
+        router.dismissTo('/home-edit?what=place');
+      }}
+    >
+      <Heading>What are your winters like?</Heading>
+      <Rows>
+        {(Object.keys(WINTERS) as Winter[]).map((k) => (
+          <Choice key={k} title={WINTERS[k]} on={winter === k} onPress={() => setWinter(k)} />
+        ))}
+      </Rows>
+      <Heading>And your summers?</Heading>
+      <Rows>
+        {(Object.keys(SUMMERS) as Summer[]).map((k) => (
+          <Choice key={k} title={SUMMERS[k]} on={summer === k} onPress={() => setSummer(k)} />
+        ))}
+      </Rows>
+    </FormPage>
   );
 }
 
 const s = StyleSheet.create({
-  wrap: { paddingHorizontal: 18, paddingTop: 10, gap: 12, paddingBottom: FLOAT_BAR + 20 },
+  wrap: { paddingHorizontal: 18, paddingTop: 10, gap: 12 },
   lead: { fontSize: 17, lineHeight: 24 },
   state: { flexDirection: 'row', alignItems: 'center', minHeight: 54, paddingVertical: 8 },
   find: {

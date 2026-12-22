@@ -161,7 +161,13 @@ export default function Home() {
       width={book ? pages.left - BOOK_EDGE - SPINE : undefined}
       light={focused && !book && !below}
     >
-      <View style={{ paddingHorizontal: 18, paddingTop: clear + 14 }}>
+      <View
+        style={{
+          paddingLeft: 18 + (book ? 0 : insets.left),
+          paddingRight: 18 + (book ? 0 : insets.right),
+          paddingTop: clear + 14,
+        }}
+      >
         <View style={s.head}>
           <Text accessibilityRole="header" style={s.hello}>
             {greeting()}
@@ -464,14 +470,15 @@ export default function Home() {
     );
 
   return (
-    <TabPage tab="index">
+    <TabPage tab="index" wide>
       <ScrollView
         ref={scroller}
         style={{ flex: 1 }}
-        // iPhone adds the room for the clock and the tab bar itself. "always" is needed because
+        // iPhone adds the room for the clock and the tab bar itself. It has to be asked for because
         // the page's backdrop sits ahead of this list, and iOS only does it on its own for a
-        // screen's first scroll view.
-        contentInsetAdjustmentBehavior="always"
+        // screen's first scroll view. Up and down only: at the sides (a closed folding phone's
+        // camera column) the picture runs through and the words keep clear by themselves.
+        contentInsetAdjustmentBehavior="scrollableAxes"
         // Lets the Home tab's jump to the top reach the room above zero.
         scrollToOverflowEnabled
         onScroll={(e) => {
@@ -492,7 +499,9 @@ export default function Home() {
             },
           ]}
         >
-          <View style={s.page}>
+          <View
+            style={[s.page, { paddingLeft: 18 + insets.left, paddingRight: 18 + insets.right }]}
+          >
             {first}
             {more}
           </View>

@@ -432,11 +432,17 @@ export function PageTitle(props: { children: ReactNode; style?: StyleProp<TextSt
 //
 // `tab` is the page's own name: swipe left or right anywhere on it for the tab beside it.
 // The map leaves it out, because a swipe there moves the map.
-export function TabPage({ children, tab }: { children: ReactNode; tab?: TabName }) {
+export function TabPage(props: {
+  children: ReactNode;
+  tab?: TabName;
+  /** The page runs edge to edge and keeps its own words clear of the sides. */
+  wide?: boolean;
+}) {
+  const { children, tab, wide } = props;
   const { left, right } = useSafeAreaInsets();
   const book = useBook();
   const page = (
-    <View style={[{ flex: 1 }, !book && { paddingLeft: left, paddingRight: right }]}>
+    <View style={[{ flex: 1 }, !book && !wide && { paddingLeft: left, paddingRight: right }]}>
       {children}
     </View>
   );

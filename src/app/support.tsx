@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { ComponentRef, ReactNode, useRef, useState } from 'react';
@@ -13,6 +14,7 @@ import {
   View,
 } from 'react-native';
 import { Choice, FLOAT_BAR, FloatBar, Heading, Row, Rows } from '../components/blocks';
+import { Spread, useBook } from '../components/Book';
 import { KeyboardPage, useBoxInView } from '../components/KeyboardPage';
 import { Button, Card, ColorIcon, Text } from '../components/ui';
 import type { Art } from '../lib/art';
@@ -81,7 +83,7 @@ function Fixes() {
   const t = useTheme();
   const [open, setOpen] = useState(-1);
   return (
-    <ScrollView contentContainerStyle={[s.wrap, { paddingBottom: 40 }]}>
+    <Spread split={2} contentContainerStyle={[s.wrap, { paddingBottom: 40 }]}>
       <Heading>Quick fixes</Heading>
       <Rows>
         {FIXES.map((f, i) => (
@@ -116,7 +118,7 @@ function Fixes() {
           onPress={() => router.push('/support?write=1')}
         />
       </Rows>
-    </ScrollView>
+    </Spread>
   );
 }
 
@@ -156,11 +158,14 @@ function Write() {
     }
   };
 
+  // One page even when the phone is open: a letter reads top to bottom. Clear of the camera side.
+  const book = useBook();
+  const { left, right } = useSafeAreaInsets();
   const page = (body: ReactNode) => (
-    <>
+    <View style={[{ flex: 1 }, book && { paddingLeft: left, paddingRight: right }]}>
       <Stack.Screen options={{ title: 'Write to us' }} />
       {body}
-    </>
+    </View>
   );
   if (state === 'sent')
     return page(

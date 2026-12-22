@@ -27,6 +27,7 @@ import {
   PageTitle,
   Text,
 } from './ui';
+import { Book, BookPage, useBook } from './Book';
 import type { Art } from '../lib/art';
 import { SHOW_ME } from '../lib/show-me';
 import { useTextScale } from '../lib/text-scale';
@@ -451,6 +452,55 @@ export function HelpButton(props: {
 export const FLOAT_BAR = 130;
 
 /** The one thing to do on this page, floating over it so nobody has to scroll to find it. */
+/**
+ * A page of questions with its button always in sight. Open like a book, the first `split`
+ * things sit on the left page, and the rest on the right with the button under them.
+ */
+export function FormPage(props: {
+  children: ReactNode;
+  split: number;
+  label: string;
+  note?: string;
+  disabled?: boolean;
+  onPress: () => void;
+}) {
+  const t = useTheme();
+  const book = useBook();
+  const { children, split, label, note, disabled, onPress } = props;
+  if (!book)
+    return (
+      <View style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={s.form}>{children}</ScrollView>
+        <FloatBar label={label} note={note} disabled={disabled} onPress={onPress} />
+      </View>
+    );
+  const all = Children.toArray(children);
+  return (
+    <Book
+      left={
+        <BookPage safe={false} contentContainerStyle={{ gap: 12 }}>
+          {all.slice(0, split)}
+        </BookPage>
+      }
+      right={
+        <BookPage
+          safe={false}
+          automaticallyAdjustKeyboardInsets
+          contentContainerStyle={{ gap: 12 }}
+        >
+          {all.slice(split)}
+          {!!note && (
+            <Text style={{ color: t.text, fontSize: 17, fontWeight: '800', lineHeight: 23 }}>
+              {note}
+            </Text>
+          )}
+          <Button label={label} disabled={disabled} onPress={onPress} />
+        </BookPage>
+      }
+    />
+  );
+}
+
 export function FloatBar(props: {
   label: string;
   onPress: () => void;
@@ -554,6 +604,7 @@ export function Sheet(props: { open: boolean; onClose: () => void; children: Rea
 }
 
 const s = StyleSheet.create({
+  form: { paddingHorizontal: 18, paddingTop: 10, gap: 12, paddingBottom: FLOAT_BAR + 20 },
   floatWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 12 },
   float: {
     borderRadius: 36,
