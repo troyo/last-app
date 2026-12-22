@@ -240,7 +240,7 @@ export const PREP_PAGES = [
         '<b>Stay warm or cool.</b> In the cold, pick one room, close the doors and layer up. In the heat, drink water and stay low and shaded. <a href="{warm}">How to stay warm with no heat</a>.',
         '<b>Cook outside,</b> on a grill or camp stove, well away from doors and windows. <a href="{cook}">How to cook with no power</a>.',
         '<b>Check on neighbors,</b> most of all anyone older or living alone.',
-        '<b>Running a generator?</b> Keep it outside, at least 20 feet from the house, with the exhaust pointed away from doors and windows. <a href="{generator}">How to run a generator safely</a>.',
+        '<b>Running a generator?</b> Keep it outside, at least 20 feet from the house, with the exhaust pointed away from doors and windows. <a href="{generator}">How to run a generator safely</a>, and <a href="/prep/what-size-generator-do-i-need/">what size generator you need</a>.',
       ] },
       { h: 'When the power comes back', kind: 'steps', items: [
         '<b>Check the food.</b> Throw out meat, milk, eggs and leftovers that were in a fridge without power for more than 4 hours and are no longer cold. Frozen food that still has ice crystals or feels fridge-cold can be cooked or frozen again. Check with the <a href="/tools/power-outage-food-safety/">power outage food checker</a>.',
