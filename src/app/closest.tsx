@@ -2,12 +2,13 @@
 // places ship inside the app and the arrow is the phone's own compass, so it needs no map, no
 // signal and no internet.
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Heading, PhotoTile, Row, Rows, Tiles, guidePicture } from '../components/blocks';
 import { Spread } from '../components/Book';
 import { Arrow, bearingTo, WayArrow } from '../components/HelpArrow';
+import { MyPlaces } from '../components/MyPlaces';
 import { Button, Card, Text } from '../components/ui';
 import type { Art } from '../lib/art';
 import { useHeading } from '../lib/compass';
@@ -22,6 +23,8 @@ import {
   placeById,
   PlaceKind,
 } from '../lib/places-db';
+import { artOf, useMyPlaces } from '../lib/my-places';
+import { useAreas } from '../lib/offline-maps';
 import { getProfile, findState } from '../lib/place';
 import { useTheme } from '../lib/theme';
 
@@ -37,7 +40,15 @@ const ART: Partial<Record<PlaceKind, Art>> = {
   water: 'jug',
 };
 type LonLat = [number, number];
-type Spot = Nearby & { art: Art; kind: PlaceKind; bearing: number };
+/** Somewhere the arrow can point: a place on the built-in list, or one they saved (no kind). */
+type Spot = Omit<Nearby, 'id' | 'kind'> & { art: Art; kind?: PlaceKind; bearing: number };
+
+// Closer than this the phone can't tell you apart from the place, so the arrow would only spin.
+const THERE = 60 / 5280;
+const farWords = (p: Spot) =>
+  p.miles < 0.1
+    ? `${Math.max(60, Math.round((p.miles * 5280) / 10) * 10)} feet ${p.direction}`
+    : `${formatMiles(p.miles)} ${p.direction}`;
 
 const ahead = (a: number) => a < 25 || a > 335;
 
@@ -69,7 +80,9 @@ export default function Closest() {
   );
   const [picked, setPicked] = useState<PlaceKind | null>(null);
   // One place picked on a map, by its id. Otherwise the closest hospital.
-  const { to } = useLocalSearchParams<{ to?: string }>();
+  const { to, my } = useLocalSearchParams<{ to?: string; my?: string }>();
+  const saved = useMyPlaces().find((p) => p.id === my);
+  const { areas } = useAreas();
 
   const find = () => {
     setState('looking');
@@ -117,11 +130,25 @@ export default function Closest() {
       bearing: bearingTo(me, at),
     };
   }, [to, me]);
-  const main = (picked ? spots.find((p) => p.kind === picked) : asked) ?? spots[0];
+  const mine = useMemo<Spot | undefined>(() => {
+    if (!saved || !me) return undefined;
+    const at: LonLat = [saved.lon, saved.lat];
+    return {
+      name: saved.name,
+      lon: saved.lon,
+      lat: saved.lat,
+      art: artOf(saved),
+      miles: milesBetween(me, at),
+      direction: directionTo(me, at),
+      bearing: bearingTo(me, at),
+    };
+  }, [saved, me]);
+  const main = (picked ? spots.find((p) => p.kind === picked) : (mine ?? asked)) ?? spots[0];
+  const there = !!main && main.miles < THERE;
   const live = heading !== null && !missing;
   // With no compass the arrow still helps: up is north.
   const turn = (p: Spot) => (p.bearing - (live ? heading : 0) + 360) % 360;
-  const nameOf = (p: Spot) => p.name || kindOf(p.kind)!.one;
+  const nameOf = (p: Spot) => p.name || (p.kind ? kindOf(p.kind)!.one : '');
   const st = findState(getProfile()?.state);
 
   const openMap = (p: Spot) =>
@@ -130,20 +157,41 @@ export default function Closest() {
       params: {
         lon: p.lon,
         lat: p.lat,
-        kind: p.kind,
+        ...(p.kind ? { kind: p.kind } : { my }),
         fromLon: me?.[0],
         fromLat: me?.[1],
         fromWords: 'from you',
       },
     });
 
+  // A saved place has nothing to show on a map that isn't saved.
+  const onMap =
+    !!main &&
+    (!!main.kind ||
+      areas.some(
+        ({ state: st, bounds: b }) =>
+          st === 'done' &&
+          main.lon >= b[0] &&
+          main.lon <= b[2] &&
+          main.lat >= b[1] &&
+          main.lat <= b[3],
+      ));
+  const way = !main
+    ? ''
+    : there
+      ? 'You’re here'
+      : live
+        ? turnWords(turn(main))
+        : `Go ${main.direction}`;
+
   return (
     <Spread contentContainerStyle={s.wrap} split={2}>
+      <Stack.Screen options={{ title: saved ? 'Follow the arrow' : 'Closest help' }} />
       {main ? (
         <Card style={s.main}>
           <View
             accessible
-            accessibilityLabel={`${live ? turnWords(turn(main)) : `Go ${main.direction}`}. ${nameOf(main)}, ${formatMiles(main.miles)} ${main.direction}`}
+            accessibilityLabel={`${way}. ${nameOf(main)}, ${farWords(main)}`}
             style={{ alignItems: 'center', gap: 4 }}
           >
             <Text style={[s.name, { color: t.text }]}>{nameOf(main)}</Text>
@@ -151,15 +199,17 @@ export default function Closest() {
               art={main.art}
               turn={turn(main)}
               heading={live ? heading : 0}
-              facing={live && ahead(turn(main))}
+              facing={there || (live && ahead(turn(main)))}
             />
             <Text style={{ color: t.text, fontSize: 28, fontWeight: '800', lineHeight: 34 }}>
-              {live ? turnWords(turn(main)) : `Go ${main.direction}`}
+              {way}
             </Text>
             <Text style={{ color: t.text, fontSize: 17, lineHeight: 23, textAlign: 'center' }}>
-              {[`${formatMiles(main.miles)} ${main.direction}`, walkWords(main.miles)]
-                .filter(Boolean)
-                .join(', ')}
+              {there
+                ? 'Look around. It should be within sight.'
+                : main.miles < 0.1
+                  ? farWords(main)
+                  : [farWords(main), walkWords(main.miles)].filter(Boolean).join(', ')}
             </Text>
           </View>
         </Card>
@@ -185,7 +235,9 @@ export default function Closest() {
             <>
               <Ionicons name="navigate" size={46} color={t.accent} />
               <Text style={[s.name, { color: t.text }]}>
-                {state === 'failed' ? 'Still can’t find you' : 'Point me to the closest hospital'}
+                {state === 'failed'
+                  ? 'Still can’t find you'
+                  : `Point me to ${saved ? saved.name : 'the closest hospital'}`}
               </Text>
               <Text style={[s.say, { color: t.text }]}>
                 {state === 'failed'
@@ -210,7 +262,7 @@ export default function Closest() {
       )}
       {spots.length > 1 && (
         <View style={{ gap: 12 }}>
-          <Heading>Also close</Heading>
+          <Heading>{main && !main.kind ? 'Closest help' : 'Also close'}</Heading>
           <Rows>
             {spots
               .filter((p) => p !== main)
@@ -219,17 +271,31 @@ export default function Closest() {
                   key={p.kind}
                   art={p.art}
                   title={nameOf(p)}
-                  sub={`${kindOf(p.kind)!.one}, ${formatMiles(p.miles)} ${p.direction}`}
+                  sub={`${kindOf(p.kind!)!.one}, ${formatMiles(p.miles)} ${p.direction}`}
                   end={<Arrow turn={turn(p)} size={36} color={t.accent} />}
-                  onPress={() => setPicked(p.kind)}
+                  onPress={() => setPicked(p.kind ?? null)}
                 />
               ))}
           </Rows>
         </View>
       )}
-      {!!main && (
+      {!!main && onMap && (
         <Button label="See it on the map" kind="secondary" onPress={() => openMap(main)} />
       )}
+      {!!saved && main === mine && (
+        <Button
+          label={`Change ${saved.name}`}
+          kind="secondary"
+          onPress={() => router.push({ pathname: '/save-place', params: { id: saved.id } })}
+        />
+      )}
+      <View style={{ gap: 12 }}>
+        <MyPlaces
+          me={me}
+          not={main && main === mine ? my : undefined}
+          turn={(bearing) => (bearing - (live ? heading : 0) + 360) % 360}
+        />
+      </View>
       {!main && !!st && state !== 'looking' && (
         <Button
           label="Save a full map"

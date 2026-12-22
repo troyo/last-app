@@ -15,6 +15,7 @@ import {
 import type { Art } from '../lib/art';
 import { FREE_MAPS } from '../lib/map-limit';
 import { ArrowRow } from './HelpArrow';
+import { MyPlaces } from './MyPlaces';
 import { useTier } from '../lib/purchases';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { closestFirst, labelArea, middleOf } from '../lib/area-names';
@@ -218,6 +219,7 @@ export function MapsScreen() {
   // Neither needs a saved map, so they come before anything that does.
   const arrow = (
     <>
+      <MyPlaces me={me} />
       <Heading>No map? No signal?</Heading>
       <Rows>
         <ArrowRow me={me} to={me ? quick[0]?.place : undefined} />

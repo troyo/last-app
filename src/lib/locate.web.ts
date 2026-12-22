@@ -26,3 +26,20 @@ export function followMe(onMove: (fix: Fix) => void): () => void {
   );
   return () => navigator.geolocation.clearWatch(id);
 }
+
+export type Sharp = Fix & { off: number };
+
+export function pinDown(onFix: (fix: Sharp) => void, onRefused: () => void): () => void {
+  if (typeof navigator === 'undefined' || !navigator.geolocation) return () => {};
+  const id = navigator.geolocation.watchPosition(
+    (pos) =>
+      onFix({
+        lat: pos.coords.latitude,
+        lon: pos.coords.longitude,
+        off: pos.coords.accuracy || 0,
+      }),
+    onRefused,
+    { enableHighAccuracy: true },
+  );
+  return () => navigator.geolocation.clearWatch(id);
+}

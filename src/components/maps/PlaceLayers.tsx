@@ -1,5 +1,6 @@
 import { GeoJSONSource, Images, Layer } from '@maplibre/maplibre-react-native';
 import { useMemo } from 'react';
+import type { MyPlace } from '../../lib/my-places';
 import { Place, toFeatures } from '../../lib/places-db';
 
 /* eslint-disable @typescript-eslint/no-require-imports */
@@ -112,6 +113,63 @@ export function PlaceLayers(props: {
         />
       </GeoJSONSource>
     </>
+  );
+}
+
+/** The places they saved themselves: an orange dot with its name, unlike any pin on the list. */
+export function MyPins(props: {
+  places: MyPlace[];
+  labels: boolean;
+  onPress: (id: string) => void;
+}) {
+  const data = useMemo<GeoJSON.FeatureCollection>(
+    () => ({
+      type: 'FeatureCollection',
+      features: props.places.map((p) => ({
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
+        properties: { mine: p.id, name: p.name },
+      })),
+    }),
+    [props.places],
+  );
+  return (
+    <GeoJSONSource
+      id="my-places"
+      data={data}
+      onPress={(e: Press) => {
+        const id = e.nativeEvent.features?.[0]?.properties?.mine;
+        if (id) props.onPress(String(id));
+      }}
+      hitbox={{ top: 14, right: 14, bottom: 14, left: 14 }}
+    >
+      <Layer
+        id="my-places-dot"
+        type="circle"
+        paint={{
+          'circle-radius': 11,
+          'circle-color': '#E8641B',
+          'circle-stroke-color': '#FFFFFF',
+          'circle-stroke-width': 4,
+        }}
+      />
+      {props.labels && (
+        <Layer
+          id="my-places-names"
+          type="symbol"
+          layout={{
+            'text-field': ['get', 'name'],
+            'text-font': ['Noto Sans Bold'],
+            'text-size': 15,
+            'text-variable-anchor': ['top', 'bottom', 'left', 'right'],
+            'text-radial-offset': 1.2,
+            'text-justify': 'auto',
+            'text-max-width': 9,
+          }}
+          paint={NAME}
+        />
+      )}
+    </GeoJSONSource>
   );
 }
 

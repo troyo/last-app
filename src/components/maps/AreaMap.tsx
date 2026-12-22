@@ -33,6 +33,7 @@ import {
   formatMiles,
   helpAround,
   kindOf,
+  directionTo,
   milesBetween,
   Nearby,
   nearest,
@@ -41,6 +42,7 @@ import {
   PlaceKind,
   placeName,
 } from '../../lib/places-db';
+import { artOf, MyPlace, setPickedSpot, useMyPlaces } from '../../lib/my-places';
 import { useTheme } from '../../lib/theme';
 import { WalkRoute, walkTime } from '../../lib/walk-graph';
 import { useWalkState, useWarmWalk, walkRoute } from '../../lib/walk-routes';
@@ -48,7 +50,7 @@ import { Choice, Row, Tiles } from '../blocks';
 import { useBook } from '../Book';
 import { AppIcon, Button, Text, Tile } from '../ui';
 import { MapSwitcher } from './MapSwitcher';
-import { MapPictures, PlaceLayers } from './PlaceLayers';
+import { MapPictures, MyPins, PlaceLayers } from './PlaceLayers';
 import { addWalking, WalkLine } from './WalkLine';
 import { WalkPanel } from './WalkPanel';
 
@@ -113,6 +115,10 @@ export function AreaMap() {
     fromLon?: string;
     fromLat?: string;
     fromWords?: string;
+    /** Only here to put a pin on a spot, for the page that asked. */
+    pick?: string;
+    /** One of their own saved places. */
+    my?: string;
   }>();
   const camera = useRef<CameraRef>(null);
   const map = useRef<MapRef>(null);
@@ -158,6 +164,10 @@ export function AreaMap() {
     if (!point || !kind) return null;
     return nearest(point, kind, 1, 2)[0]?.id ?? null;
   });
+
+  const myPlaces = useMyPlaces();
+  const [mineId, setMineId] = useState(params.my);
+  const mine = myPlaces.find((p) => p.id === mineId);
 
   // The closest of each, for the first page.
   const closest = useMemo(
@@ -334,8 +344,17 @@ export function AreaMap() {
     show([here]);
   };
 
+  const openMine = (p: MyPlace) => {
+    opened.current = true;
+    setKind(null);
+    setMore(false);
+    setMoved(false);
+    setMineId(p.id);
+    show([from, [p.lon, p.lat]]);
+  };
   const openKind = (k: PlaceKind) => {
     opened.current = true;
+    setMineId(undefined);
     setMore(false);
     setMoved(false);
     setKind(k);
@@ -345,6 +364,7 @@ export function AreaMap() {
   };
   const pick = (p: Place) => {
     opened.current = true;
+    setMineId(undefined);
     setMoved(false);
     setMore(false);
     setKind(p.kind);
@@ -353,6 +373,7 @@ export function AreaMap() {
   };
   const home = () => {
     setKind(null);
+    setMineId(undefined);
     setMore(false);
     setMoved(false);
     show(
@@ -394,7 +415,9 @@ export function AreaMap() {
   } | null>(null);
   // Picking a spot by moving the map under a pin: where to go, or, when GPS can't find you,
   // where you're starting.
-  const [plan, setPlan] = useState<{ step: 'to' } | { step: 'from'; to: Spot } | null>(null);
+  const [plan, setPlan] = useState<
+    { step: 'to' } | { step: 'save' } | { step: 'from'; to: Spot } | null
+  >(params.pick ? { step: 'save' } : null);
   const [finding, setFinding] = useState(false);
 
   const findWay = async (start: Spot, to: Spot) => {
@@ -478,6 +501,12 @@ export function AreaMap() {
     if (p) pick(p);
   };
 
+  const onMinePress = (id: string) => {
+    if (plan || route) return;
+    const p = myPlaces.find((x) => x.id === id);
+    if (p) openMine(p);
+  };
+
   // Near the edge of a saved map, part of the screen shows ground that isn't saved. Only worth
   // saying once someone has moved the map there themselves.
   const past = (() => {
@@ -500,13 +529,14 @@ export function AreaMap() {
   const here = plain ? labelArea(boxAround(center, 4) as Bounds) : undefined;
 
   const shown: Place[] = kind ? found : [];
-  const main: Place[] = more
-    ? []
-    : kind
-      ? picked
-        ? [picked]
-        : []
-      : closest.flatMap((c) => (c.place ? [c.place] : []));
+  const main: Place[] =
+    more || mine
+      ? []
+      : kind
+        ? picked
+          ? [picked]
+          : []
+        : closest.flatMap((c) => (c.place ? [c.place] : []));
   const startSpots = point
     ? [from, point]
     : firstSpots(
@@ -590,7 +620,23 @@ export function AreaMap() {
   );
 
   let panel: ReactNode;
-  if (plan) {
+  if (plan?.step === 'save')
+    panel = (
+      <>
+        {title('Where is it?', () => router.back())}
+        {note('Move the map until the pin sits on the spot.')}
+        <Button
+          label="Put the pin here"
+          onPress={() =>
+            underPin().then((at) => {
+              setPickedSpot(at);
+              router.back();
+            })
+          }
+        />
+      </>
+    );
+  else if (plan) {
     const to = plan.step === 'from' ? plan.to : null;
     panel = (
       <>
@@ -613,6 +659,17 @@ export function AreaMap() {
             onPress={() => startFromGps(to)}
           />
         )}
+        {!to && (
+          <Button
+            label="Save this spot"
+            kind="secondary"
+            onPress={() =>
+              underPin().then(([lon, lat]) =>
+                router.push({ pathname: '/save-place', params: { lon, lat } }),
+              )
+            }
+          />
+        )}
       </>
     );
   } else if (route)
@@ -623,7 +680,8 @@ export function AreaMap() {
         fromWords={route.words}
         onClose={() => {
           setRoute(null);
-          if (picked) show([from, [picked.lon, picked.lat]]);
+          if (mine) show([from, [mine.lon, mine.lat]]);
+          else if (picked) show([from, [picked.lon, picked.lat]]);
           else home();
         }}
       />
@@ -652,6 +710,17 @@ export function AreaMap() {
         </Tiles>
         <View>
           {lines([
+            ...myPlaces
+              .filter((p) => !area || inside(area.bounds, [p.lon, p.lat]))
+              .map((p) => (
+                <Row
+                  key={p.id}
+                  art={artOf(p)}
+                  title={p.name}
+                  sub="A place you saved"
+                  onPress={() => openMine(p)}
+                />
+              )),
             <Row
               key="water"
               art="jug"
@@ -665,9 +734,8 @@ export function AreaMap() {
                     key="spot"
                     art="where"
                     title="Any spot on the map"
-                    sub="Point to it, then walk there"
+                    sub="Walk there, or save it"
                     onPress={() => {
-                      if (!canWalk()) return;
                       setMore(false);
                       showing.current = [];
                       setPlan({ step: 'to' });
@@ -677,6 +745,34 @@ export function AreaMap() {
               : []),
           ])}
         </View>
+      </>
+    );
+  else if (mine)
+    panel = (
+      <>
+        {title(mine.name, home)}
+        {note(
+          `${formatMiles(milesBetween(from, [mine.lon, mine.lat]))} ${directionTo(from, [mine.lon, mine.lat])}${meHere ? '' : ` ${params.fromWords ?? 'from the middle of the map'}`}`,
+        )}
+        {area && (
+          <Button
+            label={
+              finding
+                ? 'Finding a way…'
+                : walk.state === 'building'
+                  ? `Saving directions, ${walk.percent}%`
+                  : 'Walk there'
+            }
+            disabled={finding || walk.state === 'building'}
+            onPress={() => walkTo({ at: [mine.lon, mine.lat], name: mine.name })}
+          />
+        )}
+        <Row
+          art="compass"
+          title={area ? 'Follow an arrow instead' : 'Follow the arrow'}
+          sub="Turns with you, no streets needed"
+          onPress={() => router.push({ pathname: '/closest', params: { my: mine.id } })}
+        />
       </>
     );
   else if (kind)
@@ -869,10 +965,13 @@ export function AreaMap() {
           </GeoJSONSource>
           <PlaceLayers
             places={route || plan ? [] : shown}
-            main={route ? (route.place ? [route.place] : []) : plan?.step === 'to' ? [] : main}
+            main={
+              route ? (route.place ? [route.place] : []) : plan && plan.step !== 'from' ? [] : main
+            }
             labels={!plain}
             onPress={onPlacePress}
           />
+          <MyPins places={plan ? [] : myPlaces} labels={!plain} onPress={onMinePress} />
           {me && <UserLocation />}
         </Map>
         {plan && (
@@ -986,7 +1085,11 @@ export function AreaMap() {
         me={me}
         onPick={(a) => {
           setSwitchOpen(false);
-          if (a.id !== area?.id) router.replace({ pathname: '/map-view', params: { area: a.id } });
+          if (a.id !== area?.id)
+            router.replace({
+              pathname: '/map-view',
+              params: { area: a.id, ...(params.pick && { pick: '1' }) },
+            });
         }}
       />
     </View>

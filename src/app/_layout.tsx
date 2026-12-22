@@ -168,6 +168,7 @@ export default function RootLayout() {
             <Stack.Screen name="cards/[id]" options={{ title: '' }} />
             <Stack.Screen name="power-out" options={{ headerShown: false, title: 'Power’s out' }} />
             <Stack.Screen name="closest" options={{ title: 'Closest help' }} />
+            <Stack.Screen name="save-place" options={{ title: 'Save a place' }} />
             <Stack.Screen name="tools/index" options={{ title: 'Tools' }} />
             <Stack.Screen name="tools/[id]" options={{ title: 'Tools' }} />
             <Stack.Screen name="packs" options={{ title: 'My library' }} />

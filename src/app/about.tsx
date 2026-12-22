@@ -8,7 +8,7 @@ import { useTheme } from '../lib/theme';
 const OFFLINE = [
   'Every guide you’ve saved',
   'Maps you’ve saved, with walking directions',
-  'The arrow to the closest hospital, shelter or water',
+  'The arrow to the closest hospital, shelter or water, or to a place you saved',
   'Ask, your plan, your lists and every tool',
 ];
 const ONLINE = ['Saving more guides or a new map', 'Buying Unlimited', 'Writing to us'];

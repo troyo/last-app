@@ -195,3 +195,50 @@ export function followMe(onMove: (fix: Fix) => void): () => void {
     return () => {};
   }
 }
+
+/** Where you are, and how many meters that could be off by. */
+export type Sharp = Fix & { off: number };
+
+/**
+ * For saving the spot you stand on. locate() is happy with a rough fix, but a car saved a mile
+ * away is worse than none, so this keeps listening and hands over each one as it gets sharper.
+ */
+export function pinDown(onFix: (fix: Sharp) => void, onRefused: () => void): () => void {
+  let gone = false;
+  let stop: (() => void) | undefined;
+  let nudge: ReturnType<typeof setTimeout> | undefined;
+  let best: { off: number; when: number } | null = null;
+  const onUpdate = (p: Position) => {
+    const fix = toFix(p);
+    if (gone || !fix || stale(p, JUST_NOW)) return;
+    const off = fuzz(p);
+    // A rougher one is only news when the last good one is getting old: they may have moved.
+    if (best && off > best.off + 5 && Date.now() - best.when < 15000) return;
+    best = { off, when: Date.now() };
+    rememberGranted();
+    onFix({ ...fix, off });
+  };
+  (async () => {
+    try {
+      const ok = await allowed();
+      if (gone) return;
+      if (!ok) return onRefused();
+      const saved = (await LocationManager.getCurrentPosition()) as Position | undefined;
+      if (gone) return;
+      if (saved) onUpdate(saved);
+      stop = listen(onUpdate);
+      nudge = setTimeout(() => {
+        if (gone || best) return;
+        LocationManager.stop();
+        setTimeout(() => LocationManager.start(), 500);
+      }, 3000);
+    } catch {
+      if (!gone) onRefused();
+    }
+  })();
+  return () => {
+    gone = true;
+    clearTimeout(nudge);
+    stop?.();
+  };
+}
