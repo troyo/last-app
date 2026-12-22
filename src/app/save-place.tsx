@@ -1,9 +1,10 @@
 // "Save a place": home, the car, a campsite. What it is, where it is, done. The arrow on Closest
 // help takes you back to it with no signal and no map.
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { ComponentRef, useEffect, useRef, useState } from 'react';
 import { Alert, Linking, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Choice, FLOAT_BAR, FloatBar, Heading, Rows, Tiles } from '../components/blocks';
+import { KeyboardPage, useBoxInView } from '../components/KeyboardPage';
 import { Button, Text, Tile } from '../components/ui';
 import { closestFirst } from '../lib/area-names';
 import { pinDown, Sharp } from '../lib/locate';
@@ -31,6 +32,8 @@ export default function SavePlace() {
   const t = useTheme();
   // `id` changes one that's saved. `lon` and `lat` come from a pin put on a map.
   const params = useLocalSearchParams<{ id?: string; lon?: string; lat?: string }>();
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const boxes = useBoxInView(scroller, FLOAT_BAR);
   const [old] = useState(() => getMyPlaces().find((p) => p.id === params.id));
   const [kind, setKind] = useState<MyKind | null>(old?.kind ?? null);
   const [name, setName] = useState(old?.kind === 'other' ? old.name : '');
@@ -134,114 +137,128 @@ export default function SavePlace() {
         : 'Finding your exact spot. Stand still';
 
   return (
-    <View style={{ flex: 1 }}>
+    <KeyboardPage>
       <Stack.Screen options={{ title: old ? `Change ${old.name}` : 'Save a place' }} />
-      <ScrollView
-        contentContainerStyle={s.wrap}
-        automaticallyAdjustKeyboardInsets
-        keyboardShouldPersistTaps="handled"
-      >
-        {!old && (
-          <>
-            <Heading>What is it?</Heading>
-            <Tiles>
-              {MY_KINDS.map((k) => (
-                <Tile
-                  key={k.kind}
-                  small
-                  art={k.art}
-                  title={k.name}
-                  label={`${k.name}${kind === k.kind ? ', picked' : ''}`}
-                  onPress={() => {
-                    setKind(k.kind);
-                    // You save a car or a camp when you leave it. Home could be miles away, so ask.
-                    if (!where && (k.kind === 'car' || k.kind === 'camp')) setWhere('here');
-                  }}
-                  style={{
-                    borderWidth: 3,
-                    borderColor: kind === k.kind ? t.accent : 'transparent',
-                  }}
-                />
-              ))}
-            </Tiles>
-          </>
-        )}
-        {kind === 'other' && (
-          <>
-            <Heading>What do you call it?</Heading>
-            <TextInput
-              value={name}
-              onChangeText={setName}
-              maxLength={28}
-              placeholder="Boat ramp, trailhead, hotel"
-              placeholderTextColor={t.muted}
-              returnKeyType="done"
-              clearButtonMode="while-editing"
-              accessibilityLabel="Name of the place"
-              style={[s.name, { color: t.text, backgroundColor: t.card, borderColor: t.cardEdge }]}
-            />
-          </>
-        )}
-        <Heading>Where is it?</Heading>
-        <Rows>
-          {[
-            ...(old
-              ? [
-                  <Choice
-                    key="same"
-                    title="Where it is now"
-                    sub="Keep the same spot"
-                    on={where === 'same'}
-                    onPress={() => setWhere('same')}
-                  />,
-                ]
-              : []),
-            <Choice
-              key="here"
-              title="Right where I’m standing"
-              sub={where === 'here' ? hereWords : 'Your phone finds you with no signal'}
-              on={where === 'here'}
-              onPress={() => (where === 'here' && !sharp ? setAgain(again + 1) : setWhere('here'))}
-            />,
-            ...(maps.length || where === 'map'
-              ? [
-                  <Choice
-                    key="map"
-                    title="Somewhere on my map"
-                    sub={
-                      where === 'map' && picked
-                        ? 'Pin placed. Tap to move it'
-                        : 'Put a pin on a map you saved'
-                    }
-                    on={where === 'map'}
-                    onPress={maps.length ? pickOnMap : () => setWhere('map')}
-                  />,
-                ]
-              : []),
-          ]}
-        </Rows>
-        {where === 'here' && (off || (slow && !sharp)) && (
-          <>
-            {!off && (
-              <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>
-                Still rough outside? Turn on Precise Location for Last App in Settings.
-              </Text>
-            )}
-            <Button label="Open Settings" kind="secondary" onPress={() => Linking.openSettings()} />
-          </>
-        )}
-        <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>
-          Kept on this phone only.
-        </Text>
-        {old && <Button label="Delete this place" kind="danger" onPress={remove} />}
-      </ScrollView>
-      <FloatBar
-        label={title ? `Save ${title}` : 'Save'}
-        note={note}
-        disabled={!kind || !title || !at}
-        onPress={save}
-      />
-    </View>
+      <View ref={boxes.frame} collapsable={false} style={{ flex: 1 }} onFocus={boxes.onFocus}>
+        <ScrollView
+          contentContainerStyle={s.wrap}
+          ref={scroller}
+          onScroll={boxes.onScroll}
+          scrollEventThrottle={32}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+        >
+          {!old && (
+            <>
+              <Heading>What is it?</Heading>
+              <Tiles>
+                {MY_KINDS.map((k) => (
+                  <Tile
+                    key={k.kind}
+                    small
+                    art={k.art}
+                    title={k.name}
+                    label={`${k.name}${kind === k.kind ? ', picked' : ''}`}
+                    onPress={() => {
+                      setKind(k.kind);
+                      // You save a car or a camp when you leave it. Home could be miles away, so ask.
+                      if (!where && (k.kind === 'car' || k.kind === 'camp')) setWhere('here');
+                    }}
+                    style={{
+                      borderWidth: 3,
+                      borderColor: kind === k.kind ? t.accent : 'transparent',
+                    }}
+                  />
+                ))}
+              </Tiles>
+            </>
+          )}
+          {kind === 'other' && (
+            <>
+              <Heading>What do you call it?</Heading>
+              <TextInput
+                value={name}
+                onChangeText={setName}
+                maxLength={28}
+                placeholder="Boat ramp, trailhead, hotel"
+                placeholderTextColor={t.muted}
+                returnKeyType="done"
+                clearButtonMode="while-editing"
+                accessibilityLabel="Name of the place"
+                style={[
+                  s.name,
+                  { color: t.text, backgroundColor: t.card, borderColor: t.cardEdge },
+                ]}
+              />
+            </>
+          )}
+          <Heading>Where is it?</Heading>
+          <Rows>
+            {[
+              ...(old
+                ? [
+                    <Choice
+                      key="same"
+                      title="Where it is now"
+                      sub="Keep the same spot"
+                      on={where === 'same'}
+                      onPress={() => setWhere('same')}
+                    />,
+                  ]
+                : []),
+              <Choice
+                key="here"
+                title="Right where I’m standing"
+                sub={where === 'here' ? hereWords : 'Your phone finds you with no signal'}
+                on={where === 'here'}
+                onPress={() =>
+                  where === 'here' && !sharp ? setAgain(again + 1) : setWhere('here')
+                }
+              />,
+              ...(maps.length || where === 'map'
+                ? [
+                    <Choice
+                      key="map"
+                      title="Somewhere on my map"
+                      sub={
+                        where === 'map' && picked
+                          ? 'Pin placed. Tap to move it'
+                          : 'Put a pin on a map you saved'
+                      }
+                      on={where === 'map'}
+                      onPress={maps.length ? pickOnMap : () => setWhere('map')}
+                    />,
+                  ]
+                : []),
+            ]}
+          </Rows>
+          {where === 'here' && (off || (slow && !sharp)) && (
+            <>
+              {!off && (
+                <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>
+                  Still rough outside? Turn on Precise Location for Last App in Settings.
+                </Text>
+              )}
+              <Button
+                label="Open Settings"
+                kind="secondary"
+                onPress={() => Linking.openSettings()}
+              />
+            </>
+          )}
+          <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>
+            Kept on this phone only.
+          </Text>
+          {old && <Button label="Delete this place" kind="danger" onPress={remove} />}
+        </ScrollView>
+        <FloatBar
+          label={title ? `Save ${title}` : 'Save'}
+          note={note}
+          disabled={!kind || !title || !at}
+          onPress={save}
+        />
+      </View>
+    </KeyboardPage>
   );
 }
 

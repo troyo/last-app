@@ -50,7 +50,7 @@ export function useBoxInView(
   const at = useRef(0);
   const frame = useRef<ComponentRef<typeof View>>(null);
   const reveal = () => {
-    const box = TextInput.State.currentlyFocusedInput();
+    const box = TextInput.State.currentlyFocusedInput?.();
     if (!box || !frame.current) return;
     frame.current.measureInWindow((_x, top, _w, height) =>
       box.measureInWindow((_bx, y, _bw, h) => {
