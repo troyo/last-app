@@ -86,7 +86,7 @@ export default function Ready() {
                   {!!profile && (
                     <Point
                       icon="account-group"
-                      text={`Fitted to ${profile.people === 1 ? 'you' : `${profile.people} people`} in ${profile.place}${profile.goal ? `, for ${GOALS[profile.goal].title.toLowerCase()}` : ''}`}
+                      text={`Set up for ${profile.people === 1 ? 'you' : `${profile.people} people`} in ${profile.place}${profile.goal ? `, for ${GOALS[profile.goal].title.toLowerCase()}` : ''}`}
                     />
                   )}
                 </Glass>

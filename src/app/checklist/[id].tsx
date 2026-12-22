@@ -9,7 +9,8 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Heading, Row, Rows } from '../../components/blocks';
 import { howFor, useNeedSheet } from '../../components/NextUp';
 import { ShareRow } from '../../components/ShareCard';
-import { Card, Text } from '../../components/ui';
+import { Card, ColorIcon, Text } from '../../components/ui';
+import { Art } from '../../lib/art';
 import {
   findChecklist,
   getChecklists,
@@ -24,14 +25,52 @@ import { getProfile } from '../../lib/place';
 import { useTheme } from '../../lib/theme';
 import { Book, BookPage, useBook } from '../../components/Book';
 
+// The picture on each section's card, by the first words of its title.
+const SECTION_ART: [string, Art][] = [
+  ['Water', 'jug'],
+  ['Food', 'cans'],
+  ['Light', 'lantern'],
+  ['Health', 'firstaid'],
+  ['Warmth', 'blankets'],
+  ['Papers', 'papers'],
+  ['Staying sane', 'books'],
+  ['Cooking', 'cook'],
+  ['Heat', 'cook'],
+  ['Keeping going', 'tools'],
+  ['Growing', 'daylight'],
+  ['News', 'radio'],
+  ['Clothing', 'tools'],
+  ['For hurricane', 'hurricane'],
+  ['For tornado', 'tornado'],
+  ['For earthquake', 'quake'],
+  ['For wildfire', 'wildfire'],
+  ['For floods', 'flood'],
+  ['For cold', 'winter'],
+  ['For the heat', 'hot'],
+  ['For apartment', 'shelter'],
+  ['Extra', 'where'],
+];
+const artFor = (title: string) =>
+  SECTION_ART.find(([start]) => title.startsWith(start))?.[1] ?? 'list';
+
+/** A line as a title and its details: "Food: cans, bars" and "Tarp (outdoors only)" both split. */
+function split(text: string): [title: string, more?: string] {
+  const m = /^(.+?): (.+)$/.exec(text) ?? /^(.+) \((.+)\)$/.exec(text);
+  return m ? [m[1], m[2][0].toUpperCase() + m[2].slice(1)] : [text];
+}
+
 // One checklist. Tap a line to tick it; it's remembered on this phone.
-// "Why?" on a line slides up the same panel Prep uses: a picture, why it matters, the way to
+// The "i" on a line slides up the same panel Prep uses: a picture, why it matters, the way to
 // its guide. Nothing opens inside the list, so every line keeps its size and place.
 export default function ChecklistScreen() {
   const t = useTheme();
   const book = useBook();
   // From Prep: only one area of the list (water, food...), or only what's still missing.
-  const { id, area, left } = useLocalSearchParams<{ id: string; area?: string; left?: string }>();
+  const { id, area, left } = useLocalSearchParams<{
+    id: string;
+    area?: string;
+    left?: string;
+  }>();
   const [, refresh] = useState(0);
   const { sheet, show } = useNeedSheet(() => refresh((n) => n + 1));
   const list = findChecklist(id);
@@ -56,51 +95,57 @@ export default function ChecklistScreen() {
   const p = progressOf(list);
   const profile = getProfile();
 
-  const group = (g: Group) => (
-    <View key={g.title} style={{ gap: 8 }}>
-      <View style={[s.groupHead, !!area && { display: 'none' }]}>
-        <Text style={[s.group, { color: t.text }]}>{g.title}</Text>
-        {g.forYou && (
-          <View style={[s.badge, { backgroundColor: t.sun }]}>
-            <Text style={s.badgeText}>For your area</Text>
+  const group = (g: Group) => {
+    const have = g.items.filter((i) => isDone(itemKey(list.id, i.id))).length;
+    return (
+      <Card key={g.title} style={s.card}>
+        <View style={s.groupHead}>
+          <ColorIcon name={artFor(g.title)} size={52} />
+          <View style={{ flex: 1 }}>
+            <Text accessibilityRole="header" style={[s.group, { color: t.text }]}>
+              {g.title}
+            </Text>
+            <Text style={{ color: t.muted, fontSize: 15, lineHeight: 20 }}>
+              {have === g.items.length ? 'All set' : `${have} of ${g.items.length} ready`}
+            </Text>
           </View>
+          {g.forYou && (
+            <View style={[s.badge, { backgroundColor: t.sun }]}>
+              <Text style={s.badgeText}>Your area</Text>
+            </View>
+          )}
+        </View>
+        {g.note && (
+          <Text style={{ color: t.text, fontSize: 16, lineHeight: 22, paddingBottom: 6 }}>
+            {g.note}
+          </Text>
         )}
-      </View>
-      {g.note && <Text style={{ color: t.text, fontSize: 16, lineHeight: 21 }}>{g.note}</Text>}
-      <Card style={{ paddingVertical: 4 }}>
-        {g.items.map((item, i) => {
+        {g.items.map((item) => {
           const key = itemKey(list.id, item.id);
           const on = isDone(key);
-          const how = howFor(item.id);
+          const [name, more] = split(item.text);
           return (
-            <View
-              key={item.id}
-              style={[
-                i > 0 && {
-                  borderTopWidth: StyleSheet.hairlineWidth,
-                  borderTopColor: t.border,
-                },
-              ]}
-            >
-              <View style={s.line}>
-                <Pressable
-                  onPress={() => {
-                    toggle(key);
-                    refresh((n) => n + 1);
-                  }}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: on }}
-                  style={s.item}
+            <View key={item.id} style={s.line}>
+              <Pressable
+                onPress={() => {
+                  toggle(key);
+                  refresh((n) => n + 1);
+                }}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: on }}
+                accessibilityLabel={item.text}
+                style={({ pressed }) => [s.item, pressed && { opacity: 0.6 }]}
+              >
+                <View
+                  style={[
+                    s.box,
+                    { borderColor: on ? t.accent : t.muted },
+                    on && { backgroundColor: t.accent },
+                  ]}
                 >
-                  <View
-                    style={[
-                      s.box,
-                      { borderColor: on ? t.accent : t.muted },
-                      on && { backgroundColor: t.accent },
-                    ]}
-                  >
-                    {on && <Ionicons name="checkmark" size={18} color={t.accentText} />}
-                  </View>
+                  {on && <Ionicons name="checkmark" size={18} color={t.accentText} />}
+                </View>
+                <View style={{ flex: 1 }}>
                   <Text
                     style={[
                       s.itemText,
@@ -108,29 +153,30 @@ export default function ChecklistScreen() {
                       on && { textDecorationLine: 'line-through' },
                     ]}
                   >
-                    {item.text}
+                    {name}
                   </Text>
+                  {!!more && (
+                    <Text style={{ color: t.muted, fontSize: 15, lineHeight: 20 }}>{more}</Text>
+                  )}
+                </View>
+              </Pressable>
+              {(item.why || howFor(item.id)) && (
+                <Pressable
+                  onPress={() => show({ list, item })}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Tips for: ${item.text}`}
+                  style={s.tipBtn}
+                >
+                  <Ionicons name="information-circle-outline" size={24} color={t.accent} />
                 </Pressable>
-                {(item.why || how) && (
-                  <Pressable
-                    onPress={() => show({ list, item })}
-                    hitSlop={8}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${item.why ? 'Why' : 'How'}: ${item.text}`}
-                    style={s.whyBtn}
-                  >
-                    <Text style={{ color: t.accent, fontSize: 16, fontWeight: '800' }}>
-                      {item.why ? 'Why?' : 'How?'}
-                    </Text>
-                  </Pressable>
-                )}
-              </View>
+              )}
             </View>
           );
         })}
       </Card>
-    </View>
-  );
+    );
+  };
   const share = (
     <ShareRow
       label="Send this list to someone"
@@ -141,23 +187,35 @@ export default function ChecklistScreen() {
       }}
     />
   );
-  const head = part ? (
-    <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>
-      {left
-        ? `What you still need to last ${list.title}. Tick things off as you get them.`
-        : `What to have at home to last ${list.title}.`}
+  const hint = (
+    <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
+      Not sure? Tap <Ionicons name="information-circle-outline" size={18} color={t.accent} /> for a
+      quick tip.
     </Text>
+  );
+  const head = part ? (
+    <>
+      <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>
+        {left
+          ? `What you still need to last ${list.title}. Check things off as you get them.`
+          : `What to have at home to last ${list.title}.`}
+      </Text>
+      {hint}
+    </>
   ) : (
     <>
-      <Text style={{ color: t.text, fontSize: 16, lineHeight: 21 }}>{list.blurb}</Text>
-      <View style={[s.barBg, { backgroundColor: t.border }]}>
-        <View
-          style={[s.bar, { width: `${(p.done / p.total) * 100}%`, backgroundColor: t.accent }]}
-        />
-      </View>
-      <Text style={{ color: t.text, fontSize: 16, fontWeight: '700' }}>
-        {p.done} of {p.total} done
-      </Text>
+      <Card style={s.top}>
+        <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>{list.blurb}</Text>
+        <View style={s.score}>
+          <Text style={[s.big, { color: t.accent }]}>{p.done}</Text>
+          <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>of {p.total} ready</Text>
+        </View>
+        <View style={[s.barBg, { backgroundColor: t.soft }]}>
+          <View
+            style={[s.bar, { width: `${(p.done / p.total) * 100}%`, backgroundColor: t.accent }]}
+          />
+        </View>
+      </Card>
 
       {/* Says who the list was written for, or offers to tailor it. */}
       <Pressable
@@ -174,6 +232,7 @@ export default function ChecklistScreen() {
           {profile ? 'Change' : 'Set up'}
         </Text>
       </Pressable>
+      {hint}
     </>
   );
   const foot = part ? (
@@ -250,21 +309,30 @@ const s = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 16,
   },
-  groupHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, flexWrap: 'wrap' },
-  group: { fontSize: 18, fontWeight: '800' },
-  badge: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999 },
+  card: { paddingVertical: 14 },
+  top: { gap: 8, paddingVertical: 16 },
+  score: { flexDirection: 'row', alignItems: 'baseline', gap: 7 },
+  big: { fontSize: 34, lineHeight: 40, fontWeight: '800' },
+  groupHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 8 },
+  group: { fontSize: 20, lineHeight: 25, fontWeight: '800' },
+  badge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 },
   badgeText: { fontSize: 15, fontWeight: '800', color: '#3D2A00' },
-  // Room for three lines of words, so short and long ones are the same height.
-  line: { flexDirection: 'row', alignItems: 'stretch', minHeight: 72 },
-  item: { flex: 1, flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 3 },
+  // Space keeps the lines apart, not rules.
+  line: { flexDirection: 'row', alignItems: 'center', minHeight: 54 },
+  item: { flex: 1, flexDirection: 'row', gap: 14, alignItems: 'center', paddingVertical: 8 },
   box: {
-    width: 26,
-    height: 26,
-    borderRadius: 8,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  itemText: { flex: 1, fontSize: 16, lineHeight: 22 },
-  whyBtn: { minWidth: 52, minHeight: 44, alignItems: 'flex-end', justifyContent: 'center' },
+  itemText: { fontSize: 17, lineHeight: 22, fontWeight: '600' },
+  tipBtn: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+  },
 });

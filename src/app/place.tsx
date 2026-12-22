@@ -377,7 +377,7 @@ export default function Place() {
                   </Glass>
                   <Text style={sceneType.q}>What can happen where you live?</Text>
                   <Text style={{ color: ON.soft, fontSize: 16, lineHeight: 22, marginTop: -6 }}>
-                    We ticked the likely ones{state ? ` for ${findState(state)?.name}` : ''}. Add or
+                    We checked the likely ones{state ? ` for ${findState(state)?.name}` : ''}. Add or
                     remove any. You know your area best.
                   </Text>
                   {HAZARDS.map((h) => (
@@ -428,7 +428,7 @@ export default function Place() {
 
               {step === 'home' && (
                 <>
-                  <Text style={sceneType.title}>Who are we getting ready?</Text>
+                  <Text style={sceneType.title}>Who lives in your home?</Text>
                   <Text style={sceneType.lead}>
                     So the lists can tell you real amounts, like how much water to store.
                   </Text>

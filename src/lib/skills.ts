@@ -84,7 +84,7 @@ export const SKILL_PATHS: SkillPath[] = [
     goal: 'You can stay dry, find your way, call for help, and keep your group safe.',
     steps: [
       { card: 'shelter', why: 'Cold and wet can kill faster than hunger or thirst.' },
-      { card: 'lost', why: 'What to do the moment you realise you are lost.' },
+      { card: 'lost', why: 'What to do the moment you realize you are lost.' },
       { card: 'find-way', why: 'Find north and walk a straight line with no compass.' },
       { card: 'signal', why: 'Make yourself easy to find.' },
       { card: 'watch', why: 'A group stays safe with a watch and a few fair rules.' },

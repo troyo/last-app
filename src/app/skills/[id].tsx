@@ -99,7 +99,7 @@ export default function SkillPathScreen() {
           })}
         </Card>
         <Text style={{ color: t.muted, fontSize: 15, lineHeight: 21, textAlign: 'center' }}>
-          Open a card, read it, try it if you can. Then tick the number.
+          Open a card, read it, try it if you can. Then check it off.
         </Text>
       </Spread>
     </>
