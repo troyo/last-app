@@ -13,8 +13,8 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GuideDock } from '../../components/GuideDock';
 import { StepTimer } from '../../components/StepTimer';
-import { VoiceBar } from '../../components/VoiceBar';
 import { Text } from '../../components/ui';
 import { trackUse } from '../../lib/analytics';
 import { rememberVoice, useGuideVoice, voiceWanted } from '../../lib/guide-voice';
@@ -163,8 +163,8 @@ export default function ShowMe() {
   const isLong = (one: { say: string; more?: string }) =>
     one.say.length + (one.more?.length ?? 0) > 110;
   const long = isLong(step);
-  const under = (steps.some((one) => one.minutes) ? 78 : 0) + (talk.offered ? 84 : 56);
-  const controls = (steps.some(isLong) ? 50 : 0) + 84 + 88 + 30 + under;
+  const under = (steps.some((one) => one.minutes) ? 78 : 0) + (talk.offered ? 50 : 0);
+  const controls = (steps.some(isLong) ? 50 : 0) + 84 + 102 + 16 + under;
   const room = height - insets.top - insets.bottom - controls - 22 - 132;
   // An iPhone SE: everything a size smaller, so the whole step is still in sight.
   const small = !book && height < 700;
@@ -177,7 +177,7 @@ export default function ShowMe() {
   const wide = width - insets.left - insets.right - 36;
   const across = Math.min(
     wide * 0.45,
-    (Math.max(90, height - insets.top - insets.bottom - 172 - under) * 720) / 520,
+    (Math.max(90, height - insets.top - insets.bottom - 178 - under) * 720) / 520,
   );
   const go = () => (last ? router.back() : setAt((n) => n + 1));
   const picture = (
@@ -250,41 +250,17 @@ export default function ShowMe() {
           <StepTimer key={at} id={id} minutes={step.minutes} />
         </View>
       )}
-      <VoiceBar talk={talk} voice={voice} last={last} />
+      <GuideDock
+        talk={talk}
+        voice={voice}
+        at={at}
+        last={last}
+        small={small}
+        onBack={() => setAt((n) => Math.max(0, n - 1))}
+        onNext={go}
+      />
     </>
   );
-  const nav = (
-    <View style={s.nav}>
-      <Pressable
-        onPress={() => setAt((n) => Math.max(0, n - 1))}
-        disabled={at === 0}
-        accessibilityLabel="Step before"
-        style={[
-          s.back,
-          small && { height: 68 },
-          { backgroundColor: t.card, opacity: at === 0 ? 0.35 : 1 },
-        ]}
-      >
-        <Ionicons name="arrow-back" size={28} color={t.text} />
-      </Pressable>
-      <Pressable
-        onPress={go}
-        accessibilityRole="button"
-        style={({ pressed }) => [
-          s.next,
-          small && { height: 68 },
-          { backgroundColor: t.accent },
-          pressed && { opacity: 0.85 },
-        ]}
-      >
-        <Text style={{ color: t.accentText, fontSize: 24, fontWeight: '800' }}>
-          {last ? 'Done' : 'Next'}
-        </Text>
-        <Ionicons name={last ? 'checkmark' : 'arrow-forward'} size={26} color={t.accentText} />
-      </Pressable>
-    </View>
-  );
-
   // The sides are already kept clear (by app/_layout, or the book), so only top and bottom here.
   // Open like a book: the picture fills the left page, and the words, the timer and the
   // big Next button sit on the right page, under your thumb.
@@ -302,7 +278,6 @@ export default function ShowMe() {
                 {words}
               </ScrollView>
               {tools}
-              {nav}
             </View>
           }
         />
@@ -331,7 +306,6 @@ export default function ShowMe() {
         </ScrollView>
       </View>
       {tools}
-      {nav}
     </SafeAreaView>
   );
 }
@@ -402,15 +376,4 @@ const s = StyleSheet.create({
   num: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   say: { fontSize: 25, lineHeight: 33, fontWeight: '800' },
   more: { fontSize: 20, lineHeight: 28, fontWeight: '600' },
-  nav: { flexDirection: 'row', gap: 12, paddingHorizontal: 18, paddingBottom: 12, paddingTop: 8 },
-  back: { width: 84, height: 92, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  next: {
-    flex: 1,
-    height: 92,
-    borderRadius: 24,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-  },
 });
