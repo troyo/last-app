@@ -4,14 +4,26 @@
 
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, useScrollToTop } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Heading, PhotoRow, RoundButton, Row, Rows, TabHead, Tiles } from '../../components/blocks';
-import { Book, BookPage, useBook } from '../../components/Book';
-import { needTitle, nextNeeds, tickNeed, useNeedSheet } from '../../components/NextUp';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  guidePicture,
+  Heading,
+  PhotoRow,
+  PhotoTile,
+  Picture,
+  RoundButton,
+  Row,
+  Rows,
+  Tiles,
+} from '../../components/blocks';
+import { useBook } from '../../components/Book';
+import { sceneNow } from '../../components/HomeScene';
+import { needPicture, needTitle, nextNeeds, tickNeed, useNeedSheet } from '../../components/NextUp';
 import { Box } from '../../components/PowerOut';
-import { Button, Card, TAB_PAGE, TabPage, Text, Tile } from '../../components/ui';
+import { ScenePage } from '../../components/ScenePage';
+import { Button, Card, ColorIcon, TabPage, Text, Tile } from '../../components/ui';
 import { HAZARD_ART } from '../../lib/art';
 import { getChecklists, goalChecklist, progressOf } from '../../lib/checklists';
 import { HAZARDS } from '../../lib/hazards';
@@ -19,14 +31,20 @@ import { useLibrary } from '../../lib/LibraryContext';
 import { getProfile } from '../../lib/place';
 import { useTheme } from '../../lib/theme';
 import { topicPicture } from '../../lib/topic-pictures';
-import { planProgress } from '../../lib/year-plan';
 
 // My plan: who you're getting ready, the next three things to get, and what comes after that.
 export default function MyPlan() {
   const t = useTheme();
   const book = useBook();
+  const insets = useSafeAreaInsets();
+  // Tapping the tab again jumps back to the top, which on iPhone is above zero (see Home).
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  useScrollToTop(scroller);
+  const y = Platform.OS === 'ios' && !book ? -insets.top : 0;
+  const top = useRef({ scrollToTop: () => {} });
+  useEffect(() => {
+    top.current.scrollToTop = () => scroller.current?.scrollTo({ y, animated: true });
+  }, [y]);
+  useScrollToTop(top);
   const [, bump] = useState(0);
   const redraw = useCallback(() => bump((n) => n + 1), []);
   useFocusEffect(redraw); // ticks and answers may have changed on another page
@@ -39,7 +57,6 @@ export default function MyPlan() {
   const after = lists[lists.findIndex((l) => l.id === list.id) + 1];
   const p = progressOf(list);
   const next = nextNeeds(3, list);
-  const year = planProgress();
   const hazards = profile ? HAZARDS.filter((h) => profile.hazards.includes(h.id)) : [];
   const who = profile
     ? `${profile.people} ${profile.people === 1 ? 'person' : 'people'}${profile.pets ? `, ${profile.pets} ${profile.pets === 1 ? 'pet' : 'pets'}` : ''}, ${profile.place}`
@@ -47,30 +64,37 @@ export default function MyPlan() {
 
   const first = (
     <>
-      <TabHead
-        path="/my-plan"
-        title="My plan"
-        right={
-          <RoundButton
-            icon="settings-sharp"
-            label="Settings"
-            onPress={() => router.push('/settings')}
-          />
-        }
-      />
       {profile ? (
         <Card
           onPress={() => router.push('/place?only=home')}
-          label={`Getting ready for ${list.title}. ${who}. Change this`}
-          style={s.row}
+          label={`Getting ready for ${list.title}. ${p.done} of ${p.total} ready. ${who}. Change this`}
+          style={{ gap: 14 }}
         >
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: t.text, fontSize: 20, fontWeight: '800', lineHeight: 26 }}>
-              Ready for {list.title}
-            </Text>
-            <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>{who}</Text>
+          <View style={s.row}>
+            <ColorIcon name="family" size={58} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: t.text, fontSize: 20, fontWeight: '800', lineHeight: 26 }}>
+                Ready for {list.title}
+              </Text>
+              <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>{who}</Text>
+            </View>
+            <Text style={{ color: t.accent, fontSize: 17, fontWeight: '800' }}>Edit</Text>
           </View>
-          <Text style={{ color: t.accent, fontSize: 17, fontWeight: '800' }}>Edit</Text>
+          <View style={s.row}>
+            <View style={[s.bar, { backgroundColor: t.border }]}>
+              <View
+                style={{
+                  height: '100%',
+                  borderRadius: 5,
+                  width: `${p.total ? (p.done / p.total) * 100 : 0}%`,
+                  backgroundColor: t.accent,
+                }}
+              />
+            </View>
+            <Text style={{ color: t.text, fontSize: 16, fontWeight: '700' }}>
+              {p.done} of {p.total}
+            </Text>
+          </View>
         </Card>
       ) : (
         <PhotoRow
@@ -82,64 +106,40 @@ export default function MyPlan() {
         />
       )}
       <Heading>{next.length ? 'Do next' : 'All packed'}</Heading>
-      <Card style={{ paddingVertical: 4 }}>
-        {next.map((need, i) => (
-          <View
-            key={need.item.id}
-            style={[
-              s.need,
-              i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.border },
-            ]}
+      {next.map((need) => (
+        <Card key={need.item.id} style={s.need}>
+          <Pressable
+            onPress={() => show(need)}
+            accessibilityRole="button"
+            accessibilityLabel={`${needTitle(need.item)}. See why it matters`}
+            style={({ pressed }) => [s.what, pressed && { opacity: 0.7 }]}
           >
-            <Pressable
-              onPress={() => tickNeed(need, redraw)}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: false }}
-              accessibilityLabel={needTitle(need.item)}
-              style={s.tick}
+            <Picture source={needPicture(need.item.id)} style={s.photo} />
+            <Text
+              style={{ color: t.text, fontSize: 17, fontWeight: '800', lineHeight: 23, flex: 1 }}
             >
-              <Box on={false} />
-              <Text
-                style={{ color: t.text, fontSize: 17, fontWeight: '700', lineHeight: 23, flex: 1 }}
-              >
-                {needTitle(need.item)}
-              </Text>
-            </Pressable>
-            {!!need.item.why && (
-              <Pressable
-                onPress={() => show(need)}
-                accessibilityRole="button"
-                accessibilityLabel={`Why ${needTitle(need.item)}?`}
-                hitSlop={6}
-                style={s.why}
-              >
-                <Text style={{ color: t.accent, fontSize: 16, fontWeight: '800' }}>Why?</Text>
-              </Pressable>
-            )}
-          </View>
-        ))}
-        {!next.length && (
-          <Text style={{ color: t.text, fontSize: 17, lineHeight: 24, paddingVertical: 14 }}>
+              {needTitle(need.item)}
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => tickNeed(need, redraw)}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: false }}
+            accessibilityLabel={`I have ${needTitle(need.item)}`}
+            style={s.tick}
+          >
+            <Box on={false} />
+          </Pressable>
+        </Card>
+      ))}
+      {!next.length && (
+        <Card>
+          <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>
             You have everything for {list.title}. Check the dates on food and batteries twice a
             year.
           </Text>
-        )}
-      </Card>
-      <View style={{ gap: 8 }}>
-        <View style={[s.bar, { backgroundColor: t.border }]}>
-          <View
-            style={{
-              height: '100%',
-              borderRadius: 5,
-              width: `${p.total ? (p.done / p.total) * 100 : 0}%`,
-              backgroundColor: t.accent,
-            }}
-          />
-        </View>
-        <Text style={{ color: t.text, fontSize: 16, textAlign: 'center' }}>
-          {p.done} of {p.total} ready
-        </Text>
-      </View>
+        </Card>
+      )}
       <Button
         label="See the whole list"
         kind="secondary"
@@ -150,28 +150,25 @@ export default function MyPlan() {
   const rest = (
     <>
       <Heading>If it lasts longer</Heading>
-      <Rows>
+      <Tiles across={after ? 3 : 2}>
         {!!after && (
-          <Row
-            icon="clipboard-check"
-            title={`Checklist for ${after.title}`}
-            sub={`${progressOf(after).done} of ${progressOf(after).total} ready`}
+          <PhotoTile
+            picture={guidePicture('ration')}
+            title={`List for ${after.title}`}
             onPress={() => router.push(`/checklist/${after.id}`)}
           />
         )}
-        <Row
-          icon="calendar-range"
+        <PhotoTile
+          picture={guidePicture('calendar')}
           title="One-year plan"
-          sub={year.done ? `${year.done} of ${year.total} done` : 'From the first hour to year two'}
           onPress={() => router.push('/plan')}
         />
-        <Row
-          icon="account-group"
+        <PhotoTile
+          picture={guidePicture('meeting')}
           title="Living as a group"
-          sub="People, food and jobs"
           onPress={() => router.push('/group')}
         />
-      </Rows>
+      </Tiles>
       {hazards.length > 0 && (
         <>
           <Heading action="Change" onAction={() => router.push('/place')}>
@@ -194,13 +191,13 @@ export default function MyPlan() {
       <Heading>On this phone</Heading>
       <Rows>
         <Row
-          icon="bookshelf"
+          art="books"
           title="My library"
           sub={
             downloading
               ? 'Saving your guides…'
               : state.pack
-                ? 'Guides that work with no signal'
+                ? 'Guides on this phone'
                 : 'Get the free guides'
           }
           onPress={() => router.push('/packs')}
@@ -209,54 +206,41 @@ export default function MyPlan() {
     </>
   );
 
-  if (book)
-    return (
-      <TabPage tab="my-plan">
-        <Book
-          left={
-            <BookPage ref={scroller} top={TAB_PAGE.top} contentContainerStyle={{ gap: 14 }}>
-              {first}
-            </BookPage>
-          }
-          right={
-            <BookPage top={TAB_PAGE.top} contentContainerStyle={{ gap: 14 }}>
-              {rest}
-            </BookPage>
-          }
-        />
-        {sheet}
-      </TabPage>
-    );
   return (
     <TabPage tab="my-plan">
-      <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: t.bg }}>
-        <ScrollView
-          ref={scroller}
-          contentContainerStyle={s.wrap}
-          // Leaves room for the floating tab bar, so the last row can scroll clear of it.
-          contentInsetAdjustmentBehavior="always"
-        >
-          {first}
-          {rest}
-        </ScrollView>
-      </SafeAreaView>
+      <ScenePage
+        scene={sceneNow()}
+        title="My plan"
+        first={first}
+        rest={rest}
+        tab={{
+          scroller,
+          right: (
+            <RoundButton
+              solid
+              icon="settings-sharp"
+              label="Settings"
+              onPress={() => router.push('/settings')}
+            />
+          ),
+        }}
+      />
       {sheet}
     </TabPage>
   );
 }
 
 const s = StyleSheet.create({
-  wrap: { paddingHorizontal: 18, paddingTop: 14, gap: 14, paddingBottom: TAB_PAGE.bottom },
   row: { flexDirection: 'row', alignItems: 'center', gap: 13 },
-  need: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  tick: {
-    flex: 1,
+  need: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 13,
-    minHeight: 60,
-    paddingVertical: 10,
+    padding: 0,
+    paddingVertical: 0,
+    paddingHorizontal: 0,
   },
-  why: { minHeight: 44, paddingLeft: 8, justifyContent: 'center' },
-  bar: { height: 10, borderRadius: 5, overflow: 'hidden' },
+  what: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 13, padding: 10 },
+  photo: { width: 104, height: 76, borderRadius: 14, overflow: 'hidden' },
+  tick: { alignSelf: 'stretch', width: 62, alignItems: 'center', justifyContent: 'center' },
+  bar: { flex: 1, height: 10, borderRadius: 5, overflow: 'hidden' },
 });

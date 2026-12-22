@@ -16,6 +16,8 @@ export type Reply = {
   back?: FollowUp;
   /** Good questions to ask after this one. */
   next: string[];
+  /** Someone may be in danger from themselves: people and a phone line, never a list of steps. */
+  care?: boolean;
   /** The question is about food or the power, and the power is out right now. */
   outage?: string;
 };
@@ -46,7 +48,8 @@ export function replyTo(
   // Someone may be in danger from themselves: people first, no buttons, no other topics.
   if (needsCare(question))
     return {
-      say: 'I’m really glad you said that. Please don’t be alone with it. Go to someone you trust right now and tell them. If your phone works, call or text 988 in the US, at any hour, or your local emergency number. If it’s about someone else, stay with them and keep knives, ropes, guns and medicines out of reach.',
+      say: 'I’m really glad you told me. You don’t have to carry this alone. Please go be with someone you trust right now, and tell them what you told me.\nIf this is about someone else, stay with them and don’t leave them on their own.',
+      care: true,
       next: [],
     };
   const top = answers[0];
@@ -81,6 +84,8 @@ export function replyTo(
       'I can’t work out medicine amounts, so please follow the label on the package. Here is what I can show you.';
   else if (top.near) say = `${none} These come closest.`;
   else if (back) say = 'I’m with you. Let’s narrow it down.';
+  else if (cardId === 'morale')
+    say = 'That makes sense. This is hard, and feeling this way is normal. These things help.';
   else if (sym?.cards.length) say = 'Okay, I’m with you. Start here and go in order.';
   else if (top.from === 'Disaster guide') say = 'If it’s happening right now, do this first.';
   else if (top.key.startsWith('list-')) say = 'That’s on your list. Here’s what it says.';

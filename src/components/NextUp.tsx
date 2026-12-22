@@ -89,7 +89,9 @@ const HOW: Record<string, string> = {
 };
 export const howFor = (id: string): string | undefined => HOW[id];
 /** A picture for a line, or the packed bag when it has no guide of its own. */
-export const needPicture = (id: string) => guidePicture(HOW[id] ?? 'camp-pack');
+export const needPicture = (id: string) => guidePicture(HOW[id] ?? 'camp-pack', STEP[id]);
+// Where another step of that guide shows the thing itself: the bleach, not the cloth filter.
+const STEP: Record<string, number> = { bleach: 2, 'fl-bleach': 2, boil: 1 };
 
 /** The first `n` lines they don't have yet. */
 export function nextNeeds(n: number, list: Checklist = goalChecklist()): Need[] {

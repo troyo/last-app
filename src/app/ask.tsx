@@ -5,6 +5,7 @@ import {
   ActivityIndicator,
   Keyboard,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -14,7 +15,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { guidePicture, PhotoRow, Picture, Row, Rows } from '../components/blocks';
-import { ColorIcon, FadeIn, Steps, Text } from '../components/ui';
+import { Button, ColorIcon, FadeIn, Steps, Text } from '../components/ui';
 import { Answer, ASK_IDEAS } from '../lib/ask';
 import { Reply, replyTo } from '../lib/ask-reply';
 import { AiStatus, aiStatus, smartAsk } from '../lib/ask-ai';
@@ -180,7 +181,7 @@ export default function Ask() {
       setTurns((all) => all.map((turn) => (turn.id === id ? { ...turn, ...change } : turn)));
     const reply = replyTo(meaning ?? question, answers, why, outage, Date.now());
     update({ answers, reply, ai: write ? { text: '', done: false } : undefined });
-    trackAsk({ ai: !!write, found: answers.length > 0 });
+    if (!reply.care) trackAsk({ ai: !!write, found: answers.length > 0 });
     // Show the question and the start of its answer, not the bottom of a long one.
     setTimeout(
       () =>
@@ -265,6 +266,19 @@ export default function Ask() {
                 <ActivityIndicator color={t.accent} />
                 {line('Looking through your guides…')}
               </View>
+            </Voice>
+          ) : turn.reply.care ? (
+            <Voice>
+              {turn.reply.say.split('\n').map((x) => (
+                <View key={x}>{line(x)}</View>
+              ))}
+              {line(
+                'If your phone works, you can call or text 988 in the US at any hour. It’s free.',
+              )}
+              <Button label="Call 988" onPress={() => Linking.openURL('tel:988').catch(() => {})} />
+              <Pressable hitSlop={8} onPress={() => router.push('/help/morale')}>
+                <Text style={[s.link, { color: t.accent }]}>Things that help on hard days</Text>
+              </Pressable>
             </Voice>
           ) : turn.answers.length === 0 ? (
             <Voice>

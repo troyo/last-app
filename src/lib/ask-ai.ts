@@ -25,6 +25,7 @@ import { createSessionAsync, generateAsync, getAvailabilityAsync, schema } from 
 import { Platform } from 'react-native';
 import { Answer, ask } from './ask';
 import { withEarlier } from './ask-reply';
+import { everydayCards } from './everyday';
 import { symptomsOf } from './symptoms';
 
 // Browsers' AI (only used by the web preview) rejects an output cap, so phones only.
@@ -188,7 +189,7 @@ export async function smartAsk(question: string, earlier?: string): Promise<Smar
     return { answers };
   }
   // Someone is hurt and a checked card fits: show it at once, without waiting for the AI.
-  if (!dosing && symptomsOf(question)?.cards.length)
+  if (!dosing && (symptomsOf(question)?.cards.length || everydayCards(question).length))
     return { answers: await ask(question), why: 'checked' };
 
   const found = await ask(question, await searchWords(question, earlier));
