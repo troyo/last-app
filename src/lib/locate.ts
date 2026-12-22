@@ -1,6 +1,7 @@
 // Asks the phone where it is. GPS works with no cell signal or Wi-Fi, it just
 // needs a view of the sky and can take a minute.
 import { LocationManager } from '@maplibre/maplibre-react-native';
+import { Platform } from 'react-native';
 import { File, Paths } from './fs';
 
 // Set once the person has let us find them, so screens can locate them
@@ -53,6 +54,20 @@ const stale = (p: Position) => {
 // Good enough to tell which state you're in (about 2 miles).
 const GOOD_ENOUGH = 3000;
 
+// How long the phone's own "Allow location?" question may stay up before we stop waiting.
+const ANSWER_MS = 120000;
+
+/**
+ * Asks for permission and waits for the answer. On a fresh iPhone, MapLibre's first call says
+ * "no" straight away, while the question is still on screen (iOS reports "not decided yet" when
+ * the location service starts, and it takes that as the answer). The second call waits for the
+ * real one, and comes back at once if the answer really is no.
+ */
+async function allowed(): Promise<boolean> {
+  if (await LocationManager.requestPermissions()) return true;
+  return Platform.OS === 'ios' && (await LocationManager.requestPermissions());
+}
+
 /**
  * Returns null if the person says no, or no fix arrives in time.
  *
@@ -60,8 +75,8 @@ const GOOD_ENOUGH = 3000;
  * already had, which can be empty, rough (cell towers) or from hours ago and
  * somewhere else. We only trust it if it's recent and sharp. Otherwise we
  * listen for live updates and take the first sharp one. If time runs out we
- * use the sharpest live one we got rather than nothing. One timer covers the whole
- * thing, including the permission prompt, so the screen can never get stuck.
+ * use the sharpest live one we got rather than nothing. The clock starts once they've answered
+ * the permission question, which has a longer limit of its own, so a screen can't get stuck.
  */
 export function locate(timeoutMs = 20000): Promise<Fix | null> {
   return new Promise((resolve) => {
@@ -87,17 +102,21 @@ export function locate(timeoutMs = 20000): Promise<Fix | null> {
       }
       resolve(fix);
     };
-    const timer = setTimeout(() => finish(best?.fix ?? null), timeoutMs);
+    const giveUp = () => finish(best?.fix ?? null);
+    let timer = setTimeout(giveUp, ANSWER_MS);
 
     (async () => {
       try {
-        const ok = await LocationManager.requestPermissions();
+        const ok = await allowed();
+        if (finished) return;
         if (!ok) return finish(null);
+        clearTimeout(timer);
+        timer = setTimeout(giveUp, timeoutMs);
         // Use the phone's saved fix straight away if it's recent and sharp.
         const saved = (await LocationManager.getCurrentPosition()) as Position | undefined;
         const known = toFix(saved);
         if (saved && known && !stale(saved) && fuzz(saved) <= GOOD_ENOUGH) return finish(known);
-        LocationManager.addListener(onUpdate as never);
+        if (!finished) LocationManager.addListener(onUpdate as never);
       } catch {
         finish(null);
       }

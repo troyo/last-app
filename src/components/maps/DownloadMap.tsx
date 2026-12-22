@@ -261,7 +261,7 @@ export function DownloadMap() {
             Save a map for offline
           </Text>
           <Text style={{ color: t.text, fontSize: 15 }} numberOfLines={2}>
-            Drag the map to move the box.
+            {chosen ? 'Drag the map to move the box.' : 'Pick a place first.'}
             {have.features.length ? ' Green = already saved.' : ''}
           </Text>
         </View>
