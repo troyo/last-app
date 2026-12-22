@@ -3,7 +3,7 @@
 // signal and no internet.
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Heading, PhotoTile, Row, Rows, Tiles, guidePicture } from '../components/blocks';
 import { Spread } from '../components/Book';
@@ -179,14 +179,20 @@ export default function Closest() {
     walks && ready && me && main && main.miles <= 3
       ? [walks.id, me[0].toFixed(3), me[1].toFixed(3), main.lon, main.lat].join()
       : '';
+  // Worked out again only every block or so, but from the exact spot, like the map does.
+  const exact = useRef(me);
+  useEffect(() => {
+    exact.current = me;
+  }, [me]);
   const [onFoot, setOnFoot] = useState<{ trip: string; meters: number } | null>(null);
   useEffect(() => {
     if (!trip) return;
     const [id, ...n] = trip.split(',');
-    const [fromLon, fromLat, lon, lat] = n.map(Number);
+    const [lon, lat] = n.slice(2).map(Number);
     // After the page has settled: opening a big map's streets takes a moment.
     const timer = setTimeout(() => {
-      const res = walkRoute(id, [fromLon, fromLat], [lon, lat]);
+      if (!exact.current) return;
+      const res = walkRoute(id, exact.current, [lon, lat]);
       if (res.ok) setOnFoot({ trip, meters: res.route.meters });
     }, 600);
     return () => clearTimeout(timer);
@@ -283,7 +289,7 @@ export default function Closest() {
           <Heading>{main && !main.kind ? 'Closest help' : 'Also close'}</Heading>
           <Rows>
             {spots
-              .filter((p) => p !== main)
+              .filter((p) => !main || p.lon !== main.lon || p.lat !== main.lat)
               .map((p) => (
                 <Row
                   key={p.kind}
