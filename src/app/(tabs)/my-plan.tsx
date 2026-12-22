@@ -9,6 +9,7 @@ import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 're
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Heading, RoundButton, Row, Rows, Sheet, TabHead, Tiles } from '../../components/blocks';
 import { Book, BookPage, useBook } from '../../components/Book';
+import { CircleCard, useCircleEmpty } from '../../components/circle/HomeCard';
 import { say } from '../../components/Floats';
 import { ItemPicture, needTitle, nextNeeds, useNeedSheet } from '../../components/NextUp';
 import { PlanPicture } from '../../components/PlanParts';
@@ -41,6 +42,7 @@ export default function Prep() {
   useFocusEffect(redraw); // ticks and answers may have changed on another page
   const { sheet, show } = useNeedSheet(redraw);
   const hop = useHop();
+  const noCircle = useCircleEmpty();
   // The free thing being shown. It stays while the panel slides away.
   const [winShown, setWinShown] = useState<Win | null>(null);
   const [winOpen, setWinOpen] = useState(false);
@@ -145,6 +147,12 @@ export default function Prep() {
           onPress={() => router.push('/count')}
         />
       </Tiles>
+      {noCircle && (
+        <>
+          <Heading>Who would you look for?</Heading>
+          <CircleCard title="Build your trusted circle" sub="Works with no signal" />
+        </>
+      )}
       <Heading>{left ? `What to buy for ${step.title}` : 'Ready for a year'}</Heading>
       {toAsk > 0 ? (
         <Rows>

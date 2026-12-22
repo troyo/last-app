@@ -6,7 +6,10 @@ import { byDistance, firstName, meetingSpot, namesOf, recent, useCircle } from '
 import { PhotoRow } from '../blocks';
 import { Face, YOU } from './parts';
 
-export function CircleCard() {
+/** Nobody in it yet, so Prep still has something to suggest. */
+export const useCircleEmpty = () => !useCircle().people.length;
+
+export function CircleCard(props: { title?: string; sub?: string }) {
   const c = useCircle();
   const { people } = c;
   const here = byDistance(
@@ -26,8 +29,8 @@ export function CircleCard() {
   const faces = (here.length ? here : people).slice(0, 2);
   return (
     <PhotoRow
-      title="Your trusted circle"
-      sub={sub}
+      title={props.title ?? 'Your trusted circle'}
+      sub={props.sub ?? sub}
       strong={!!help || !!asked}
       onPress={() => router.push(c.seen && c.name ? '/circle' : '/circle/start')}
       art={(style) => (

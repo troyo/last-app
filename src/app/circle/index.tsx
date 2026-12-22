@@ -131,8 +131,8 @@ export default function CirclePage() {
     (!home
       ? ' Next, add your home so they can find you.'
       : needMap
-        ? ' Next, save your map so it works with no signal.'
-        : ' No answer? Tap a name to send the invite again.');
+        ? ' Next, save your map for no signal.'
+        : ' No answer? Tap a name to resend it.');
 
   return (
     <MapPage
