@@ -149,7 +149,7 @@ export default function Home() {
 
   const backOn = () => {
     const was = endOutage();
-    scroller.current?.scrollTo({ y: 0, animated: false });
+    scroller.current?.scrollTo({ y: rest0, animated: false });
     say('Good to hear. Home is back to normal.', () => was && resumeOutage(was));
   };
 
@@ -493,18 +493,30 @@ export default function Home() {
         scrollToOverflowEnabled
         onScroll={onScroll}
         scrollEventThrottle={64}
-        contentContainerStyle={{
-          paddingBottom: (Platform.OS === 'ios' ? 0 : insets.bottom) + TAB_PAGE.bottom,
-        }}
       >
         {/* The room iPhone adds for the clock is taken back, so the picture reaches the top. */}
         <View style={{ marginTop: Platform.OS === 'ios' ? -insets.top : 0 }}>{scene}</View>
-        <View style={[s.sheet, { backgroundColor: t.solid, borderColor: t.cardEdge }]}>
+        <View
+          style={[
+            s.sheet,
+            {
+              backgroundColor: t.solid,
+              borderColor: t.cardEdge,
+              paddingBottom: (Platform.OS === 'ios' ? 0 : insets.bottom) + TAB_PAGE.bottom,
+            },
+          ]}
+        >
           <View style={s.page}>
             {first}
             {rest}
           </View>
         </View>
+        {/* The page's color carries on behind the tab bar, where iPhone adds its own room. */}
+        {Platform.OS === 'ios' && (
+          <View pointerEvents="none">
+            <View style={[s.under, { backgroundColor: t.solid }]} />
+          </View>
+        )}
       </ScrollView>
       {sheet}
     </TabPage>
@@ -549,6 +561,7 @@ const s = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
   },
+  under: { position: 'absolute', top: 0, left: 0, right: 0, height: 800 },
   page: { paddingHorizontal: 18, paddingTop: 18, gap: 14 },
   group: { gap: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 13 },
