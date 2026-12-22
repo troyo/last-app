@@ -13,6 +13,7 @@ import { EXTRAS, HAZARD_SOURCES, HAZARD_EXTRAS, GLOSSARY, PATH_EXTRAS, SIT_EXTRA
 import { STEP_TITLES, NUMBERS } from './src/guide-notes.mjs';
 import { GRID_HUB, GRID_PAGES, GRID_SOURCES, GRID_SRC } from './src/grid-down.mjs';
 import { PREP_PAGES, PREP_SRC } from './src/prep-pages.mjs';
+import { GEAR_PAGES, GEAR_SRC, GEAR_CALC } from './src/gear-pages.mjs';
 import { SEO } from './src/seo-meta.mjs';
 import { RELATED, TOPIC_SEE, PATH_MORE, HAZ_MORE, LIST_TOOLS, SIT_TOOLS, FAQ_ASK } from './src/related.mjs';
 
@@ -358,7 +359,7 @@ function footer() {
     <div><h4>First aid</h4><ul>${pick(['bleeding', 'cpr', 'choking', 'burn', 'broken-bone', 'wound', 'allergy', 'seizure'])}${li('All first aid', '/guides/first-aid/')}</ul></div>
     <div><h4>Power’s out</h4><ul>${pick(['power', 'light', 'warm', 'cool', 'cook', 'food-cold', 'toilet', 'phone'])}${li('If the grid goes down', GRID_HUB)}${li('All power outage guides', '/guides/power-outage/')}</ul></div>
     <div><h4>Disasters</h4><ul>${d.HAZARDS.map((h) => li(h.title, hazUrl(h))).join('')}${li('All disaster guides', '/disasters/')}</ul></div>
-    <div><h4>Get ready</h4><ul>${LISTS.map((l) => li(LIST[l.id].h1.replace(' checklist', ''), listUrl(l))).join('')}${PREP_PAGES.map((g) => li(g.name, prepUrl(g))).join('')}${li('First-year survival plan', YEAR_URL)}${li('All prep lists', '/prep/')}</ul></div>
+    <div><h4>Get ready</h4><ul>${LISTS.map((l) => li(LIST[l.id].h1.replace(' checklist', ''), listUrl(l))).join('')}${PREP_PAGES.map((g) => li(g.name, prepUrl(g))).join('')}${GEAR_PAGES.map((g) => li(g.name, prepUrl(g))).join('')}${li('First-year survival plan', YEAR_URL)}${li('All prep lists', '/prep/')}</ul></div>
     <div><h4>Survival skills</h4><ul>${pick(['water', 'find-water', 'fire', 'shelter', 'signal', 'lost'])}${TOPICS.slice(3).map((t) => li(t.title, `/guides/${t.id}/`)).join('')}${li('All survival guides', '/guides/')}</ul></div>
     <div><h4>Last App</h4><ul>${li('Download for iPhone', APP_HREF)}${li('Home', '/')}${li('Learn a skill path', '/skills/')}${li('What’s happening?', '/help/')}${li('About', '/about/')}${li('Calculators', '/tools/')}${li('Prepper glossary', '/glossary/')}${li('Best survival apps for preppers', '/best-offline-survival-app/')}${li('How we write these', '/how-we-write/')}${li('Sources', '/sources/')}${li('Support', '/support/')}${li('Privacy', '/privacy/')}${li('Terms', '/terms/')}</ul></div>
   </div>
@@ -567,7 +568,7 @@ function refRow(ref) {
   if (kind === 'skill') { const k = d.SKILL_PATHS.find((x) => x.id === id); if (k) return row(k.icon, k.hue, `Skill path: ${k.title}`, k.goal, skillUrl(k)); }
   if (kind === 'topic') { const t = TOPICS.find((x) => x.id === id); if (t) return row(t.icon, t.hue, t.h1, firstSentence(t.blurb), `/guides/${t.id}/`); }
   if (kind === 'tool' && TOOLS[TOOL_KEY[id]]) { const t = TOOLS[TOOL_KEY[id]]; return row(t.icon, t.hue, t.title, t.blurb, t.url); }
-  if (kind === 'prep') { const g = PREP_PAGES.find((x) => x.slug === id); if (g) return prepRow(g); }
+  if (kind === 'prep') { const g = [...PREP_PAGES, ...GEAR_PAGES].find((x) => x.slug === id); if (g) return prepRow(g); }
   if (kind === 'app' && APP_PAGES[id]) return row(...APP_PAGES[id]);
   if (kind === 'grid' && !id) return row('power-off', 'green', 'Grid down, cyberattack and no internet', 'What to do if the power grid, the internet, phones or banks stop working.', GRID_HUB);
   if (kind === 'grid') { const g = GRID_PAGES.find((x) => x.slug === id); if (g) return row(g.icon, 'green', g.name, g.sub, `${GRID_HUB}${g.slug}/`); }
@@ -881,37 +882,41 @@ for (const l of LISTS) {
 }
 page({
   url: '/prep/', title: 'Emergency Kit Checklists: 3 Days to 1 Year | Last App', priority: 0.9,
-  desc: 'Emergency kit checklists for 3 days, 2 weeks, 3 months and 1 year, plus a bug out bag list, a power outage checklist and a plan for the first year.',
+  desc: 'Emergency kit checklists for 3 days, 2 weeks, 3 months and 1 year, plus a bug out bag list, a power outage checklist, and MRE and generator guides.',
   trail: [['Home', '/'], ['Get ready', '/prep/']],
   body: `<div class="wrap"><div class="hub-head"><h1>Emergency kit checklists</h1><p>Pick how long you want to be ready for. Start small. Three days of supplies already puts you ahead of most homes.</p></div>
     <div class="rows" style="margin-top:30px">${LISTS.map((x) => row(x.icon, x.hue, LIST[x.id].h1, x.blurb, listUrl(x))).join('')}${row('calendar-month', 'green', 'First-year survival plan', 'What to do in the first hour, day, week, month and each season.', YEAR_URL)}</div>
     <div class="group"><h2>More checklists</h2><p>For leaving in a hurry, a blackout, and getting your whole household ready.</p><div class="rows">${PREP_PAGES.map(prepRow).join('')}</div></div>
+    <div class="group"><h2>MREs and generators</h2><p>What to know before you choose one, with calculators for how many and what size.</p><div class="rows">${GEAR_PAGES.map(prepRow).join('')}</div></div>
     <div class="group"><h2>Learn a skill path</h2><p>Short sets of guides, in the order to learn them.</p><div class="rows">${d.SKILL_PATHS.map((p) => row(p.icon, p.hue, p.title, p.goal, skillUrl(p))).join('')}</div></div>
     <div class="group"><h2>Calculators</h2><p>Quick answers for your own household.</p><div class="rows">${TOOLS.map((t) => row(t.icon, t.hue, t.title, t.blurb, t.url)).join('')}</div></div>
     ${inlineApp('Prep lists made for your home', 'Last App multiplies every amount for your household and adds what your area needs, like hurricane or deep-cold supplies.')}
     <div style="height:60px"></div></div>`,
 });
 
-// ---------- extra checklist pages (src/prep-pages.mjs) ----------
-// Bug out bag, emergency preparedness, power outage and prepper checklists. Same look as the prep lists above.
+// ---------- extra checklist pages (src/prep-pages.mjs) and MRE and generator pages (src/gear-pages.mjs) ----------
+// Bug out bag, emergency preparedness, power outage and prepper checklists, then the gear guides. Same look as the prep lists above.
 const prepLinks = []; // links to other pages on this site, checked once every page is built
 {
   const link = (html) => html.replace(/\{([a-z0-9-]+)\}/g, (all, id) => { if (id === 'app') return APP_HREF; if (!byId[id]) throw new Error(`prep-pages.mjs links to a guide that does not exist: ${id}`); return cardUrl(byId[id]); })
     .replace(/href="(\/[^"]*)"/g, (all, u) => { prepLinks.push(u); return all; });
   const checkLi = (t) => (Array.isArray(t) ? `<li>${esc(t[0])}<small>${esc(t[1])}</small></li>` : `<li>${esc(t)}</li>`);
-  const listOf = (b) => (b.kind === 'steps' ? `<ol class="steps gd">${b.items.map((t) => `<li>${link(t)}</li>`).join('')}</ol>` : b.kind === 'check' ? `<ul class="check">${b.items.map(checkLi).join('')}</ul>` : `<ul class="${b.kind} gd">${b.items.map((t) => `<li>${link(t)}</li>`).join('')}</ul>`);
-  const blockOf = (b) => `<div class="block"><h2>${esc(b.h)}</h2>${b.lead ? `<p class="lead">${esc(b.lead)}</p>` : ''}${listOf(b)}${b.more ? `<a class="more-link" href="${b.more[1]}">${esc(b.more[0])}</a>` : ''}</div>`;
+  const tableOf = (b) => `<div class="amounts-wrap soft"><table class="amounts soft${b.words ? ' words' : ''}"><thead><tr>${b.head.map((t) => `<th scope="col">${esc(t)}</th>`).join('')}</tr></thead><tbody>${b.rows.map(([t, ...cells]) => `<tr><th scope="row">${esc(t)}</th>${cells.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const listOf = (b) => (b.kind === 'table' ? tableOf(b) : b.kind === 'calc' ? GEAR_CALC[b.calc] : b.kind === 'steps' ? `<ol class="steps gd">${b.items.map((t) => `<li>${link(t)}</li>`).join('')}</ol>` : b.kind === 'check' ? `<ul class="check">${b.items.map(checkLi).join('')}</ul>` : `<ul class="${b.kind} gd">${b.items.map((t) => `<li>${link(t)}</li>`).join('')}</ul>`);
+  const blockOf = (b) => `<div class="block"${b.id ? ` id="${b.id}"` : ''}><h2>${esc(b.h)}</h2>${b.lead ? `<p class="lead">${esc(b.lead)}</p>` : ''}${listOf(b)}${b.after ? `<p class="lead">${esc(b.after)}</p>` : ''}${b.more ? `<a class="more-link" href="${b.more[1]}">${esc(b.more[0])}</a>` : ''}</div>`;
   // The prepper checklist reads its steps from the app's own lists, so it can never drift from them.
   const fromLists = () => LISTS.map((l, i) => {
     const n = l.groups.reduce((a, g) => a + g.items.length, 0);
     return { h: `Step ${i + 1}: ${l.title}`, lead: l.blurb, kind: 'check', items: l.groups.flatMap((g) => g.items.slice(0, 2)).map((it) => (it.why ? [it.text, it.why] : it.text)), more: [`See all ${n} items on the ${lc(LIST[l.id].h1.replace(/ \(.*\)$/, ''))}`, listUrl(l)] };
   });
-  for (const g of PREP_PAGES) {
+  for (const g of [...PREP_PAGES, ...GEAR_PAGES]) {
+    const gear = GEAR_PAGES.includes(g);
+    const SRC = gear ? GEAR_SRC : PREP_SRC;
     const url = prepUrl(g);
     const blocks = g.fromLists ? [...fromLists(), ...g.blocks] : g.blocks;
     const peeks = g.peeks.filter(([id]) => byId[id]);
     const cards = g.rows.map((id) => { if (!byId[id]) throw new Error(`prep-pages.mjs lists a guide that does not exist: ${id}`); return byId[id]; });
-    const src = mergeSrc(g.src.map((k) => { if (!PREP_SRC[k]) throw new Error(`prep-pages.mjs: no source called ${k}`); return PREP_SRC[k]; }), ...peeks.map(([id]) => d.sourcesFor(id))).slice(0, 10);
+    const src = mergeSrc(g.src.map((k) => { if (!SRC[k]) throw new Error(`${g.slug}: no source called ${k}`); return SRC[k]; }), ...peeks.map(([id]) => d.sourcesFor(id))).slice(0, 10);
     const fq = { faq: g.faq };
     const count = blocks.filter((b) => b.kind === 'check').reduce((a, b) => a + b.items.length, 0);
     (g.links || []).forEach(([u]) => prepLinks.push(u));
@@ -919,20 +924,20 @@ const prepLinks = []; // links to other pages on this site, checked once every p
     page({
       url, title: `${g.title} | Last App`, priority: 0.9, desc: g.desc, nums: g.nums, summary: g.answer,
       trail: [['Home', '/'], ['Get ready', '/prep/'], [g.name, url]],
-      body: `<div class="wrap"><div class="head">${icon(g.icon, g.hue)}<h1>${esc(g.h1)}</h1><p class="when">${esc(g.when)}</p><div class="chips"><span class="chip">${count} things to tick off</span>${g.slug === 'emergency-preparedness-checklist' ? '' : '<span class="chip">Amounts are for one person</span>'}</div>${byline(src)}</div>
+      body: `<div class="wrap"><div class="head">${icon(g.icon, g.hue)}<h1>${esc(g.h1)}</h1><p class="when">${esc(g.when)}</p>${gear ? '' : `<div class="chips"><span class="chip">${count} things to tick off</span>${g.slug === 'emergency-preparedness-checklist' ? '' : '<span class="chip">Amounts are for one person</span>'}</div>`}${byline(src)}</div>
       <div class="cols"><article>
         <p class="intro">${esc(g.intro)}</p>
         <div class="answer"><h2>The short answer</h2><p>${esc(g.answer)}</p></div>
         ${blocks.slice(0, cut).map(blockOf).join('')}
-        ${inlineApp('Keep this list when the signal is gone', 'Last App saves its checklists, guides and your maps on your iPhone, so they open with no power, no Wi-Fi and no cell service.')}
+        ${inlineApp(...(g.inline || ['Keep this list when the signal is gone', 'Last App saves its checklists, guides and your maps on your iPhone, so they open with no power, no Wi-Fi and no cell service.']))}
         ${blocks.slice(cut).map(blockOf).join('')}
         <div class="block"><h2>Guides to open next</h2><p class="lead">What each guide is for and how it starts. Open a guide for the steps and pictures.</p><div class="peeks">${peeks.map(([id, why]) => peek(byId[id], 0, why)).join('')}</div><div class="rows" style="margin-top:18px">${cards.map(cardRow).join('')}${(g.links || []).map(([u, ic, hue, t, sub]) => row(ic, hue, t, sub, u)).join('')}</div></div>
-        ${lockBox(g.lock, 'prep', 'There’s more for this list in Last App')}
+        ${lockBox(g.lock, 'prep', gear ? 'There’s more in Last App' : 'There’s more for this list in Last App')}
         ${faqBlock(fq)}
-        <div class="block"><h2>Other checklists</h2><div class="rows">${PREP_PAGES.filter((o) => o.slug !== g.slug).map(prepRow).join('')}${LISTS.map((l) => row(l.icon, l.hue, LIST[l.id].h1, l.blurb, listUrl(l))).join('')}</div></div>
+        ${gear ? relBlock('Related pages', g.refs) : `<div class="block"><h2>Other checklists</h2><div class="rows">${PREP_PAGES.filter((o) => o.slug !== g.slug).map(prepRow).join('')}${LISTS.map((l) => row(l.icon, l.hue, LIST[l.id].h1, l.blurb, listUrl(l))).join('')}</div></div>`}
         ${sourcesBlock(src, 'The facts on this page come from published guidance:')}
-      </article><div class="side">${appCard(g.side)}${compareLink}</div></div></div>`,
-      lds: [{ '@context': 'https://schema.org', '@type': 'ItemList', name: g.h1, description: g.desc, itemListElement: blocks.filter((b) => b.kind === 'check').flatMap((b) => b.items).map((t, k) => ({ '@type': 'ListItem', position: k + 1, name: Array.isArray(t) ? t[0] : t })) }, faqLd(fq), articleLd(g.h1, g.desc, url, src)],
+      </article><div class="side">${appCard(g.side)}${compareLink}</div></div></div>${blocks.some((b) => b.kind === 'calc') ? `<script src="/tools.js?v=${ver('tools.js')}" defer></script>` : ''}`,
+      lds: [!gear && { '@context': 'https://schema.org', '@type': 'ItemList', name: g.h1, description: g.desc, itemListElement: blocks.filter((b) => b.kind === 'check').flatMap((b) => b.items).map((t, k) => ({ '@type': 'ListItem', position: k + 1, name: Array.isArray(t) ? t[0] : t })) }, faqLd(fq), articleLd(g.h1, g.desc, url, src)].filter(Boolean),
     });
   }
 }
@@ -1098,6 +1103,7 @@ page({
       <div class="group"><h2><a href="${TOOLS[0].url}">How much water to store</a></h2><p>Plan on 1 gallon per person per day for drinking and cooking, and 1.5 gallons in hot weather. A family of 4 needs ${gal(4, 3)} gallons for 3 days and ${gal(4, 14)} gallons for 2 weeks. The calculator also works out how long the water you already have will last.</p></div>
       <div class="group"><h2><a href="${TOOLS[1].url}">How much food to store</a></h2><p>For one adult, 3 months of staples is about 100 lb of grains, 15 lb of beans and lentils, 15 lb of sugar or honey, 3 quarts of oil, 2 lb of salt and 4 lb of powdered milk. Put in your household and the calculator scales it, from 2 weeks to a full year.</p></div>
       <div class="group"><h2><a href="${TOOLS[2].url}">Is the food in the fridge still safe?</a></h2><p>With the door kept shut, a fridge keeps food safe for about 4 hours. A full freezer holds for about 2 days, and a half-full one for about 1 day. Put in how long the power has been off to see what to keep and what to throw out.</p></div>
+      <div class="group"><h2>More calculators</h2><p>For the food and backup power people ask about most.</p><div class="rows">${row('food-apple', 'orange', 'MRE calculator', 'How many MREs, cases and gallons of water for your household.', '/prep/mre-guide/#how-many')}${row('engine', 'blue', 'Generator size calculator', 'Tick what you want to run and get the watts.', '/prep/what-size-generator-do-i-need/#calculator')}</div></div>
       <div class="group"><h2>What to do with the answer</h2><p>Buy or fill what you need, then learn how to make more water safe and keep food without a fridge.</p><div class="rows">${refRows(['store-water', 'water', 'ration', 'food-cold', 'list:3-days', 'list:2-weeks'])}</div></div>
       <p style="margin-top:26px"><a class="more-link" href="/best-offline-survival-app/">Which survival apps work with no signal? See them compared</a></p>
       ${inlineApp('Your whole plan, sized for your home', 'Last App works out every prep list for your household and keeps it offline on your iPhone.')}
@@ -1710,6 +1716,7 @@ for (const u of prepLinks) if (!pages.some((p) => p.url === u.split('#')[0])) th
     ...d.HAZARDS.map((h) => [HAZ[h.id]?.h1 || h.title, h.blurb, hazUrl(h), words(h.title, 'disaster storm plan')]),
     ...LISTS.map((l) => [LIST[l.id].h1, l.blurb, listUrl(l), 'prep kit supplies']),
     ...PREP_PAGES.map((g) => [g.name, g.sub || g.blurb || '', prepUrl(g), 'prep kit supplies']),
+    ...GEAR_PAGES.map((g) => [g.name, g.sub, prepUrl(g), words(g.h1, g.refs.some((x) => x.includes('mre')) ? 'mre mres meal ready to eat meals military rations food' : 'generator generators watts wattage backup power station inverter')]),
     ...GRID_PAGES.map((g) => [g.name, g.sub, gridUrl(g), 'blackout outage hack']),
     ...TOOLS.map((t) => [t.title, t.blurb, t.url, 'calculator how much']),
     ...TOPICS.map((t) => [t.h1, firstSentence(t.blurb), `/guides/${t.id}/`, words(t.title)]),

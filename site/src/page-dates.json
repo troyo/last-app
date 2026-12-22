@@ -42,7 +42,7 @@
  "disasters/hurricane/index.html": {
   "day": "2026-12-22",
   "first": "2026-12-10",
-  "print": "64d0b9363365fc8f"
+  "print": "66d64fd32309170a"
  },
  "disasters/index.html": {
   "day": "2026-12-22",
@@ -62,12 +62,12 @@
  "disasters/winter-storm/index.html": {
   "day": "2026-12-22",
   "first": "2026-12-10",
-  "print": "783faf3887e39c4f"
+  "print": "e4444e7f5aa34651"
  },
  "glossary/index.html": {
-  "day": "2026-12-14",
+  "day": "2026-12-22",
   "first": "2026-12-10",
-  "print": "82fea56ce7cc8ecd"
+  "print": "773dfff34cdccd2c"
  },
  "grid-down/checklist/index.html": {
   "day": "2026-12-22",
@@ -377,7 +377,7 @@
  "guides/how-to-keep-food-without-a-fridge/index.html": {
   "day": "2026-12-22",
   "first": "2026-12-10",
-  "print": "ffff0b3bd45afd34"
+  "print": "5db99fa5c841ffb6"
  },
  "guides/how-to-keep-goats-for-milk/index.html": {
   "day": "2026-12-22",
@@ -472,12 +472,12 @@
  "guides/how-to-ration-your-food/index.html": {
   "day": "2026-12-22",
   "first": "2026-12-10",
-  "print": "164ede3e8fcc76cd"
+  "print": "aa39ff41f51d78d8"
  },
  "guides/how-to-run-a-generator-safely/index.html": {
   "day": "2026-12-22",
   "first": "2026-12-11",
-  "print": "75992767993fe201"
+  "print": "b0fa95628f7c20e9"
  },
  "guides/how-to-run-a-plug-in-device-from-a-car-battery/index.html": {
   "day": "2026-12-22",
@@ -645,9 +645,9 @@
   "print": "5cc080d687f7bd6a"
  },
  "guides/power-outage/index.html": {
-  "day": "2026-12-20",
+  "day": "2026-12-22",
   "first": "2026-12-10",
-  "print": "79bc47eef6db62cc"
+  "print": "aeeb91c42ff3f7b9"
  },
  "guides/power-radio/index.html": {
   "day": "2026-12-22",
@@ -807,12 +807,12 @@
  "prep/2-week-emergency-supply-list/index.html": {
   "day": "2026-12-22",
   "first": "2026-12-10",
-  "print": "cdf67ab207a21c32"
+  "print": "4f2f53471b816025"
  },
  "prep/3-day-emergency-kit/index.html": {
   "day": "2026-12-22",
   "first": "2026-12-10",
-  "print": "d87d18a4f60ee19e"
+  "print": "c5180885582e34e5"
  },
  "prep/3-month-food-and-water-supply/index.html": {
   "day": "2026-12-22",
@@ -834,20 +834,40 @@
   "first": "2026-12-10",
   "print": "a628fd00e9882e76"
  },
+ "prep/generator-for-power-outage/index.html": {
+  "day": "2026-12-22",
+  "first": "2026-12-22",
+  "print": "76a5784efbf51b2f"
+ },
  "prep/index.html": {
   "day": "2026-12-22",
   "first": "2026-12-10",
-  "print": "680848e879b17525"
+  "print": "290adb33bc2eb749"
+ },
+ "prep/mre-guide/index.html": {
+  "day": "2026-12-22",
+  "first": "2026-12-22",
+  "print": "0c5377d8394a3e55"
+ },
+ "prep/mre-shelf-life/index.html": {
+  "day": "2026-12-22",
+  "first": "2026-12-22",
+  "print": "66659dbcfa474bbe"
  },
  "prep/power-outage-checklist/index.html": {
   "day": "2026-12-22",
   "first": "2026-12-20",
-  "print": "4dce792a1172f44e"
+  "print": "18a24b61671cc98e"
  },
  "prep/prepper-checklist/index.html": {
   "day": "2026-12-22",
   "first": "2026-12-20",
   "print": "77d3cb8142a74055"
+ },
+ "prep/what-size-generator-do-i-need/index.html": {
+  "day": "2026-12-22",
+  "first": "2026-12-22",
+  "print": "99fc6690e0a15113"
  },
  "privacy/index.html": {
   "day": "2026-12-22",
@@ -912,7 +932,7 @@
  "tools/index.html": {
   "day": "2026-12-22",
   "first": "2026-12-10",
-  "print": "7b9c70c5cb464bfb"
+  "print": "61a0de598f43adfc"
  },
  "tools/power-outage-food-safety/index.html": {
   "day": "2026-12-22",
