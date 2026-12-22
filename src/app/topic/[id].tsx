@@ -14,6 +14,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Book, BookPage, useBook } from '../../components/Book';
 import { AppIcon, Button, Card, IconName, IconTile, Text, TitleBar } from '../../components/ui';
+import { guidePicture, PhotoRow } from '../../components/blocks';
+import { cardLocked } from '../../lib/card-tiers';
 import { findTopic, itemsForPack, topicSize } from '../../lib/catalog';
 import { cardsForTopic, isEasy, pairUp, plainTitle } from '../../lib/guide-rows';
 import { isDownloaded } from '../../lib/library';
@@ -22,6 +24,7 @@ import { lockedInTopic } from '../../lib/upgrade';
 import { UpgradeNudge, UpgradeRow } from '../../components/UpgradeCard';
 import { useLibrary } from '../../lib/LibraryContext';
 import { HUES, TOPIC_LOOK, useTheme } from '../../lib/theme';
+import { topicName } from '../../lib/topic-pictures';
 
 // Articles are the default, so only the unusual kinds get a label.
 const TYPE_LABEL = { article: '', pdf: 'Full manual (PDF)', video: 'Video' } as const;
@@ -87,11 +90,13 @@ export default function TopicScreen() {
     <>
       <Text style={[s.label, { color: t.text }]}>Step by step</Text>
       {(allCards ? cards : cards.slice(0, FEW)).map((h) => (
-        <Card key={h.id} onPress={() => router.push(`/help/${h.id}`)} style={s.row}>
-          <IconTile name={h.icon as IconName} {...HUES[h.hue]} size={42} />
-          <Text style={[s.title, { color: t.text, flex: 1 }]}>{h.title}</Text>
-          <Ionicons name="chevron-forward" size={18} color={t.text} />
-        </Card>
+        <PhotoRow
+          key={h.id}
+          picture={guidePicture(h.id)}
+          title={h.title}
+          sub={cardLocked(h.id) ? 'In Unlimited' : undefined}
+          onPress={() => router.push(`/help/${h.id}`)}
+        />
       ))}
       {cards.length > FEW && (
         <Pressable
@@ -123,7 +128,7 @@ export default function TopicScreen() {
           <TextInput
             value={filter}
             onChangeText={setFilter}
-            placeholder={`Find in ${topic?.title ?? 'this topic'}`}
+            placeholder={`Find in ${topicName(id) ?? topic?.title ?? 'this topic'}`}
             placeholderTextColor={t.muted}
             maxFontSizeMultiplier={1.25}
             style={[s.input, { color: t.text }]}
@@ -304,7 +309,7 @@ export default function TopicScreen() {
         options={{
           header: () => (
             <TitleBar
-              title={topic?.title ?? ''}
+              title={topicName(id) ?? topic?.title ?? ''}
               icon={<IconTile name={look.icon as IconName} {...HUES[look.hue]} size={44} />}
             />
           ),

@@ -608,7 +608,7 @@ const PROMISES: {
   {
     icon: 'book-check',
     title: 'From sources you can trust',
-    body: 'Guides come from the US Army, FEMA, the CDC, the USDA, the Peace Corps and other open sources. See them all under More.',
+    body: 'Guides come from the US Army, FEMA, the CDC, the USDA, the Peace Corps and other open sources. See them all in Settings, under Sources.',
   },
 ];
 

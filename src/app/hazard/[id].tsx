@@ -98,11 +98,7 @@ export default function HazardScreen() {
     <>
       <Stack.Screen
         options={{
-          header: () => (
-            <TitleBar
-              title={h.title}
-            />
-          ),
+          header: () => <TitleBar title={h.title} />,
         }}
       />
       {book ? (

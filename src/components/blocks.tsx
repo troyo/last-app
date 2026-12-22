@@ -14,17 +14,41 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { ALARM, AppIcon, Card, ColorIcon, Gradient, IconName, IconTile, PageTitle, Text } from './ui';
+import {
+  ALARM,
+  AppIcon,
+  Card,
+  ColorIcon,
+  Gradient,
+  IconName,
+  IconTile,
+  PageTitle,
+  Text,
+} from './ui';
 import type { Art } from '../lib/art';
 import { SHOW_ME } from '../lib/show-me';
 import { useTextScale } from '../lib/text-scale';
 import { useDark, useTheme } from '../lib/theme';
 import { useWayBack } from '../lib/way-back';
 
-/** The picture for a step of a guide (its first step unless told otherwise). */
-export function guidePicture(id: string, step = 0): number | undefined {
+// Guides whose first step is a "don't" or says little on its own get a clearer step as their
+// picture. The rest use the first.
+const COVER: Record<string, number> = {
+  'jump-start': 7,
+  'car-stuck': 4,
+  overheat: 3,
+  siphon: 2,
+  birth: 3,
+  latrine: 2,
+  'camp-ticks': 1,
+};
+
+/** The picture for a step of a guide, or the one that shows best what the guide is about. */
+export function guidePicture(id: string, step = COVER[id] ?? 0): number | undefined {
   const pics = SHOW_ME[id]?.[step]?.pics;
-  return pics?.[pics.length - 1];
+  // Two pictures in one step swap back and forth: the later one shows the action, except
+  // where it is a "don't".
+  return id === 'power' ? pics?.[0] : pics?.[pics.length - 1];
 }
 
 /** The round button at the top of a page: back, or settings. */
@@ -104,6 +128,28 @@ export function PhotoTile(props: {
   );
 }
 
+/** Drawn in place of a picture, for the topics that are whole books. */
+export function BookSpines() {
+  const books = [
+    ['#6B4A2F', 40],
+    ['#1F4E6B', 50],
+    ['#0B6B4F', 56],
+    ['#8E3B2E', 46],
+    ['#5B6B2F', 52],
+  ] as const;
+  return (
+    <Picture style={{ borderRadius: 0 }}>
+      <View style={s.shelf}>
+        {books.map(([color, height]) => (
+          <View key={color} style={[s.spine, { backgroundColor: color, height }]}>
+            <View style={s.band} />
+          </View>
+        ))}
+      </View>
+    </Picture>
+  );
+}
+
 /** A section heading, with an optional link on the right. */
 export function Heading(props: { children: ReactNode; action?: string; onAction?: () => void }) {
   const t = useTheme();
@@ -129,9 +175,7 @@ export function Rows(props: { children: ReactNode; style?: StyleProp<ViewStyle> 
       {Children.toArray(props.children).map((child, i) => (
         <View
           key={i}
-          style={
-            i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.border }
-          }
+          style={i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.border }}
         >
           {child}
         </View>
@@ -230,6 +274,7 @@ export function Picture(props: {
   source?: ImageSourcePropType;
   style?: StyleProp<ViewStyle>;
   label?: string;
+  children?: ReactNode;
 }) {
   const dark = useDark();
   return (
@@ -243,6 +288,7 @@ export function Picture(props: {
           resizeMode="cover"
         />
       )}
+      {props.children}
     </View>
   );
 }
@@ -298,7 +344,11 @@ export function Sheet(props: { open: boolean; onClose: () => void; children: Rea
         >
           <ScrollView
             bounces={false}
-            contentContainerStyle={{ padding: 20, gap: 12, paddingBottom: Math.max(bottom, 14) + 8 }}
+            contentContainerStyle={{
+              padding: 20,
+              gap: 12,
+              paddingBottom: Math.max(bottom, 14) + 8,
+            }}
           >
             {props.children}
           </ScrollView>
@@ -309,6 +359,16 @@ export function Sheet(props: { open: boolean; onClose: () => void; children: Rea
 }
 
 const s = StyleSheet.create({
+  shelf: {
+    ...(StyleSheet.absoluteFill as object),
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    gap: 3,
+    paddingBottom: 12,
+  },
+  spine: { width: 14, borderRadius: 3, paddingTop: 7 },
+  band: { height: 3, backgroundColor: 'rgba(255,255,255,0.45)' },
   round: {
     width: 44,
     height: 44,

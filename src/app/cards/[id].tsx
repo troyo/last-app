@@ -4,9 +4,10 @@ import { Spread } from '../../components/Book';
 import { guidePicture, Heading, PhotoRow, Tiles } from '../../components/blocks';
 import { Button, Text, Tile, TitleBar } from '../../components/ui';
 import { UpgradeNudge } from '../../components/UpgradeCard';
-import { HAZARD_ART } from '../../lib/art';
+import { CARD_ART, HAZARD_ART } from '../../lib/art';
 import { cardLocked } from '../../lib/card-tiers';
 import { cardsOf, findCollection } from '../../lib/collections';
+import { DISASTER_CARDS } from '../../lib/emergency-tiles';
 import { HAZARDS } from '../../lib/hazards';
 import { useTier } from '../../lib/purchases';
 import { useTheme } from '../../lib/theme';
@@ -23,7 +24,9 @@ export default function Cards() {
         <Button label="See all guides" onPress={() => router.replace('/search')} />
       </Spread>
     );
-  const cards = cardsOf(group);
+  // The three biggest ones sit with the disasters; the rest are listed under them.
+  const tiles = group.hazards ? DISASTER_CARDS : [];
+  const cards = cardsOf(group).filter((c) => !tiles.some((d) => d.id === c.id));
   const locked = cards.filter((c) => cardLocked(c.id));
   const row = (c: (typeof cards)[number]) => (
     <PhotoRow
@@ -37,7 +40,9 @@ export default function Cards() {
   return (
     <>
       <Stack.Screen options={{ header: () => <TitleBar title={group.title} /> }} />
-      <Spread contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 6, gap: 12, paddingBottom: 40 }}>
+      <Spread
+        contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 6, gap: 12, paddingBottom: 40 }}
+      >
         {group.hazards && (
           <Tiles>
             {HAZARDS.map((h) => (
@@ -50,9 +55,18 @@ export default function Cards() {
                 onPress={() => router.push(`/hazard/${h.id}`)}
               />
             ))}
+            {tiles.map((c) => (
+              <Tile
+                key={c.id}
+                small
+                art={CARD_ART[c.id]}
+                title={c.title}
+                onPress={() => router.push(`/help/${c.id}`)}
+              />
+            ))}
           </Tiles>
         )}
-        {group.hazards && <Heading>Big emergencies and cleanup</Heading>}
+        {group.hazards && <Heading>More step by step</Heading>}
         {cards.filter((c) => !cardLocked(c.id)).map(row)}
         {locked.map(row)}
         {locked.length > 0 && <UpgradeNudge where="guides" from="topic" />}

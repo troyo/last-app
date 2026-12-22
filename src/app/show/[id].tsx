@@ -118,7 +118,8 @@ export default function ShowMe() {
       onPress={go}
       accessibilityRole="button"
       accessibilityLabel={last ? 'Done' : 'Next step'}
-      style={[s.picture, dark && { backgroundColor: '#C9D1CB' }]}>
+      style={[s.picture, dark && { backgroundColor: '#C9D1CB' }]}
+    >
       <Image
         source={pic}
         style={{ width: '100%', height: '100%', opacity: dark ? 0.86 : 1 }}

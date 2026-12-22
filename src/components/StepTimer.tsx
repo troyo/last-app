@@ -31,7 +31,8 @@ export function StepTimer({ minutes, id }: { minutes: number; id: string }) {
   const done = !!mine?.done;
   useSecondsLeft(() => redraw((n) => n + 1), running);
   const left = mine ? secondsLeft(mine) : 0;
-  const start = () => startTimer({ key, minutes, href: path, title: findQuickHelp(id)?.title ?? 'Your timer' });
+  const start = () =>
+    startTimer({ key, minutes, href: path, title: findQuickHelp(id)?.title ?? 'Your timer' });
 
   const total = minutes * 60;
   const gone = running ? 1 - left / total : 0;

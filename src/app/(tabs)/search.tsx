@@ -3,13 +3,14 @@ import { router, useFocusEffect, useLocalSearchParams, useScrollToTop } from 'ex
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { UpgradeNudge } from '../../components/UpgradeCard';
+import { UpgradeHero } from '../../components/UpgradeCard';
 import { openPaywall } from '../../lib/paywall';
 import { needsUnlock } from '../../lib/purchases';
 import {
   guidePicture,
   Heading,
   PhotoRow,
+  BookSpines,
   PhotoTile,
   Row as ListRow,
   Rows,
@@ -34,27 +35,10 @@ import {
 } from '../../lib/search';
 import { learnedIn, SKILL_PATHS } from '../../lib/skills';
 import { HUES, TOPIC_LOOK, useTheme } from '../../lib/theme';
-import { topicPicture } from '../../lib/topic-pictures';
+import { BROWSE, topicPicture } from '../../lib/topic-pictures';
 import { useHop } from '../../lib/way-back';
 import { Book, BookPage, useBook } from '../../components/Book';
 
-// The order of the boxes under Browse: what people need most first. Short names, so each one
-// fits its box. A library topic that isn't listed here still shows, at the end.
-const BROWSE: { id: string; title: string; href?: string }[] = [
-  { id: 'first-aid', title: 'First aid' },
-  { id: 'water', title: 'Water' },
-  { id: 'food', title: 'Food' },
-  { id: 'shelter', title: 'Fire and shelter' },
-  { id: 'power', title: 'Power and radio' },
-  { id: 'disasters', title: 'Disasters', href: '/cards/disasters' },
-  { id: 'cars', title: 'Cars and bikes', href: '/cards/cars' },
-  { id: 'family', title: 'Babies and pets', href: '/cards/family' },
-  { id: 'sanitation', title: 'Staying clean' },
-  { id: 'prep', title: 'Camping and finding your way' },
-  { id: 'grow', title: 'Growing food' },
-  { id: 'diy', title: 'Make and mend' },
-  { id: 'security', title: 'Living as a group' },
-];
 // Simple words to try when nothing matches.
 const TRY = ['water', 'burn', 'fire', 'power'];
 
@@ -213,6 +197,7 @@ export default function Search() {
           <PhotoTile
             key={k.id}
             picture={topicPicture(k.id)}
+            art={topicPicture(k.id) ? undefined : <BookSpines />}
             title={k.title}
             onPress={() => router.push((k.href ?? `/topic/${k.id}`) as never)}
           />
@@ -234,9 +219,7 @@ export default function Search() {
           />
         ))}
       </Tiles>
-      <View style={{ marginTop: 8 }}>
-        <UpgradeNudge where="guides" from="search" />
-      </View>
+      <UpgradeHero from="search" />
     </>
   );
   // Someone hurt or sick typed something vague ("my leg is hurting"): ask one short
@@ -421,9 +404,7 @@ export default function Search() {
         if (row.kind === 'locked')
           return (
             <View style={{ paddingTop: 10, gap: 2 }}>
-              <Text style={{ color: t.text, fontSize: 18, fontWeight: '800' }}>
-                In Unlimited
-              </Text>
+              <Text style={{ color: t.text, fontSize: 18, fontWeight: '800' }}>In Unlimited</Text>
               <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
                 {mine.length === 0 && results.help.length + results.hazards.length === 0
                   ? 'Nothing on this phone matches yet. '

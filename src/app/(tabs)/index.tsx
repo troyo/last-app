@@ -23,7 +23,16 @@ import { HomeScene, sceneNow } from '../../components/HomeScene';
 import { needPicture, needTitle, nextNeeds, useNeedSheet } from '../../components/NextUp';
 import { PickUp } from '../../components/PickUp';
 import { OutageList, OutageMore, sinceWords, usePowerOut } from '../../components/PowerOut';
-import { AppIcon, Button, Card, IconTile, TAB_PAGE, TabPage, Text, Tile } from '../../components/ui';
+import {
+  AppIcon,
+  Button,
+  Card,
+  IconTile,
+  TAB_PAGE,
+  TabPage,
+  Text,
+  Tile,
+} from '../../components/ui';
 import {
   GiftBanner,
   TrialBanner,
@@ -33,7 +42,7 @@ import {
 import { hasAgreed } from '../../lib/agreement';
 import { HAZARD_ART } from '../../lib/art';
 import { cardTotal } from '../../lib/card-tiers';
-import { formatBytes, getCatalog, itemsForPack } from '../../lib/catalog';
+import { formatBytes, itemsForPack } from '../../lib/catalog';
 import { goalChecklist, progressOf } from '../../lib/checklists';
 import { setupDone } from '../../lib/first-pack';
 import { HAZARDS } from '../../lib/hazards';
@@ -46,7 +55,7 @@ import { logPressure } from '../../lib/pressure';
 import { needsUnlock } from '../../lib/purchases';
 import { cardFor, todaysSkill } from '../../lib/skills';
 import { useTheme } from '../../lib/theme';
-import { topicPicture } from '../../lib/topic-pictures';
+import { topicName, topicPicture } from '../../lib/topic-pictures';
 import { useHop } from '../../lib/way-back';
 import { hasSeenWelcome } from '../../lib/welcome';
 
@@ -131,9 +140,6 @@ export default function Home() {
   // Saved library guides plus the built-in cards that size opens, the same way guideCount()
   // counts everywhere else, so Home never disagrees with the other screens.
   const savedCount = onPhone.length + (state.pack ? cardTotal(state.pack) : 0);
-  const topics = SKILL_TOPICS.map((id) => getCatalog().topics.find((k) => k.id === id)).filter(
-    (k) => !!k,
-  );
 
   const backOn = () => {
     const was = endOutage();
@@ -150,41 +156,44 @@ export default function Home() {
       width={book ? pages.left - BOOK_EDGE - SPINE : undefined}
       light={focused && !book}
     >
-      <View style={[s.head, { paddingTop: clear + 14 }]}>
-        <View style={{ flex: 1 }}>
+      <View style={{ paddingHorizontal: 18, paddingTop: clear + 14 }}>
+        <View style={s.head}>
           <Text accessibilityRole="header" style={s.hello}>
             {outage ? 'Power’s out' : greeting()}
           </Text>
-          {outage && (
+          {outage ? (
             <Pressable
-              onPress={powerOut.change}
+              onPress={backOn}
               accessibilityRole="button"
-              accessibilityLabel={`${sinceWords(outage, now)}. Change the time`}
-              hitSlop={8}
-              style={{ minHeight: 36, justifyContent: 'center' }}
+              style={({ pressed }) => [s.backOn, pressed && { opacity: 0.8 }]}
             >
-              <Text style={s.since}>
-                {sinceWords(outage, now)}{'  '}
-                <Text style={[s.since, { textDecorationLine: 'underline' }]}>Change</Text>
+              <Text style={{ color: '#0B1A15', fontSize: 17, fontWeight: '800' }}>
+                It’s back on
               </Text>
             </Pressable>
+          ) : (
+            <RoundButton
+              solid
+              icon="settings-sharp"
+              label="Settings"
+              onPress={() => router.push('/settings')}
+            />
           )}
         </View>
-        {outage ? (
+        {outage && (
           <Pressable
-            onPress={backOn}
+            onPress={powerOut.change}
             accessibilityRole="button"
-            style={({ pressed }) => [s.backOn, pressed && { opacity: 0.8 }]}
+            accessibilityLabel={`${sinceWords(outage, now)}. Change the time`}
+            hitSlop={8}
+            style={{ minHeight: 40, justifyContent: 'center' }}
           >
-            <Text style={{ color: '#0B1A15', fontSize: 17, fontWeight: '800' }}>It’s back on</Text>
+            <Text style={s.since}>
+              {sinceWords(outage, now)}
+              {'  '}
+              <Text style={[s.since, { textDecorationLine: 'underline' }]}>Change</Text>
+            </Text>
           </Pressable>
-        ) : (
-          <RoundButton
-            solid
-            icon="settings-sharp"
-            label="Settings"
-            onPress={() => router.push('/settings')}
-          />
         )}
       </View>
     </HomeScene>
@@ -338,10 +347,7 @@ export default function Home() {
         </View>
       )}
       <View style={s.group}>
-        <Heading
-          action={profile ? 'Change' : undefined}
-          onAction={() => router.push('/place')}
-        >
+        <Heading action={profile ? 'Change' : undefined} onAction={() => router.push('/place')}>
           {profile ? `Likely in ${profile.place}` : 'Likely where you live'}
         </Heading>
         {hazards.length > 0 ? (
@@ -380,12 +386,12 @@ export default function Home() {
       <View style={s.group}>
         <Heading>Build your skills</Heading>
         <Tiles>
-          {topics.map((k) => (
+          {SKILL_TOPICS.map((id) => (
             <PhotoTile
-              key={k.id}
-              picture={topicPicture(k.id)}
-              title={k.title}
-              onPress={() => router.push(`/topic/${k.id}`)}
+              key={id}
+              picture={topicPicture(id)}
+              title={topicName(id)!}
+              onPress={() => router.push(`/topic/${id}`)}
             />
           ))}
         </Tiles>
@@ -497,8 +503,9 @@ export default function Home() {
 
 // Everything on Home sits on one grid: 18pt side margins, 10pt gutters.
 const s = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: 18 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   hello: {
+    flex: 1,
     color: '#FFFFFF',
     fontSize: 33,
     fontWeight: '800',

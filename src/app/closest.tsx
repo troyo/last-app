@@ -11,8 +11,7 @@ import { Spread } from '../components/Book';
 import { Button, Card, Text } from '../components/ui';
 import type { Art } from '../lib/art';
 import { useHeading } from '../lib/compass';
-import { canLocateQuietly, locate } from '../lib/locate';
-import { checkMapLimit } from '../lib/map-limit';
+import { canLocateQuietly, followMe, locate } from '../lib/locate';
 import { formatMiles, kindOf, Nearby, nearest, PlaceKind } from '../lib/places-db';
 import { getProfile, findState } from '../lib/place';
 import { useTheme } from '../lib/theme';
@@ -23,6 +22,10 @@ const LOOK: { kind: PlaceKind; art: Art }[] = [
   { kind: 'shelter', art: 'shelter' },
   { kind: 'police', art: 'police' },
 ];
+// "Hospital" in the list also covers places with no emergency room: mental health, rehab,
+// surgery centers. Pointing a hurt person at one costs them time, so pass them over.
+const NO_ER =
+  /behavior|psychiatr|mental|rehab|recovery|surg(ery|ical) cent|long.?term|hospice|nursing|veterinar|animal|\bpet\b|dental|\beye\b/i;
 type LonLat = [number, number];
 type Spot = Nearby & { art: Art; kind: PlaceKind; bearing: number };
 
@@ -91,11 +94,25 @@ export default function Closest() {
     if (canLocateQuietly()) find();
   }, []);
 
+  // The arrow and the miles keep up as they walk. Moves under about 10 yards are only GPS jitter.
+  const found = !!me;
+  useEffect(() => {
+    if (!found) return;
+    return followMe(({ lon, lat }) =>
+      setMe((was) =>
+        was && Math.abs(was[0] - lon) < 0.0001 && Math.abs(was[1] - lat) < 0.0001
+          ? was
+          : [lon, lat],
+      ),
+    );
+  }, [found]);
+
   // Until the phone finds them, the middle of their state is too rough to point an arrow from.
   const spots = useMemo<Spot[]>(() => {
     if (!me) return [];
     return LOOK.flatMap(({ kind, art }) => {
-      const p = nearest(me, kind, 1)[0];
+      const near = nearest(me, kind, kind === 'hospital' ? 12 : 1);
+      const p = near.find((x) => !NO_ER.test(x.name ?? '')) ?? near[0];
       return p ? [{ ...p, art, kind, bearing: bearingTo(me, [p.lon, p.lat]) }] : [];
     });
   }, [me]);
@@ -113,8 +130,8 @@ export default function Closest() {
         lon: p.lon,
         lat: p.lat,
         kind: p.kind,
-        fromLon: me![0],
-        fromLat: me![1],
+        fromLon: me?.[0],
+        fromLat: me?.[1],
         fromWords: 'from you',
       },
     });
@@ -204,12 +221,14 @@ export default function Closest() {
           </Rows>
         </View>
       )}
-      {!!main && <Button label="See it on the map" kind="secondary" onPress={() => openMap(main)} />}
+      {!!main && (
+        <Button label="See it on the map" kind="secondary" onPress={() => openMap(main)} />
+      )}
       {!main && !!st && state !== 'looking' && (
         <Button
           label="Save a full map"
           kind="secondary"
-          onPress={() => checkMapLimit() && router.push('/map-download')}
+          onPress={() => router.push('/map-download')}
         />
       )}
       <View style={{ gap: 12 }}>

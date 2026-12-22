@@ -73,10 +73,7 @@ export function TabSwipe({ tab, children }: { tab: TabName; children: ReactNode 
   }, [at, x]);
 
   return (
-    <Animated.View
-      {...pan.panHandlers}
-      style={{ flex: 1, transform: [{ translateX: x }] }}
-    >
+    <Animated.View {...pan.panHandlers} style={{ flex: 1, transform: [{ translateX: x }] }}>
       {children}
     </Animated.View>
   );

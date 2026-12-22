@@ -196,9 +196,7 @@ export default function Ask() {
                 I couldn’t find that in your saved guides. Try fewer, simpler words, like “burn” or
                 “clean water”. Unlimited also gives me more to look through.
               </Text>
-              <Pressable
-                onPress={() => hop({ pathname: '/search', params: { q: turn.question } })}
-              >
+              <Pressable onPress={() => hop({ pathname: '/search', params: { q: turn.question } })}>
                 <Text style={[s.link, { color: t.accent }]}>Search all guides instead</Text>
               </Pressable>
             </View>

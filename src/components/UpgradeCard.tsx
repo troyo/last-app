@@ -348,7 +348,7 @@ const HERO_GUIDES = ['flat-tire', 'solar-phone', 'camp-sleep'];
  * out of the whole library, and one green button. Calm on purpose: no meter (the plan card
  * right under it has one) and no loud colors.
  */
-export function UpgradeHero() {
+export function UpgradeHero(props: { from?: PaywallSource }) {
   const t = useTheme();
   const tier = useTier();
   const waiting = useWaiting();
@@ -377,7 +377,10 @@ export function UpgradeHero() {
   const all = guideCount('large');
   const have = all - p.extra;
   return (
-    <Card onPress={() => openPaywall('home')} style={{ padding: 0, overflow: 'hidden' }}>
+    <Card
+      onPress={() => openPaywall(props.from ?? 'home')}
+      style={{ padding: 0, overflow: 'hidden' }}
+    >
       {/* A look at what is inside, from guides that really are in Unlimited. */}
       <View style={{ flexDirection: 'row', gap: 2 }}>
         {HERO_GUIDES.map((id) => (

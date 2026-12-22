@@ -38,9 +38,7 @@ export function HomeScene(props: {
     <View style={{ height: props.height, backgroundColor: night ? '#000' : scene.sky }}>
       {props.light && <StatusBar style="light" />}
       {/* Pulling the page down shows more sky, not a gap. */}
-      {!props.width && (
-        <View style={[s.above, { backgroundColor: night ? '#000' : scene.sky }]} />
-      )}
+      {!props.width && <View style={[s.above, { backgroundColor: night ? '#000' : scene.sky }]} />}
       {/* Night mode keeps the screen dark: no picture, just the words. */}
       {!night && (
         <View style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
@@ -50,7 +48,7 @@ export function HomeScene(props: {
             style={{
               position: 'absolute',
               left: 0,
-              width,
+              width: '100%',
               height: tall,
               top: -(tall - props.height) * 0.47,
             }}

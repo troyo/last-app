@@ -221,7 +221,9 @@ export function HelpCard({
           ) : null
         ) : (
           <>
-            {minutesIn(h.steps[i]) !== null && <StepTimer id={h.id} minutes={minutesIn(h.steps[i])!} />}
+            {minutesIn(h.steps[i]) !== null && (
+              <StepTimer id={h.id} minutes={minutesIn(h.steps[i])!} />
+            )}
             {h.pictures?.[i] ? (
               <Diagram id={h.pictures[i]} />
             ) : stepPicture(h.id, i) ? (
@@ -363,7 +365,9 @@ export function HelpCard({
           left={
             <BookPage ref={scroller} safe={false} pad={18} top={4} contentContainerStyle={s.page}>
               {top}
-              {show ? show.map((step, i) => <ShowStepView key={i} id={id} step={step} n={i} />) : full}
+              {show
+                ? show.map((step, i) => <ShowStepView key={i} id={id} step={step} n={i} />)
+                : full}
             </BookPage>
           }
           right={

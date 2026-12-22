@@ -20,7 +20,8 @@ import { useHues, useTheme } from '../lib/theme';
 import { AreaPreview } from './maps/AreaPreview';
 import { areaLine, howFar } from './maps/MapSwitcher';
 import { KindBadge, PlaceFilterList } from './maps/PlaceFilters';
-import { AppIcon, Card, IconTile, PageTitle, TAB_PAGE, Text } from './ui';
+import { Row, Rows, TabHead } from './blocks';
+import { AppIcon, Card, IconTile, TAB_PAGE, Text } from './ui';
 import { WalkLine } from './maps/WalkLine';
 import { Book, useBook } from './Book';
 
@@ -117,7 +118,7 @@ export function MapsScreen() {
 
   const front = (
     <>
-      <PageTitle>Maps</PageTitle>
+      <TabHead path="/maps" title="Maps" />
       <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
         Download maps of the places that matter while you have internet. After that they work with
         no signal at all.
@@ -145,12 +146,7 @@ export function MapsScreen() {
             </Text>
           </View>
           {done.length > 1 && (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={s.chips}
-              style={{ marginHorizontal: -20 }}
-            >
+            <View style={s.chips}>
               {done.map((a) => {
                 const on = a.id === shown.id;
                 return (
@@ -178,7 +174,7 @@ export function MapsScreen() {
                   </Pressable>
                 );
               })}
-            </ScrollView>
+            </View>
           )}
           <ShownMap area={shown} me={me} onOpen={() => openArea(shown)} />
         </>
@@ -260,6 +256,16 @@ export function MapsScreen() {
               : 'None within 60 miles. This built-in list covers the US for now. Outside the US, download a map of your area while you have internet.'}
           </Text>
           {anyNear && (
+            <Rows>
+              <Row
+                art="hospital"
+                title="Point me to the closest help"
+                sub="An arrow you can follow on foot"
+                onPress={() => router.push('/closest')}
+              />
+            </Rows>
+          )}
+          {anyNear && (
           <View style={s.quickRow}>
             {quick.map(({ kind, place }) => {
               const k = kindOf(kind)!;
@@ -310,7 +316,7 @@ export function MapsScreen() {
         <PlaceFilterList />
       </Card>
 
-      <Text style={{ color: t.muted, fontSize: 13, textAlign: 'center' }}>
+      <Text style={{ color: t.text, fontSize: 15, lineHeight: 21, textAlign: 'center' }}>
         Map data © OpenStreetMap contributors · OpenFreeMap · Town names © GeoNames
       </Text>
     </>
@@ -578,7 +584,7 @@ const s = StyleSheet.create({
     gap: 8,
     marginTop: 4,
   },
-  chips: { paddingHorizontal: 20, gap: 8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     paddingHorizontal: 16,
     height: 40,

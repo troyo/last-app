@@ -15,3 +15,12 @@ export function locate(timeoutMs = 20000): Promise<Fix | null> {
 
 /** The browser always asks, so never locate without a tap. */
 export const canLocateQuietly = () => false;
+
+export function followMe(onMove: (fix: Fix) => void): () => void {
+  if (typeof navigator === 'undefined' || !navigator.geolocation) return () => {};
+  const id = navigator.geolocation.watchPosition(
+    (pos) => onMove({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
+    () => {},
+  );
+  return () => navigator.geolocation.clearWatch(id);
+}

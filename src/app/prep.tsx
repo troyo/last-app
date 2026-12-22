@@ -67,7 +67,7 @@ export default function Prep() {
         General guidelines. Tap the ⓘ on any line for a plain explanation.
         {getProfile()
           ? ''
-          : ' Set your place and household under More to get amounts that fit your home.'}
+          : ' Set your place and household in Settings to get amounts that fit your home.'}
       </Text>
     </Spread>
   );

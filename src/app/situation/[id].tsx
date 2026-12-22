@@ -1,83 +1,107 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  guidePicture,
+  Heading,
+  PhotoRow,
+  Picture,
+  Row as ListRow,
+  Rows,
+} from '../../components/blocks';
 import { SourcesCard } from '../../components/SourcesCard';
-import { UpgradeNudge } from '../../components/UpgradeCard';
 import { Card, IconName, IconTile, Steps, Text, TitleBar } from '../../components/ui';
+import type { Art } from '../../lib/art';
+import { HAZARD_ART } from '../../lib/art';
 import { findChecklist } from '../../lib/checklists';
 import { DIAGRAMS } from '../../lib/diagrams';
 import { HAZARDS } from '../../lib/hazards';
 import { findQuickHelp } from '../../lib/quick-help';
 import { findSituation, Link } from '../../lib/situations';
-import { HUES, Hue, useDark, useTheme } from '../../lib/theme';
-import { Spread, useBook } from '../../components/Book';
+import { HUES, useDark, useTheme } from '../../lib/theme';
+import { Spread } from '../../components/Book';
 
-type Row = { key: string; icon: string; hue: Hue; title: string; sub: string; href: string };
+type Row = { key: string; title: string; sub?: string; href: string } & (
+  | { picture?: number }
+  | { art: Art }
+);
 
 function rowFor(link: Link): Row | null {
   if (link.kind === 'help') {
     const h = findQuickHelp(link.id);
-    return (
-      (h && {
-        key: `help-${h.id}`,
-        icon: h.icon,
-        hue: h.hue,
-        title: h.title,
-        sub: h.when,
-        href: `/help/${h.id}`,
-      }) ||
-      null
-    );
+    return h
+      ? {
+          key: `help-${h.id}`,
+          picture: guidePicture(h.id),
+          title: h.title,
+          sub: h.when,
+          href: `/help/${h.id}`,
+        }
+      : null;
   }
   if (link.kind === 'hazard') {
     const h = HAZARDS.find((x) => x.id === link.id);
-    return (
-      (h && {
-        key: `hazard-${h.id}`,
-        icon: h.icon,
-        hue: h.hue,
-        title: h.title,
-        sub: 'Before, during and after',
-        href: `/hazard/${h.id}`,
-      }) ||
-      null
-    );
+    return h
+      ? {
+          key: `hazard-${h.id}`,
+          art: HAZARD_ART[h.id],
+          title: h.title,
+          sub: 'Before, during and after',
+          href: `/hazard/${h.id}`,
+        }
+      : null;
   }
   const c = findChecklist(link.id);
-  return (
-    (c && {
-      key: `list-${c.id}`,
-      icon: 'checkbox-marked-outline',
-      hue: c.hue,
-      title: `Checklist: ready for ${c.title}`,
-      sub: 'What to have in the house',
-      href: `/checklist/${c.id}`,
-    }) ||
-    null
-  );
+  return c
+    ? {
+        key: `list-${c.id}`,
+        picture: guidePicture('camp-pack'),
+        title: `Checklist for ${c.title}`,
+        sub: 'What to have at home',
+        href: `/checklist/${c.id}`,
+      }
+    : null;
 }
 
+// The same red as the emergency buttons, light and dark, so it always means the same thing.
+const RED = '#C22A20';
+
 // The three questions for "Someone's hurt". Each "worst" answer jumps straight to its card.
+// The picture shows what the question is about.
 const QUESTIONS = [
-  { ask: 'Are they breathing?', bad: 'No', good: 'Yes', go: '/help/cpr', goLabel: 'Start CPR' },
+  {
+    ask: 'Are they breathing?',
+    hint: 'If they can talk, they’re breathing.',
+    picture: guidePicture('cpr', 1),
+    bad: 'No, or I can’t tell',
+    good: 'Yes',
+    go: '/help/cpr',
+    goLabel: 'Start CPR',
+  },
   {
     ask: 'Are they bleeding a lot?',
+    hint: '',
+    picture: guidePicture('bleeding', 0),
     bad: 'Yes',
     good: 'No',
     go: '/help/bleeding',
     goLabel: 'Stop the bleeding',
   },
-  { ask: 'Are they awake?', bad: 'No', good: 'Yes', go: '', goLabel: '' },
-] as const;
+  {
+    ask: 'Are they awake?',
+    hint: '',
+    picture: guidePicture('cpr', 0),
+    bad: 'No',
+    good: 'Yes',
+    go: '',
+    goLabel: 'Roll them on their side',
+  },
+];
 
 // One situation ("Power's out", "Someone's hurt"): what to do first, then the cards to open.
 export default function SituationScreen() {
   const t = useTheme();
-  const book = useBook();
   const dark = useDark();
-  // The urgent answer is filled red. In dark mode that red is light, so its words go dark.
-  const onBad = dark ? '#2B0B07' : '#FFFFFF';
   const { id } = useLocalSearchParams<{ id: string }>();
   const sit = findSituation(id);
   // Which question we're on. 3 = all answered fine; 'side' = breathing but not awake.
@@ -101,7 +125,7 @@ export default function SituationScreen() {
         options={{
           header: () => (
             <TitleBar
-              title={sit.title}
+              title={q ? `Question ${(at as number) + 1} of ${QUESTIONS.length}` : sit.title}
               icon={<IconTile name={sit.icon as IconName} {...HUES[sit.hue]} size={44} />}
             />
           ),
@@ -116,61 +140,60 @@ export default function SituationScreen() {
         {!sit.triage && <Text style={[s.blurb, { color: t.text }]}>{sit.blurb}</Text>}
 
         {q && (
-          <Card style={{ gap: 14, paddingVertical: 20 }}>
-            <Text style={{ color: t.text, fontSize: 16, fontWeight: '600' }}>
-              Question {(at as number) + 1} of {QUESTIONS.length}
+          <View style={{ gap: 12 }}>
+            <Picture source={q.picture} style={{ borderRadius: 24 }} />
+            <Text accessibilityRole="header" style={[s.ask, { color: t.text }]}>
+              {q.ask}
             </Text>
-            <Text style={[s.ask, { color: t.text }]}>{q.ask}</Text>
-            <View style={s.answers}>
-              {[q.good, q.bad]
-                .sort()
-                .reverse()
-                .map((label) => {
-                  const bad = label === q.bad;
-                  return (
-                    <Pressable
-                      key={label}
-                      onPress={() => answer(bad)}
-                      accessibilityRole="button"
-                      style={({ pressed }) => [
-                        s.answer,
-                        bad
-                          ? { backgroundColor: t.bad, borderColor: t.bad }
-                          : { backgroundColor: t.card, borderColor: t.accent },
-                        pressed && { opacity: 0.8 },
-                      ]}
-                    >
-                      <Text
-                        style={{
-                          color: bad ? onBad : t.accent,
-                          fontSize: 22,
-                          fontWeight: '800',
-                        }}
-                      >
-                        {label}
-                      </Text>
-                      {bad && !!q.goLabel && (
-                        <Text style={{ color: onBad, fontSize: 15, textAlign: 'center' }}>
-                          {q.goLabel}
-                        </Text>
-                      )}
-                    </Pressable>
-                  );
-                })}
-            </View>
+            {!!q.hint && (
+              <Text style={{ color: t.text, fontSize: 18, lineHeight: 24, textAlign: 'center' }}>
+                {q.hint}
+              </Text>
+            )}
+            <Pressable
+              onPress={() => answer(true)}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                s.answer,
+                { backgroundColor: RED, borderColor: RED },
+                pressed && { opacity: 0.8 },
+              ]}
+            >
+              <Text style={[s.answerWord, { color: '#FFFFFF' }]}>{q.bad}</Text>
+              <Text style={{ color: '#FFFFFF', fontSize: 17, textAlign: 'center' }}>
+                {q.goLabel}
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => answer(false)}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                s.answer,
+                { backgroundColor: t.card, borderColor: t.accent },
+                pressed && { opacity: 0.8 },
+              ]}
+            >
+              <Text style={[s.answerWord, { color: t.text }]}>{q.good}</Text>
+            </Pressable>
             {at === 0 && (
-              <Pressable onPress={() => router.push('/help/choking')} hitSlop={8}>
-                <Text style={{ color: t.accent, fontSize: 16, fontWeight: '700' }}>
+              <Pressable
+                onPress={() => router.push('/help/choking')}
+                accessibilityRole="button"
+                style={s.link}
+              >
+                <Text style={{ color: t.accent, fontSize: 17, fontWeight: '700' }}>
                   Choking on something? Open Choking
                 </Text>
               </Pressable>
             )}
-          </Card>
+          </View>
         )}
 
         {at === 'side' && (
           <Card style={{ gap: 12 }}>
-            <Text style={[s.label, { color: t.accent }]}>Breathing but not awake</Text>
+            <Text style={{ color: t.text, fontSize: 22, fontWeight: '800' }}>
+              Breathing, but not awake
+            </Text>
             <Steps
               bare
               steps={[
@@ -193,14 +216,14 @@ export default function SituationScreen() {
 
         {sit.first && (
           <>
-            <Text style={[s.label, { color: t.accent, marginTop: 4 }]}>Do these first</Text>
+            <Heading>Do these first</Heading>
             <Steps steps={sit.first} />
           </>
         )}
 
         {(!sit.triage || !asking) && (
           <>
-            <Text style={[s.label, { color: t.accent, marginTop: 4 }]}>
+            <Heading>
               {sit.triage
                 ? at === 'side'
                   ? 'Then check for'
@@ -208,58 +231,43 @@ export default function SituationScreen() {
                 : sit.first
                   ? 'Then open'
                   : 'Open what you need'}
-            </Text>
-            <Card style={{ paddingVertical: 4 }}>
-              {(at === 'side' ? [rowFor({ kind: 'help', id: 'cpr' })!, ...rows] : rows).map(
-                (r, i) => (
-                  <Pressable
-                    key={r.key}
+            </Heading>
+            {(at === 'side' ? [rowFor({ kind: 'help', id: 'cpr' })!, ...rows] : rows).map((r) =>
+              'art' in r ? (
+                <Rows key={r.key}>
+                  <ListRow
+                    art={r.art}
+                    title={r.title}
+                    sub={r.sub}
                     onPress={() => router.push(r.href as never)}
-                    accessibilityRole="button"
-                    style={({ pressed }) => [
-                      s.row,
-                      i > 0 && {
-                        borderTopWidth: StyleSheet.hairlineWidth,
-                        borderTopColor: t.border,
-                      },
-                      pressed && { opacity: 0.7 },
-                    ]}
-                  >
-                    <IconTile name={r.icon as IconName} {...HUES[r.hue]} size={44} />
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>
-                        {r.title}
-                      </Text>
-                      <Text
-                        style={{ color: t.text, fontSize: 15, lineHeight: 20 }}
-                        numberOfLines={3}
-                      >
-                        {r.sub}
-                      </Text>
-                    </View>
-                    <Ionicons name="chevron-forward" size={20} color={t.text} />
-                  </Pressable>
-                ),
-              )}
-            </Card>
+                  />
+                </Rows>
+              ) : (
+                <PhotoRow
+                  key={r.key}
+                  picture={r.picture}
+                  title={r.title}
+                  sub={r.sub}
+                  onPress={() => router.push(r.href as never)}
+                />
+              ),
+            )}
           </>
         )}
 
         {sit.triage && at !== 0 && (
-          <Pressable onPress={() => setAt(0)} hitSlop={8} style={{ alignSelf: 'center' }}>
-            <Text style={{ color: t.accent, fontSize: 16, fontWeight: '700' }}>
-              Start the questions again
+          <Pressable
+            onPress={() => setAt(q ? (at as number) - 1 : 0)}
+            accessibilityRole="button"
+            style={s.link}
+          >
+            <Text style={{ color: t.accent, fontSize: 17, fontWeight: '700' }}>
+              {q ? 'Back to the last question' : 'Start the questions again'}
             </Text>
           </Pressable>
         )}
 
-        {/* More guides come with the bigger packs. Hidden once you have Large. */}
-
-        {/* Open like a book, it goes last: a page should not open on an ad. */}
-        {!book && <UpgradeNudge where="guides" />}
-
         <SourcesCard id={`situation:${sit.id}`} />
-        {book && <UpgradeNudge where="guides" />}
       </Spread>
     </>
   );
@@ -268,11 +276,17 @@ export default function SituationScreen() {
 const s = StyleSheet.create({
   wrap: { paddingHorizontal: 18, paddingTop: 4, gap: 10, paddingBottom: 40 },
   blurb: { fontSize: 17, lineHeight: 24 },
-  ask: { fontSize: 28, fontWeight: '800', lineHeight: 34 },
-  answers: { flexDirection: 'row', gap: 10 },
+  ask: {
+    fontSize: 28,
+    fontWeight: '800',
+    lineHeight: 35,
+    letterSpacing: -0.6,
+    textAlign: 'center',
+  },
+  answerWord: { fontSize: 26, fontWeight: '800', lineHeight: 32, textAlign: 'center' },
+  link: { alignSelf: 'center', minHeight: 44, justifyContent: 'center' },
   answer: {
-    flex: 1,
-    minHeight: 92,
+    minHeight: 88,
     borderRadius: 20,
     borderWidth: 2,
     alignItems: 'center',
@@ -280,7 +294,5 @@ const s = StyleSheet.create({
     padding: 10,
     gap: 2,
   },
-  label: { fontSize: 15, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   diagram: { width: '100%', aspectRatio: 720 / 420, borderRadius: 16, overflow: 'hidden' },
 });

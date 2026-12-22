@@ -63,7 +63,11 @@ export function PowerOutProvider({ children }: { children: ReactNode }) {
             }}
           />
         ))}
-        <Button label={outage ? 'Leave it as it is' : 'Not now'} kind="quiet" onPress={() => setOpen(false)} />
+        <Button
+          label={outage ? 'Leave it as it is' : 'Not now'}
+          kind="quiet"
+          onPress={() => setOpen(false)}
+        />
       </Sheet>
     </Ask.Provider>
   );
@@ -166,11 +170,7 @@ export function Box({ on }: { on: boolean }) {
   const t = useTheme();
   return (
     <View
-      style={[
-        s.box,
-        { borderColor: on ? t.accent : t.muted },
-        on && { backgroundColor: t.accent },
-      ]}
+      style={[s.box, { borderColor: on ? t.accent : t.muted }, on && { backgroundColor: t.accent }]}
     >
       {on && <Ionicons name="checkmark" size={20} color={t.accentText} />}
     </View>

@@ -92,82 +92,82 @@ export default function RootLayout() {
       <ScreenTracker />
       <StatusBar style="auto" />
       <PowerOutProvider>
-      {/* The pages take all the room; night mode's "turn off" strip sits under them. */}
-      <View style={{ flex: 1 }}>
-        <Stack
-          screenListeners={({ route }) => ({
-            transitionEnd: () => {
-              if (covered && route.name !== '(tabs)') reveal();
-            },
-          })}
-          // Every page sits on the same soft wash of color, with its title bar drawn on top of
-          // it (not on a separate strip), so the glass look runs edge to edge.
-          screenLayout={({ children, options, route }) => (
-            <ScreenFrame
-              wide={WIDE.has(route.name)}
-              head={
-                NO_TITLE_BAR.has(route.name) ? null : options.header ? (
-                  // A page that draws its own title bar (with its icon) through `header`.
-                  options.header({} as never)
-                ) : (
-                  <TitleBar
-                    title={typeof options.title === 'string' ? options.title : ''}
-                    icon={options.headerRight?.({ canGoBack: true })}
-                  />
-                )
-              }
-            >
-              {children}
-            </ScreenFrame>
-          )}
-          screenOptions={{
-            // The phone's own header is off everywhere: screenLayout above draws the title bar.
-            headerShown: false,
-            contentStyle: { backgroundColor: t.solid },
-          }}
-        >
-          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Home' }} />
-          <Stack.Screen
-            name="welcome"
-            options={{ headerShown: false, gestureEnabled: false, animation: 'none' }}
-          />
-          <Stack.Screen name="agree" options={{ headerShown: false, gestureEnabled: false }} />
-          <Stack.Screen name="ask" options={{ title: 'Ask anything' }} />
-          <Stack.Screen name="place" options={{ headerShown: false }} />
-          <Stack.Screen name="ready" options={{ headerShown: false, gestureEnabled: false }} />
-          <Stack.Screen name="hazard/[id]" options={{ title: '' }} />
-          <Stack.Screen name="prep" options={{ title: 'Get ready' }} />
-          <Stack.Screen name="plan" options={{ title: 'Your one-year plan' }} />
-          <Stack.Screen name="group" options={{ title: 'Your group' }} />
-          <Stack.Screen name="skills/[id]" options={{ title: 'Skill path' }} />
-          <Stack.Screen name="settings" options={{ title: 'Settings' }} />
-          <Stack.Screen name="text-size" options={{ title: 'Text size' }} />
-          <Stack.Screen name="cards/[id]" options={{ title: '' }} />
-          <Stack.Screen name="closest" options={{ title: 'Closest help' }} />
-          <Stack.Screen name="tools/index" options={{ title: 'Tools' }} />
-          <Stack.Screen name="tools/[id]" options={{ title: 'Tools' }} />
-          <Stack.Screen name="packs" options={{ title: 'My library' }} />
-          {/* Open like a book, the paywall takes the whole spread instead of floating as a small card. */}
-          <Stack.Screen
-            name="paywall"
-            options={{ headerShown: false, presentation: book ? 'fullScreenModal' : 'modal' }}
-          />
-          <Stack.Screen name="about" options={{ title: 'How Last App works' }} />
-          <Stack.Screen name="legal" options={{ title: 'Safety and terms' }} />
-          <Stack.Screen name="sources" options={{ title: 'Sources' }} />
-          <Stack.Screen name="give" options={{ title: 'Share Last App' }} />
-          <Stack.Screen name="support" options={{ title: 'Support' }} />
-          <Stack.Screen name="topic/[id]" options={{ title: '' }} />
-          <Stack.Screen name="item/[id]" options={{ title: '' }} />
-          <Stack.Screen name="checklist/[id]" options={{ title: '' }} />
-          <Stack.Screen name="help/[id]" options={{ title: '' }} />
-          <Stack.Screen name="situation/[id]" options={{ title: '' }} />
-          <Stack.Screen name="show/[id]" options={{ headerShown: false }} />
-          <Stack.Screen name="map-download" options={{ headerShown: false }} />
-          <Stack.Screen name="map-view" options={{ headerShown: false }} />
-        </Stack>
-        <Floats />
-      </View>
+        {/* The pages take all the room; night mode's "turn off" strip sits under them. */}
+        <View style={{ flex: 1 }}>
+          <Stack
+            screenListeners={({ route }) => ({
+              transitionEnd: () => {
+                if (covered && route.name !== '(tabs)') reveal();
+              },
+            })}
+            // Every page sits on the same soft wash of color, with its title bar drawn on top of
+            // it (not on a separate strip), so the glass look runs edge to edge.
+            screenLayout={({ children, options, route }) => (
+              <ScreenFrame
+                wide={WIDE.has(route.name)}
+                head={
+                  NO_TITLE_BAR.has(route.name) ? null : options.header ? (
+                    // A page that draws its own title bar (with its icon) through `header`.
+                    options.header({} as never)
+                  ) : (
+                    <TitleBar
+                      title={typeof options.title === 'string' ? options.title : ''}
+                      icon={options.headerRight?.({ canGoBack: true })}
+                    />
+                  )
+                }
+              >
+                {children}
+              </ScreenFrame>
+            )}
+            screenOptions={{
+              // The phone's own header is off everywhere: screenLayout above draws the title bar.
+              headerShown: false,
+              contentStyle: { backgroundColor: t.solid },
+            }}
+          >
+            <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Home' }} />
+            <Stack.Screen
+              name="welcome"
+              options={{ headerShown: false, gestureEnabled: false, animation: 'none' }}
+            />
+            <Stack.Screen name="agree" options={{ headerShown: false, gestureEnabled: false }} />
+            <Stack.Screen name="ask" options={{ title: 'Ask anything' }} />
+            <Stack.Screen name="place" options={{ headerShown: false }} />
+            <Stack.Screen name="ready" options={{ headerShown: false, gestureEnabled: false }} />
+            <Stack.Screen name="hazard/[id]" options={{ title: '' }} />
+            <Stack.Screen name="prep" options={{ title: 'Get ready' }} />
+            <Stack.Screen name="plan" options={{ title: 'Your one-year plan' }} />
+            <Stack.Screen name="group" options={{ title: 'Your group' }} />
+            <Stack.Screen name="skills/[id]" options={{ title: 'Skill path' }} />
+            <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+            <Stack.Screen name="text-size" options={{ title: 'Text size' }} />
+            <Stack.Screen name="cards/[id]" options={{ title: '' }} />
+            <Stack.Screen name="closest" options={{ title: 'Closest help' }} />
+            <Stack.Screen name="tools/index" options={{ title: 'Tools' }} />
+            <Stack.Screen name="tools/[id]" options={{ title: 'Tools' }} />
+            <Stack.Screen name="packs" options={{ title: 'My library' }} />
+            {/* Open like a book, the paywall takes the whole spread instead of floating as a small card. */}
+            <Stack.Screen
+              name="paywall"
+              options={{ headerShown: false, presentation: book ? 'fullScreenModal' : 'modal' }}
+            />
+            <Stack.Screen name="about" options={{ title: 'How Last App works' }} />
+            <Stack.Screen name="legal" options={{ title: 'Safety and terms' }} />
+            <Stack.Screen name="sources" options={{ title: 'Sources' }} />
+            <Stack.Screen name="give" options={{ title: 'Share Last App' }} />
+            <Stack.Screen name="support" options={{ title: 'Support' }} />
+            <Stack.Screen name="topic/[id]" options={{ title: '' }} />
+            <Stack.Screen name="item/[id]" options={{ title: '' }} />
+            <Stack.Screen name="checklist/[id]" options={{ title: '' }} />
+            <Stack.Screen name="help/[id]" options={{ title: '' }} />
+            <Stack.Screen name="situation/[id]" options={{ title: '' }} />
+            <Stack.Screen name="show/[id]" options={{ headerShown: false }} />
+            <Stack.Screen name="map-download" options={{ headerShown: false }} />
+            <Stack.Screen name="map-view" options={{ headerShown: false }} />
+          </Stack>
+          <Floats />
+        </View>
       </PowerOutProvider>
       <NightBar />
       {/* Now and then, after someone leaves a guide: "there's more in the library". */}

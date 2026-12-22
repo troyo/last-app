@@ -6,15 +6,23 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Heading, Row, Rows } from '../../components/blocks';
 import { ShareRow } from '../../components/ShareCard';
 import { Card, Text } from '../../components/ui';
-import { findChecklist, isDone, itemKey, progressOf, toggle } from '../../lib/checklists';
+import {
+  findChecklist,
+  getChecklists,
+  isDone,
+  itemKey,
+  progressOf,
+  toggle,
+} from '../../lib/checklists';
 import { getProfile } from '../../lib/place';
 import { useTheme } from '../../lib/theme';
 import { Book, BookPage, useBook } from '../../components/Book';
 
 // One checklist. Tap a line to tick it; it's remembered on this phone.
-// The (i) on a line opens a short, plain explanation of why it matters.
+// "Why?" on a line opens a short, plain explanation of why it matters.
 export default function ChecklistScreen() {
   const t = useTheme();
   const book = useBook();
@@ -36,7 +44,7 @@ export default function ChecklistScreen() {
           </View>
         )}
       </View>
-      {g.note && <Text style={{ color: t.muted, fontSize: 15, lineHeight: 21 }}>{g.note}</Text>}
+      {g.note && <Text style={{ color: t.text, fontSize: 16, lineHeight: 21 }}>{g.note}</Text>}
       <Card style={{ paddingVertical: 4 }}>
         {g.items.map((item, i) => {
           const key = itemKey(list.id, item.id);
@@ -89,11 +97,9 @@ export default function ChecklistScreen() {
                     accessibilityLabel={`Why: ${item.text}`}
                     style={s.whyBtn}
                   >
-                    <Ionicons
-                      name={showWhy ? 'information-circle' : 'information-circle-outline'}
-                      size={26}
-                      color={t.accent}
-                    />
+                    <Text style={{ color: t.accent, fontSize: 16, fontWeight: '800' }}>
+                      {showWhy ? 'Close' : 'Why?'}
+                    </Text>
                   </Pressable>
                 )}
               </View>
@@ -110,13 +116,13 @@ export default function ChecklistScreen() {
   );
   const head = (
     <>
-      <Text style={{ color: t.muted, fontSize: 15, lineHeight: 21 }}>{list.blurb}</Text>
+      <Text style={{ color: t.text, fontSize: 16, lineHeight: 21 }}>{list.blurb}</Text>
       <View style={[s.barBg, { backgroundColor: t.border }]}>
         <View
           style={[s.bar, { width: `${(p.done / p.total) * 100}%`, backgroundColor: t.accent }]}
         />
       </View>
-      <Text style={{ color: t.muted, fontSize: 15, fontWeight: '700' }}>
+      <Text style={{ color: t.text, fontSize: 16, fontWeight: '700' }}>
         {p.done} of {p.total} done
       </Text>
 
@@ -136,10 +142,24 @@ export default function ChecklistScreen() {
   );
   const foot = (
     <>
-      <Text style={{ color: t.muted, fontSize: 15, lineHeight: 21 }}>
-        Tap ⓘ on a line to see why it matters. General guidelines. Adjust for children, health needs
-        and what you already have.
+      <Text style={{ color: t.text, fontSize: 16, lineHeight: 21 }}>
+        General guidelines. Adjust for children, health needs and what you already have.
       </Text>
+      <Heading>More checklists</Heading>
+      <Rows>
+        {getChecklists()
+          .filter((l) => l.id !== list.id)
+          .map((l) => (
+            <Row
+              key={l.id}
+              icon="clipboard-check"
+              title={`Ready for ${l.title}`}
+              sub={`${progressOf(l).done} of ${progressOf(l).total} ready`}
+              // Swaps the list, so Back still goes to where they came from in one tap.
+              onPress={() => router.replace(`/checklist/${l.id}`)}
+            />
+          ))}
+      </Rows>
       <ShareRow
         label="Send this list to someone"
         content={{
@@ -213,6 +233,6 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   itemText: { flex: 1, fontSize: 16, lineHeight: 22 },
-  whyBtn: { width: 40, height: 44, alignItems: 'flex-end', justifyContent: 'center' },
+  whyBtn: { minWidth: 52, height: 44, alignItems: 'flex-end', justifyContent: 'center' },
   why: { marginLeft: 38, marginBottom: 12, padding: 12, borderRadius: 14 },
 });

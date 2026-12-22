@@ -65,9 +65,7 @@ export default function Emergency() {
       />
     ));
   const rows = (list: EmergencyTile[]) =>
-    list.map((c) => (
-      <Row key={c.id} icon={iconOf(c)} title={c.title} onPress={() => open(c.id)} />
-    ));
+    list.map((c) => <Row key={c.id} icon={iconOf(c)} title={c.title} onPress={() => open(c.id)} />);
   const sit = (id: string) => () => router.push(`/situation/${id}`);
 
   const now = (
@@ -89,19 +87,9 @@ export default function Emergency() {
       <Tiles>
         <Tile small art="bulb" title="Power’s out" onPress={powerOut} />
         <Tile small art="nowater" title="No water" onPress={sit('water')} />
-        <Tile
-          small
-          art="storm"
-          title="Storm coming"
-          onPress={sit('storm')}
-        />
+        <Tile small art="storm" title="Storm coming" onPress={sit('storm')} />
         <Tile small art="leave" title="Need to leave" onPress={sit('leave')} />
-        <Tile
-          small
-          art="hotcold"
-          title="Too hot or too cold"
-          onPress={sit('temp')}
-        />
+        <Tile small art="hotcold" title="Too hot or too cold" onPress={sit('temp')} />
         <Tile small art="lost" title="Lost outdoors" onPress={() => open('lost')} />
       </Tiles>
       <Text

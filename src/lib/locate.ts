@@ -104,3 +104,26 @@ export function locate(timeoutMs = 20000): Promise<Fix | null> {
     })();
   });
 }
+
+/**
+ * Keeps up with someone who is walking, for the arrow that points to help. Only call it once
+ * they have said yes to location. Skips rough fixes, which would swing the arrow around.
+ */
+export function followMe(onMove: (fix: Fix) => void): () => void {
+  const onUpdate = (p: Position) => {
+    const fix = toFix(p);
+    if (fix && !stale(p) && fuzz(p) <= 150) onMove(fix);
+  };
+  try {
+    LocationManager.addListener(onUpdate as never);
+  } catch {
+    return () => {};
+  }
+  return () => {
+    try {
+      LocationManager.removeListener(onUpdate as never);
+    } catch {
+      // already stopped
+    }
+  };
+}

@@ -34,3 +34,25 @@ export function topicPicture(id: string): number | undefined {
   const pics = pick && SHOW_ME[pick[0]]?.[pick[1]]?.pics;
   return pics?.[pics.length - 1];
 }
+
+// The order of the boxes under Browse: what people need most first. Short names, so each one
+// fits its box. A library topic that isn't listed here still shows, at the end.
+export const BROWSE: { id: string; title: string; href?: string }[] = [
+  { id: 'first-aid', title: 'First aid' },
+  { id: 'water', title: 'Water' },
+  { id: 'food', title: 'Food' },
+  { id: 'shelter', title: 'Fire and shelter' },
+  { id: 'power', title: 'Power and radio' },
+  { id: 'disasters', title: 'Disasters', href: '/cards/disasters' },
+  { id: 'cars', title: 'Cars and bikes', href: '/cards/cars' },
+  { id: 'family', title: 'Babies and pets', href: '/cards/family' },
+  { id: 'sanitation', title: 'Staying clean' },
+  { id: 'prep', title: 'Camping and finding your way' },
+  { id: 'grow', title: 'Growing food' },
+  { id: 'diy', title: 'Make and mend' },
+  { id: 'security', title: 'Living as a group' },
+  { id: 'manuals', title: 'Field manuals' },
+  { id: 'books', title: 'Handbooks' },
+];
+/** What a topic is called everywhere in the app. */
+export const topicName = (id: string) => BROWSE.find((b) => b.id === id)?.title;

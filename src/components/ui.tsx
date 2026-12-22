@@ -744,6 +744,7 @@ const s = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.35)',
     shadowColor: '#B8231A',
     shadowOpacity: 0.28,
+    shadowRadius: 14,
     shadowOffset: { width: 0, height: 8 },
   },
   bar: {

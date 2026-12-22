@@ -1,7 +1,8 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import {
+  Linking,
   Modal,
   Pressable,
   ScrollView,
@@ -11,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
+import { guidePicture, Heading, PhotoTile, Picture, Tiles } from '../../components/blocks';
 import { Book, useBook } from '../../components/Book';
 import { AppIcon, Button, Card, Text } from '../../components/ui';
 import { pointWords, useHeading } from '../../lib/compass';
@@ -291,21 +293,28 @@ function Morse() {
 function Compass() {
   const t = useTheme();
   const { heading, missing } = useHeading();
+  // Some phones say they have a compass and then never answer. Don't leave anyone waiting.
+  const [slow, setSlow] = useState(false);
+  const waiting = heading === null;
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(() => setSlow(true), 8000);
+    return () => clearTimeout(timer);
+  }, [waiting]);
   const size = 280;
   const c = size / 2;
-  if (missing) {
+  if (missing || (waiting && slow)) {
     return (
       <Page>
-        <Card style={s.center}>
-          <AppIcon name="compass-off" size={44} color={t.muted} />
-          <Text style={{ color: t.text, fontSize: 19, fontWeight: '800', textAlign: 'center' }}>
-            This phone can’t show a compass
-          </Text>
-          <Text style={{ color: t.text, fontSize: 17, lineHeight: 24, textAlign: 'center' }}>
-            You can still find north. The sun rises in the east and sets in the west. At midday in
-            North America it sits to the south.
-          </Text>
-        </Card>
+        <Picture source={guidePicture('find-way', 5)} style={{ borderRadius: 24 }} />
+        <Text style={[s.failed, { color: t.text }]}>
+          {missing ? 'This phone has no compass' : 'The compass isn’t answering'}
+        </Text>
+        <Text style={s.failedSay}>
+          You can still find north. The sun rises in the east and sets in the west. At midday in
+          North America it sits to the south.
+        </Text>
+        <Button label="Find your way without it" onPress={() => router.push('/help/find-way')} />
       </Page>
     );
   }
@@ -390,6 +399,36 @@ function Where() {
       setState(f ? 'idle' : 'failed');
     });
   };
+  if (state === 'failed')
+    return (
+      <Page>
+        <Picture source={guidePicture('find-way', 5)} style={{ borderRadius: 24 }} />
+        <Text style={[s.failed, { color: t.text }]}>Can’t find you yet</Text>
+        <Text style={s.failedSay}>
+          Go outside, where you can see open sky. Hold still for a minute, then try again. No signal
+          is needed.
+        </Text>
+        <Button label="Try again" onPress={find} />
+        <Button
+          kind="secondary"
+          label="Check that Location is on"
+          onPress={() => Linking.openSettings().catch(() => {})}
+        />
+        <Heading>Without GPS</Heading>
+        <Tiles across={2}>
+          <PhotoTile
+            picture={guidePicture('lost')}
+            title="If you’re lost"
+            onPress={() => router.push('/help/lost')}
+          />
+          <PhotoTile
+            picture={guidePicture('find-way')}
+            title="Find your way"
+            onPress={() => router.push('/help/find-way')}
+          />
+        </Tiles>
+      </Page>
+    );
   return (
     <Page
       tips={
@@ -418,9 +457,8 @@ function Where() {
         <Card style={s.center}>
           <AppIcon name="crosshairs-gps" size={44} color={t.accent} />
           <Text style={{ color: t.text, fontSize: 17, lineHeight: 24, textAlign: 'center' }}>
-            {state === 'failed'
-              ? 'Couldn’t find you yet. Go outside where you can see open sky, wait a minute, and try again.'
-              : 'Your phone can find where you are from satellites. It works with no cell signal and no Wi-Fi.'}
+            Your phone can find where you are from satellites. It works with no cell signal and no
+            Wi-Fi.
           </Text>
         </Card>
       )}
@@ -768,6 +806,8 @@ function Tip({ text }: { text: string }) {
 const s = StyleSheet.create({
   wrap: { padding: 18, gap: 14, paddingBottom: 40 },
   center: { alignItems: 'center', gap: 8 },
+  failed: { fontSize: 28, fontWeight: '800', lineHeight: 34, textAlign: 'center' },
+  failedSay: { fontSize: 18, lineHeight: 26, textAlign: 'center' },
   times: { flexDirection: 'row', gap: 8 },
   big: { fontSize: 30, fontWeight: '800', letterSpacing: 1, textAlign: 'center' },
   huge: { fontSize: 38, fontWeight: '800', lineHeight: 46, textAlign: 'center' },
