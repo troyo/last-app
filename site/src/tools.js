@@ -1,4 +1,5 @@
-// Calculators on /tools/. Plain JavaScript, nothing sent anywhere.
+// Calculators on /tools/. Plain JavaScript. The numbers people type stay on the page;
+// Google Analytics only hears which calculator was used (site.js sends it).
 (function () {
   var forms = document.querySelectorAll('.calc');
   if (!forms.length) return;
@@ -39,6 +40,32 @@
       if (days <= 30) rows.push('Short emergency? These staples need water and a way to cook. For the first days, also keep food you can eat cold: canned meals, peanut butter, crackers, dried fruit.');
       items($('f-list'), rows);
     },
+    mre: function () {
+      // About 1,250 calories an MRE, 12 to a case, about 22 lb a case (Defense Logistics Agency).
+      var people = Math.round(n('m-people', 1, 50)), days = n('m-days', 1, 365), each = n('m-each', 2, 3);
+      var total = people * days * each, boxes = Math.ceil(total / 12);
+      $('m-n').textContent = fmt(total);
+      $('m-detail').textContent = 'That is ' + plural(boxes, 'case') + ' of 12, at ' + each + ' MREs per person per day.';
+      var rows = ['About ' + fmt(each * 1250) + ' calories per person per day', 'Weighs about ' + fmt(Math.round(total * 22 / 12)) + ' pounds', 'Also store ' + plural(people * days, 'gallon') + ' of water, 1 gallon per person per day', 'Children under 7 need about half as much'];
+      if (days > 21) rows.push('MREs should not be your only food for more than 21 days. Mix in canned food and staples.');
+      items($('m-list'), rows);
+    },
+    gen: function () {
+      // Running watts of everything ticked, plus the one biggest extra starting push (EWEB sizing sheet).
+      var on = Array.prototype.filter.call(document.querySelectorAll('[data-calc="gen"] input'), function (el) { return el.checked; });
+      var most = 0, sum = 0, wired = false;
+      on.forEach(function (el) { sum += +el.dataset.run; most = Math.max(most, +el.dataset.start); if (el.dataset.wired) wired = true; });
+      var start = sum + most;
+      $('g-start').textContent = on.length ? fmt(up(start, 100)) : '0';
+      $('g-detail').textContent = on.length ? 'And at least ' + fmt(up(sum, 100)) + ' running watts.' : 'Tick at least one thing above.';
+      if (!on.length) { items($('g-list'), []); return; }
+      var rows = ['With 20 percent to spare: ' + fmt(up(start * 1.2, 100)) + ' starting and ' + fmt(up(sum * 1.2, 100)) + ' running watts'];
+      if (!most) rows.push('Nothing here has a big motor, so a battery power station could run it for a while, indoors');
+      if (start > 9000) rows.push('That is more than most portable generators give. Take turns, drop something, or ask about a home standby generator');
+      if (wired) rows.push('Something you ticked is usually wired into the house, so you need an electrician to fit a transfer switch');
+      rows.push('These are typical numbers. Check the labels on your own things');
+      items($('g-list'), rows);
+    },
     fridge: function () {
       var h = n('r-hours', 0, 500), shut = n('r-door', 0, 1), lim = n('r-full', 24, 48);
       var card = function (ok, title, text) { return '<p class="verdict ' + (ok ? 'ok' : 'bad') + '">' + title + '</p><p>' + text + '</p>'; };
@@ -57,6 +84,9 @@
     if (!go) return;
     form.addEventListener('input', go);
     form.addEventListener('change', go);
+    var used = function () { document.dispatchEvent(new CustomEvent('last-app-track', { detail: { name: 'calculator_use', once: form.dataset.calc, data: { calculator: form.dataset.calc } } })); };
+    form.addEventListener('input', used);
+    form.addEventListener('change', used);
     go();
   });
 })();

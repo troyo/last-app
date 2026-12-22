@@ -20,3 +20,7 @@ Run `node indexnow.mjs` from `site/` after a production deploy. It sends every U
 ## Page dates
 
 Each page shows the day its own content last changed (the "Updated" line, `dateModified` in the structured data and `lastmod` in the sitemap), not the day the site was published. `src/page-dates.json` remembers a fingerprint and a date for every page, and the build rewrites it. After any change to the site or the app's guides, run `npm run build` and commit `src/page-dates.json`. If two branches both changed it, keep either copy, rebuild and commit.
+
+## Printable checklists
+
+The one-page PDFs in `src/pdf` are drawn from the same lists as the pages. After changing a list that has one, run `npm run build && node make-pdf.mjs && npm run build`. The build warns when a PDF is out of date.

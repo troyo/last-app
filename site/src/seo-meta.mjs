@@ -76,6 +76,12 @@ export const SEO = {
   },
 
   // ---------- disasters ----------
+  '/guides/the-10-essentials-what-to-pack-for-camping-with-no-signal/': {
+    title: '10 Essentials Packing List for Hiking and Camping',
+  },
+  '/guides/someone-is-drowning-how-to-help-without-going-under/': {
+    title: 'How to Save Someone From Drowning Without Jumping In',
+  },
   '/disasters/winter-storm/': {
     title: 'Winter Storm Survival: Stay Warm With No Power',
     desc: 'Days with no heat or power? Live in one small room, sleep together under blankets, stop pipes freezing, and never heat with a grill or generator inside.',
@@ -88,7 +94,7 @@ export const SEO = {
   // ---------- grid down (titles were too long for Google) ----------
   '/grid-down/': { title: 'Grid Down, Cyberattack, No Internet: What to Do' },
   '/grid-down/checklist/': { title: 'Grid-Down Checklist: First Hour, First Day, First Week' },
-  '/grid-down/how-to-prepare-for-a-cyberattack/': { title: 'How to Prepare for a Cyberattack: A Plain Family Guide' },
+  '/grid-down/how-to-prepare-for-a-cyberattack/': { title: 'Cyberattack Survival Guide: What to Do, How to Prepare' },
   '/grid-down/what-to-do-if-the-internet-goes-down/': {
     title: 'What to Do If the Internet Goes Down, and How to Prepare',
     desc: 'Internet down for hours or days? How to get news, reach family, pay for things and find your way, plus what to save on your phone now.',
