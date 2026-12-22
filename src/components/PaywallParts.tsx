@@ -58,6 +58,11 @@ export function PlanCards(p: {
   );
 }
 
+/** How much larger than normal text is drawn: the app's own size times the iPhone's (capped). */
+function useBig() {
+  return useTextScale() * Math.min(useWindowDimensions().fontScale, 1.25);
+}
+
 function PlanCard(p: {
   on: boolean;
   onPress: () => void;
@@ -67,13 +72,19 @@ function PlanCard(p: {
   note: string;
 }) {
   const t = useTheme();
+  const big = useBig();
   return (
     <Pressable
       onPress={p.onPress}
       accessibilityRole="radio"
       accessibilityState={{ selected: p.on }}
       accessibilityLabel={`${p.name}, ${p.price} ${p.note}. ${p.badge}`}
-      style={[s.plan, { backgroundColor: t.card, borderColor: p.on ? t.accent : t.border }]}
+      style={[
+        s.plan,
+        // A taller badge hangs lower, so the name moves down with it.
+        { paddingTop: 15 + (big - 1) * 22 },
+        { backgroundColor: t.card, borderColor: p.on ? t.accent : t.border },
+      ]}
     >
       <View style={s.badgeHold}>
         <View style={[s.badge, { backgroundColor: p.on ? t.accent : t.soft }]}>
@@ -122,7 +133,7 @@ export function GapTable({ tight }: { tight?: boolean }) {
   ];
   const row = [s.row, tight && { paddingVertical: 5 }];
   // The columns grow with the text, so "Unlimited" never breaks in two.
-  const big = useTextScale() * Math.min(useWindowDimensions().fontScale, 1.25);
+  const big = useBig();
   const freeCol = [s.free, { width: (tight ? 44 : 52) * big }];
   const fullCol = [s.full, { width: (tight ? 84 : 92) * big }];
   const line = { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.border };
@@ -583,7 +594,6 @@ const s = StyleSheet.create({
     alignItems: 'center',
     borderRadius: 20,
     borderWidth: 2.5,
-    paddingTop: 15,
     paddingBottom: 9,
     paddingHorizontal: 4,
   },
