@@ -12,10 +12,12 @@
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "Last App uses your location to show where you are on the map and to fit its guides to your area. It stays on your phone.",
         "NSMotionUsageDescription": "Last App reads your phone's air pressure sensor to warn you when a storm may be coming. It stays on your phone.",
+        "NSPhotoLibraryAddUsageDescription": "Last App saves a guide picture to your photos only when you tap Save Image while sharing.",
+        "NSPhotoLibraryUsageDescription": "Last App only needs this to copy a photo you pick yourself. It never looks through your photos.",
         "UIViewControllerBasedStatusBarAppearance": false,
         "ITSAppUsesNonExemptEncryption": false
       },
-      "buildNumber": "26"
+      "buildNumber": "27"
     },
     "android": {
       "adaptiveIcon": {
