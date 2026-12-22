@@ -7,7 +7,7 @@
 // "text" > "again").
 import { usePathname } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Image, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { guideCount } from '../lib/card-tiers';
 import { useLibrary } from '../lib/LibraryContext';
@@ -34,6 +34,7 @@ export function ComeBackHost() {
   const insets = useSafeAreaInsets();
   const tier = useTier();
   const onHome = usePathname() === '/';
+  const short = useWindowDimensions().height < 560;
   const { state } = useLibrary();
   // The sheet says how many guides are saved, so the free ones have to be on the phone.
   const ready = onHome && state.pack === 'small' && state.complete;
@@ -82,7 +83,11 @@ export function ComeBackHost() {
         onPress={close}
         accessibilityLabel="Close"
       />
-      <View pointerEvents="box-none" style={s.hold}>
+      <View
+        pointerEvents="box-none"
+        // Clear of the clock and camera column down the side of a closed Duo.
+        style={[s.hold, { paddingLeft: insets.left + 8, paddingRight: insets.right + 8 }]}
+      >
         <View
           style={[
             s.sheet,
@@ -95,7 +100,7 @@ export function ComeBackHost() {
         >
           <Image
             source={require('../../assets/illustrations/paywall-cabin.png')}
-            style={s.art}
+            style={[s.art, { height: short ? 70 : 150 }]}
             resizeMode="cover"
           />
           <Text style={[s.h, { color: t.text }]}>{text.again.title}</Text>
@@ -126,7 +131,7 @@ export function ComeBackHost() {
 
 const s = StyleSheet.create({
   dim: { backgroundColor: 'rgba(11,26,21,0.38)' },
-  hold: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', paddingHorizontal: 8 },
+  hold: { flex: 1, justifyContent: 'flex-end', alignItems: 'center' },
   sheet: {
     width: '100%',
     maxWidth: 520,
@@ -135,7 +140,7 @@ const s = StyleSheet.create({
     padding: 16,
     gap: 12,
   },
-  art: { width: '100%', height: 150, borderRadius: 22 },
+  art: { width: '100%', borderRadius: 22 },
   h: { fontSize: 24, fontWeight: '800', lineHeight: 29, textAlign: 'center' },
   cta: {
     minHeight: 54,

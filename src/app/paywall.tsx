@@ -2,7 +2,16 @@ import { guideCount } from '../lib/card-tiers';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ReactNode, useEffect, useRef, useState } from 'react';
-import { Alert, Image, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  Alert,
+  Image,
+  Linking,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Book, BookPage, useBook } from '../components/Book';
 import {
@@ -143,7 +152,10 @@ export default function Paywall() {
   const [pageH, setPageH] = useState(0);
   const [bodyH, setBodyH] = useState(0);
   const [footH, setFootH] = useState(0);
-  const tight = pageH > 0 && pageH < 700;
+  // How much room there is above the home bar. Small screens lose the extras, never the offer.
+  const room = pageH > 0 ? pageH - insets.bottom : 1000;
+  const tight = room < 690;
+  const { width: screenW, height: screenH } = useWindowDimensions();
 
   useEffect(() => {
     initPurchases();
@@ -162,7 +174,10 @@ export default function Paywall() {
   const medical = itemsForPack('large').filter((i) => i.topic === 'first-aid').length;
   const copy = copyFor(source, { extra, medium });
   const layout = variant('layout');
-  const book = useBook();
+  // Two pages on an open Duo, and on a closed one held sideways, where one page is too short.
+  const duo = useBook();
+  const short = !duo && screenW >= 640 && screenW > screenH;
+  const book = duo || short;
   const cabin = variant('look') === 'cabin';
   // The paywall at the end of setup has its own, stronger offer (an A/B test, lib/paywall.ts):
   // "setup" speaks to how long they said they are preparing for, "gap" puts free next to Unlimited.
@@ -311,7 +326,17 @@ export default function Paywall() {
     const other: 'yearly' | 'lifetime' = picked === 'yearly' ? 'lifetime' : 'yearly';
     const otherKey: PlanKey = other === 'yearly' ? 'yearly' : life;
     return (
-      <View style={[s.page, { backgroundColor: t.solid, paddingTop: insets.top + 8 }]}>
+      <View
+        style={[
+          s.page,
+          {
+            backgroundColor: t.solid,
+            paddingTop: insets.top + 8,
+            paddingLeft: insets.left,
+            paddingRight: insets.right,
+          },
+        ]}
+      >
         <View style={[s.head, { justifyContent: 'flex-end' }]}>
           <CloseButton onPress={close} />
         </View>
@@ -374,14 +399,14 @@ export default function Paywall() {
   // What Unlimited adds. Its own piece so the wide (open Duo) layout can place it by itself.
   const gets = wanted ? (
     <>
-      <MapPair have={first} want={wanted} />
+      <MapPair have={first} want={wanted} small={room < 620} />
       {/* On a small phone the two maps say it by themselves. */}
-      {!tight && <MapGets total={total} />}
+      {room >= 730 && !short && <MapGets total={total} tight={room < 765} />}
     </>
   ) : guide ? (
-    <GuideSteps guide={guide} extra={extra} />
+    <GuideSteps guide={guide} extra={extra} tight={tight} />
   ) : moment === 'plan' ? (
-    <GapTable tight={tight} />
+    <GapTable tight={tight || short} />
   ) : lean ? (
     text.blocks.includes('lines') ? (
       <Box style={s.outBox}>
@@ -420,7 +445,7 @@ export default function Paywall() {
   // lays them over two pages (see below), so they are named once and used in both.
   const headline = (
     <>
-      <Text style={[s.h1, { color: t.text, textAlign: 'center' }]}>
+      <Text style={[s.h1, tight && lean && s.h1Tight, { color: t.text, textAlign: 'center' }]}>
         {offer === 'gap'
           ? `You have ${have.toLocaleString()} of ${total.toLocaleString()} guides`
           : wanted
@@ -447,7 +472,7 @@ export default function Paywall() {
       )}
       <Text style={[s.lead, { color: t.text, textAlign: 'center' }]}>
         {wanted
-          ? 'Free keeps one map. Unlimited keeps\nhome, work and family.'
+          ? `Free keeps one map. Unlimited keeps${short ? ' ' : '\n'}home, work and family.`
           : guide
             ? guide.title
             : moment === 'plan'
@@ -675,72 +700,106 @@ export default function Paywall() {
   // The guide's own picture when there is one, the cabin otherwise.
   const art = guide?.picture ?? CABIN;
   // As tall as the room left over allows, so nothing has to scroll on a small phone.
+  // On the very smallest screens there is no room for it at all, and the offer comes first.
+  const spare = pageH - bodyH - footH;
+  // With very large text even that isn't enough: the plans move up, and the details scroll.
+  const plansFirst = lean && pageH > 0 && bodyH > 0 && footH > 0 && spare < -60;
+  const noHero = lean && pageH > 0 && bodyH > 0 && footH > 0 && spare < insets.top + 48;
   const hero = !wanted && (cabin || !!guide);
-  const heroH = moment
+  const heroH = lean
     ? Math.max(
         insets.top + 48,
-        Math.min(insets.top + (guide ? 220 : 160), pageH - bodyH - footH - 12),
+        Math.min(insets.top + (guide ? 220 : moment ? 160 : 140), spare - 12),
       )
-    : insets.top + (lean ? 140 : fresh && offer !== 'simple' ? 70 : 176);
+    : insets.top + (fresh && offer !== 'simple' ? 70 : 176);
+  // Clear of the clock and camera column down the side of a closed Duo, and never wider than
+  // is easy to read.
+  const sides = {
+    paddingLeft: insets.left + 18,
+    paddingRight: insets.right + 18,
+    width: '100%' as const,
+    maxWidth: 560 + insets.left + insets.right,
+    alignSelf: 'center' as const,
+  };
 
   // Open like a book: the left page makes the case (picture, promise, what you get), the
   // right page is the whole decision (the two plans and the button) with nothing to scroll.
-  if (book)
+  if (book) {
+    const left = (
+      <BookPage
+        top={short ? 0 : 14}
+        bottom={16}
+        contentContainerStyle={[{ gap: 12 }, short && s.bookShort]}
+      >
+        {!short && (
+          <Image
+            source={art}
+            style={[s.bookArt, { height: lean ? 150 : fresh && offer !== 'simple' ? 120 : 210 }]}
+            resizeMode="cover"
+          />
+        )}
+        {headline}
+        {mid}
+      </BookPage>
+    );
+    const right = (
+      <View
+        style={{
+          flex: 1,
+          paddingTop: short ? insets.top + 10 : Math.max(insets.top, 18) + 4,
+          paddingBottom: insets.bottom + 10,
+        }}
+      >
+        <View style={{ alignItems: 'flex-end', paddingHorizontal: 18 }}>
+          <CloseButton onPress={close} />
+        </View>
+        <View style={s.bookPick}>
+          {plans}
+          {cta}
+          {fine}
+        </View>
+      </View>
+    );
     return (
       <View style={[s.page, { backgroundColor: t.solid }]}>
-        <Book
-          plain
-          left={
-            <BookPage top={14} bottom={16} contentContainerStyle={{ gap: 12 }}>
-              <Image
-                source={art}
-                style={[
-                  s.bookArt,
-                  { height: lean ? 150 : fresh && offer !== 'simple' ? 120 : 210 },
-                ]}
-                resizeMode="cover"
-              />
-              {headline}
-              {mid}
-            </BookPage>
-          }
-          right={
-            <View
-              style={{
-                flex: 1,
-                paddingTop: Math.max(insets.top, 18) + 4,
-                paddingBottom: insets.bottom + 10,
-              }}
-            >
-              <View style={{ alignItems: 'flex-end', paddingHorizontal: 18 }}>
-                <CloseButton onPress={close} />
-              </View>
-              <View style={s.bookPick}>
-                {plans}
-                {cta}
-                {fine}
-              </View>
-            </View>
-          }
-        />
+        {short ? (
+          // No fold to stay clear of here, so the two halves share the room evenly.
+          <View style={[s.halves, { paddingLeft: insets.left, paddingRight: insets.right }]}>
+            <View style={{ flex: 1 }}>{left}</View>
+            <View style={{ flex: 1 }}>{right}</View>
+          </View>
+        ) : (
+          <Book plain left={left} right={right} />
+        )}
         {sheet}
       </View>
     );
+  }
 
   return (
     <View
-      style={[s.page, { backgroundColor: t.solid, paddingTop: hero ? 0 : insets.top + 8 }]}
+      style={[
+        s.page,
+        {
+          backgroundColor: t.solid,
+          paddingTop: noHero ? insets.top + 8 : hero ? 0 : insets.top + 8,
+        },
+      ]}
       onLayout={(e) => setPageH(e.nativeEvent.layout.height)}
     >
       {wanted ? (
         // The two maps are the picture here.
-        <View style={[s.head, { justifyContent: 'flex-end' }]}>
+        <View style={[s.head, { justifyContent: 'flex-end', paddingRight: insets.right + 14 }]}>
           <CloseButton onPress={close} />
+        </View>
+      ) : noHero ? (
+        <View style={[s.floatClose, { top: insets.top + 8, right: insets.right + 14 }]}>
+          <CloseButton onPress={close} quiet />
         </View>
       ) : hero ? (
         <View>
           <Image source={art} style={[s.hero, { height: heroH }]} resizeMode="cover" />
-          <View style={[s.heroClose, { top: insets.top + 8 }]}>
+          <View style={[s.heroClose, { top: insets.top + 8, right: insets.right + 14 }]}>
             <CloseButton onPress={close} onPicture quiet={lean} />
           </View>
         </View>
@@ -752,13 +811,13 @@ export default function Paywall() {
         </View>
       )}
       <ScrollView
-        contentContainerStyle={s.wrap}
+        contentContainerStyle={[s.wrap, sides, tight && lean && s.wrapTight]}
         showsVerticalScrollIndicator={false}
         onContentSizeChange={(_, h) => setBodyH(h)}
       >
         {headline}
-        {mid}
-        {plans}
+        {plansFirst ? plans : mid}
+        {plansFirst ? mid : plans}
         {fine}
       </ScrollView>
 
@@ -766,6 +825,7 @@ export default function Paywall() {
         onLayout={(e) => setFootH(e.nativeEvent.layout.height)}
         style={[
           s.footer,
+          sides,
           { paddingBottom: insets.bottom + 10, backgroundColor: t.solid, borderTopColor: t.border },
           fresh && { borderTopWidth: 0 },
         ]}
@@ -999,6 +1059,9 @@ function Link({ label, onPress }: { label: string; onPress: () => void }) {
 }
 
 const s = StyleSheet.create({
+  halves: { flex: 1, flexDirection: 'row' },
+  bookShort: { flexGrow: 1, justifyContent: 'center', gap: 8 },
+  floatClose: { position: 'absolute', zIndex: 2 },
   swap: { paddingVertical: 6 },
   bookArt: { width: '100%', borderRadius: 24 },
   bookPick: { flex: 1, justifyContent: 'center', paddingHorizontal: 18, gap: 11 },
@@ -1018,6 +1081,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 18,
   },
   wrap: { paddingHorizontal: 18, paddingTop: 0, paddingBottom: 14, gap: 11 },
+  wrapTight: { gap: 8, paddingBottom: 4 },
   box: { paddingVertical: 13, paddingHorizontal: 14, gap: 0 },
   close: {
     width: 38,
@@ -1034,6 +1098,7 @@ const s = StyleSheet.create({
     marginBottom: 6,
   },
   art: { width: 58, height: 58, marginTop: 4 },
+  h1Tight: { fontSize: 24, lineHeight: 28 },
   h1: { fontSize: 26, fontWeight: '800', lineHeight: 31 },
   lead: { fontSize: 16, lineHeight: 22 },
   label: { fontSize: 17, fontWeight: '800' },
