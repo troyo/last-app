@@ -64,7 +64,7 @@ h1{position:relative;font-weight:800;font-size:${Math.round(118 * k)}px;line-hei
 (async () => {
   const b = await chromium.launch();
   const only = process.argv.slice(2);
-  for (const [name, W, H] of [['iphone-6.9', 1320, 2868], ['iphone-6.5', 1284, 2778]]) {
+  for (const [name, W, H] of [['iphone-6.9', 1320, 2868], ['iphone-6.5', 1284, 2778], ['iphone-6.3', 1206, 2622]]) {
     const dir = `${process.env.OUT || `${__dirname}/screenshots`}/${name}`;
     fs.mkdirSync(dir, { recursive: true });
     const p = await b.newPage({ viewport: { width: W, height: H } });
