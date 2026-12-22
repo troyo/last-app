@@ -18,7 +18,7 @@ export function HandsFree({
   const title = hands
     ? hearing
       ? 'I’m listening'
-      : 'Reading, then I’ll listen'
+      : 'One moment…'
     : problem === 'permission'
       ? 'The microphone is off'
       : problem === 'phone'
