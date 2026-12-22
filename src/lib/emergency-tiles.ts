@@ -19,7 +19,7 @@ export const HURT: EmergencyTile[] = [
   { id: 'seizure', title: 'Seizure' },
   { id: 'drowning', title: 'Drowning' },
   { id: 'heat', title: 'Overheating' },
-  { id: 'cold', title: 'Dangerously cold' },
+  { id: 'cold', title: 'Freezing cold' },
   { id: 'snake-bite', title: 'Snake bite' },
   { id: 'dehydration', title: 'Throwing up, diarrhea' },
   { id: 'tooth', title: 'Toothache' },
