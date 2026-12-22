@@ -29,6 +29,16 @@ const PHRASES: [when: RegExp, ...cards: string[]][] = [
     /\bgas (leak|smell)|\b(smell\w*|smells like|leaking) (of )?(gas|propane)\b|\brotten eggs?\b|\b(turn|shut)(ing)? off (the |my )?gas\b/,
     'gas-smell',
   ],
+  [
+    /^(?!.*\b(build|make|start|light)(ing)? (a |the )?fire\b).*(\b(house|home|apartment|kitchen|grease|oil|pan|oven|stove|room|bedroom|garage|building|electrical|outlet)('?s)? (is )?(on )?fire\b|\bsmoke (alarm|detector)\b|\b(smoke|fire) (in|inside) (the |my |our )?(house|home|apartment|kitchen|room|building|bedroom|hallway)\b|\b(clothes|shirt|hair|curtains?|couch|bed|mattress)( is| are)? (on|caught|catch) fire\b|\bsmell(ing)? smoke\b|\btrapped (in|by) (a |the )?fire\b)/,
+    'house-fire',
+    'burn',
+  ],
+  [
+    /\b(car|truck|vehicle|suv|van)\b.*\b(sinking|sank|sinks?|under ?water|submerged|floating|in (the |a )?(water|lake|river|canal|pond|flood\w*|ocean))\b|\b(drove|drive|crashed|went) into (the |a )?(water|lake|river|canal|pond|ocean)\b|\bdriv(e|ing) (through|in|into) (flood\w* |deep )*(water|floods?)\b|\b(stuck|trapped) in (my |the |a )?(car|truck) .*\b(flood\w*|water)\b/,
+    'car-water',
+    'drowning',
+  ],
   [/\binsulin\b/, 'insulin', 'low-sugar'],
   [/\b(low|blood) (blood )?sugar\b|\bhypoglyc\w*|\bdiabetic (shaking|shaky|passed out|confused)\b/, 'low-sugar', 'insulin'],
   [/^(?!.*\bheat\b).*\bstroke\b|\bface (is )?droop\w*|\bslurr\w*/, 'stroke'],

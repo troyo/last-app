@@ -256,6 +256,66 @@ const S = {
     title: 'Wildfires',
     url: 'https://www.ready.gov/wildfires',
   },
+  usfaSmoke: {
+    by: 'US Fire Administration (FEMA)',
+    title: 'The dangers of smoke',
+    url: 'https://www.usfa.fema.gov/stories/the-dangers-of-smoke/',
+  },
+  usfaApartment: {
+    by: 'US Fire Administration (FEMA)',
+    title: 'Apartment fire safety',
+    url: 'https://www.usfa.fema.gov/downloads/fief/apartment_fire_safety.pdf',
+  },
+  usfaCookingFire: {
+    by: 'US Fire Administration (FEMA)',
+    title: 'Cooking fire safety',
+    url: 'https://www.usfa.fema.gov/downloads/fief/handouts/fief_cooking_safety_flyer.pdf',
+  },
+  usfaAfterFire: {
+    by: 'US Fire Administration (FEMA)',
+    title: 'After the fire',
+    url: 'https://www.usfa.fema.gov/downloads/pdf/publications/fa_46.pdf',
+  },
+  glosCutOff: {
+    by: 'Gloucestershire Fire and Rescue, UK',
+    title: 'If you are cut off by fire',
+    url: 'https://www.gloucestershire.gov.uk/glosfire/your-safety/stay-safe-from-fire/if-you-are-cut-off-by-fire',
+  },
+  clevelandSmoke: {
+    by: 'Cleveland Clinic',
+    title: 'Smoke inhalation',
+    url: 'https://my.clevelandclinic.org/health/diseases/smoke-inhalation',
+  },
+  mnFireFood: {
+    by: 'Minnesota Department of Health',
+    title: 'Food safety after a fire',
+    url: 'https://www.health.state.mn.us/people/foodsafety/emergency/fire.html',
+  },
+  edmontonExtinguisher: {
+    by: 'City of Edmonton Fire Rescue, Canada',
+    title: 'Portable fire extinguishers',
+    url: 'https://www.edmonton.ca/residential_neighbourhoods/fire_safety/portable-fire-extinguishers',
+  },
+  kidsCarsWater: {
+    by: 'Kids and Car Safety',
+    title: 'Surviving vehicle submersion in 60 seconds',
+    url: 'https://www.kidsandcars.org/vehicle-submersion/safety-tips',
+  },
+  giesbrechtSinking: {
+    by: 'Gordon Giesbrecht, University of Manitoba',
+    title: 'How to get out of a sinking vehicle (Annals of Emergency Dispatch & Response, 2016)',
+    url: 'https://www.jgllaw.com/wp-content/uploads/2025/08/AEDR-2016-v4.1-Giesbrecht-Sinking-Vehicle-1.pdf',
+  },
+  aaaEscapeTools: {
+    by: 'AAA',
+    title: 'Vehicle escape tools',
+    url: 'https://newsroom.aaa.com/auto/vehicle-escape-tools/',
+  },
+  mpiWater: {
+    by: 'Manitoba Public Insurance, Canada',
+    title: 'Driver’s handbook: vehicle in water',
+    url: 'https://apps.mpi.mb.ca/comms/drivershandbook/vehicle-water.html',
+  },
   readyFloods: {
     by: 'Ready.gov (FEMA)',
     title: 'Floods',
@@ -806,6 +866,8 @@ const CARDS: Record<string, Key[]> = {
   'low-sugar': ['cdcLowSugar', 'ahaFirstAid2024', 'nhsLowSugar'],
   'co-poison': ['medCarbonMonoxide', 'mayoCarbonMonoxide', 'cdcCarbonMonoxide', 'medPoison'],
   insulin: ['fdaInsulin', 'cdcInsulin', 'medInsulin', 'lifeForAChild'],
+  'house-fire': ['readyFire', 'usfaSmoke', 'usfaApartment', 'usfaCookingFire', 'edmontonExtinguisher', 'glosCutOff', 'clevelandSmoke', 'usfaAfterFire', 'mnFireFood'],
+  'car-water': ['kidsCarsWater', 'giesbrechtSinking', 'aaaEscapeTools', 'mpiWater', 'readyFloods'],
   'gas-smell': ['phmsaGas', 'cpucGas', 'socalGasShutOff', 'propaneSafety'],
   'tree-line': ['esfiDowned', 'oshaDowned', 'hydroTrees', 'gridDowned'],
   'well-flood': ['cdcWells'],

@@ -341,7 +341,7 @@ export const HOME_DANGER_CARDS: QuickHelp[] = [
       'Don’t stop to grab valuables or look for a pet.',
       'Don’t throw water on burning grease. For a small pan fire, turn off the heat, slide a lid on and don’t move the pan.',
       'Don’t fight a fire that is bigger than you are, or one that could block your way out.',
-      'Don’t use an elevator.',
+      'Don’t use an elevator. Take the stairs.',
       'Don’t turn the gas or power back on yourself.',
     ],
     danger: [

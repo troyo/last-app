@@ -31,6 +31,7 @@ Last App is a complete offline survival guide. Download it once and everything i
 
 KNOW WHAT TO DO IN SECONDS
 - Emergency cards with big, plain steps: bleeding, CPR, choking, drowning, burns, broken bones, overheating, hypothermia, safe water, lost outdoors and power outages
+- A house fire, or a car sinking in water: how to get out
 - Stroke, asthma attack, low blood sugar, swallowed poison, head and eye injuries, and carbon monoxide
 - "Show me" mode: moving pictures, one step at a time, read out loud
 - Built-in timers and a CPR beat you can follow

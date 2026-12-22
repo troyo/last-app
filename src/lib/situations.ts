@@ -117,7 +117,7 @@ export const SITUATIONS: Situation[] = [
       'Leave a note on the door saying where you went and when.',
       'Take roads you know. Never drive or walk through moving water.',
     ],
-    links: [...hazard('wildfire', 'flood', 'hurricane'), ...help('pets', 'find-way', 'signal', 'shelter', 'lost')],
+    links: [...hazard('wildfire', 'flood', 'hurricane'), ...help('house-fire', 'car-water', 'pets', 'find-way', 'signal', 'shelter', 'lost')],
   },
 ];
 

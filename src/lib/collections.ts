@@ -20,7 +20,7 @@ export const COLLECTIONS: Collection[] = [
     sections: ['crisis', 'cleanup'],
     hazards: true,
   },
-  { id: 'cars', title: 'Cars and bikes', sections: ['vehicle'] },
+  { id: 'cars', title: 'Cars and bikes', sections: ['vehicle'], also: ['car-water'] },
   { id: 'family', title: 'Babies and pets', sections: ['family'], also: ['birth', 'elders'] },
 ];
 

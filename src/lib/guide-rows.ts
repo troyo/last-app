@@ -141,6 +141,7 @@ const GUIDE_CARD: [RegExp, string][] = [
   [/asthma|bronchodilator|metered.dose inhaler/i, 'asthma'],
   [/hypogly|glucagon/i, 'low-sugar'],
   [/^insulin/i, 'insulin'],
+  [/^(house|structure) fire|smoke (detector|alarm|inhalation)|fire escape|stop,? drop/i, 'house-fire'],
   [/natural gas|propane|gas leak/i, 'gas-smell'],
   [/^chicken$|raising chickens|poultry/i, 'chickens'],
   [/^splinter|^abrasion|laceration/i, 'wound'],

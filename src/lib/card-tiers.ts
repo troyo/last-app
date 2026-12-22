@@ -79,6 +79,8 @@ const TIERS: Record<string, { tier: PackId; section: CardSection }> = {
   'low-sugar': { tier: 'small', section: 'health' },
   'co-poison': { tier: 'small', section: 'health' },
   insulin: { tier: 'small', section: 'health' },
+  'house-fire': { tier: 'small', section: 'crisis' },
+  'car-water': { tier: 'small', section: 'crisis' },
   'gas-smell': { tier: 'small', section: 'cleanup' },
   'tree-line': { tier: 'small', section: 'cleanup' },
   'well-flood': { tier: 'small', section: 'cleanup' },

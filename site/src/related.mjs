@@ -27,6 +27,8 @@ export const RELATED = {
   'low-sugar': ['insulin', 'seizure', 'stroke', 'cpr'],
   'co-poison': ['generator', 'cpr', 'warm', 'topic:power-outage'],
   insulin: ['low-sugar', 'food-cold', 'power', 'tool:fridge'],
+  'house-fire': ['burn', 'co-poison', 'gas-smell', 'haz:wildfire'],
+  'car-water': ['drowning', 'cold', 'cpr', 'haz:flood'],
   'gas-smell': ['co-poison', 'cook', 'warm', 'haz:earthquake'],
   'tree-line': ['elec-safe', 'chainsaw', 'cpr', 'topic:storm-cleanup'],
   'well-flood': ['water', 'well', 'mold', 'haz:flood', 'tool:water'],
