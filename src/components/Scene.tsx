@@ -12,6 +12,7 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { IconName, AppIcon, Text } from './ui';
 import { Book, useBook } from './Book';
@@ -268,5 +269,22 @@ export function SceneSpread(props: { children: ReactNode; bare?: boolean }) {
       }
       right={props.children}
     />
+  );
+}
+
+/**
+ * Keeps a setup page's words clear of the clock, the camera and the bottom edge. The scene
+ * itself runs edge to edge. An open book already leaves room at the sides, so only the top
+ * and bottom are added there.
+ */
+export function SceneSafe({ children }: { children: ReactNode }) {
+  const book = useBook();
+  return (
+    <SafeAreaView
+      style={{ flex: 1 }}
+      edges={book ? ['top', 'bottom'] : ['top', 'right', 'bottom', 'left']}
+    >
+      {children}
+    </SafeAreaView>
   );
 }

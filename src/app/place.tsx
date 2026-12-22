@@ -6,11 +6,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   Glass,
   ON,
   Scene,
+  SceneSafe,
   SceneSpread,
   SceneButton,
   SceneDots,
@@ -197,7 +197,7 @@ export default function Place() {
   return (
     <Scene dim={0.6}>
       <SceneSpread>
-        <SafeAreaView style={{ flex: 1 }}>
+        <SceneSafe>
           <View style={s.top}>
             <Pressable onPress={back} hitSlop={10} accessibilityLabel="Back" style={s.backBtn}>
               <Ionicons name="chevron-back" size={26} color="#FFFFFF" />
@@ -472,7 +472,7 @@ export default function Place() {
               )}
             </View>
           )}
-        </SafeAreaView>
+        </SceneSafe>
       </SceneSpread>
     </Scene>
   );

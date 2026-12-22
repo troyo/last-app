@@ -1,8 +1,15 @@
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Glass, ON, Scene, SceneSpread, SceneButton, sceneType } from '../components/Scene';
+import {
+  Glass,
+  ON,
+  Scene,
+  SceneSafe,
+  SceneSpread,
+  SceneButton,
+  sceneType,
+} from '../components/Scene';
 import { AppIcon, FadeIn, IconName, Text } from '../components/ui';
 import { guideCount } from '../lib/card-tiers';
 import { itemsForPack } from '../lib/catalog';
@@ -57,7 +64,7 @@ export default function Ready() {
   return (
     <Scene dim={0.6}>
       <SceneSpread>
-        <SafeAreaView style={{ flex: 1 }}>
+        <SceneSafe>
           <View style={s.top} />
           <ScrollView contentContainerStyle={s.wrap}>
             {page === 'set' ? (
@@ -89,7 +96,7 @@ export default function Ready() {
           <View style={s.footer}>
             <SceneButton label="Continue" onPress={afterRating} />
           </View>
-        </SafeAreaView>
+        </SceneSafe>
       </SceneSpread>
     </Scene>
   );

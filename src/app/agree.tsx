@@ -2,8 +2,15 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Glass, ON, Scene, SceneSpread, SceneButton, sceneType } from '../components/Scene';
+import {
+  Glass,
+  ON,
+  Scene,
+  SceneSafe,
+  SceneSpread,
+  SceneButton,
+  sceneType,
+} from '../components/Scene';
 import { FadeIn, Text } from '../components/ui';
 import { hasAgreed, recordAgreement } from '../lib/agreement';
 import { askTrackingPermission } from '../lib/meta-ads';
@@ -35,7 +42,7 @@ export default function Agree() {
   return (
     <Scene dim={0.6}>
       <SceneSpread>
-        <SafeAreaView style={{ flex: 1 }}>
+        <SceneSafe>
           <ScrollView contentContainerStyle={s.wrap}>
             <FadeIn>
               <Text style={[sceneType.title, { marginTop: 8 }]}>Before you start</Text>
@@ -81,7 +88,7 @@ export default function Agree() {
             </Pressable>
             <SceneButton label="Agree and continue" onPress={go} disabled={!checked} />
           </View>
-        </SafeAreaView>
+        </SceneSafe>
       </SceneSpread>
     </Scene>
   );
