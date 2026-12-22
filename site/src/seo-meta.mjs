@@ -88,7 +88,7 @@ export const SEO = {
   // ---------- grid down (titles were too long for Google) ----------
   '/grid-down/': { title: 'Grid Down, Cyberattack, No Internet: What to Do' },
   '/grid-down/checklist/': { title: 'Grid-Down Checklist: First Hour, First Day, First Week' },
-  '/grid-down/how-to-prepare-for-a-cyberattack/': { title: 'How to Prepare for a Cyberattack: A Plain Family Guide' },
+  '/grid-down/how-to-prepare-for-a-cyberattack/': { title: 'Cyberattack Survival Guide: What to Do, How to Prepare' },
   '/grid-down/what-to-do-if-the-internet-goes-down/': {
     title: 'What to Do If the Internet Goes Down, and How to Prepare',
     desc: 'Internet down for hours or days? How to get news, reach family, pay for things and find your way, plus what to save on your phone now.',
