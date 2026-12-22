@@ -115,6 +115,18 @@ export const STEP_TITLES = {
 // Names for the later steps of each guide. The website now shows every step (Troy, 2026-12-14), so these continue
 // each list above. Same rule: words from the step itself.
 const MORE = {
+  // ----- the guides the December 2026 audit found missing -----
+  'head-injury': ['Keep them still', 'Check that they are breathing', 'Bleeding? Press a clean cloth on it', 'About to throw up? Roll them onto one side', 'Put something cold on the swelling', 'Ask easy questions', 'Look at both eyes', 'Stay with them for the next two days'],
+  stroke: ['Ask them to smile', 'Ask them to raise both arms', 'Ask them to say a short sentence', 'One “yes” is enough. Write down the time', 'Get them to a hospital fast', 'Can’t swallow? Roll them onto one side', 'Awake? Keep them comfortable and warm', 'Keep checking their breathing'],
+  poison: ['Take away what is left', 'Check that they are breathing', 'If any phone works, call Poison Help', 'No phone? Read the label', 'Does it burn? A small drink of water or milk', 'On their skin too? Rinse for 15 minutes', 'Sleepy? Lay them on their left side', 'Button battery? Go to a hospital right now', 'Honey on the way, for a button battery only'],
+  'eye-injury': ['Chemical splash? Rinse for 20 minutes', 'Take contact lenses out after rinsing', 'Dust or sand? Look at the eye', 'Rinse the speck out', 'Something stuck in the eye? Leave it there', 'Cover the other eye too', 'Hit or cut? A cool, wet cloth'],
+  asthma: ['Sit them up straight', 'Stay calm and loosen tight clothes', 'Give 1 puff of the quick-relief inhaler', 'Wait 30 to 60 seconds, then 1 more', 'Use a spacer, or make one', 'No better after 10 minutes?', 'No inhaler?', 'If they stop breathing, start CPR'],
+  'low-sugar': ['Check their blood sugar', 'Awake? Give fast sugar', 'Wait 15 minutes', 'Check again', 'Feeling better? Give a snack', 'Won’t wake up? Nothing in their mouth', 'Use their glucagon kit', 'If they stop breathing, start CPR'],
+  'co-poison': ['Get everyone outside', 'Count heads', 'Someone can’t walk out?', 'Check that they are breathing', 'Sleepy? Roll them onto one side', 'Get to a hospital', 'Stay out until it is safe'],
+  insulin: ['Leave it in the closed fridge at first', 'Write the date on it once it warms up', 'Find the coolest, darkest spot', 'Got ice? Use a cooler and a towel', 'No ice? Use two clay pots', 'Look at it before each dose', 'Check blood sugar more often'],
+  'gas-smell': ['No flames and no sparks', 'Get everyone out right now', 'Go on foot, well away', 'Call from there', 'Warn the neighbors', 'No help coming? Turn the valve at the meter', 'Propane tank? Turn the knob to the right', 'Stay out until it has been checked'],
+  'tree-line': ['Stay at least 35 feet away', 'Already close? Shuffle away', 'Keep everyone else back', 'Treat everything near it as live', 'In a car? Stay inside', 'Car on fire? Jump out with both feet together', 'Someone is touching the wire? Don’t touch them', 'Call the power company, or block the way'],
+  'well-flood': ['Don’t drink it yet', 'Turn off the power to the pump', 'Clear the top of the well', 'Run the outside tap until it is clear', 'Measure plain bleach', 'Mix it with water and pour it in', 'Rinse the inside of the well', 'Bring it to every tap, then wait 12 hours', 'Run the bleach out onto bare ground', 'Boil it until a lab test is clean'],
   // ----- camping with no signal -----
   'camp-start': ['Tell someone where you are going', 'Save a map while you have internet', 'Pack the 10 essentials', 'Reach camp with 2 hours of daylight', 'Know where your next water is', 'Keep food away from your tent', 'Watch the sky and the water', 'Save your phone battery', 'Lost or hurt? Stay where you are'],
   'camp-plan': ['Write it down', 'Where you are going', 'When you leave and come back', 'Your car', 'What you carry', 'Give it to someone not going', 'Tell them when to call', 'Stick to the plan', 'Check in when you get back'],
@@ -224,6 +236,14 @@ const MORE = {
 for (const [id, names] of Object.entries(MORE)) STEP_TITLES[id] = [...(STEP_TITLES[id] || []), ...names];
 
 export const NUMBERS = {
+  'head-injury': [['2 days', 'of staying with them. Trouble can start hours after the hit.']],
+  poison: [['1-800-222-1222', 'is Poison Help in the US, free, day and night.'], ['15 minutes', 'of running water on skin the poison touched.'], ['2 hours', 'is about how fast a button battery can burn a hole inside.']],
+  'eye-injury': [['20 minutes', 'of clean, cool water for a chemical splash.']],
+  asthma: [['30 to 60 seconds', 'between puffs.'], ['10 puffs', 'at most, then get medical help.']],
+  'low-sugar': [['Below 70', 'on the meter is low.'], ['15 minutes', 'of waiting, then check again.']],
+  insulin: [['28 days', 'is how long most insulin lasts between 59 and 86°F.'], ['4 hours', 'is about how long a closed fridge stays cold.']],
+  'tree-line': [['35 feet', 'at least, about three car lengths.']],
+  'well-flood': [['Half a cup', 'of plain bleach for every 10 feet of water in a 6-inch well.'], ['12 hours', 'at least, before you run it out.'], ['7 to 10 days', 'after the bleach, test the water.']],
   bleeding: [['10 minutes', 'of hard pressing, at least. Do not lift to peek.'], ['2 to 3 inches', 'above the wound for a belt or strip of cloth, not on a joint.']],
   cpr: [['2 inches', 'deep for each push, around 2 pushes every second.'], ['30 pushes', 'then 2 breaths, if you are able. If not, just keep pushing.'], ['2 minutes', 'then swap with another person so you don’t tire out.']],
   choking: [['5 slaps', 'between the shoulder blades, leaning them forward.'], ['5 pulls', 'sharply in and up, with a fist just above the belly button.']],

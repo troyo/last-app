@@ -45,9 +45,9 @@ const pageDates = {};
 const d = await loadData();
 // Order guides by how much they matter in a real emergency and how often people search for them.
 // (Our judgment of demand, not measured search volume.) Everything that lists guides follows this order.
-const RANK = ['water', 'cpr', 'bleeding', 'choking', 'drowning', 'power', 'food-cold', 'store-water', 'burn', 'warm', 'heat', 'cold', 'fire',
-  'shelter', 'wound', 'dehydration', 'broken-bone', 'allergy', 'seizure', 'snake-bite', 'find-water', 'cook', 'light', 'toilet', 'cool',
-  'phone', 'lost', 'signal', 'camp-start', 'camp-animals', 'camp-lightning', 'camp-plan', 'camp-pack', 'camp-site', 'camp-stream', 'camp-food', 'camp-sleep', 'camp-ticks', 'camp-feet', 'camp-toilet', 'camp-long', 'nuclear', 'fallout-clean', 'pandemic', 'baby-feed', 'baby-care', 'unrest', 'tear-gas', 'pets', 'pet-hurt', 'mold', 'chainsaw', 'roof-tarp', 'generator', 'elec-safe', 'car-no-start', 'jump-start', 'flat-tire', 'car-charge', 'radio-listen', 'lithium', 'keep-food', 'ration', 'garden', 'sick', 'firewood', 'forage', 'soap', 'latrine', 'find-way', 'trap',
+const RANK = ['water', 'cpr', 'bleeding', 'choking', 'drowning', 'stroke', 'poison', 'co-poison', 'power', 'food-cold', 'store-water', 'burn', 'warm', 'heat', 'cold', 'fire',
+  'shelter', 'wound', 'dehydration', 'broken-bone', 'allergy', 'seizure', 'asthma', 'low-sugar', 'head-injury', 'eye-injury', 'gas-smell', 'snake-bite', 'insulin', 'find-water', 'cook', 'light', 'toilet', 'cool',
+  'phone', 'lost', 'signal', 'camp-start', 'camp-animals', 'camp-lightning', 'camp-plan', 'camp-pack', 'camp-site', 'camp-stream', 'camp-food', 'camp-sleep', 'camp-ticks', 'camp-feet', 'camp-toilet', 'camp-long', 'nuclear', 'fallout-clean', 'pandemic', 'baby-feed', 'baby-care', 'unrest', 'tear-gas', 'pets', 'pet-hurt', 'mold', 'tree-line', 'chainsaw', 'roof-tarp', 'well-flood', 'generator', 'elec-safe', 'car-no-start', 'jump-start', 'flat-tire', 'car-charge', 'radio-listen', 'lithium', 'keep-food', 'ration', 'garden', 'sick', 'firewood', 'forage', 'soap', 'latrine', 'find-way', 'trap',
   'birth', 'tooth', 'chickens', 'watch', 'mend', 'death', 'germs', 'remedies', 'meat', 'staples', 'save-seed', 'well', 'overheat', 'car-stuck', 'car-battery', 'car-check', 'solar-phone', 'battery-test', 'flashlight', 'walkie', 'fuel', 'siphon', 'bike-flat', 'solar-12v', 'inverter', 'wire-join', 'car-layup', 'bike-care', 'grain', 'soil',
   'goats', 'charcoal', 'rope', 'cloth', 'clay-pots', 'mud-brick', 'tan', 'lime', 'forge', 'teach', 'calendar', 'meeting', 'morale', 'elders'];
 const DUO_URL = '/iphone-duo-survival-app/';
@@ -145,7 +145,7 @@ function stepPic(card, i) {
 // ---------- where everything lives ----------
 const TOPICS = [
   { id: 'first-aid', title: 'First aid', h1: 'First aid guide: what to do when help can’t come', icon: 'medical-bag', hue: 'red',
-    blurb: 'Bleeding, CPR, choking, burns, broken bones and more. Big, plain steps with pictures, for when you are on your own.' },
+    blurb: 'Bleeding, CPR, choking, stroke, poison, asthma, burns, broken bones and more. Big, plain steps with pictures, for when you are on your own.' },
   { id: 'outdoor-survival', title: 'Outdoor survival', h1: 'Outdoor survival basics', icon: 'tent', hue: 'green',
     blurb: 'Safe water, fire, shelter, signaling and what to do if you are lost.' },
   { id: 'camping', title: 'Camping with no signal', h1: 'Camping with no cell service: the complete guide', icon: 'tent', hue: 'green',
@@ -157,7 +157,7 @@ const TOPICS = [
   { id: 'babies-and-pets', title: 'Babies and pets', h1: 'Babies and pets in an emergency', icon: 'paw', hue: 'brown',
     blurb: 'Feeding a baby with no power or clean water, keeping a baby warm and sleeping safely, and keeping pets safe and helping a hurt one.' },
   { id: 'storm-cleanup', title: 'Storm cleanup', h1: 'Storm damage cleanup: a safety checklist, step by step', icon: 'home-roof', hue: 'teal',
-    blurb: 'What to check before you start, the photos to take for insurance, and how to clear trees, tarp a roof and dry out a flooded house before mold sets in.' },
+    blurb: 'What to check before you start, a gas smell or a downed power line, the photos to take for insurance, and how to clear trees, tarp a roof and dry out a flooded house before mold sets in.' },
   { id: 'vehicles', title: 'Vehicles and fuel', h1: 'Keep a car or bike running with no mechanic', icon: 'car-wrench', hue: 'coral',
     blurb: 'A car that will not start, a flat tire, an overheating engine, old fuel and bicycle repairs, in plain steps for people who have never opened a hood.' },
   { id: 'power-radio', title: 'Power, batteries and radio', h1: 'Power, batteries and radio when the grid is down', icon: 'solar-power', hue: 'sun',
@@ -167,13 +167,19 @@ const TOPICS = [
   { id: 'rebuild', title: 'Rebuild', h1: 'Skills to rebuild from scratch', icon: 'anvil', hue: 'brown',
     blurb: 'Old skills worth keeping: growing staple food, making rope, cloth, pots, bricks and tools, and living well as a group.' },
 ];
-const FIRST_AID = new Set(['bleeding', 'cpr', 'choking', 'drowning', 'burn', 'broken-bone', 'heat', 'cold', 'snake-bite', 'seizure', 'dehydration', 'wound', 'allergy']);
-const MEDICAL = new Set([...FIRST_AID, 'sick', 'birth', 'tooth', 'death', 'remedies', 'elders', 'tear-gas', 'fallout-clean']);
+const FIRST_AID = new Set(['bleeding', 'cpr', 'choking', 'drowning', 'burn', 'broken-bone', 'heat', 'cold', 'snake-bite', 'seizure', 'dehydration', 'wound', 'allergy', 'head-injury', 'stroke', 'poison', 'eye-injury', 'asthma', 'low-sugar', 'co-poison']);
+const MEDICAL = new Set([...FIRST_AID, 'sick', 'birth', 'tooth', 'death', 'remedies', 'elders', 'tear-gas', 'fallout-clean', 'insulin']);
 const topicOf = (c) =>
   c.group === 'camp' ? 'camping' : c.group === 'crisis' ? 'big-emergencies' : c.group === 'family' ? 'babies-and-pets' : c.group === 'cleanup' ? 'storm-cleanup' :
   c.group === 'vehicle' ? 'vehicles' : c.group === 'electric' ? 'power-radio' : c.group === 'outage' ? 'power-outage' : c.group === 'long' ? 'long-term-survival' : c.group === 'rebuild' ? 'rebuild' : FIRST_AID.has(c.id) ? 'first-aid' : 'outdoor-survival';
 
 const H1 = {
+  'head-injury': 'Head injury: what to do, and the danger signs to watch for', stroke: 'Stroke: how to spot it and what to do',
+  poison: 'Someone swallowed poison: what to do', 'eye-injury': 'Eye injury: what to do for a splash, dirt or a hit',
+  asthma: 'Asthma attack: what to do, with or without an inhaler', 'low-sugar': 'Low blood sugar: what to do',
+  'co-poison': 'Carbon monoxide poisoning: signs and what to do', insulin: 'How to keep insulin cool with no power',
+  'gas-smell': 'Gas smell in the house: what to do', 'tree-line': 'Tree or wire down on a power line: what to do',
+  'well-flood': 'How to clean a well after a flood',
   'camp-start': 'Camping with no cell service: what to do before and during your trip', 'camp-plan': 'How to leave a trip plan before you lose signal',
   'camp-pack': 'The 10 essentials: what to pack for camping with no signal', 'camp-site': 'How to pick a safe campsite',
   'camp-animals': 'Bear or mountain lion nearby: what to do', 'camp-food': 'How to keep food away from bears and animals at camp',
@@ -1513,7 +1519,7 @@ const FAQ = [
   ['What is Last App?', `Last App is an offline survival guide for iPhone. It keeps first aid steps, disaster plans, prep checklists, offline maps and up to ${LIB} how-to guides saved on your phone, so they work with no power, no Wi-Fi and no cell service.`],
   ['Does Last App work without internet or cell service?', 'Yes. The emergency guides, disaster plans and checklists are built in and work from the first launch. Once you save a guide pack and a map of your area, everything works in airplane mode.'],
   ['Is Last App free?', `Yes. Last App is free to download, and the free version covers the essentials: the first aid guides, every disaster plan, the prep lists and one offline map of your area saved on your phone. For most emergencies, that is what you need. The Last App Unlimited Plan is for anyone who wants to be ready for anything. It unlocks the full library of ${LIB} how-to guides and as many offline maps as you want.`],
-  ['What emergencies does Last App cover?', `Hurricanes, tornadoes, earthquakes, wildfires, floods, winter storms and extreme heat, plus power outages, unsafe water, camping or being lost with no cell service, nuclear fallout, pandemics, riots, storm cleanup, babies and pets, and first aid such as bleeding, CPR, choking, drowning, burns and broken bones. There are ${CARDS.length} built-in step-by-step guides and prep plans for 3 days, 2 weeks, 3 months or 1 year.`],
+  ['What emergencies does Last App cover?', `Hurricanes, tornadoes, earthquakes, wildfires, floods, winter storms and extreme heat, plus power outages, unsafe water, camping or being lost with no cell service, nuclear fallout, pandemics, riots, storm cleanup, babies and pets, and first aid such as bleeding, CPR, choking, drowning, stroke, asthma attacks, swallowed poison, burns and broken bones. There are ${CARDS.length} built-in step-by-step guides and prep plans for 3 days, 2 weeks, 3 months or 1 year.`],
   ['Does Last App replace a doctor or 911?', 'No. Last App gives general information, not medical advice. If you can reach emergency services, do that first. The guides are written for the times when help can’t come, and every medical guide lists its sources, such as the American Red Cross, the CDC and the World Health Organization.'],
   ['Do I need an account?', 'No. There is no account and there are no ads in the app. Your place, your household, what you read and your location stay on your phone.'],
   ['How do the offline maps work?', 'You pick your town or neighborhood and Last App saves a map of it to your phone, with hospitals, shelters, police and fire stations marked. It can then give walking directions with no signal.'],

@@ -101,7 +101,7 @@ const RULES: Rule[] = [
       /\b(can'?t|cannot|can not|hard to|trouble|struggling to|difficulty) breath|\bshort(ness)? of breath\b|\bwheez|\bgasping\b/.test(
         q,
       ),
-    cards: ['choking', 'allergy'],
+    cards: ['choking', 'asthma', 'allergy'],
     terms: ['asthma', 'choking', 'anaphyla', 'wheezing', 'for breathing', 'airway', 'inhaler'],
     ask: [
       'What is happening?',
@@ -135,6 +135,7 @@ const RULES: Rule[] = [
       /\bstroke\b|\b(face|mouth) (is )?droop|\bslurr(ed|ing)\b|\bcan'?t move (one|his|her|my) (side|arm|leg)/.test(
         q,
       ) && !/\bheat ?stroke\b|\bsun ?stroke\b/.test(q),
+    cards: ['stroke'],
     terms: ['stroke', 'transient ischemic'],
   },
   {
@@ -386,6 +387,7 @@ const RULES: Rule[] = [
     when: (q, has) =>
       /\b(hit|banged|bumped|cracked|smacked) (my|his|her|their|the) head\b|\bconcuss/.test(q) ||
       (/\bfell\b/.test(q) && has.body.includes('head')),
+    cards: ['head-injury'],
     terms: ['concussion', 'head injury', 'head & facial', 'traumatic brain'],
   },
   {
@@ -434,6 +436,7 @@ const RULES: Rule[] = [
     when: (q, has) =>
       anyOf(has.body, 'eye|eyes') &&
       (has.complaint || /\b(something in|burning|blurry|can'?t see|watering|swollen)\b/.test(q)),
+    cards: ['eye-injury'],
     terms: [
       'eye injury',
       'conjunctivitis',
@@ -482,6 +485,7 @@ const RULES: Rule[] = [
       /\b(poisoned|overdos\w*)\b|\b(swallowed|drank|ate) (some |a |the )?(bleach|poison|chemical|pills|medicine|cleaner|gasoline|antifreeze)/.test(
         q,
       ),
+    cards: ['poison'],
     terms: ['first aid/poisoning', 'poison', 'activated charcoal', 'opioid overdose'],
   },
   {

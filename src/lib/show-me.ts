@@ -9,6 +9,7 @@ import { REBUILD_CARDS } from './rebuild-cards';
 import { TECH_CARDS } from './tech-cards';
 import { DROWNING, CRISIS_CARDS, FAMILY_CARDS, CLEANUP_CARDS } from './crisis-cards';
 import { CAMP_CARDS } from './camp-cards';
+import { HOME_DANGER_CARDS, INSULIN, MORE_FIRST_AID } from './more-cards';
 import { REBUILD_PICS } from './rebuild-pictures';
 
 const P = {
@@ -1420,7 +1421,7 @@ const wordsOf = (step: string): Pick<ShowStep, 'say' | 'more'> => {
   const more = parts.slice(big).join(' ');
   return { say: parts.slice(0, big).join(' '), ...(more && { more }) };
 };
-for (const card of [...REBUILD_CARDS, ...TECH_CARDS, DROWNING, ...CRISIS_CARDS, ...FAMILY_CARDS, ...CLEANUP_CARDS, ...CAMP_CARDS]) {
+for (const card of [...REBUILD_CARDS, ...TECH_CARDS, DROWNING, ...CRISIS_CARDS, ...FAMILY_CARDS, ...CLEANUP_CARDS, ...CAMP_CARDS, ...MORE_FIRST_AID, INSULIN, ...HOME_DANGER_CARDS]) {
   const pics = REBUILD_PICS[card.id];
   if (!pics || SHOW_ME[card.id]) continue;
   SHOW_ME[card.id] = Object.keys(pics)

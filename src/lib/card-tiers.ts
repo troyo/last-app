@@ -10,7 +10,7 @@ import { itemsForPack, PackId } from './catalog';
 import { canOpen } from './purchases';
 import { findQuickHelp } from './quick-help';
 
-export type CardSection = 'vehicle' | 'electric' | 'crisis' | 'family' | 'cleanup' | 'camp';
+export type CardSection = 'vehicle' | 'electric' | 'crisis' | 'family' | 'cleanup' | 'camp' | 'health';
 
 const TIERS: Record<string, { tier: PackId; section: CardSection }> = {
   // Free: could hurt you, or the thing people look for first.
@@ -70,6 +70,18 @@ const TIERS: Record<string, { tier: PackId; section: CardSection }> = {
   'camp-feet': { tier: 'medium', section: 'camp' },
   'camp-toilet': { tier: 'medium', section: 'camp' },
   'camp-long': { tier: 'large', section: 'camp' },
+  // The gaps the December 2026 audit found. All free: every one is about staying alive.
+  'head-injury': { tier: 'small', section: 'health' },
+  stroke: { tier: 'small', section: 'health' },
+  poison: { tier: 'small', section: 'health' },
+  'eye-injury': { tier: 'small', section: 'health' },
+  asthma: { tier: 'small', section: 'health' },
+  'low-sugar': { tier: 'small', section: 'health' },
+  'co-poison': { tier: 'small', section: 'health' },
+  insulin: { tier: 'small', section: 'health' },
+  'gas-smell': { tier: 'small', section: 'cleanup' },
+  'tree-line': { tier: 'small', section: 'cleanup' },
+  'well-flood': { tier: 'small', section: 'cleanup' },
 };
 
 /** The cards in one section, in the order above. */
@@ -88,7 +100,7 @@ export const cardLocked = (id: string): boolean => !canOpen(cardTier(id));
 /** How many counted built-in cards a size includes, per section (bigger sizes include
  *  smaller ones). Only counts cards that are really in the app. */
 export function cardCounts(pack: PackId): Record<CardSection, number> {
-  const out: Record<CardSection, number> = { vehicle: 0, electric: 0, crisis: 0, family: 0, cleanup: 0, camp: 0 };
+  const out: Record<CardSection, number> = { vehicle: 0, electric: 0, crisis: 0, family: 0, cleanup: 0, camp: 0, health: 0 };
   for (const [id, c] of Object.entries(TIERS)) {
     if (RANK[c.tier] <= RANK[pack] && findQuickHelp(id)) out[c.section] += 1;
   }
@@ -97,13 +109,14 @@ export function cardCounts(pack: PackId): Record<CardSection, number> {
 
 export const CARD_SECTION_LOOK: Record<
   CardSection,
-  { title: string; icon: string; hue: 'blue' | 'sun' | 'coral' | 'brown' | 'teal' | 'green' }
+  { title: string; icon: string; hue: 'blue' | 'sun' | 'coral' | 'brown' | 'teal' | 'green' | 'red' }
 > = {
   vehicle: { title: 'Cars & fuel', icon: 'car', hue: 'blue' },
   electric: { title: 'Power & radio', icon: 'lightning-bolt', hue: 'sun' },
   crisis: { title: 'Nuclear, pandemic & unrest', icon: 'radioactive', hue: 'coral' },
   family: { title: 'Babies & pets', icon: 'paw', hue: 'brown' },
   cleanup: { title: 'Storm cleanup', icon: 'home-roof', hue: 'teal' },
+  health: { title: 'Stroke, asthma & poison', icon: 'medical-bag', hue: 'red' },
   camp: { title: 'Camping with no signal', icon: 'tent', hue: 'green' },
 };
 
