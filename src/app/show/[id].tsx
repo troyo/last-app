@@ -4,13 +4,13 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as Speech from 'expo-speech';
 import { useEffect, useRef, useState } from 'react';
-import { Image, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StepTimer } from '../../components/StepTimer';
 import { Text } from '../../components/ui';
 import { findHazard } from '../../lib/hazards';
 import { findQuickHelp } from '../../lib/quick-help';
-import { SHOW_ME } from '../../lib/show-me';
+import { SHOW_ME, stepWords } from '../../lib/show-me';
 import { PICTURE_DARK, usePicture } from '../../lib/pictures';
 import { useDark, useNight, useTheme } from '../../lib/theme';
 import { Book, useBook } from '../../components/Book';
@@ -58,7 +58,7 @@ export default function ShowMe() {
   // Read each step out loud.
   useEffect(() => {
     Speech.stop().catch(() => {});
-    if (step && voice) Speech.speak(step.say, { rate: 0.92, language: 'en-US' });
+    if (step && voice) Speech.speak(stepWords(step), { rate: 0.92, language: 'en-US' });
   }, [step, voice]);
   useEffect(
     () => () => {
@@ -140,15 +140,18 @@ export default function ShowMe() {
         <View style={[s.num, { backgroundColor: t.accent }]}>
           <Text style={{ color: t.accentText, fontSize: 20, fontWeight: '800' }}>{at + 1}</Text>
         </View>
-        <Text style={[s.say, { color: t.text }, book && { fontSize: 29, lineHeight: 37 }]}>
-          {step.say}
-        </Text>
+        <View style={{ flex: 1, gap: 8 }}>
+          <Text style={[s.say, { color: t.text }, book && { fontSize: 29, lineHeight: 37 }]}>
+            {step.say}
+          </Text>
+          {step.more ? <Text style={[s.more, { color: t.text }]}>{step.more}</Text> : null}
+        </View>
       </Pressable>
       {voice && (
         <Pressable
           onPress={() => {
             Speech.stop().catch(() => {});
-            Speech.speak(step.say, { rate: 0.92, language: 'en-US' });
+            Speech.speak(stepWords(step), { rate: 0.92, language: 'en-US' });
           }}
           accessibilityRole="button"
           hitSlop={8}
@@ -200,7 +203,9 @@ export default function ShowMe() {
           right={
             <View style={{ flex: 1 }}>
               {top}
-              <View style={s.bookWords}>{words}</View>
+              <ScrollView key={at} contentContainerStyle={s.bookWords}>
+                {words}
+              </ScrollView>
               {nav}
             </View>
           }
@@ -214,7 +219,10 @@ export default function ShowMe() {
       {top}
       <View style={s.body}>
         {picture}
-        {words}
+        {/* The picture stays put; a long step on a small phone scrolls under it. */}
+        <ScrollView key={at} style={{ flex: 1 }} contentContainerStyle={s.scroll}>
+          {words}
+        </ScrollView>
       </View>
       {nav}
     </SafeAreaView>
@@ -239,7 +247,7 @@ function Warm({ source }: { source: number }) {
 
 const s = StyleSheet.create({
   bookLeft: { flex: 1, paddingLeft: 18, paddingVertical: 14, justifyContent: 'center' },
-  bookWords: { flex: 1, paddingHorizontal: 18, justifyContent: 'center', gap: 16 },
+  bookWords: { flexGrow: 1, paddingHorizontal: 18, justifyContent: 'center', gap: 16 },
   warm: { position: 'absolute', width: 1, height: 1, opacity: 0 },
   top: {
     flexDirection: 'row',
@@ -258,7 +266,8 @@ const s = StyleSheet.create({
   dots: { flexDirection: 'row', gap: 5, marginTop: 8 },
   dot: { height: 8, borderRadius: 4 },
   // Pinned to the top so the picture stays put from one step to the next.
-  body: { flex: 1, paddingHorizontal: 18, paddingTop: 28, paddingBottom: 12, gap: 22 },
+  body: { flex: 1, paddingHorizontal: 18, paddingTop: 28, gap: 22 },
+  scroll: { gap: 22, paddingBottom: 12 },
   // Always the same panel, so a picture of another shape sits inside it without the card moving.
   picture: {
     width: '100%',
@@ -289,7 +298,8 @@ const s = StyleSheet.create({
   },
   words: { flexDirection: 'row', gap: 14, alignItems: 'flex-start' },
   num: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
-  say: { flex: 1, fontSize: 25, lineHeight: 33, fontWeight: '800' },
+  say: { fontSize: 25, lineHeight: 33, fontWeight: '800' },
+  more: { fontSize: 20, lineHeight: 28, fontWeight: '600' },
   nav: { flexDirection: 'row', gap: 12, paddingHorizontal: 18, paddingBottom: 12, paddingTop: 8 },
   back: { width: 84, height: 92, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   next: {

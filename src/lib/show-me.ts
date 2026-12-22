@@ -354,6 +354,8 @@ export type ShowPic = keyof typeof P;
 export type ShowStep = {
   /** A few plain words. Shown big and read aloud. */
   say: string;
+  /** The rest of the step, when it has more to say. Shown smaller, and read aloud too. */
+  more?: string;
   /** One picture, or two that swap to show the movement. */
   pics: number[];
   /** Swap the pictures in time with this many beats a minute (CPR pushes). */
@@ -1409,10 +1411,14 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
 };
 
 // The Rebuild cards: one screen for each step that has a picture, in the card's own words.
-// The words are the step's first sentence, plus the next one when the first is only a few words.
-const sayOf = (step: string) => {
+// The first sentence is the big line, plus the next one when the first is only a few words. The
+// rest of the step always comes with it: cutting it off once dropped the 30 chest pushes from
+// Drowning and the whole answer to "A bear attacks?".
+const wordsOf = (step: string): Pick<ShowStep, 'say' | 'more'> => {
   const parts = step.split(/(?<=[.?!])\s+/);
-  return parts[0].split(' ').length <= 4 && parts[1] ? `${parts[0]} ${parts[1]}` : parts[0];
+  const big = parts[0].split(' ').length <= 4 ? 2 : 1;
+  const more = parts.slice(big).join(' ');
+  return { say: parts.slice(0, big).join(' '), ...(more && { more }) };
 };
 for (const card of [...REBUILD_CARDS, ...TECH_CARDS, DROWNING, ...CRISIS_CARDS, ...FAMILY_CARDS, ...CLEANUP_CARDS, ...CAMP_CARDS]) {
   const pics = REBUILD_PICS[card.id];
@@ -1420,7 +1426,10 @@ for (const card of [...REBUILD_CARDS, ...TECH_CARDS, DROWNING, ...CRISIS_CARDS, 
   SHOW_ME[card.id] = Object.keys(pics)
     .map(Number)
     .sort((a, b) => a - b)
-    .map((i) => ({ say: sayOf(card.steps[i]), pics: [pics[i]] }));
+    .map((i) => ({ ...wordsOf(card.steps[i]), pics: [pics[i]] }));
 }
+
+/** Everything a step says, for reading aloud. */
+export const stepWords = (step: ShowStep) => (step.more ? `${step.say} ${step.more}` : step.say);
 
 export const hasShowMe = (id: string) => !!SHOW_ME[id];

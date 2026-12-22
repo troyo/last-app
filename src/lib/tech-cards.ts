@@ -414,7 +414,7 @@ export const POWER_CARDS: QuickHelp[] = [
     ],
     next: [
       'Someone is being shocked? Do not touch them. Turn the power off or pull the plug. If you cannot, push them clear with something dry that is made of wood, plastic or rope.',
-      'After a shock, check breathing. Not breathing? Open the “Not breathing (CPR)” card. Treat burns with the “Burn” card. Rest them for a day even if they seem fine.',
+      'After a shock, check breathing. Not breathing? Open the “Not breathing (CPR)” card. Treat burns with the “Burns” card. Rest them for a day even if they seem fine.',
       'If your house floods or wires are damaged, switch off the main breaker, standing on something dry, and leave it off.',
       'Smell burning or see a wire smoking? Disconnect the battery or pull the plug first. Put out a small fire with a dry powder extinguisher, sand or dirt, not water, while power is on.',
     ],

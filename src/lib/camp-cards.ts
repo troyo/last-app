@@ -153,9 +153,10 @@ export const CAMP_CARDS: QuickHelp[] = [
       'Don’t crouch or bend over near a mountain lion. If it comes closer, throw stones or sticks without turning your back.',
       'Have bear spray? Use it if a bear charges you.',
       'A brown bear or grizzly attacks? Leave your pack on. Lie flat on your stomach, hands behind your neck, legs apart. Stay still until it leaves. If it keeps attacking, fight back hard at its face.',
-      'A black bear or a mountain lion attacks? Fight back with anything you have: rocks, sticks, your hands. Aim at the face. Stay on your feet with a lion.',
+      'A black bear or a mountain lion attacks? Don’t play dead. Fight back with anything you have: rocks, sticks, your hands. Aim at the face. Stay on your feet with a lion.',
     ],
     next: [
+      'If any bear attacks you in your tent, fight back, whatever kind of bear it is.',
       'Make noise as you walk, so a bear hears you coming and you don’t surprise it.',
       'Keep children close and never let them run ahead.',
       'Keep food away from your tent so animals don’t come into camp. Open the “Keep food away from animals” card.',
@@ -163,7 +164,6 @@ export const CAMP_CARDS: QuickHelp[] = [
     dont: [
       'Don’t run.',
       'Don’t play dead with a black bear or a mountain lion.',
-      'A bear comes into your tent at night? Fight back, whatever kind of bear it is.',
       'Don’t spray bear spray on yourself or your tent. It only works sprayed at the animal.',
     ],
     danger: ['Any bite or claw wound. Open the “Bad bleeding” and “Clean and cover a cut” cards.'],

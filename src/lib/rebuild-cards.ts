@@ -23,7 +23,7 @@ export const REBUILD_CARDS: QuickHelp[] = [
       'Wash hands with soap for a slow count of 20. Do it after the toilet, before touching food, and before and after touching anyone sick or hurt.',
       'Boil all drinking water. Once it bubbles hard, keep it there for 1 minute, or 3 minutes high in the mountains. Clear water can still carry germs.',
       'Keep poop far from water. Put the toilet at least 70 big steps (200 feet) from any well, stream or garden, and downhill from them.',
-      'Cook meat, fish and eggs all the way through. Eat food hot, and throw out cooked food left warm for more than half a day.',
+      'Cook meat, fish and eggs all the way through. Eat food hot, and throw out cooked food left out for more than 2 hours, or 1 hour in hot weather.',
       'Clean and cover every cut. Clean every cut with boiled, cooled water and cover it. A small dirty cut can kill.',
       'Keep sick people apart. Give them their own cup, bowl, bed and bucket, and one person to care for them.',
       'Keep flies, rats and mice off your food. Cover it, store it off the floor, and bury or burn scraps.',

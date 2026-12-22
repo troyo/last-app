@@ -288,7 +288,7 @@ const CARDS: QuickHelp[] = [
     ],
     dont: [
       'Never run a generator, grill or camp stove indoors or in a garage. The fumes can kill.',
-      'Throw out meat, milk, eggs and leftovers once the fridge has been off more than 4 hours and they’re no longer cold.',
+      'Don’t eat meat, milk, eggs or leftovers once the fridge has been off more than 4 hours, unless ice kept them cold. Throw them out, even if they look and smell fine.',
     ],
   },
   {
