@@ -246,6 +246,8 @@ export function Tiles(props: { across?: 2 | 3; children: ReactNode }) {
  */
 export function PhotoRow(props: {
   picture?: ImageSourcePropType;
+  /** Drawn in place of a picture, handed the size it should be. */
+  art?: (style: StyleProp<ViewStyle>) => ReactNode;
   title: string;
   sub?: string;
   onPress: () => void;
@@ -266,7 +268,7 @@ export function PhotoRow(props: {
         props.strong && { borderColor: t.accent, borderWidth: 2 },
       ]}
     >
-      <Picture source={props.picture} style={s.photo} />
+      {props.art ? props.art(s.photo) : <Picture source={props.picture} style={s.photo} />}
       <View style={{ flex: 1 }}>
         <Text
           numberOfLines={tight ? 3 : 2}

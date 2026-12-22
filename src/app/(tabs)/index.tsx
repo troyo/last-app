@@ -19,7 +19,7 @@ import {
 } from '../../components/blocks';
 import { Book, BOOK_EDGE, BookPage, SPINE, useBook, useBookPages } from '../../components/Book';
 import { HomeScene, sceneNow } from '../../components/HomeScene';
-import { needPicture, needTitle, nextNeeds, useNeedSheet } from '../../components/NextUp';
+import { ItemPicture, needTitle, nextNeeds, useNeedSheet } from '../../components/NextUp';
 import { PickUp } from '../../components/PickUp';
 import { sinceWords, usePowerOut } from '../../components/PowerOut';
 import {
@@ -43,7 +43,8 @@ import { hasAgreed } from '../../lib/agreement';
 import { HAZARD_ART } from '../../lib/art';
 import { cardTotal } from '../../lib/card-tiers';
 import { formatBytes, itemsForPack } from '../../lib/catalog';
-import { goalChecklist, progressOf } from '../../lib/checklists';
+import { progressOf } from '../../lib/checklists';
+import { currentStep } from '../../lib/plan';
 import { setupDone } from '../../lib/first-pack';
 import { HAZARDS } from '../../lib/hazards';
 import { useSettledLeftOff } from '../../lib/left-off';
@@ -135,7 +136,7 @@ export default function Home() {
 
   const profile = getProfile();
   const hazards = profile ? HAZARDS.filter((h) => profile.hazards.includes(h.id)) : [];
-  const list = goalChecklist();
+  const list = currentStep();
   const packed = progressOf(list);
   const need = nextNeeds(1, list)[0];
   const today = todaysSkill();
@@ -287,7 +288,7 @@ export default function Home() {
       </Heading>
       {need ? (
         <PhotoRow
-          picture={needPicture(need.item.id)}
+          art={(style) => <ItemPicture id={need.item.id} size={66} style={style} />}
           title={needTitle(need.item)}
           sub="Next on your list"
           onPress={() => show(need)}

@@ -1169,11 +1169,21 @@ function load(): Set<string> {
   return done;
 }
 
-export const isDone = (key: string) => load().has(key);
+// The lists build on each other: 63 gallons for two weeks also covers the 9 for three days. So a
+// line ticked on a longer list counts on the shorter ones too.
+const coveredBy = (key: string): string[] => {
+  const [listId, itemId] = key.split('|');
+  const from = LISTS.findIndex((l) => l.id === listId);
+  return from < 0 ? [key] : LISTS.slice(from).map((l) => itemKey(l.id, itemId));
+};
+export const isDone = (key: string) => {
+  const set = load();
+  return set.has(key) || coveredBy(key).some((k) => set.has(k));
+};
 
 export function toggle(key: string) {
   const set = load();
-  if (set.has(key)) set.delete(key);
+  if (isDone(key)) for (const k of coveredBy(key)) set.delete(k);
   else set.add(key);
   try {
     FILE.writeSync(JSON.stringify([...set]));
@@ -1184,13 +1194,12 @@ export function toggle(key: string) {
 
 /** How many items of a list are ticked, and how many there are. */
 export function progressOf(list: Checklist): { done: number; total: number } {
-  const set = load();
   let total = 0;
   let n = 0;
   for (const g of list.groups)
     for (const item of g.items) {
       total++;
-      if (set.has(itemKey(list.id, item.id))) n++;
+      if (isDone(itemKey(list.id, item.id))) n++;
     }
   return { done: n, total };
 }

@@ -13,11 +13,13 @@ import { Card, Text } from '../../components/ui';
 import {
   findChecklist,
   getChecklists,
+  Group,
   isDone,
   itemKey,
   progressOf,
   toggle,
 } from '../../lib/checklists';
+import { areasOf } from '../../lib/plan';
 import { getProfile } from '../../lib/place';
 import { useTheme } from '../../lib/theme';
 import { Book, BookPage, useBook } from '../../components/Book';
@@ -28,17 +30,35 @@ import { Book, BookPage, useBook } from '../../components/Book';
 export default function ChecklistScreen() {
   const t = useTheme();
   const book = useBook();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // From My plan: only one area of the list (water, food...), or only what's still missing.
+  const { id, area, left } = useLocalSearchParams<{ id: string; area?: string; left?: string }>();
   const [, refresh] = useState(0);
   const { sheet, show } = useNeedSheet(() => refresh((n) => n + 1));
   const list = findChecklist(id);
+  // Fixed when the page opens, so a line stays put (ticked) while you shop.
+  const [part] = useState(() => {
+    if (!list || (!area && !left)) return null;
+    const areas = areasOf(list).filter((a) => !area || a.id === area);
+    return areas
+      .map((a) => ({
+        title: a.title,
+        items: left ? a.items.filter((i) => !isDone(itemKey(list.id, i.id))) : a.items,
+      }))
+      .filter((g) => g.items.length > 0);
+  });
   if (!list) return null;
+  const groups: Group[] = part ?? list.groups;
+  const title = left
+    ? 'Shopping list'
+    : area && part?.[0]
+      ? `${part[0].title}, ${list.title}`
+      : `Ready for ${list.title}`;
   const p = progressOf(list);
   const profile = getProfile();
 
-  const group = (g: (typeof list.groups)[number]) => (
+  const group = (g: Group) => (
     <View key={g.title} style={{ gap: 8 }}>
-      <View style={s.groupHead}>
+      <View style={[s.groupHead, !!area && { display: 'none' }]}>
         <Text style={[s.group, { color: t.text }]}>{g.title}</Text>
         {g.forYou && (
           <View style={[s.badge, { backgroundColor: t.sun }]}>
@@ -111,7 +131,23 @@ export default function ChecklistScreen() {
       </Card>
     </View>
   );
-  const head = (
+  const share = (
+    <ShareRow
+      label="Send this list to someone"
+      content={{
+        title,
+        kind: 'Checklist',
+        lines: groups.flatMap((g) => g.items.map((i) => i.text)),
+      }}
+    />
+  );
+  const head = part ? (
+    <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>
+      {left
+        ? `What you still need to last ${list.title}. Tick things off as you get them.`
+        : `What to have at home to last ${list.title}.`}
+    </Text>
+  ) : (
     <>
       <Text style={{ color: t.text, fontSize: 16, lineHeight: 21 }}>{list.blurb}</Text>
       <View style={[s.barBg, { backgroundColor: t.border }]}>
@@ -137,7 +173,9 @@ export default function ChecklistScreen() {
       </Pressable>
     </>
   );
-  const foot = (
+  const foot = part ? (
+    share
+  ) : (
     <>
       <Text style={{ color: t.text, fontSize: 16, lineHeight: 21 }}>
         General guidelines. Adjust for children, health needs and what you already have.
@@ -157,35 +195,28 @@ export default function ChecklistScreen() {
             />
           ))}
       </Rows>
-      <ShareRow
-        label="Send this list to someone"
-        content={{
-          title: `Ready for ${list.title}`,
-          kind: 'Checklist',
-          lines: list.groups.flatMap((g) => g.items.map((i) => i.text)),
-        }}
-      />
+      {share}
     </>
   );
   // Open like a book, the list runs down the left page and carries on down the right one,
   // so about twice as much of the kit is in view.
-  const half = Math.ceil(list.groups.length / 2);
+  const half = Math.ceil(groups.length / 2);
 
   return (
     <>
-      <Stack.Screen options={{ title: `Ready for ${list.title}` }} />
+      <Stack.Screen options={{ title }} />
       {book ? (
         <Book
           style={{ backgroundColor: t.bg }}
           left={
             <BookPage safe={false} pad={18} top={6} contentContainerStyle={s.page}>
               {head}
-              {list.groups.slice(0, half).map(group)}
+              {groups.slice(0, half).map(group)}
             </BookPage>
           }
           right={
             <BookPage safe={false} pad={18} top={6} contentContainerStyle={s.page}>
-              {list.groups.slice(half).map(group)}
+              {groups.slice(half).map(group)}
               {foot}
             </BookPage>
           }
@@ -193,7 +224,7 @@ export default function ChecklistScreen() {
       ) : (
         <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
           {head}
-          {list.groups.map(group)}
+          {groups.map(group)}
           {foot}
         </ScrollView>
       )}
