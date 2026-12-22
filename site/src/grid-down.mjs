@@ -102,7 +102,7 @@ export const GRID_PAGES = [
     ],
     peeks: [['power', 'Start here the moment the lights go out.'], ['store-water', 'The job with a deadline: the taps may not run for long.'], ['food-cold', 'How to save what is in the fridge and freezer.']],
     rows: ['light', 'warm', 'cool', 'cook', 'toilet', 'phone', 'generator', 'radio-listen'],
-    lock: ['Every step and picture for all of these guides', 'A prep list sized for your household', 'Offline maps to hospitals and shelters, with walking directions', 'Ask a question in your own words, with no signal'],
+    lock: ['Every step and picture for all of these guides', 'A prep list sized for your household', 'Offline maps and a compass, with walking directions to hospitals and shelters', 'Ask a question in your own words, with no signal'],
     faq: [
       ['Could the whole US power grid go down at once?', 'It would be very hard. The lower 48 states run on three separate grids: one in the East, one in the West and one for most of Texas. They mostly work on their own, and the network is built with many paths so that one failure does not spread everywhere. Nobody can promise it will never happen, which is why a few days of supplies is worth having.'],
       ['How long would a grid-down blackout last?', 'Nobody can tell you ahead of time. So don’t plan for one length. Get ready for 3 days first, then build toward 2 weeks. Those two steps cover almost everything most families will ever face.'],
@@ -202,7 +202,7 @@ export const GRID_PAGES = [
     peeks: [['radio-listen', 'When the internet is down or full of rumors, a radio is how you find out what is true.'], ['phone', 'Your phone is your light, map and guide. Make it last.']],
     rows: ['power', 'store-water', 'car-charge', 'walkie'],
     lists: ['3-days', '2-weeks'],
-    lock: ['A prep list sized for your household, with amounts worked out', 'Every guide, with pictures, saved on your phone', 'Offline maps to hospitals and shelters', 'Ask a question in your own words, with no signal'],
+    lock: ['A prep list sized for your household, with amounts worked out', 'Every guide, with pictures, saved on your phone', 'Offline maps to hospitals and shelters, plus a compass', 'Ask a question in your own words, with no signal'],
     faq: [
       ['What would a major cyberattack look like for a normal family?', 'Most likely like an outage. A bank, a payroll system, a phone network or the power stops working for days, and nobody can say why at first. Your money is usually still there. You just can’t get to it for a while.'],
       ['What should I do first in a cyberattack?', 'Find out what is really down, and don’t tap links in messages about it. If money is missing, call your bank first, using the number on your card. If the power is out, save water while the taps still run.'],
@@ -265,7 +265,7 @@ export const GRID_PAGES = [
     ],
     peeks: [['radio-listen', 'The radio is the internet’s backup for news.'], ['find-way', 'For when the map app is blank.']],
     rows: ['phone', 'walkie', 'signal', 'car-charge'],
-    lock: ['Every guide, with pictures, saved on your phone', 'Offline maps with hospitals, shelters, police and fire stations marked', 'Walking directions with no signal', 'Ask a question in your own words, with no internet'],
+    lock: ['Every guide, with pictures, saved on your phone', 'Offline maps with hospitals, shelters, police and fire stations marked', 'Walking directions and a compass, with no signal', 'Ask a question in your own words, with no internet'],
     faq: [
       ['Can the whole internet go down?', 'A full, worldwide shutdown is very unlikely, because the internet is many networks joined together, not one machine. What does happen is an outage that hits one region, one provider or a few big services for hours or days.'],
       ['How do I get news without the internet?', 'Use a radio. A car radio works with the engine off. Try FM in the daytime and AM after dark, and listen at the start of each hour, when most stations read the news.'],
@@ -326,7 +326,7 @@ export const GRID_PAGES = [
     peeks: [['walkie', 'The simplest way to talk across a neighborhood with no network.'], ['signal', 'For when you need people to find you.']],
     rows: ['radio-listen', 'phone', 'lost', 'find-way'],
     med: true,
-    lock: ['Offline maps with hospitals, shelters, police and fire stations marked', 'Walking directions to the nearest one, with no signal', 'First aid steps with pictures, for while help is on the way', 'Every guide, saved on your phone'],
+    lock: ['Offline maps with hospitals, shelters, police and fire stations marked', 'Walking directions to the nearest one and a compass, with no signal', 'First aid steps with pictures, for while help is on the way', 'Every guide, saved on your phone'],
     faq: [
       ['Why do texts go through when calls don’t?', 'A text is tiny and can wait in line, so it often slips through a jammed network when a voice call can’t. That is why emergency agencies say to text first.'],
       ['Can I call 911 with no cell service?', 'Sometimes. A phone will try any network it can find for an emergency call, even if your own is down. An iPhone showing “SOS” can do this. If no network is in reach at all, an iPhone 14 or later can text emergency services by satellite from outdoors. Have a backup plan in case neither works.'],
@@ -384,7 +384,7 @@ export const GRID_PAGES = [
     peeks: [['ration', 'If the shops stay shut, make what you have last.'], ['food-cold', 'Use what is in the fridge before you spend cash on food.']],
     rows: ['store-water', 'fuel', 'power', 'radio-listen'],
     lists: ['3-days', '2-weeks'],
-    lock: ['A prep list sized for your household, with amounts worked out', 'Every guide, with pictures, saved on your phone', 'Offline maps to hospitals and shelters', 'Ask a question in your own words, with no signal'],
+    lock: ['A prep list sized for your household, with amounts worked out', 'Every guide, with pictures, saved on your phone', 'Offline maps to hospitals and shelters, plus a compass', 'Ask a question in your own words, with no signal'],
     faq: [
       ['How much cash should I keep at home for emergencies?', 'Ready.gov says to keep a small amount at home in a safe place, mostly in small bills. It does not give a number. Our suggestion: enough to buy food and fuel for your household for a few days.'],
       ['Is my money gone if my bank is hacked or offline?', 'A bank being offline does not mean your money is gone. It means you can’t reach it for now. When it is back, check your account and tell your bank about anything you don’t recognize right away.'],
