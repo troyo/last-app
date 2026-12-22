@@ -53,9 +53,45 @@ function walkWords(miles: number): string {
   if (miles > 5) return '';
   const walk = (miles * 1.4 * 60) / 3;
   const min = walk > 10 ? Math.ceil(walk / 5) * 5 : Math.max(1, Math.round(walk));
-  return min < 60
-    ? `about a ${min} minute walk`
-    : `about ${Math.round(min / 30) / 2} hours on foot`;
+  if (min < 60) return `about a ${min} minute walk`;
+  const hours = Math.round(min / 30) / 2;
+  return `about ${hours} ${hours === 1 ? 'hour' : 'hours'} on foot`;
+}
+
+const DIAL = 244;
+const POINTS = ['N', '', 'E', '', 'S', '', 'W', ''];
+
+/** N, E, S and W around the arrow, each on its real side, staying upright as the phone turns. */
+function CompassRing({ heading }: { heading: number }) {
+  const t = useTheme();
+  return POINTS.map((name, i) => {
+    const a = ((i * 45 - heading) * Math.PI) / 180;
+    const far = DIAL / 2 - 20;
+    return (
+      <View
+        key={i}
+        style={[
+          s.point,
+          { left: DIAL / 2 - 20 + far * Math.sin(a), top: DIAL / 2 - 20 - far * Math.cos(a) },
+        ]}
+      >
+        {name ? (
+          <Text
+            maxFontSizeMultiplier={1}
+            style={{
+              color: name === 'N' ? t.accent : t.text,
+              fontSize: name === 'N' ? 24 : 19,
+              fontWeight: name === 'N' ? '800' : '700',
+            }}
+          >
+            {name}
+          </Text>
+        ) : (
+          <View style={[s.dot, { backgroundColor: t.accent }]} />
+        )}
+      </View>
+    );
+  });
 }
 
 export default function Closest() {
@@ -145,7 +181,8 @@ export default function Closest() {
             style={{ alignItems: 'center', gap: 4 }}
           >
             <View style={[s.dial, { backgroundColor: t.soft }]}>
-              <Arrow turn={turn(main)} size={190} color={t.accent} />
+              <CompassRing heading={live ? heading : 0} />
+              <Arrow turn={turn(main)} size={176} color={t.accent} />
             </View>
             <Text style={{ color: t.text, fontSize: 28, fontWeight: '800', lineHeight: 34 }}>
               {live ? turnWords(turn(main)) : `Go ${main.direction}`}
@@ -255,13 +292,21 @@ const s = StyleSheet.create({
   wrap: { paddingHorizontal: 18, paddingTop: 6, gap: 14, paddingBottom: 40 },
   main: { alignItems: 'center', gap: 8, paddingVertical: 24 },
   dial: {
-    width: 216,
-    height: 216,
-    borderRadius: 108,
+    width: DIAL,
+    height: DIAL,
+    borderRadius: DIAL / 2,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 10,
   },
+  point: {
+    position: 'absolute',
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dot: { width: 5, height: 5, borderRadius: 3, opacity: 0.45 },
   name: { fontSize: 20, fontWeight: '700', lineHeight: 26, textAlign: 'center' },
   say: { fontSize: 17, lineHeight: 24, textAlign: 'center' },
 });

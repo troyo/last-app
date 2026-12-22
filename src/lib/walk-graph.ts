@@ -905,7 +905,8 @@ export function formatWalk(meters: number) {
 export function walkTime(meters: number) {
   const min = Math.max(1, Math.round((meters / 1609.344) * 20));
   if (min < 60) return `about ${min} min`;
-  const h = Math.floor(min / 60);
-  const m = Math.round((min % 60) / 5) * 5;
+  const near = Math.round(min / 5) * 5; // to the nearest 5, before splitting off the hours
+  const h = Math.floor(near / 60);
+  const m = near % 60;
   return `about ${h} hr${m ? ` ${m} min` : ''}`;
 }
