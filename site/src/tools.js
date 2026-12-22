@@ -1,4 +1,5 @@
-// Calculators on /tools/. Plain JavaScript, nothing sent anywhere.
+// Calculators on /tools/. Plain JavaScript. The numbers people type stay on the page;
+// Google Analytics only hears which calculator was used (site.js sends it).
 (function () {
   var forms = document.querySelectorAll('.calc');
   if (!forms.length) return;
@@ -57,6 +58,9 @@
     if (!go) return;
     form.addEventListener('input', go);
     form.addEventListener('change', go);
+    var used = function () { document.dispatchEvent(new CustomEvent('last-app-track', { detail: { name: 'calculator_use', once: form.dataset.calc, data: { calculator: form.dataset.calc } } })); };
+    form.addEventListener('input', used);
+    form.addEventListener('change', used);
     go();
   });
 })();
