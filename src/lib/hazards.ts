@@ -175,7 +175,7 @@ export const HAZARDS: Hazard[] = [
       'Don’t run uphill from a fire. Fire climbs fast.',
       'Don’t wear synthetic clothes. They melt.',
     ],
-    cards: ['burn', 'asthma', 'eye-injury', 'pets', 'lost', 'signal'],
+    cards: ['house-fire', 'burn', 'asthma', 'eye-injury', 'pets', 'lost', 'signal'],
     search: 'wildfire',
   },
   {
@@ -211,7 +211,7 @@ export const HAZARDS: Hazard[] = [
       'Don’t touch anything electrical while standing in water.',
       'Don’t let children play in floodwater.',
     ],
-    cards: ['drowning', 'cold', 'water', 'well-flood', 'elec-safe', 'gas-smell', 'pets', 'mold'],
+    cards: ['car-water', 'drowning', 'cold', 'water', 'well-flood', 'elec-safe', 'gas-smell', 'pets', 'mold'],
     search: 'flood',
   },
   {

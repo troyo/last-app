@@ -1432,6 +1432,10 @@ const WORDS: Record<string, string> = {
   'co-poison':
     'carbon monoxide co poisoning alarm beeping fumes headache generator indoors heater exhaust car garage gas leak dizzy',
   insulin: 'insulin diabetes diabetic medicine fridge refrigerate medication cold cooler warm insulin spoiled',
+  'house-fire':
+    'house fire home fire on fire flames smoke alarm smoke detector escape trapped kitchen fire grease fire pan fire oven fire electrical fire clothes on fire stop drop roll apartment fire',
+  'car-water':
+    'car sinking sinking car in water underwater submerged drove into lake river canal flood trapped in car seat belt window',
   'gas-smell':
     'gas leak smell gas rotten eggs natural gas propane hissing turn off gas shut off gas meter valve tank',
   'tree-line':

@@ -1,7 +1,7 @@
 import type { QuickHelp } from './quick-help';
 
 // The guides the December 2026 audit found missing: seven first-aid cards, keeping insulin cool,
-// and three dangers around a home after a storm or quake.
+// a fire at home, a car in the water, and three dangers around a home after a storm or quake.
 //
 // Every line was checked against the pages listed for the card in card-sources.ts. They follow
 // the app's rule: no power, no phone, maybe no help coming. Where only a hospital can really fix
@@ -308,6 +308,91 @@ export const INSULIN: QuickHelp = {
 };
 
 export const HOME_DANGER_CARDS: QuickHelp[] = [
+  {
+    id: 'house-fire',
+    group: 'crisis',
+    icon: 'fire',
+    hue: 'red',
+    title: 'Fire or smoke at home',
+    when: 'You see flames, smell smoke, or a smoke alarm is going off.',
+    risky: {
+      title: 'Get out and stay out',
+      why: 'Smoke kills more people than flames do. Never go back in, not even for a pet.',
+    },
+    steps: [
+      'Shout “Fire!” and get everyone moving now. Leave your things behind.',
+      'Get low and crawl under the smoke. The air is cleaner near the floor.',
+      'Feel each closed door before you open it. Hot, or smoke coming around it? Leave it shut and use another way out.',
+      'Not hot? Open it slowly, and be ready to shut it. Close every door behind you to hold back the smoke.',
+      'Clothes on fire? Stop, drop to the ground and roll over and over until the flames are out. Don’t run.',
+      'Can’t get out? Shut yourself in a room with a window. Stuff wet towels or sheets into the cracks around the door and into any vents.',
+      'Open the window a little and signal. Wave a light-colored cloth or a flashlight, and shout. Stay low, by the fresh air.',
+      'Fire reaching you and no help in sight? If you are no higher than the second floor, drop bedding out to land on. Go out feet first, hang by your hands, then let go.',
+      'Outside, meet at one spot far from the house and count everyone. If phones work, call the fire department from there.',
+    ],
+    next: [
+      'Someone still inside? Tell firefighters where they are. Pets too.',
+      'Burned? Open the “Burns” card. Headache, dizzy or confused? Open the “Carbon monoxide poisoning” card.',
+      'Stay out until firefighters say it’s safe. No firefighters? Stay well back and move farther away if the fire spreads.',
+      'Throw out food that was near the fire or smoke, unless it was sealed in a can that isn’t damaged.',
+      'For next time: find two ways out of every room, pick a meeting spot, and sleep with bedroom doors closed.',
+    ],
+    dont: [
+      'Don’t stop to grab valuables or look for a pet.',
+      'Don’t throw water on burning grease. For a small pan fire, turn off the heat, slide a lid on and don’t move the pan.',
+      'Don’t fight a fire that is bigger than you are, or one that could block your way out.',
+      'Don’t use an elevator. Take the stairs.',
+      'Don’t turn the gas or power back on yourself.',
+    ],
+    danger: [
+      'Trouble breathing, wheezing, a hoarse voice or a cough that won’t stop.',
+      'Chest pain, confusion, fainting or a seizure.',
+      'Burns bigger than their hand, or on the face, hands, feet or groin.',
+      'They breathed in a lot of smoke, even if they feel OK.',
+    ],
+    know: 'Thick smoke can fill a home in a few minutes and make it completely dark. That is why it helps to practice your way out, even with your eyes closed.',
+  },
+  {
+    id: 'car-water',
+    group: 'crisis',
+    icon: 'lifebuoy',
+    hue: 'blue',
+    title: 'Car sinking in water',
+    when: 'Your car went into a lake, river or canal, or floodwater is lifting it.',
+    risky: {
+      title: 'You have about one minute',
+      why: 'Get out through a window while the car still floats. Don’t stop to call anyone.',
+    },
+    steps: [
+      'Seat belts off. Do it right now.',
+      'Open a side window, not the door. A back window is best. Power windows may stop working within a minute.',
+      'Window won’t open? Break a side window near its edge with an escape tool or something hard and heavy. Don’t waste time on the windshield.',
+      'Get kids out of their seats and push them out the window first. Oldest first, then the younger ones.',
+      'Climb out right behind them. Do it even if water is pouring in.',
+      'Hold on to the car, then pick the safest way to dry land. In a flood, climb onto the roof.',
+      'Car already full of water? Take a last breath, hold it and keep trying the door. It may open once the car has filled up.',
+      'Once you’re on land, count everyone and check their breathing. Get wet clothes off and warm up.',
+    ],
+    next: [
+      'Someone pulled from the water and not breathing well? Open the “Someone is drowning” card.',
+      'Cold and wet? Open the “Too cold” card.',
+      'Keep an escape tool where you can reach it with your seat belt on. Pick the kind with a spring. A hammer hardly works under water.',
+      'Check the label in the corner of your side windows. “Tempered” glass breaks with a tool. “Laminated” glass doesn’t, so know which window opens or breaks.',
+    ],
+    dont: [
+      'Don’t open the door while the car floats. Water rushes in and it sinks faster.',
+      'Don’t wait for the car to fill up. That is only a last chance, if no window opens or breaks.',
+      'Don’t use your phone until you are out.',
+      'Don’t drive into water on a road. One foot of moving water can sweep a car away.',
+      'Don’t go back to the car for anything.',
+    ],
+    danger: [
+      'They needed breaths or CPR, even if they woke up.',
+      'A cough that won’t stop, fast breathing or chest pain in the hours after.',
+      'Shivering that won’t stop, or very sleepy and confused.',
+    ],
+    know: 'Stuck in fast floodwater but the car isn’t filling? Stay inside, and get on the roof if water starts coming in. Stalled in water that is still low and slow? Leave the car right away and walk to higher ground.',
+  },
   {
     id: 'gas-smell',
     group: 'cleanup',

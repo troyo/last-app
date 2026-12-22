@@ -66,7 +66,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'ass
 
 
 # White things drawn inside a picture (a paper cup, a label, sugar) that the hole step would turn dark.
-SOLID = {'rb-eye-injury-4', 'rb-insulin-1', 'rb-poison-2', 'rb-poison-3', 'rb-low-sugar-3', 'rb-eye-injury-3'}
+SOLID = {'rb-house-fire-6', 'rb-eye-injury-4', 'rb-insulin-1', 'rb-poison-2', 'rb-poison-3', 'rb-low-sugar-3', 'rb-eye-injury-3'}
 # Thin dark wires or pale line art that would vanish on the dark page: only dimmed.
 DIM = {'rb-tree-line-0', 'rb-tree-line-4', 'rb-asthma-3', 'rb-well-flood-1', 'rb-well-flood-7'}
 

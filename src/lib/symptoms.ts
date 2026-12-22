@@ -259,7 +259,7 @@ const RULES: Rule[] = [
   },
   {
     when: (q) =>
-      /\bstepped on\b|\bpuncture|\bsplinter\b|\b(nail|glass|thorn|hook) (in|through|stuck)\b|\bstuck in my\b/.test(
+      /\bstepped on\b|\bpuncture|\bsplinter\b|\b(nail|glass|thorn|hook) (in|through|stuck)\b|\bstuck in my\b(?! (car|truck|house|home|room)\b)/.test(
         q,
       ),
     cards: ['wound'],

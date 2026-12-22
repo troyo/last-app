@@ -35,6 +35,8 @@ export const HURT: EmergencyTile[] = [
 
 /** Disasters with a step card of their own; the rest come from lib/hazards. */
 export const DISASTER_CARDS: EmergencyTile[] = [
+  { id: 'house-fire', title: 'Fire or smoke' },
+  { id: 'car-water', title: 'Car in water' },
   { id: 'gas-smell', title: 'Smell gas' },
   { id: 'tree-line', title: 'Power line down' },
   { id: 'nuclear', title: 'Nuclear blast' },

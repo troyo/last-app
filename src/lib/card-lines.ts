@@ -13,6 +13,8 @@ const LINES: Record<string, string> = {
   'low-sugar': 'Has diabetes and is shaky or confused.',
   'co-poison': 'Headache or dizzy near a heater or motor.',
   insulin: 'The fridge is off.',
+  'house-fire': 'Flames, smoke, or an alarm going off.',
+  'car-water': 'It’s sinking, or a flood is lifting it.',
   'gas-smell': 'Rotten eggs, or a hiss near a pipe.',
   'tree-line': 'A tree, branch or wire came down.',
   'well-flood': 'Floodwater got into your well.',
