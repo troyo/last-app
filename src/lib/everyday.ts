@@ -40,13 +40,30 @@ const PHRASES: [when: RegExp, ...cards: string[]][] = [
     'drowning',
   ],
   [
-    /\b(prepare|preparing|ready|prep|protect)\b.*\b(cyber ?-?attacks?|hack\w*)\b|\b(cyber ?-?attacks?|hack\w*)\b.*\b(prep|prepare|checklist|kit|ready)\b|\btwo[- ](step|factor)\b|\bcredit freeze\b/,
+    /\btwo[- ](step|factor)\b|\bpasskeys?\b|\bcredit freeze\b|\bfreeze (my |our )?credit\b|\bidentity (theft|stolen)\b|\b(stole|stolen|steal|protect) (my |our )?(identity|passwords?|accounts?)\b|\bsim swap\w*|\birs pin\b|\b(strong|better|safe) passwords?\b|\b(safe|code) word\b/,
+    'lock-accounts',
+    'money-gone',
+  ],
+  [
+    /\b(prepare|preparing|ready|prep|protect)\b.*\b(cyber ?-?attacks?|hack\w*)\b|\b(cyber ?-?attacks?|hack\w*)\b.*\b(prep|prepare|checklist|kit|ready)\b/,
     'cyber-ready',
+    'lock-accounts',
     'cyberattack',
   ],
-  [/\bcyber\w*|\bhack(ed|ers?|ing)\b|\bransomware\b/, 'cyberattack', 'cyber-ready', 'no-phones'],
   [
-    /^(?!.*\b(power|river|food) banks?\b).*(\b(atms?|(credit|debit|bank) cards?|cards?|banks?|bank app|payments?)\b.*\b(down|declined|not working|won'?t work|don'?t work|doesn'?t work|stopped working|closed|offline|failed|out)\b|\bno cash\b|\bmoney (is )?(missing|gone|stolen)\b)/,
+    /\bmoney (is |was |has been )?(missing|gone|stolen|taken)\b|\b(stole|took|drained|emptied|missing)\b.*\b(money|bank account|savings)\b|\b(bank|savings|checking|debit card)( account)?\b.*\b(hacked|drained|emptied|stolen)\b|\bhacked\b.*\bbank\b|\b(charges?|payments?) i (didn'?t|don'?t|never)\b|\b(got|been|was) scammed\b|\bstolen (debit |credit |bank )?card\b/,
+    'money-gone',
+    'lock-accounts',
+  ],
+  [
+    /\bpaper (copy|copies|backup|sheet|records?)\b|\b(important|emergency) (papers|documents|phone numbers|contacts)\b|\bphone numbers? (on|to) (paper|write)\b|\bbank statements?\b/,
+    'paper-backup',
+    'cyber-ready',
+  ],
+  [/\bcyber\w*|\bransomware\b/, 'cyberattack', 'cyber-ready', 'no-phones'],
+  [/\bhack(ed|ers?|ing)\b/, 'cyberattack', 'lock-accounts', 'money-gone'],
+  [
+    /^(?!.*\b(power|river|food) banks?\b).*(\b(atms?|(credit|debit|bank) cards?|cards?|banks?|bank app|payments?)\b.*\b(down|declined|not working|won'?t work|don'?t work|doesn'?t work|stopped working|closed|offline|failed|out)\b|\bno cash\b)/,
     'no-cards',
     'cyberattack',
   ],

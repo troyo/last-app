@@ -48,7 +48,7 @@ const d = await loadData();
 // (Our judgment of demand, not measured search volume.) Everything that lists guides follows this order.
 const RANK = ['water', 'cpr', 'bleeding', 'choking', 'drowning', 'house-fire', 'stroke', 'poison', 'co-poison', 'power', 'food-cold', 'store-water', 'burn', 'warm', 'heat', 'cold', 'fire',
   'shelter', 'wound', 'dehydration', 'broken-bone', 'allergy', 'seizure', 'asthma', 'low-sugar', 'head-injury', 'eye-injury', 'gas-smell', 'car-water', 'snake-bite', 'insulin', 'find-water', 'cook', 'light', 'toilet', 'cool',
-  'phone', 'cyberattack', 'no-phones', 'no-cards', 'cyber-ready', 'lost', 'signal', 'camp-start', 'camp-animals', 'camp-lightning', 'camp-plan', 'camp-pack', 'camp-site', 'camp-stream', 'camp-food', 'camp-sleep', 'camp-ticks', 'camp-feet', 'camp-toilet', 'camp-long', 'nuclear', 'fallout-clean', 'pandemic', 'baby-feed', 'baby-care', 'unrest', 'tear-gas', 'pets', 'pet-hurt', 'mold', 'tree-line', 'chainsaw', 'roof-tarp', 'well-flood', 'generator', 'elec-safe', 'car-no-start', 'jump-start', 'flat-tire', 'car-charge', 'radio-listen', 'lithium', 'keep-food', 'ration', 'garden', 'sick', 'firewood', 'forage', 'soap', 'latrine', 'find-way', 'trap',
+  'phone', 'cyberattack', 'no-phones', 'no-cards', 'cyber-ready', 'money-gone', 'lock-accounts', 'paper-backup', 'lost', 'signal', 'camp-start', 'camp-animals', 'camp-lightning', 'camp-plan', 'camp-pack', 'camp-site', 'camp-stream', 'camp-food', 'camp-sleep', 'camp-ticks', 'camp-feet', 'camp-toilet', 'camp-long', 'nuclear', 'fallout-clean', 'pandemic', 'baby-feed', 'baby-care', 'unrest', 'tear-gas', 'pets', 'pet-hurt', 'mold', 'tree-line', 'chainsaw', 'roof-tarp', 'well-flood', 'generator', 'elec-safe', 'car-no-start', 'jump-start', 'flat-tire', 'car-charge', 'radio-listen', 'lithium', 'keep-food', 'ration', 'garden', 'sick', 'firewood', 'forage', 'soap', 'latrine', 'find-way', 'trap',
   'birth', 'tooth', 'chickens', 'watch', 'mend', 'death', 'germs', 'remedies', 'meat', 'staples', 'save-seed', 'well', 'overheat', 'car-stuck', 'car-battery', 'car-check', 'solar-phone', 'battery-test', 'flashlight', 'walkie', 'fuel', 'siphon', 'bike-flat', 'solar-12v', 'inverter', 'wire-join', 'car-layup', 'bike-care', 'grain', 'soil',
   'goats', 'charcoal', 'rope', 'cloth', 'clay-pots', 'mud-brick', 'tan', 'lime', 'forge', 'teach', 'calendar', 'meeting', 'morale', 'elders'];
 const DUO_URL = '/iphone-duo-survival-app/';
@@ -193,6 +193,7 @@ const H1 = {
   'co-poison': 'Carbon monoxide poisoning: signs and what to do', insulin: 'How to keep insulin cool with no power',
   'house-fire': 'House fire: how to get out safely', 'car-water': 'Car sinking in water: how to get out',
   cyberattack: 'Cyberattack happening now: what to do first', 'cyber-ready': 'Get your home ready for a cyberattack: 8 steps',
+  'money-gone': 'Money missing from your bank account: what to do right now', 'lock-accounts': 'Protect your bank accounts and identity from hackers', 'paper-backup': 'Make a paper backup sheet for your household',
   'no-phones': 'Phones and internet down: how to reach family and get news', 'no-cards': 'Cards and ATMs down: how to pay for food and gas',
   'gas-smell': 'Gas smell in the house: what to do', 'tree-line': 'Tree or wire down on a power line: what to do',
   'well-flood': 'How to clean a well after a flood',
@@ -640,9 +641,10 @@ function tipHtml(line) {
     .replace(/see the card (?:“|"|&quot;)(.+?)(?:”|"|&quot;)/g, (_, n) => `see ${link(n)}`)
     .replace(/with the “([^”]+)” card/g, (_, n) => `with ${link(n)}`)
     .replace(/\bor the “([^”]+)” card/g, (_, n) => `or ${link(n)}`);
-  // A bank card is a real card, not one of our guides.
-  const words = out.replace(/<[^>]+>/g, '').replace(/\b(on your|debit|credit|bank) cards?\b|\bCards (don’t work|and ATMs)/gi, '');
-  if (/\bcards?\b/.test(words) && !/card(board)|jumper/.test(out)) throw new Error(`A guide tip still talks about a card: ${text}`);
+  // A bank card is a real card, not one of our guides, so there only a leftover “Title” card counts.
+  const words = out.replace(/<[^>]+>/g, '');
+  const leftover = /\b(bank|debit|credit|thief|wallet|ATMs?)\b|Cards don’t work/i.test(words) ? /” cards?\b/ : /\bcards?\b/;
+  if (leftover.test(words) && !/card(board)|jumper/.test(out)) throw new Error(`A guide tip still talks about a card: ${text}`);
   return out;
 }
 // Guides where a cheery "in 8 simple steps" title would read wrong.

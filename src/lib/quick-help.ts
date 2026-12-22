@@ -1445,7 +1445,13 @@ const WORDS: Record<string, string> = {
   'no-phones':
     'no cell service phones down phone lines down internet down internet outage wifi down no wifi no bars no service sos only can’t call cant call can’t text reach family satellite text network down',
   'no-cards':
-    'cards don’t work card declined atm down atms down bank down banks down bank app no cash money bank outage credit card debit card payment failed money missing',
+    'cards don’t work card declined atm down atms down bank down banks down bank app no cash money bank outage credit card debit card payment failed payday paycheck',
+  'money-gone':
+    'money missing money gone money stolen bank account hacked account drained unauthorized charge payment i didn’t make fraud scammed zelle debit card stolen report theft identity stolen claim number',
+  'lock-accounts':
+    'protect accounts password passwords two step sign in two factor passkey sim swap phone number stolen credit freeze identity theft irs pin alerts safe word code word ai scam password manager',
+  'paper-backup':
+    'paper copies phone numbers on paper household sheet emergency contacts bills autopay bank statement documents print list important papers go bag',
   'gas-smell':
     'gas leak smell gas rotten eggs natural gas propane hissing turn off gas shut off gas meter valve tank',
   'tree-line':

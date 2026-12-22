@@ -163,6 +163,8 @@ export const SYMBOLS = {
   'wifi-off': 'wifi_off',
   'shield-check': 'verified_user',
   'shield-alert': 'gpp_maybe',
+  'bank-alert': 'money_off',
+  'account-lock': 'lock_person',
   'signal-off': 'signal_disconnected',
   'credit-card-off': 'credit_card_off',
   information: 'info',
