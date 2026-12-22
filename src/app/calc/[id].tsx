@@ -34,6 +34,7 @@ import {
   saveRunning,
   waterFor,
 } from '../../lib/calc';
+import { usePicture } from '../../lib/pictures';
 import { getProfile } from '../../lib/place';
 import { useTheme } from '../../lib/theme';
 
@@ -434,6 +435,7 @@ function Fuel() {
   );
 }
 
+const MRE_INSIDE = require('../../../assets/show/ai/mre-inside.webp');
 const MRE_LENGTHS = [
   { days: 3, title: '3 days' },
   { days: 7, title: '1 week' },
@@ -451,6 +453,7 @@ const HEAT = [
 
 function Mres() {
   const t = useTheme();
+  const picture = usePicture(MRE_INSIDE);
   const [adults, setAdults] = useState(getProfile()?.people ?? 2);
   const [kids, setKids] = useState(0);
   const [hard, setHard] = useState(false);
@@ -458,7 +461,7 @@ function Mres() {
     <Spread contentContainerStyle={s.wrap} split={4}>
       <View style={s.picture}>
         <Image
-          source={require('../../../assets/show/ai/mre-inside.webp')}
+          source={picture}
           accessibilityLabel="An open MRE: the main dish, crackers, a drink mix, a spoon and a heater bag"
           accessibilityIgnoresInvertColors
           resizeMode="cover"
