@@ -144,6 +144,7 @@ export function OutageList({ outage }: { outage: Outage }) {
                 onPress={() => toggleTask(k.id)}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: on }}
+                accessibilityLabel={k.title}
                 style={s.tick}
               >
                 <Box on={on} />

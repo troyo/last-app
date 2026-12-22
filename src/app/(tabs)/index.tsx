@@ -184,7 +184,12 @@ export default function Home() {
   const pickUp = <PickUp left={left} onPress={(id) => router.push(`/help/${id}`)} />;
   const tools = (
     <Tiles>
-      <Tile small art="bulb" title="Power’s out" onPress={powerOut.ask} />
+      {/* While it's out, the card above already opens that list. */}
+      {outage ? (
+        <Tile small art="hospital" title="Closest help" onPress={() => router.push('/closest')} />
+      ) : (
+        <Tile small art="bulb" title="Power’s out" onPress={powerOut.ask} />
+      )}
       <Tile small art="torch" title="Light" onPress={() => router.push('/tools/light')} />
       <Tile small art="sos" title="SOS" onPress={() => router.push('/tools/sos')} />
       <Tile small art="compass" title="Compass" onPress={() => router.push('/tools/compass')} />

@@ -60,6 +60,10 @@ export function DownloadMap() {
   // Walking directions are saved with the map, since they need internet to get.
   const [walk, setWalk] = useState(true);
   const [located, setLocated] = useState(false);
+  // With no state set, the map opens on the whole country, so nothing is offered to save until
+  // the phone finds you or you zoom in on a place yourself.
+  const [chosen, setChosen] = useState(start.center !== USA);
+  const [finding, setFinding] = useState(false);
 
   const size = AREA_SIZES.find((s) => s.id === sizeId)!;
   const bounds = useMemo(() => boundsAround(center[0], center[1], size.miles), [center, size]);
@@ -86,11 +90,14 @@ export function DownloadMap() {
   const fit = (b: Bounds, duration = 600) =>
     camera.current?.fitBounds(b, {
       duration,
-      padding: { top: insets.top + 90, right: 24, bottom: 24, left: 24 },
+      // The panel overlaps the map by 22, so leave that much extra under the box.
+      padding: { top: insets.top + 90, right: 24, bottom: 52, left: 24 },
     });
 
   const goToMe = async (quiet = false) => {
+    setFinding(true);
     const fix = await locate();
+    setFinding(false);
     if (!fix) {
       if (!quiet)
         Alert.alert(
@@ -100,6 +107,7 @@ export function DownloadMap() {
       return;
     }
     setLocated(true);
+    setChosen(true);
     const here: LonLat = [fix.lon, fix.lat];
     setCenter(here);
     fit(boundsAround(here[0], here[1], size.miles), 900);
@@ -108,7 +116,7 @@ export function DownloadMap() {
   useEffect(() => {
     // Start on you if you've already allowed location (and no spot was asked for).
     if (!params.lon && canLocateQuietly()) goToMe(true);
-    else setTimeout(() => fit(bounds, 0), 300);
+    else if (chosen) setTimeout(() => fit(bounds, 0), 300);
     // Never leave a cover up for long: the map draws in as its pieces arrive.
     const timer = setTimeout(() => setReady(true), 5000);
     return () => clearTimeout(timer);
@@ -162,9 +170,12 @@ export function DownloadMap() {
           logo={false}
           attribution={false}
           compass
-          onRegionDidChange={(e: { nativeEvent: { center: number[] } }) => {
-            const c = e.nativeEvent.center;
+          onRegionDidChange={(e: {
+            nativeEvent: { center: number[]; zoom?: number; userInteraction?: boolean };
+          }) => {
+            const { center: c, zoom, userInteraction } = e.nativeEvent;
             if (c) setCenter([c[0], c[1]]);
+            if (userInteraction && (zoom ?? 0) >= 7) setChosen(true);
           }}
           // Show the map as soon as it can start drawing, not once every street has loaded
           // (that waited up to 15 seconds).
@@ -183,18 +194,26 @@ export function DownloadMap() {
             />
             <Layer id="have-line" type="line" paint={{ 'line-color': DONE, 'line-width': 2 }} />
           </GeoJSONSource>
-          {/* Dim everything outside the box, so what you'll get stands out. */}
-          <GeoJSONSource id="box-outside" data={outsideOf(bounds)}>
-            <Layer
-              id="box-dim"
-              type="fill"
-              paint={{ 'fill-color': '#0B1A15', 'fill-opacity': 0.28 }}
-            />
-          </GeoJSONSource>
-          <GeoJSONSource id="box" data={outlineOf(bounds)}>
-            <Layer id="box-halo" type="line" paint={{ 'line-color': '#FFFFFF', 'line-width': 7 }} />
-            <Layer id="box-line" type="line" paint={{ 'line-color': BOX, 'line-width': 4 }} />
-          </GeoJSONSource>
+          {chosen && (
+            <>
+              {/* Dim everything outside the box, so what you'll get stands out. */}
+              <GeoJSONSource id="box-outside" data={outsideOf(bounds)}>
+                <Layer
+                  id="box-dim"
+                  type="fill"
+                  paint={{ 'fill-color': '#0B1A15', 'fill-opacity': 0.28 }}
+                />
+              </GeoJSONSource>
+              <GeoJSONSource id="box" data={outlineOf(bounds)}>
+                <Layer
+                  id="box-halo"
+                  type="line"
+                  paint={{ 'line-color': '#FFFFFF', 'line-width': 7 }}
+                />
+                <Layer id="box-line" type="line" paint={{ 'line-color': BOX, 'line-width': 4 }} />
+              </GeoJSONSource>
+            </>
+          )}
           {located && <UserLocation />}
         </Map>
         {!ready && (
@@ -258,142 +277,166 @@ export function DownloadMap() {
 
       {/* Bottom: name, size, and the download button */}
       <View style={[s.panel, { backgroundColor: t.sheet, paddingBottom: insets.bottom + 12 }]}>
-        <View>
-          <Text style={{ color: t.text, fontSize: 24, fontWeight: '800' }} numberOfLines={1}>
-            {place.title}
-          </Text>
-          {place.covers.length > 0 && (
-            <Text style={{ color: t.text, fontSize: 15 }} numberOfLines={1}>
-              Also covers {place.covers.join(', ')}
+        {!chosen && (
+          <>
+            <Text style={{ color: t.text, fontSize: 24, fontWeight: '800' }}>
+              Where should this map be?
             </Text>
-          )}
-        </View>
-
-        {/* How big: one row, miles on top */}
-        <View style={[s.seg, { backgroundColor: t.soft }]} accessibilityRole="radiogroup">
-          {AREA_SIZES.map((opt) => {
-            const on = opt.id === sizeId;
-            return (
-              <Pressable
-                key={opt.id}
-                onPress={() => {
-                  setSizeId(opt.id);
-                  fit(boundsAround(center[0], center[1], opt.miles));
-                }}
-                style={[s.segItem, on && { backgroundColor: t.accent }]}
-                accessibilityRole="radio"
-                accessibilityLabel={`${opt.label}, ${opt.miles} miles around`}
-                accessibilityState={{ checked: on }}
-              >
-                <Text
-                  style={{ color: on ? t.accentText : t.text, fontSize: 17, fontWeight: '800' }}
-                >
-                  {opt.miles} mi
-                </Text>
-                <Text
-                  style={{ color: on ? t.accentText : t.text, fontSize: 15 }}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                >
-                  {opt.short}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {/* What you get, in a glance */}
-        <View style={s.facts}>
-          <View style={[s.fact, { backgroundColor: t.soft }]}>
-            <AppIcon name="download" size={18} color={t.accent} />
-            <Text style={{ color: t.text, fontSize: 15, fontWeight: '700' }}>
-              {plan.megabytes + (walk ? walkMegabytes(bounds) : 0)} MB
+            <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
+              Let your phone find you, or zoom in on your town.
             </Text>
-          </View>
-          <View style={[s.fact, { backgroundColor: t.soft }]}>
-            <AppIcon name="map" size={18} color={t.accent} />
-            <Text style={{ color: t.text, fontSize: 15, fontWeight: '700' }}>{detail}</Text>
-          </View>
-          {hospitals > 0 && (
-            <View style={[s.fact, { backgroundColor: t.soft }]}>
-              <AppIcon name="hospital-box" size={18} color="#D32F2F" />
-              <Text style={{ color: t.text, fontSize: 15, fontWeight: '700' }}>
-                {hospitals === 1 ? '1 hospital' : `${hospitals} hospitals`}
+            <Button
+              label={finding ? 'Finding you…' : 'Find me'}
+              onPress={() => {
+                if (!finding) goToMe();
+              }}
+            />
+          </>
+        )}
+        {chosen && (
+          <>
+            <View>
+              <Text style={{ color: t.text, fontSize: 24, fontWeight: '800' }} numberOfLines={1}>
+                {place.title}
               </Text>
+              {place.covers.length > 0 && (
+                <Text style={{ color: t.text, fontSize: 15 }} numberOfLines={1}>
+                  Also covers {place.covers.join(', ')}
+                </Text>
+              )}
             </View>
-          )}
-        </View>
 
-        <Pressable
-          onPress={() => setWalk(!walk)}
-          accessibilityRole="switch"
-          accessibilityState={{ checked: walk }}
-          style={s.walkRow}
-        >
-          <AppIcon name="walk" size={26} color={t.accent} />
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: t.text, fontSize: 16, fontWeight: '800' }}>
-              Walking directions
-            </Text>
-            <Text style={{ color: t.text, fontSize: 15 }} numberOfLines={1}>
-              Turn-by-turn with no signal
-            </Text>
-          </View>
-          <Switch
-            value={walk}
-            onValueChange={setWalk}
-            trackColor={{ true: t.accent, false: undefined }}
-            accessibilityElementsHidden
-            importantForAccessibility="no"
-          />
-        </Pressable>
+            {/* How big: one row, miles on top */}
+            <View style={[s.seg, { backgroundColor: t.soft }]} accessibilityRole="radiogroup">
+              {AREA_SIZES.map((opt) => {
+                const on = opt.id === sizeId;
+                return (
+                  <Pressable
+                    key={opt.id}
+                    onPress={() => {
+                      setSizeId(opt.id);
+                      fit(boundsAround(center[0], center[1], opt.miles));
+                    }}
+                    style={[s.segItem, on && { backgroundColor: t.accent }]}
+                    accessibilityRole="radio"
+                    accessibilityLabel={`${opt.label}, ${opt.miles} miles around`}
+                    accessibilityState={{ checked: on }}
+                  >
+                    <Text
+                      style={{ color: on ? t.accentText : t.text, fontSize: 17, fontWeight: '800' }}
+                    >
+                      {opt.miles} mi
+                    </Text>
+                    <Text
+                      style={{ color: on ? t.accentText : t.text, fontSize: 15 }}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                    >
+                      {opt.short}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
 
-        {/* The short name it's saved under: Home, Family, Work... */}
-        <Pressable
-          onPress={() =>
-            Alert.alert('What is this place?', 'A short name so you can tell your maps apart.', [
-              ...AREA_NAMES.map((n) => ({ text: n, onPress: () => setAreaName(n) })),
-              { text: 'Cancel', style: 'cancel' as const },
-            ])
-          }
-          accessibilityRole="button"
-          accessibilityLabel={`Call it ${areaName}. Change`}
-          style={({ pressed }) => [
-            s.nameRow,
-            { backgroundColor: t.soft },
-            pressed && { opacity: 0.8 },
-          ]}
-        >
-          <AppIcon name="pencil" size={20} color={t.accent} />
-          <Text style={{ color: t.text, fontSize: 16, fontWeight: '700', flex: 1 }}>
-            Call it{' '}
-            <Text style={{ color: t.accent, fontSize: 16, fontWeight: '800' }}>{areaName}</Text>
-          </Text>
-          <AppIcon name="chevron-right" size={22} color={t.accent} />
-        </Pressable>
+            {/* What you get, in a glance */}
+            <View style={s.facts}>
+              <View style={[s.fact, { backgroundColor: t.soft }]}>
+                <AppIcon name="download" size={18} color={t.accent} />
+                <Text style={{ color: t.text, fontSize: 15, fontWeight: '700' }}>
+                  {plan.megabytes + (walk ? walkMegabytes(bounds) : 0)} MB
+                </Text>
+              </View>
+              <View style={[s.fact, { backgroundColor: t.soft }]}>
+                <AppIcon name="map" size={18} color={t.accent} />
+                <Text style={{ color: t.text, fontSize: 15, fontWeight: '700' }}>{detail}</Text>
+              </View>
+              {hospitals > 0 && (
+                <View style={[s.fact, { backgroundColor: t.soft }]}>
+                  <AppIcon name="hospital-box" size={18} color="#D32F2F" />
+                  <Text style={{ color: t.text, fontSize: 15, fontWeight: '700' }}>
+                    {hospitals === 1 ? '1 hospital' : `${hospitals} hospitals`}
+                  </Text>
+                </View>
+              )}
+            </View>
 
-        <Pressable
-          onPress={begin}
-          disabled={starting || offline}
-          accessibilityRole="button"
-          style={({ pressed }) => [
-            s.cta,
-            { backgroundColor: t.accent },
-            (pressed || starting || offline) && { opacity: starting || offline ? 0.5 : 0.85 },
-          ]}
-        >
-          {starting ? (
-            <ActivityIndicator color={t.accentText} />
-          ) : (
-            <AppIcon name="download" size={24} color={t.accentText} />
-          )}
-          <Text
-            style={{ color: t.accentText, fontSize: 18, fontWeight: '800', flexShrink: 1 }}
-            numberOfLines={1}
-          >
-            {starting ? 'Starting…' : `Save ${place.title}`}
-          </Text>
-        </Pressable>
+            <Pressable
+              onPress={() => setWalk(!walk)}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: walk }}
+              style={s.walkRow}
+            >
+              <AppIcon name="walk" size={26} color={t.accent} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: t.text, fontSize: 16, fontWeight: '800' }}>
+                  Walking directions
+                </Text>
+                <Text style={{ color: t.text, fontSize: 15 }} numberOfLines={1}>
+                  Turn-by-turn with no signal
+                </Text>
+              </View>
+              <Switch
+                value={walk}
+                onValueChange={setWalk}
+                trackColor={{ true: t.accent, false: undefined }}
+                accessibilityElementsHidden
+                importantForAccessibility="no"
+              />
+            </Pressable>
+
+            {/* The short name it's saved under: Home, Family, Work... */}
+            <Pressable
+              onPress={() =>
+                Alert.alert(
+                  'What is this place?',
+                  'A short name so you can tell your maps apart.',
+                  [
+                    ...AREA_NAMES.map((n) => ({ text: n, onPress: () => setAreaName(n) })),
+                    { text: 'Cancel', style: 'cancel' as const },
+                  ],
+                )
+              }
+              accessibilityRole="button"
+              accessibilityLabel={`Call it ${areaName}. Change`}
+              style={({ pressed }) => [
+                s.nameRow,
+                { backgroundColor: t.soft },
+                pressed && { opacity: 0.8 },
+              ]}
+            >
+              <AppIcon name="pencil" size={20} color={t.accent} />
+              <Text style={{ color: t.text, fontSize: 16, fontWeight: '700', flex: 1 }}>
+                Call it{' '}
+                <Text style={{ color: t.accent, fontSize: 16, fontWeight: '800' }}>{areaName}</Text>
+              </Text>
+              <AppIcon name="chevron-right" size={22} color={t.accent} />
+            </Pressable>
+
+            <Pressable
+              onPress={begin}
+              disabled={starting || offline}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                s.cta,
+                { backgroundColor: t.accent },
+                (pressed || starting || offline) && { opacity: starting || offline ? 0.5 : 0.85 },
+              ]}
+            >
+              {starting ? (
+                <ActivityIndicator color={t.accentText} />
+              ) : (
+                <AppIcon name="download" size={24} color={t.accentText} />
+              )}
+              <Text
+                style={{ color: t.accentText, fontSize: 18, fontWeight: '800', flexShrink: 1 }}
+                numberOfLines={1}
+              >
+                {starting ? 'Starting…' : `Save ${place.title}`}
+              </Text>
+            </Pressable>
+          </>
+        )}
         <Text style={{ color: t.muted, fontSize: 13, textAlign: 'center' }}>
           Map data © OpenStreetMap contributors · OpenFreeMap · Town names © GeoNames
         </Text>

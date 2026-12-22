@@ -137,7 +137,7 @@ export default function Closest() {
         <Card style={s.main}>
           <View
             accessible
-            accessibilityLabel={`${turnWords(turn(main))}. ${nameOf(main)}, ${formatMiles(main.miles)} ${main.direction}`}
+            accessibilityLabel={`${live ? turnWords(turn(main)) : `Go ${main.direction}`}. ${nameOf(main)}, ${formatMiles(main.miles)} ${main.direction}`}
             style={{ alignItems: 'center', gap: 4 }}
           >
             <View style={[s.dial, { backgroundColor: t.soft }]}>

@@ -7,6 +7,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { ReactNode, useRef, useState } from 'react';
 import {
   Pressable,
+  Keyboard,
   ScrollView,
   StyleSheet,
   TextInput,
@@ -15,6 +16,7 @@ import {
   View,
 } from 'react-native';
 import { Book, BookPage, useBook } from '../components/Book';
+import { KeyboardPage, useBoxInView } from '../components/KeyboardPage';
 import { FLOAT_BAR, FloatBar, Rows } from '../components/blocks';
 import { Box } from '../components/PowerOut';
 import { Button, Card, ColorIcon, Text, Warning } from '../components/ui';
@@ -128,12 +130,14 @@ export default function PlanMake() {
   const [at, setAt] = useState(0);
   const [persons, setPersons] = useState(Math.max(1, callable(p).length));
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const boxes = useBoxInView(scroller, FLOAT_BAR - 10);
   const page = pages[at];
   const set = (change: Partial<OurPlan>) => {
     setP((old) => ({ ...old, ...change }));
     saveOurPlan(change);
   };
   const go = (to: number) => {
+    Keyboard.dismiss();
     setAt(to);
     scroller.current?.scrollTo({ y: 0, animated: false });
   };
@@ -383,18 +387,21 @@ export default function PlanMake() {
           }
         />
       ) : (
-        <View style={{ flex: 1 }}>
-          <ScrollView
-            ref={scroller}
-            contentContainerStyle={s.wrap}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="interactive"
-            automaticallyAdjustKeyboardInsets
-          >
-            {body}
-          </ScrollView>
-          <FloatBar label={label} quiet={!!next && blank} onPress={finish} onBack={back} />
-        </View>
+        <KeyboardPage>
+          <View ref={boxes.frame} collapsable={false} style={{ flex: 1 }} onFocus={boxes.onFocus}>
+            <ScrollView
+              ref={scroller}
+              onScroll={boxes.onScroll}
+              scrollEventThrottle={32}
+              contentContainerStyle={s.wrap}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="interactive"
+            >
+              {body}
+            </ScrollView>
+            <FloatBar label={label} quiet={!!next && blank} onPress={finish} onBack={back} />
+          </View>
+        </KeyboardPage>
       )}
     </>
   );

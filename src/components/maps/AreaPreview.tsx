@@ -4,7 +4,7 @@ import { Image, useWindowDimensions, View } from 'react-native';
 import { Directory, File, Paths } from '../../lib/fs';
 import { Bounds, MAP_STYLE } from '../../lib/map-areas';
 import { useTheme } from '../../lib/theme';
-import { AppIcon, Text } from '../ui';
+import { AppIcon } from '../ui';
 
 // A still picture of one downloaded map, for the Maps page. It used to be a live map,
 // which made the Maps tab slow to open. Now the picture is made once from what is saved on
@@ -54,7 +54,7 @@ export function AreaPreview(props: {
   height: number;
   /** For a small tile: its exact width. Left out, it fills the page. */
   width?: number;
-  /** Not on the phone yet: no "Works offline" badge, and the picture isn't kept. */
+  /** Not on the phone yet, so the picture isn't kept. */
   unsaved?: boolean;
 }) {
   const t = useTheme();
@@ -88,7 +88,8 @@ export function AreaPreview(props: {
           return;
         }
         if (!FOLDER.exists) FOLDER.create({ intermediates: true, idempotent: true });
-        new File(tmp).copy(file);
+        // Wait for it: shown too soon, the picture is blank until the app restarts.
+        await new File(tmp).copy(file);
         made.set(key, file.uri);
         if (live) setUri(file.uri);
       } catch {
@@ -113,25 +114,6 @@ export function AreaPreview(props: {
       ) : (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           <AppIcon name="map" size={56} color={t.good} />
-        </View>
-      )}
-      {/* Says plainly that this one is on the phone. A small tile says it underneath. */}
-      {!props.width && (
-        <View style={{ position: 'absolute', left: 12, top: 12 }}>
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 5,
-              backgroundColor: '#FFFFFF',
-              borderRadius: 12,
-              paddingHorizontal: 10,
-              paddingVertical: 5,
-            }}
-          >
-            <AppIcon name="offline-pin" size={17} color="#0B6B4F" />
-            <Text style={{ color: '#0B6B4F', fontSize: 15, fontWeight: '800' }}>Works offline</Text>
-          </View>
         </View>
       )}
     </View>

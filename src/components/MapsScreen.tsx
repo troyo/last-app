@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, useScrollToTop } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Platform,
   Pressable,
@@ -61,10 +62,21 @@ export function MapsScreen() {
   const tier = useTier();
   const [me, setMe] = useState<LonLat | null>(null);
 
-  // A download that was going may have finished (or stopped) while you were away.
+  const [finding, setFinding] = useState<'no' | 'looking' | 'failed'>('no');
+  const find = useCallback(async () => {
+    setFinding('looking');
+    const fix = await locate();
+    if (fix) setMe([fix.lon, fix.lat]);
+    setFinding(fix ? 'no' : 'failed');
+  }, []);
+
+  // A download that was going may have finished (or stopped) while you were away, and you may
+  // have moved, or let the app find you on another page.
   useFocusEffect(
     useCallback(() => {
       refreshAreas();
+      // Only find you if you've already allowed it, so the prompt never appears unasked.
+      if (canLocateQuietly()) locate().then((fix) => fix && setMe([fix.lon, fix.lat]));
     }, []),
   );
   useEffect(() => {
@@ -74,8 +86,6 @@ export function MapsScreen() {
         `Your “${titleOf(area)}” map didn’t finish, usually because the connection dropped. What came down so far is kept. Tap “Finish” when you have internet again.`,
       ),
     );
-    // Only find you if you've already allowed it, so the prompt never appears unasked.
-    if (canLocateQuietly()) locate().then((fix) => fix && setMe([fix.lon, fix.lat]));
   }, []);
 
   // The map whose details are open in the panel, and whether "What shows" is open.
@@ -94,15 +104,10 @@ export function MapsScreen() {
   // Everything else you've saved: stopped ones first, because they need a tap.
   const others = [...areas.filter((a) => a.state === 'paused'), ...done.slice(1)];
 
-  // Distances are from you when we know where you are, otherwise from the map on show or state.
-  const from: LonLat | null = me ?? (shown ? middleOf(shown.bounds) : st ? [st.lon, st.lat] : null);
-  const fromWords = me
-    ? 'from you'
-    : shown
-      ? `from the middle of your ${titleOf(shown)} map`
-      : st
-        ? `from the middle of ${st.name}`
-        : '';
+  // Naming the wrong hospital is worse than asking first, so nothing is named until the phone has
+  // found you. If it can't, the middle of the map on show is the next best guess, and it says so.
+  const from: LonLat | null = me ?? (finding === 'failed' && shown ? middleOf(shown.bounds) : null);
+  const fromWords = me ? 'from you' : shown ? `from the middle of your ${titleOf(shown)} map` : '';
   const quick = useMemo(
     () =>
       from
@@ -171,6 +176,40 @@ export function MapsScreen() {
       )}
 
       {/* ----- Closest help: built in, no download needed ----- */}
+      {!from && (
+        <>
+          <Heading>Closest help</Heading>
+          <Rows>
+            <Row
+              art="hospital"
+              title={
+                finding === 'looking'
+                  ? 'Finding where you are'
+                  : finding === 'failed'
+                    ? 'Still can’t find you'
+                    : 'Find help near you'
+              }
+              sub={
+                finding === 'looking'
+                  ? 'It can take a minute with no signal'
+                  : finding === 'failed'
+                    ? 'Go where you can see the sky'
+                    : 'Hospital, shelter, water'
+              }
+              end={
+                finding === 'looking' ? (
+                  <ActivityIndicator color={t.accent} />
+                ) : (
+                  <Text style={{ color: t.accent, fontSize: 16, fontWeight: '800' }}>
+                    {finding === 'failed' ? 'Try again' : 'Find me'}
+                  </Text>
+                )
+              }
+              onPress={finding === 'looking' ? undefined : find}
+            />
+          </Rows>
+        </>
+      )}
       {quick.length > 0 && (
         <>
           <Heading>Closest help</Heading>
@@ -179,16 +218,18 @@ export function MapsScreen() {
             <Rows>
               {quick.map(({ kind, place }) => {
                 const k = kindOf(kind)!;
+                // Names of taps and fountains on the open map are often junk, so just say water.
+                const name = kind === 'water' ? '' : place?.name;
                 const far = place && `${formatMiles(place.miles)} ${place.direction}`;
                 return (
                   <Row
                     key={kind}
                     art={HELP_ART[kind]}
-                    title={place?.name || k.one}
-                    sub={!place ? 'None near' : place.name ? `${k.one}, ${far}` : far}
+                    title={name || k.one}
+                    sub={!place ? 'None near' : name ? `${k.one}, ${far}` : far}
                     label={
                       place &&
-                      `Closest ${k.one.toLowerCase()}: ${place.name}, ${far}. Show on the map`
+                      `Closest ${k.one.toLowerCase()}: ${name ? `${name}, ` : ''}${far}. Show on the map`
                     }
                     end={place ? undefined : <View />}
                     onPress={
@@ -217,6 +258,13 @@ export function MapsScreen() {
                 onPress={() => router.push('/closest')}
               />
             </Rows>
+          )}
+          {!me && (
+            <Button
+              label={finding === 'looking' ? 'Finding you' : 'Try to find me again'}
+              kind="secondary"
+              onPress={find}
+            />
           )}
           <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
             {anyNear
@@ -413,7 +461,7 @@ function ShownMap(props: {
               {name}
             </Text>
             <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>
-              {howFar(a, props.me) ?? 'Saved on this phone'}
+              Works with no signal
             </Text>
           </View>
           <More name={name} onPress={props.onMore} />
