@@ -88,10 +88,42 @@ const HOW: Record<string, string> = {
   'he-cooler': 'food-cold',
 };
 export const howFor = (id: string): string | undefined => HOW[id];
-/** A picture for a line, or the packed bag when it has no guide of its own. */
-export const needPicture = (id: string) => guidePicture(HOW[id] ?? 'camp-pack', STEP[id]);
-// Where another step of that guide shows the thing itself: the bleach, not the cloth filter.
-const STEP: Record<string, number> = { bleach: 2, 'fl-bleach': 2, boil: 1 };
+// Lines whose picture is not the first one of their guide: [guide, step]. The picture has to show
+// the thing on the line. A first aid kit is a first aid kit, not hands being washed.
+const SHOWN: Record<string, [guide: string, step: number]> = {
+  bleach: ['water', 2],
+  'fl-bleach': ['water', 2],
+  shock: ['water', 2],
+  boil: ['water', 1],
+  source: ['find-water', 3],
+  rain: ['find-water', 1],
+  firstaid: ['camp-pack', 4],
+  kit: ['camp-pack', 4],
+  bigkit: ['camp-pack', 4],
+  otc: ['camp-pack', 4],
+  lighter: ['camp-pack', 5],
+  fire: ['camp-pack', 5],
+  map: ['camp-pack', 0],
+  radio: ['radio-listen', 4],
+  shortwave: ['radio-listen', 3],
+  clothes: ['camp-pack', 3],
+  boots: ['camp-pack', 3],
+  'wi-layers': ['camp-pack', 3],
+  'he-hats': ['camp-pack', 2],
+  'eq-tent': ['camp-pack', 9],
+  'hu-mold': ['mold', 4],
+  woodstove: ['firewood', 7],
+  'wi-wood': ['firewood', 4],
+  axe: ['firewood', 3],
+  'he-shade': ['cool', 5],
+};
+/** The picture that shows what a line is about, if there is one. */
+const pictureFor = (id: string) => {
+  const [guide, step] = SHOWN[id] ?? [HOW[id]];
+  return guide ? guidePicture(guide, step) : undefined;
+};
+/** The same, or the packed bag, for rows that need a picture. */
+export const needPicture = (id: string) => pictureFor(id) ?? guidePicture('camp-pack');
 
 /** The first `n` lines they don't have yet. */
 export function nextNeeds(n: number, list: Checklist = goalChecklist()): Need[] {
@@ -125,7 +157,9 @@ export function useNeedSheet(redraw: () => void) {
     <Sheet open={open} onClose={() => setOpen(false)}>
       {need && (
         <>
-          <Picture source={needPicture(need.item.id)} style={{ borderRadius: 20 }} />
+          {!!pictureFor(need.item.id) && (
+            <Picture source={pictureFor(need.item.id)} style={{ borderRadius: 20 }} />
+          )}
           <Text style={{ color: t.text, fontSize: 25, fontWeight: '800', lineHeight: 31 }}>
             {need.item.text}
           </Text>
@@ -133,11 +167,15 @@ export function useNeedSheet(redraw: () => void) {
             <Text style={{ color: t.text, fontSize: 18, lineHeight: 26 }}>{need.item.why}</Text>
           )}
           <Button
-            label="I have it"
+            label={isDone(itemKey(need.list.id, need.item.id)) ? 'I don’t have it' : 'I have it'}
             style={{ marginTop: 6 }}
             onPress={() => {
               setOpen(false);
-              tickNeed(need, redraw);
+              const key = itemKey(need.list.id, need.item.id);
+              if (isDone(key)) {
+                toggle(key);
+                redraw();
+              } else tickNeed(need, redraw);
             }}
           />
           {how && (

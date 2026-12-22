@@ -5,6 +5,7 @@ import { guidePicture, Heading, PhotoRow, Picture } from '../../components/block
 import { SourcesCard } from '../../components/SourcesCard';
 import { UpgradeNudge } from '../../components/UpgradeCard';
 import { Bullets, Card, Steps, Text, TitleBar } from '../../components/ui';
+import { lineFor } from '../../lib/card-lines';
 import { cardLocked } from '../../lib/card-tiers';
 import { findHazard } from '../../lib/hazards';
 import { useTier } from '../../lib/purchases';
@@ -45,7 +46,10 @@ export default function HazardScreen() {
           ]}
         >
           <View style={s.thumb}>
-            <Picture source={show[0].pics[0]} style={{ borderRadius: 0, width: '100%', height: '100%' }} />
+            <Picture
+              source={show[0].pics[0]}
+              style={{ borderRadius: 0, width: '100%', height: '100%' }}
+            />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={{ color: t.text, fontSize: 18, fontWeight: '700' }}>
@@ -81,7 +85,7 @@ export default function HazardScreen() {
           key={c.id}
           picture={guidePicture(c.id)}
           title={c.title}
-          sub={c.when}
+          sub={lineFor(c.id)}
           onPress={() => router.push(`/help/${c.id}`)}
         />
       ))}
