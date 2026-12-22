@@ -76,6 +76,7 @@ const along = (pts, m) => {
 const angle = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
 const turn = (a, b) => ((((b - a) * 180) / Math.PI + 540) % 360) - 180;
 
+let copies = 0;
 let ok = 0,
   none = 0,
   turns = 0,
@@ -116,7 +117,18 @@ for (let n = 0; n < walks; n++) {
       );
       if (/^Turn around/.test(st.text)) {
         backs++;
-        show.backs.push(`${where}: ${st.text}`);
+        // How far the way out and the way back run on top of each other. A ramp or a switchback
+        // opens up at once; a long overlap means two copies of one path that were never joined.
+        let same = 0;
+        while (same < 500) {
+          const [ox, oy] = along(pts, at - same - 5);
+          const [ix, iy] = along(pts, at + same + 5);
+          if (at - same - 5 < 0 || Math.hypot(ox - ix, oy - iy) > 5) break;
+          same += 5;
+        }
+        if (same >= 20) copies++;
+        const spotAt = [c[0] / kx + lon0, c[1] / ky + lat0].map((v) => v.toFixed(5));
+        show.backs.push([same, `${st.text}, at ${spotAt}, same line for ${same} m (${where})`]);
       } else if (/ (left|right) onto/.test(st.text)) {
         turns++;
         const says = / left onto/.test(st.text) ? 1 : -1;
@@ -131,6 +143,7 @@ for (let n = 0; n < walks; n++) {
 }
 console.log(`${ok} walks (${none} with no way), ${((Date.now() - t) / walks).toFixed(0)} ms each`);
 console.log(
-  `${turns} turns: ${wrong} say the wrong side, ${tied} unclear. ${backs} double back. ${long} much longer than the blocks.`,
+  `${turns} turns: ${wrong} say the wrong side, ${tied} unclear. ${backs} double back, ${copies} of them on top of the same line. ${long} much longer than the blocks.`,
 );
-for (const k in show) for (const l of show[k].slice(0, 6)) console.log(`  ${k}: ${l}`);
+show.backs = show.backs.sort((a, b) => b[0] - a[0]).map((x) => x[1]);
+for (const k in show) for (const l of show[k].slice(0, 14)) console.log(`  ${k}: ${l}`);
