@@ -282,6 +282,7 @@ export function Tile(props: {
   const base = (props.small ? (props.art ? 120 : 110) : 122) + extra;
   const taller = Math.ceil((scale - 1) * (line * 2 + extra));
   const color = props.alarm ? '#FFFFFF' : t.text;
+  const night = useNight();
   return (
     <Card
       onPress={props.onPress}
@@ -291,6 +292,8 @@ export function Tile(props: {
         { height: base },
         taller > 0 && { height: undefined, minHeight: base + taller, flexGrow: 1 },
         props.alarm && s.tileAlarm,
+        // Red on the button itself, so it is red even if nothing drawn on top of it shows up.
+        props.alarm && { backgroundColor: night ? NIGHT_FILL[1] : ALARM[1] },
         props.style,
       ]}
     >
@@ -343,12 +346,15 @@ export function Tile(props: {
  * Fills its parent exactly. Drawings are given their real size in points: on iPhone a
  * drawing sized in percent only fills the size it had on its very first frame.
  */
-function Fill(props: { children: (w: number, h: number) => ReactNode }) {
+function Fill(props: {
+  children: (w: number, h: number) => ReactNode;
+  style?: StyleProp<ViewStyle>;
+}) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   return (
     <View
       pointerEvents="none"
-      style={StyleSheet.absoluteFill}
+      style={[StyleSheet.absoluteFill, props.style]}
       onLayout={(e) => {
         const { width, height } = e.nativeEvent.layout;
         if (!size || size.w !== width || size.h !== height) setSize({ w: width, h: height });
@@ -373,7 +379,9 @@ export const Gradient = memo(function Gradient(props: {
   const [top, bottom] = night ? NIGHT_FILL : (props.colors ?? GRADIENTS[props.hue ?? 'green']);
   const id = `w${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   return (
-    <Fill>
+    // The plain color underneath is what keeps white words readable: a phone can fail to draw
+    // the two-tone drawing on top (seen in build 28, red buttons came out white).
+    <Fill style={{ backgroundColor: bottom, borderRadius: props.radius ?? 0 }}>
       {(w, h) => (
         <Svg width={w} height={h}>
           <Defs>
