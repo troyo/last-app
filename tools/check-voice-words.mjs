@@ -28,25 +28,37 @@ for (const [said, want] of [
 ])
   assert.equal(says(said), want, said);
 
-// A command after some talk and a pause.
+// One line that keeps growing: a command after some talk and a pause.
 let hear = makeHearing();
-assert.equal(hear('is he breathing', 0), null);
-assert.equal(hear('is he breathing next', 3000), 'next');
+const at = (line, ms, final) => hear([line].flat(), ms, final).command;
+assert.equal(at('is he breathing', 0), null);
+assert.equal(at('is he breathing next', 3000), 'next');
+assert.equal(at('is he breathing next', 5000), 'next'); // the same line again
 // The same word straight after talk is part of the sentence.
 hear = makeHearing();
-assert.equal(hear('stand', 0), null);
-assert.equal(hear('stand next', 200), null);
-// The same transcript handed over twice keeps its answer.
-hear = makeHearing();
-hear('is he breathing', 0);
-hear('is he breathing next', 3000);
-assert.equal(hear('is he breathing next', 5000), 'next');
+assert.equal(at('stand', 0), null);
+assert.equal(at('stand next', 200), null);
 // A pause inside a command must not cut it in half.
 hear = makeHearing();
-assert.equal(hear('go', 0), null);
-assert.equal(hear('go back', 400), 'back');
-// After a pause the phone may start a fresh transcript.
+assert.equal(at('go', 0), null);
+assert.equal(at('go back', 400), 'back');
+// A fresh line after each pause, shorter, as long, or longer than the one before.
+for (const talk of ['hold his arm up high', 'hello', 'okay so']) {
+  hear = makeHearing();
+  at(talk, 0);
+  at(talk, 300, true);
+  assert.equal(at('next', 900), 'next', talk);
+  hear = makeHearing();
+  at(talk, 0);
+  assert.equal(at('say it again', 3000), 'repeat', talk);
+}
+// iOS 18 and later: the word, then an empty line to close the sentence. Nothing is taken back.
 hear = makeHearing();
-hear('hold his arm up high', 0);
-assert.equal(hear('next', 3000), 'next');
+assert.equal(at('Next', 0), 'next');
+assert.deepEqual(hear([], 100, true), { command: null, said: '' });
+assert.equal(at('Next', 2000), 'next');
+// The right word as the phone's second guess, or written down oddly.
+hear = makeHearing();
+assert.equal(at(['Nixed', 'Next'], 0), 'next');
+assert.equal(says('Necks'), 'next');
 console.log('Voice words: all good');

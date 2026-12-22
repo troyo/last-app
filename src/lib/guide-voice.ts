@@ -10,6 +10,7 @@ import type {
   SetCategoryOptions,
 } from 'expo-speech-recognition';
 import { NativeModule, requireOptionalNativeModule } from 'expo';
+import * as Haptics from 'expo-haptics';
 import * as Speech from 'expo-speech';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
@@ -22,6 +23,7 @@ declare class EarNative extends NativeModule<{
   end: () => void;
   error: (e: ExpoSpeechRecognitionErrorEvent) => void;
   result: (e: ExpoSpeechRecognitionResultEvent) => void;
+  volumechange: (e: { value: number }) => void;
 }> {
   start(options: ExpoSpeechRecognitionOptions): void;
   abort(): void;
@@ -37,22 +39,25 @@ declare class EarNative extends NativeModule<{
 const Ear = requireOptionalNativeModule<EarNative>('ExpoSpeechRecognition');
 const IPHONE = Platform.OS === 'ios';
 
-/** Whether they turned hands-free on last time, so the next emergency starts with it on. */
+/** What they chose last time: hands-free on, or the voice off. The next guide starts the same. */
+type Choice = { on?: boolean; voice?: boolean };
 const FILE = new File(Paths.document, 'hands-free.json');
-function wantedLastTime(): boolean {
+function lastChoice(): Choice {
   try {
-    return FILE.exists && (JSON.parse(FILE.textSync()) as { on?: boolean }).on === true;
+    return FILE.exists ? (JSON.parse(FILE.textSync()) as Choice) : {};
   } catch {
-    return false;
+    return {};
   }
 }
-function remember(on: boolean) {
+function remember(choice: Choice) {
   try {
-    FILE.writeSync(JSON.stringify({ on }));
+    FILE.writeSync(JSON.stringify({ ...lastChoice(), ...choice }));
   } catch {
-    // they can turn it on again next time
+    // they can choose again next time
   }
 }
+export const voiceWanted = () => lastChoice().voice !== false;
+export const rememberVoice = (voice: boolean) => remember({ voice });
 
 // Without this an iPhone plays the voice like a game's sounds: nothing at all when the phone is
 // on silent, and most phones are. These two are heard on silent, and turn music down meanwhile.
@@ -131,6 +136,7 @@ export function useGuideVoice(props: {
   const { words, at, voice } = props;
   const [hands, setHands] = useState(false);
   const [hearing, setHearing] = useState(false);
+  const [heard, setHeard] = useState('');
   const [quiet, setQuiet] = useState(false);
   const [problem, setProblem] = useState<HandsProblem>(null);
   const onCommand = useRef(props.onCommand);
@@ -143,6 +149,7 @@ export function useGuideVoice(props: {
   useEffect(() => {
     engine.open({
       onHearing: setHearing,
+      onHeard: setHeard,
       onCommand: (c) => onCommand.current(c),
       onFail: (why) => {
         setHands(false);
@@ -154,7 +161,7 @@ export function useGuideVoice(props: {
 
   // On again by itself if they used it last time and the microphone is still allowed.
   useEffect(() => {
-    if (!canListen() || !wantedLastTime()) return;
+    if (!canListen() || !lastChoice().on) return;
     let here = true;
     Ear?.getPermissionsAsync()
       .then((p) => {
@@ -186,7 +193,7 @@ export function useGuideVoice(props: {
     if (hands) {
       engine.setHands(false);
       setHands(false);
-      remember(false);
+      remember({ on: false });
       return;
     }
     if (!canListen()) return setProblem('phone');
@@ -197,7 +204,7 @@ export function useGuideVoice(props: {
     setProblem(null);
     engine.setHands(true);
     setHands(true);
-    remember(true);
+    remember({ on: true });
     readStep(true);
   };
 
@@ -206,6 +213,8 @@ export function useGuideVoice(props: {
     offered: !!Ear,
     hands,
     hearing,
+    /** The last thing it made out, shown so they can see it hears them. Never kept. */
+    heard,
     quiet,
     problem,
     toggleHands,
@@ -217,9 +226,14 @@ export function useGuideVoice(props: {
 const TIP = 'When you’re ready, say next.';
 /** Long enough to hear whether "next" is the whole sentence or "next to him". */
 const SETTLE = 450;
+/** The voice lets go of the sound just after its last word, which would cut off the microphone. */
+const BREATH = 300;
+/** Listening longer than this without a word gets a fresh start: iPhones go deaf after a while. */
+const FRESH = 45000;
 
 type Listeners = {
   onHearing: (on: boolean) => void;
+  onHeard: (words: string) => void;
   onCommand: (c: Command) => void;
   onFail: (why: HandsProblem) => void;
 };
@@ -234,6 +248,12 @@ function makeEngine() {
   let since = 0;
   let failed = 0;
   let hear = makeHearing();
+  let pending: Command | null = null;
+  let lastSound = 0; // when the microphone last gave any sound at all, even silence
+  let lastWord = 0;
+  let yourTurn = false; // it has just finished reading
+  let deaf = 0;
+  let watch: ReturnType<typeof setInterval> | undefined;
   let settle: ReturnType<typeof setTimeout> | undefined;
   let restart: ReturnType<typeof setTimeout> | undefined;
   let subs: { remove: () => void }[] = [];
@@ -242,7 +262,6 @@ function makeEngine() {
 
   function listen() {
     clearTimeout(restart);
-    clearTimeout(settle);
     if (!shouldListen()) return;
     hear = makeHearing();
     setSound(true);
@@ -256,6 +275,8 @@ function makeEngine() {
         addsPunctuation: false,
         contextualStrings: ['next', 'go back', 'repeat', 'start over', 'done'],
         iosTaskHint: 'confirmation',
+        maxAlternatives: 5,
+        volumeChangeEventOptions: { enabled: true, intervalMillis: 250 },
         iosCategory: TALK_AND_LISTEN,
       });
     } catch {
@@ -263,12 +284,19 @@ function makeEngine() {
     }
   }
 
+  function forget() {
+    clearTimeout(settle);
+    pending = null;
+  }
+
   function deafen() {
     clearTimeout(restart);
-    clearTimeout(settle);
+    clearInterval(watch);
+    forget();
     if (!open) return;
     open = false;
     on?.onHearing(false);
+    on?.onHeard('');
     try {
       Ear?.abort();
     } catch {
@@ -282,6 +310,18 @@ function makeEngine() {
     restart = setTimeout(listen, Math.min(400 * 2 ** failed, 5000));
   }
 
+  // "Listening" can be a lie: the sound gets taken away and nobody says so. Start again when no
+  // sound at all comes in, or when it has been open for long.
+  function check() {
+    if (!open || !shouldListen()) return;
+    const now = Date.now();
+    const silent = now - Math.max(lastSound, since) > 2500;
+    if (silent && deaf < 3) deaf++;
+    else if (now - Math.max(lastWord, since) < FRESH) return;
+    deafen();
+    retry();
+  }
+
   function say(text: string) {
     const mine = ++turn;
     deafen();
@@ -292,9 +332,17 @@ function makeEngine() {
     const over = () => {
       if (mine !== turn) return;
       talking = false;
-      listen();
+      yourTurn = true;
+      clearTimeout(restart);
+      restart = setTimeout(listen, BREATH);
     };
-    Speech.speak(text, { rate: 0.92, language: 'en-US', onDone: over, onStopped: over, onError: over });
+    Speech.speak(text, {
+      rate: 0.92,
+      language: 'en-US',
+      onDone: over,
+      onStopped: over,
+      onError: over,
+    });
   }
 
   function hush() {
@@ -307,12 +355,26 @@ function makeEngine() {
   function onResult(e: ExpoSpeechRecognitionResultEvent) {
     if (!shouldListen()) return;
     failed = 0;
-    clearTimeout(settle);
-    const command = hear(e.results[0]?.transcript ?? '', Date.now());
-    if (!command) return;
-    settle = setTimeout(() => {
-      if (shouldListen()) on?.onCommand(command);
-    }, SETTLE);
+    lastWord = Date.now();
+    const { command, said } = hear(
+      e.results.map((r) => r.transcript),
+      lastWord,
+      e.isFinal,
+    );
+    // Nothing new, which is how a phone often ends a sentence: "next" still counts.
+    if (!said) return;
+    on?.onHeard(said);
+    if (!command) return forget(); // it was the start of something longer
+    if (command === pending && !e.isFinal) return;
+    forget();
+    pending = command;
+    settle = setTimeout(
+      () => {
+        pending = null;
+        if (shouldListen()) on?.onCommand(command);
+      },
+      e.isFinal ? 0 : SETTLE,
+    );
   }
 
   function onError(e: ExpoSpeechRecognitionErrorEvent) {
@@ -335,15 +397,26 @@ function makeEngine() {
           clearTimeout(restart);
           open = true;
           since = Date.now();
-          if (shouldListen()) on?.onHearing(true);
           // Started late, after the voice began again or the guide closed.
-          else deafen();
+          if (!shouldListen()) return deafen();
+          on?.onHearing(true);
+          clearInterval(watch);
+          watch = setInterval(check, 1000);
+          // A small tap to say "your turn", for someone not looking at the phone.
+          if (yourTurn && Platform.OS !== 'web')
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+          yourTurn = false;
+        }),
+        Ear.addListener('volumechange', () => {
+          lastSound = Date.now();
+          deaf = 0;
         }),
         Ear.addListener('end', () => {
           // Stopping by itself right after it started means something is in the way: wait longer
           // each time. (Not `open`: we stopped it ourselves.)
           if (open) failed = Date.now() - since < 3000 ? failed + 1 : 0;
           open = false;
+          clearInterval(watch);
           on?.onHearing(false);
           if (shouldListen()) retry();
         }),

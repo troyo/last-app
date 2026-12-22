@@ -9,7 +9,7 @@ import { HandsFree } from '../../components/HandsFree';
 import { StepTimer } from '../../components/StepTimer';
 import { Text } from '../../components/ui';
 import { trackUse } from '../../lib/analytics';
-import { useGuideVoice } from '../../lib/guide-voice';
+import { rememberVoice, useGuideVoice, voiceWanted } from '../../lib/guide-voice';
 import { findHazard } from '../../lib/hazards';
 import { findQuickHelp } from '../../lib/quick-help';
 import { SHOW_ME, stepWords } from '../../lib/show-me';
@@ -38,7 +38,7 @@ export default function ShowMe() {
   const steps = SHOW_ME[id ?? ''];
   const [at, setAt] = useState(0);
   const [tick, setTick] = useState(0);
-  const [voice, setVoice] = useState(true);
+  const [voice, setVoice] = useState(voiceWanted);
   const step = steps?.[at];
   const voiceOn = useRef(voice);
   voiceOn.current = voice;
@@ -129,7 +129,10 @@ export default function ShowMe() {
         </View>
       </View>
       <Pressable
-        onPress={() => setVoice((v) => !v)}
+        onPress={() => {
+          setVoice(!voice);
+          rememberVoice(!voice);
+        }}
         hitSlop={12}
         accessibilityLabel={voice ? 'Turn the voice off' : 'Turn the voice on'}
         style={[s.round, { backgroundColor: voice ? t.accent : t.card }]}
