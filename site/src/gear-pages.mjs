@@ -111,8 +111,8 @@ export const GEAR_CALC = {
     </form>`,
 };
 
-const MRE_LOCK = ['A prep list sized for your household', 'How to make water safe, store it and find more', 'Offline maps and a compass, with walking directions to shelters and hospitals', 'Tick supplies off as you go, saved on your phone'];
-const GEN_LOCK = ['Generator safety, step by step, with pictures', 'How to store fuel and spot bad fuel', 'What to do the moment the power goes out', 'Offline maps and a compass, with walking directions to hospitals and shelters'];
+const MRE_LOCK = ['A prep list sized for your household', 'How to make water safe, store it and find more', 'Offline maps with walking directions, plus an arrow to the closest hospital', 'Tick supplies off as you go, saved on your phone'];
+const GEN_LOCK = ['Generator safety, step by step, with pictures', 'How to store fuel and spot bad fuel', 'What to do the moment the power goes out', 'Offline maps with walking directions, plus an arrow to the closest hospital'];
 
 export const GEAR_PAGES = [
   // ---------- MREs ----------
