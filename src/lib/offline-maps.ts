@@ -29,6 +29,8 @@ export type Area = {
   maxZoom: number; // the finest detail downloaded
   state: AreaState;
   percent: number;
+  /** The map this one takes the place of. That one goes once this one is fully saved. */
+  replaces?: string;
 };
 
 let areas: Area[] = [];
@@ -50,7 +52,15 @@ function toArea(p: OfflinePack, percent: number, state: AreaState): Area {
     maxZoom: Number(p.metadata?.maxZoom ?? planDownload(bounds).maxZoom),
     state,
     percent,
+    replaces: p.metadata?.replaces ? String(p.metadata.replaces) : undefined,
   };
+}
+
+/** Swapping maps: the old one stays until the new one is safely on the phone, then goes. */
+function dropReplaced() {
+  for (const a of areas)
+    if (a.state === 'done' && a.replaces && areas.some((x) => x.id === a.replaces))
+      removeArea(a.replaces);
 }
 
 /** Read the list again from the map engine. */
@@ -76,6 +86,7 @@ export async function refreshAreas() {
     areas = next;
     loaded = true;
     emit();
+    dropReplaced();
   } catch {
     // the map engine isn't ready yet; try again next time
   }
@@ -83,9 +94,10 @@ export async function refreshAreas() {
 
 const onProgress = (pack: OfflinePack, status: { percentage: number; state: string }) => {
   const percent = Math.min(100, Math.floor(Number(status.percentage) || 0));
-  if (status.state === 'complete' || percent >= 100)
+  if (status.state === 'complete' || percent >= 100) {
     update(pack.id, { state: 'done', percent: 100 });
-  else update(pack.id, { state: 'downloading', percent });
+    dropReplaced();
+  } else update(pack.id, { state: 'downloading', percent });
 };
 let onStopped: ((area: Area) => void) | null = null;
 const onError = (pack: OfflinePack) => {
@@ -97,7 +109,11 @@ const onError = (pack: OfflinePack) => {
 export const setStoppedHandler = (fn: (area: Area) => void) => (onStopped = fn);
 
 /** Start downloading an area. Resolves once the download has started. */
-export async function downloadArea(bounds: Bounds, name: string, opts: { walk?: boolean } = {}) {
+export async function downloadArea(
+  bounds: Bounds,
+  name: string,
+  opts: { walk?: boolean; replaces?: string } = {},
+) {
   const plan = planDownload(bounds);
   const pack = await OfflineManager.createPack(
     {
@@ -105,7 +121,12 @@ export async function downloadArea(bounds: Bounds, name: string, opts: { walk?: 
       bounds,
       minZoom: plan.minZoom,
       maxZoom: plan.maxZoom,
-      metadata: { name, megabytes: plan.megabytes, maxZoom: plan.maxZoom },
+      metadata: {
+        name,
+        megabytes: plan.megabytes,
+        maxZoom: plan.maxZoom,
+        ...(opts.replaces && { replaces: opts.replaces }),
+      },
     },
     onProgress,
     onError,

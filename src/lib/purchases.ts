@@ -540,6 +540,8 @@ export type BuyResult = 'bought' | 'pending' | 'cancelled' | 'failed' | 'offline
 /** Show the App Store / Google Play payment sheet for one plan. */
 export async function buy(key: PlanKey): Promise<BuyResult> {
   if (TEST_MODE) {
+    // In the web preview, `cancelBuy = true` in the console acts out closing the payment sheet.
+    if ((globalThis as { cancelBuy?: boolean }).cancelBuy) return 'cancelled';
     if (key === 'yearly') {
       const days = trialDays();
       setSub(
