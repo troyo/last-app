@@ -49,8 +49,8 @@ const NO_TITLE_BAR = new Set([
 ]);
 
 // Pages that fill the screen edge to edge and keep clear of the camera and clock themselves:
-// the tabs (the phone draws its tab rail over them) and the full-screen maps.
-const WIDE = new Set(['(tabs)', 'map-view', 'map-download']);
+// the tabs (the phone draws its tab rail over them), the full-screen maps and the paywall.
+const WIDE = new Set(['(tabs)', 'map-view', 'map-download', 'paywall']);
 
 export default function RootLayout() {
   const book = useBook();

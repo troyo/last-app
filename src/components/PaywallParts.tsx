@@ -3,13 +3,22 @@
 // sheet, and the page right after starting. The screen itself is src/app/paywall.tsx and the
 // rules for when each one shows are in src/lib/paywall.ts.
 import { ReactNode, useState } from 'react';
-import { Image, ImageSourcePropType, Pressable, StyleSheet, View } from 'react-native';
+import {
+  Image,
+  ImageSourcePropType,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { guideCount } from '../lib/card-tiers';
 import { findItem, itemsForPack, PackId } from '../lib/catalog';
 import type { Bounds } from '../lib/map-areas';
 import { findQuickHelp } from '../lib/quick-help';
 import { SHOW_ME } from '../lib/show-me';
+import { useTextScale } from '../lib/text-scale';
 import { useTheme } from '../lib/theme';
 import { AreaPreview } from './maps/AreaPreview';
 import { AppIcon, IconName, Text } from './ui';
@@ -49,6 +58,11 @@ export function PlanCards(p: {
   );
 }
 
+/** How much larger than normal text is drawn: the app's own size times the iPhone's (capped). */
+function useBig() {
+  return useTextScale() * Math.min(useWindowDimensions().fontScale, 1.25);
+}
+
 function PlanCard(p: {
   on: boolean;
   onPress: () => void;
@@ -58,13 +72,19 @@ function PlanCard(p: {
   note: string;
 }) {
   const t = useTheme();
+  const big = useBig();
   return (
     <Pressable
       onPress={p.onPress}
       accessibilityRole="radio"
       accessibilityState={{ selected: p.on }}
       accessibilityLabel={`${p.name}, ${p.price} ${p.note}. ${p.badge}`}
-      style={[s.plan, { backgroundColor: t.card, borderColor: p.on ? t.accent : t.border }]}
+      style={[
+        s.plan,
+        // A taller badge hangs lower, so the name moves down with it.
+        { paddingTop: 15 + (big - 1) * 22 },
+        { backgroundColor: t.card, borderColor: p.on ? t.accent : t.border },
+      ]}
     >
       <View style={s.badgeHold}>
         <View style={[s.badge, { backgroundColor: p.on ? t.accent : t.soft }]}>
@@ -85,7 +105,9 @@ function PlanCard(p: {
       >
         {p.price}
       </Text>
-      <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>{p.note}</Text>
+      <Text style={{ color: t.text, fontSize: 15, lineHeight: 20, textAlign: 'center' }}>
+        {p.note}
+      </Text>
     </Pressable>
   );
 }
@@ -99,7 +121,7 @@ const count = (pack: PackId, topics: string[]) =>
 const GAPS: [string, string[]][] = [
   ['First aid', ['first-aid']],
   ['Safe water', ['water']],
-  ['Food and growing', ['food', 'grow']],
+  ['Food & growing', ['food', 'grow']],
 ];
 
 /** What they have for free next to what Unlimited adds, on the topics that matter most. */
@@ -110,14 +132,18 @@ export function GapTable({ tight }: { tight?: boolean }) {
     ['Offline maps', '1', 'No limit'],
   ];
   const row = [s.row, tight && { paddingVertical: 5 }];
+  // The columns grow with the text, so "Unlimited" never breaks in two.
+  const big = useBig();
+  const freeCol = [s.free, { width: (tight ? 44 : 52) * big }];
+  const fullCol = [s.full, { width: (tight ? 84 : 92) * big }];
   const line = { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.border };
   const cell = { color: t.text, fontSize: 16, lineHeight: 21 };
   return (
     <Panel>
       <View style={row}>
         <Text style={[cell, s.name, s.bold]}>What you get</Text>
-        <Text style={[cell, s.free, s.bold]}>Free</Text>
-        <Text style={[cell, s.full, { color: t.accent }]}>Unlimited</Text>
+        <Text style={[cell, freeCol, s.bold]}>Free</Text>
+        <Text style={[cell, fullCol, { color: t.accent }]}>Unlimited</Text>
       </View>
       {rows.map(([name, free, full]) => (
         <View
@@ -127,8 +153,8 @@ export function GapTable({ tight }: { tight?: boolean }) {
           accessibilityLabel={`${name}: ${free} free, ${full} with Unlimited`}
         >
           <Text style={[cell, s.name]}>{name}</Text>
-          <Text style={[cell, s.free]}>{free}</Text>
-          <Text style={[cell, s.full, { color: t.accent }]}>{full}</Text>
+          <Text style={[cell, freeCol]}>{free}</Text>
+          <Text style={[cell, fullCol, { color: t.accent }]}>{full}</Text>
         </View>
       ))}
     </Panel>
@@ -147,8 +173,9 @@ function Line(p: {
   color?: string;
   text: string;
   first?: boolean;
-  /** Cut the text at one line (the locked steps). */
+  /** Cut the text at one line. */
   cut?: boolean;
+  tight?: boolean;
 }) {
   const t = useTheme();
   return (
@@ -156,6 +183,7 @@ function Line(p: {
       style={[
         s.row,
         { gap: 10 },
+        p.tight && { paddingVertical: 5 },
         !p.first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.border },
       ]}
     >
@@ -197,7 +225,16 @@ export function lockedGuide(id?: string): LockedGuide | null {
 }
 
 /** Step 1 is theirs. The next two show with a lock, and the last line counts the rest. */
-export function GuideSteps({ guide, extra }: { guide: LockedGuide; extra: number }) {
+export function GuideSteps({
+  guide,
+  extra,
+  tight,
+}: {
+  guide: LockedGuide;
+  extra: number;
+  /** A small screen: the locked steps keep to one line. */
+  tight?: boolean;
+}) {
   const t = useTheme();
   const others = `${Math.max(extra - 1, 0).toLocaleString()} more guides`;
   if (guide.steps.length < 2)
@@ -213,7 +250,7 @@ export function GuideSteps({ guide, extra }: { guide: LockedGuide; extra: number
     <Panel>
       <Line icon="check-circle" text={guide.steps[0]} first />
       {guide.steps.slice(1, 3).map((step) => (
-        <Line key={step} icon="lock" color={t.text} text={step} cut />
+        <Line key={step} icon="lock" color={t.text} text={step} cut={tight} />
       ))}
       <Line
         icon="plus-circle"
@@ -228,25 +265,44 @@ export function GuideSteps({ guide, extra }: { guide: LockedGuide; extra: number
 type MapTile = { title: string; bounds: Bounds };
 
 /** The map they have and the one they just picked, side by side. */
-export function MapPair({ have, want }: { have?: MapTile; want: MapTile }) {
+export function MapPair({
+  have,
+  want,
+  small,
+}: {
+  have?: MapTile;
+  want: MapTile;
+  /** Shorter pictures, for the smallest screens. */
+  small?: boolean;
+}) {
   const [width, setWidth] = useState(0);
   const tile = Math.floor((width - 10) / 2);
   return (
     <View
-      style={{ flexDirection: 'row', gap: 10, minHeight: 160 }}
+      style={{ flexDirection: 'row', gap: 10, minHeight: small ? 126 : 160 }}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
     >
       {tile > 0 && (
         <>
-          {have && <Tile map={have} width={tile} />}
-          <Tile map={want} width={have ? tile : width} picked />
+          {have && <Tile map={have} width={tile} height={small ? 70 : 104} />}
+          <Tile map={want} width={have ? tile : width} height={small ? 70 : 104} picked />
         </>
       )}
     </View>
   );
 }
 
-function Tile({ map, width, picked }: { map: MapTile; width: number; picked?: boolean }) {
+function Tile({
+  map,
+  width,
+  height,
+  picked,
+}: {
+  map: MapTile;
+  width: number;
+  height: number;
+  picked?: boolean;
+}) {
   const t = useTheme();
   const edge = 2.5;
   return (
@@ -257,7 +313,7 @@ function Tile({ map, width, picked }: { map: MapTile; width: number; picked?: bo
         { borderColor: picked ? t.accent : t.border },
       ]}
     >
-      <AreaPreview bounds={map.bounds} height={104} width={width - edge * 2} unsaved={picked} />
+      <AreaPreview bounds={map.bounds} height={height} width={width - edge * 2} unsaved={picked} />
       <View style={{ paddingHorizontal: 11, paddingVertical: 8, gap: 1 }}>
         <Text style={{ color: t.text, fontSize: 16, fontWeight: '800' }} numberOfLines={1}>
           {map.title}
@@ -275,12 +331,16 @@ function Tile({ map, width, picked }: { map: MapTile; width: number; picked?: bo
   );
 }
 
-export function MapGets({ total }: { total: number }) {
+export function MapGets({ total, tight }: { total: number; tight?: boolean }) {
   return (
     <Panel>
-      <Line icon="walk" text="Walking directions with no signal" first />
-      <Line icon="hospital-box" text="Hospitals and shelters marked" />
-      <Line icon="book-open-page-variant" text={`All ${total.toLocaleString()} guides too`} />
+      <Line tight={tight} icon="walk" text="Walking directions with no signal" first />
+      <Line tight={tight} icon="hospital-box" text="Hospitals and shelters marked" />
+      <Line
+        tight={tight}
+        icon="book-open-page-variant"
+        text={`All ${total.toLocaleString()} guides too`}
+      />
     </Panel>
   );
 }
@@ -327,36 +387,58 @@ export function CancelSheet(p: {
         onPress={p.onClose}
         accessibilityLabel="Close"
       />
-      <View style={[s.sheet, { backgroundColor: t.solid, paddingBottom: insets.bottom + 12 }]}>
-        <Text style={[s.h, { color: t.text }]}>You weren’t charged</Text>
-        <Text style={[s.lead, { color: t.text }]}>Would one of these suit you better?</Text>
-        {[other, p.tried].map((plan) => (
-          <Choice
-            key={plan}
-            {...options[plan]}
-            on={picked === plan}
-            role="radio"
-            onPress={() => setPicked(plan)}
-          />
-        ))}
-        <Pressable
-          onPress={() => p.onBuy(picked)}
-          disabled={p.busy}
-          accessibilityRole="button"
-          style={({ pressed }) => [
-            s.cta,
-            { backgroundColor: t.accent },
-            (pressed || p.busy) && { opacity: p.busy ? 0.45 : 0.85 },
+      <View
+        style={[
+          s.sheet,
+          {
+            backgroundColor: t.solid,
+            maxWidth: 560 + insets.left + insets.right,
+          },
+        ]}
+      >
+        {/* Only scrolls when the text is set very large or the phone is held sideways. */}
+        <ScrollView
+          alwaysBounceVertical={false}
+          contentContainerStyle={[
+            s.sheetIn,
+            {
+              paddingBottom: insets.bottom + 12,
+              // Clear of the clock and camera column down the side of a closed Duo.
+              paddingLeft: insets.left + 20,
+              paddingRight: insets.right + 20,
+            },
           ]}
         >
-          <Text style={{ color: t.accentText, fontSize: 18, fontWeight: '800' }}>
-            {picked === 'lifetime' ? `Get Lifetime · ${p.lifetime}` : p.yearlyCta}
+          <Text style={[s.h, { color: t.text }]}>You weren’t charged</Text>
+          <Text style={[s.lead, { color: t.text }]}>Would one of these suit you better?</Text>
+          {[other, p.tried].map((plan) => (
+            <Choice
+              key={plan}
+              {...options[plan]}
+              on={picked === plan}
+              role="radio"
+              onPress={() => setPicked(plan)}
+            />
+          ))}
+          <Pressable
+            onPress={() => p.onBuy(picked)}
+            disabled={p.busy}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              s.cta,
+              { backgroundColor: t.accent },
+              (pressed || p.busy) && { opacity: p.busy ? 0.45 : 0.85 },
+            ]}
+          >
+            <Text style={{ color: t.accentText, fontSize: 18, fontWeight: '800' }}>
+              {picked === 'lifetime' ? `Get Lifetime · ${p.lifetime}` : p.yearlyCta}
+            </Text>
+          </Pressable>
+          <Text style={{ color: t.text, fontSize: 15, lineHeight: 20, textAlign: 'center' }}>
+            {picked === 'lifetime' ? 'One payment. No subscription.' : p.yearlyUnder}
           </Text>
-        </Pressable>
-        <Text style={{ color: t.text, fontSize: 15, lineHeight: 20, textAlign: 'center' }}>
-          {picked === 'lifetime' ? 'One payment. No subscription.' : p.yearlyUnder}
-        </Text>
-        <Quiet label="Keep the free guides" onPress={p.onKeepFree} />
+          <Quiet label="Keep the free guides" onPress={p.onKeepFree} />
+        </ScrollView>
       </View>
     </View>
   );
@@ -422,59 +504,83 @@ export function Started(p: {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const more = guideCount('large') - guideCount('small');
+  const { width, height } = useWindowDimensions();
+  // Open Duo, or a closed one held sideways: the picture on the left, what to do on the right.
+  const wide = width >= 640 && width > height;
+  const short = height < 560;
+  const sides = {
+    paddingLeft: (wide ? 0 : insets.left) + 18,
+    paddingRight: insets.right + 18,
+    ...(short && { paddingTop: 6, gap: 7 }),
+  };
   return (
-    <View style={{ flex: 1, backgroundColor: t.solid }}>
-      <Image source={CABIN} style={[s.hero, s.startedHero]} resizeMode="cover" />
-      <View style={s.started}>
-        <Text style={[s.h, { color: t.text }]}>You’re in.{'\n'}Now make it work offline.</Text>
-        <Choice
-          icon={p.saved ? 'check-circle' : 'download'}
-          title={p.saved ? 'Your library is saved' : 'Save the whole library'}
-          body={
-            p.saved
-              ? `All ${guideCount('large').toLocaleString()} guides are on this phone.`
-              : `${more.toLocaleString()} more, best on Wi‑Fi`
-          }
-          on={!p.saved}
-          role="button"
-          onPress={p.saved ? undefined : p.onLibrary}
-        />
-        {p.mapTitle ? (
-          <Choice
-            icon="check-circle"
-            title={`Saving ${p.mapTitle}`}
-            body="Your map is on its way."
-          />
-        ) : (
-          <Choice
-            icon="map-marker-plus"
-            title="Save the places you go"
-            body="Work, school and family"
-            role="button"
-            onPress={p.onMaps}
-          />
-        )}
-        <Choice
-          icon="airplane"
-          title="Test it in Airplane Mode"
-          body="Open any guide and see it work"
-        />
-      </View>
-      <View style={[s.startedFoot, { paddingBottom: insets.bottom + 12 }]}>
-        <Pressable
-          onPress={p.saved ? p.onLater : p.onLibrary}
-          accessibilityRole="button"
-          style={({ pressed }) => [
-            s.cta,
-            { backgroundColor: t.accent },
-            pressed && { opacity: 0.85 },
-          ]}
+    <View style={{ flex: 1, backgroundColor: t.solid, flexDirection: wide ? 'row' : 'column' }}>
+      <Image
+        source={CABIN}
+        style={
+          wide
+            ? { width: short ? '26%' : '50%', height: '100%' }
+            : [s.hero, s.startedHero, width < 350 && { minHeight: 0 }]
+        }
+        resizeMode="cover"
+      />
+      <View style={wide ? { flex: 1, paddingTop: insets.top } : s.startedPage}>
+        <ScrollView
+          alwaysBounceVertical={false}
+          showsVerticalScrollIndicator={false}
+          style={wide ? { flex: 1 } : { flexGrow: 1, flexShrink: 1 }}
+          contentContainerStyle={[s.started, sides, wide && s.startedWide]}
         >
-          <Text style={{ color: t.accentText, fontSize: 18, fontWeight: '800' }}>
-            {p.saved ? 'Done' : 'Save my library'}
-          </Text>
-        </Pressable>
-        {!p.saved && <Quiet label="Do this later" onPress={p.onLater} />}
+          <Text style={[s.h, { color: t.text }]}>You’re in.{'\n'}Now make it work offline.</Text>
+          <Choice
+            icon={p.saved ? 'check-circle' : 'download'}
+            title={p.saved ? 'Your library is saved' : 'Save the whole library'}
+            body={
+              p.saved
+                ? `All ${guideCount('large').toLocaleString()} guides are on this phone.`
+                : `${more.toLocaleString()} more, best on Wi‑Fi`
+            }
+            on={!p.saved}
+            role="button"
+            onPress={p.saved ? undefined : p.onLibrary}
+          />
+          {p.mapTitle ? (
+            <Choice
+              icon="check-circle"
+              title={`Saving ${p.mapTitle}`}
+              body="Your map is on its way."
+            />
+          ) : (
+            <Choice
+              icon="map-marker-plus"
+              title="Save the places you go"
+              body="Work, school and family"
+              role="button"
+              onPress={p.onMaps}
+            />
+          )}
+          <Choice
+            icon="airplane"
+            title="Test it in Airplane Mode"
+            body="Open any guide and see it work"
+          />
+        </ScrollView>
+        <View style={[s.startedFoot, sides, { paddingBottom: insets.bottom + 12 }]}>
+          <Pressable
+            onPress={p.saved ? p.onLater : p.onLibrary}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              s.cta,
+              { backgroundColor: t.accent },
+              pressed && { opacity: 0.85 },
+            ]}
+          >
+            <Text style={{ color: t.accentText, fontSize: 18, fontWeight: '800' }}>
+              {p.saved ? 'Done' : 'Save my library'}
+            </Text>
+          </Pressable>
+          {!p.saved && <Quiet label="Do this later" onPress={p.onLater} />}
+        </View>
       </View>
     </View>
   );
@@ -488,31 +594,29 @@ const s = StyleSheet.create({
     alignItems: 'center',
     borderRadius: 20,
     borderWidth: 2.5,
-    paddingTop: 15,
     paddingBottom: 9,
-    paddingHorizontal: 8,
+    paddingHorizontal: 4,
   },
   badgeHold: { position: 'absolute', top: -14, left: 0, right: 0, alignItems: 'center' },
   badge: { paddingHorizontal: 11, paddingVertical: 2, borderRadius: 999 },
   panel: { borderWidth: 1, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 3 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8 },
   name: { flex: 1, fontWeight: '600' },
-  free: { width: 52, textAlign: 'center' },
-  full: { width: 92, textAlign: 'center', fontWeight: '800' },
+  free: { textAlign: 'center' },
+  full: { textAlign: 'center', fontWeight: '800' },
   bold: { fontWeight: '800' },
   tile: { borderRadius: 20, overflow: 'hidden' },
   over: { justifyContent: 'flex-end', zIndex: 5 },
   dim: { backgroundColor: 'rgba(6,20,16,0.55)' },
   sheet: {
     width: '100%',
-    maxWidth: 560,
+    maxHeight: '96%',
     alignSelf: 'center',
     borderTopLeftRadius: 30,
     borderTopRightRadius: 30,
-    paddingTop: 24,
-    paddingHorizontal: 20,
-    gap: 12,
+    overflow: 'hidden',
   },
+  sheetIn: { paddingTop: 24, paddingHorizontal: 20, gap: 12 },
   h: { fontSize: 26, lineHeight: 31, fontWeight: '800', textAlign: 'center' },
   lead: { fontSize: 16, lineHeight: 22, textAlign: 'center' },
   choice: {
@@ -540,23 +644,22 @@ const s = StyleSheet.create({
   quiet: { alignItems: 'center', paddingVertical: 8 },
   hero: { width: '100%', borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
   // The picture gives up its room first on a small phone.
-  startedHero: { height: 260, minHeight: 90, flexShrink: 1 },
+  startedHero: { height: 260, minHeight: 90, flexShrink: 1000 },
+  startedPage: { flexGrow: 1, flexShrink: 1 },
+  startedWide: { flexGrow: 1, justifyContent: 'center' },
   started: {
-    flexGrow: 1,
-    flexShrink: 0,
     width: '100%',
-    maxWidth: 560,
+    maxWidth: 640,
     alignSelf: 'center',
-    paddingHorizontal: 18,
     paddingTop: 18,
     paddingBottom: 12,
     gap: 12,
   },
   startedFoot: {
     width: '100%',
-    maxWidth: 560,
+    maxWidth: 640,
     alignSelf: 'center',
-    paddingHorizontal: 18,
+    paddingTop: 6,
     gap: 4,
   },
 });
