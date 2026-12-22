@@ -13,23 +13,27 @@ import { say } from '../../components/Floats';
 import { ItemPicture, needTitle, nextNeeds, useNeedSheet } from '../../components/NextUp';
 import { PlanPicture } from '../../components/PlanParts';
 import { Button, Card, ColorIcon, TAB_PAGE, TabPage, Text, Tile } from '../../components/ui';
-import type { Art } from '../../lib/art';
+import { Art, HAZARD_ART } from '../../lib/art';
+import { CALCS } from '../../lib/calc';
 import { progressOf } from '../../lib/checklists';
 import { setWin, Win, winsLeft } from '../../lib/free-wins';
+import { HAZARDS } from '../../lib/hazards';
 import { planAsked } from '../../lib/our-plan';
 import { getProfile } from '../../lib/place';
 import { areasOf, currentStep, unasked } from '../../lib/plan';
 import { daysWords, homeLasts } from '../../lib/supplies';
+import { useTextScale } from '../../lib/text-scale';
 import { useTheme } from '../../lib/theme';
 import { useHop } from '../../lib/way-back';
 
-// My plan, most useful first: what would we do, how long would we last, what can we do today for
-// free, and only then what to buy. Buying goes one step at a time (3 days, 2 weeks, 3 months, a
-// year) so it never looks like a mountain.
-export default function MyPlan() {
+// Prep: everything to do before anything happens. How long would we last, how much do we need, what
+// to buy (one step at a time: 3 days, 2 weeks, 3 months, a year, so it never looks like a
+// mountain), what's free, and what to think through. The route is still called my-plan.
+export default function Prep() {
   const t = useTheme();
   const book = useBook();
-  const narrow = useWindowDimensions().width < 350;
+  const big = useTextScale() > 1.3;
+  const narrow = useWindowDimensions().width < 350 || big;
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   useScrollToTop(scroller);
   const [, bump] = useState(0);
@@ -58,7 +62,6 @@ export default function MyPlan() {
     ? `${profile.people} ${profile.people === 1 ? 'person' : 'people'}${profile.pets ? `, ${profile.pets} ${profile.pets === 1 ? 'pet' : 'pets'}` : ''}`
     : '';
 
-  const fit = (['help', 'off'] as const).filter((x) => !planAsked(x));
   const lasts = homeLasts();
   const wins = winsLeft().slice(0, 3);
   const winDone = (w: Win) => {
@@ -73,121 +76,76 @@ export default function MyPlan() {
   const word = (words: string) => (
     <Text style={{ color: t.accent, fontSize: 16, fontWeight: '800' }}>{words}</Text>
   );
+  const stat = (name: string, days: number, art: Art) => (
+    <View key={name} accessible style={s.stat}>
+      {!narrow && <ColorIcon name={art} size={50} />}
+      <View style={{ flex: 1 }}>
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={{ color: t.text, fontSize: 24, fontWeight: '800', lineHeight: 30 }}
+        >
+          {days ? daysWords(days) : 'None'}
+        </Text>
+        <Text style={{ color: t.text, fontSize: 16, lineHeight: 21 }}>{name}</Text>
+      </View>
+    </View>
+  );
   const first = (
     <>
       <Card style={s.hero}>
         <PlanPicture />
         <View style={s.heroWords}>
           <Text accessibilityRole="header" style={[s.big, { color: t.text }]}>
-            {'Grid down tonight?\nHere’s what to do.'}
+            {lasts.counted ? 'How long you’d last' : 'How long would you last?'}
           </Text>
-          <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>
-            Stay or leave, the first hour, the first night and what to grab. It works with no power
-            and no phones.
-          </Text>
+          {lasts.counted ? (
+            <>
+              <View style={{ flexDirection: 'row', gap: 12, paddingVertical: 4 }}>
+                {stat('Water', lasts.water, 'jug')}
+                {stat('Food', lasts.food, 'cans')}
+              </View>
+              {!!lasts.mark && (
+                <Text style={{ color: t.text, fontSize: 17, fontWeight: '600', lineHeight: 24 }}>
+                  {lasts.short === 'water'
+                    ? `Water runs out first. ${lasts.gallons} more ${lasts.gallons === 1 ? 'gallon' : 'gallons'} gets you to ${daysWords(lasts.mark).toLowerCase()}.`
+                    : `Food runs out first. Aim for ${daysWords(lasts.mark).toLowerCase()} next.`}
+                </Text>
+              )}
+            </>
+          ) : (
+            <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>
+              Count your water and food once, and we’ll turn it into days.
+            </Text>
+          )}
           <Button
-            label="Open the plan"
-            onPress={() => router.push('/our-plan')}
-            style={{ marginTop: 8 }}
+            label={lasts.counted ? 'Count again' : 'Count what I have'}
+            kind={lasts.counted ? 'secondary' : 'primary'}
+            onPress={() => router.push('/count')}
+            style={{ marginTop: 6 }}
           />
         </View>
       </Card>
-      {fit.length > 0 && (
-        <>
-          <Heading>Make it fit your home</Heading>
-          <Rows>
-            {fit.includes('help') && (
-              <Row
-                art="bottle"
-                title="Who needs extra help?"
-                sub="Babies, older people, medicine"
-                end={word('Add')}
-                onPress={() => router.push('/plan-make?only=help')}
-              />
-            )}
-            {fit.includes('off') && (
-              <Row
-                art="valve"
-                title="Where do things shut off?"
-                sub="Water, power and gas"
-                end={word('Add')}
-                onPress={() => router.push('/plan-make?only=off')}
-              />
-            )}
-          </Rows>
-        </>
-      )}
-
-      <Heading action={lasts.counted ? 'Change' : undefined} onAction={() => router.push('/count')}>
-        {lasts.counted ? 'How long you’d last' : 'How long would you last?'}
-      </Heading>
-      {lasts.counted ? (
-        <Card onPress={() => router.push('/count')} style={{ gap: 14, paddingVertical: 16 }}>
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            {(
-              [
-                ['Water', lasts.water, 'jug'],
-                ['Food', lasts.food, 'cans'],
-              ] as [string, number, Art][]
-            ).map(([name, days, art]) => (
-              <View key={name} accessible style={s.stat}>
-                {!narrow && <ColorIcon name={art} size={50} />}
-                <View style={{ flex: 1 }}>
-                  <Text
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                    style={{ color: t.text, fontSize: 24, fontWeight: '800', lineHeight: 30 }}
-                  >
-                    {days ? daysWords(days) : 'None'}
-                  </Text>
-                  <Text style={{ color: t.text, fontSize: 16, lineHeight: 21 }}>{name}</Text>
-                </View>
-              </View>
-            ))}
-          </View>
-          {!!lasts.mark && (
-            <Text style={{ color: t.text, fontSize: 17, fontWeight: '600', lineHeight: 24 }}>
-              {lasts.short === 'water'
-                ? `Water runs out first. ${lasts.gallons} more ${lasts.gallons === 1 ? 'gallon' : 'gallons'} gets you to ${daysWords(lasts.mark).toLowerCase()}.`
-                : `Food runs out first. Aim for ${daysWords(lasts.mark).toLowerCase()} next.`}
-            </Text>
-          )}
-        </Card>
-      ) : (
-        <Rows>
-          <Row
-            art="jug"
-            title="Count your water and food"
-            sub="A rough guess is fine. 1 minute"
-            onPress={() => router.push('/count')}
+      <Heading>How much do you need?</Heading>
+      <Tiles>
+        {CALCS.map((c) => (
+          <Tile
+            key={c.id}
+            small
+            art={c.art}
+            title={c.short}
+            label={c.title}
+            onPress={() => router.push(`/calc/${c.id}`)}
           />
-        </Rows>
-      )}
-
-      {wins.length > 0 && (
-        <>
-          <Heading>Free, and done in minutes</Heading>
-          <Rows>
-            {wins.map((w) => (
-              <Row
-                key={w.id}
-                art={w.art}
-                title={w.title}
-                sub={w.time}
-                onPress={() => {
-                  setWinShown(w);
-                  setWinOpen(true);
-                }}
-              />
-            ))}
-          </Rows>
-        </>
-      )}
-    </>
-  );
-  const rest = (
-    <>
-      <Heading>{left ? `Get ready for ${step.title}` : 'Ready for a year'}</Heading>
+        ))}
+        <Tile
+          small
+          art="calendar"
+          title="How long I’d last"
+          onPress={() => router.push('/count')}
+        />
+      </Tiles>
+      <Heading>{left ? `What to buy for ${step.title}` : 'Ready for a year'}</Heading>
       {toAsk > 0 ? (
         <Rows>
           <Row
@@ -243,22 +201,95 @@ export default function MyPlan() {
           />
         ))}
       </Tiles>
+    </>
+  );
+  const hazards = HAZARDS.filter((h) => profile?.hazards.includes(h.id));
+  const rest = (
+    <>
+      {wins.length > 0 && (
+        <>
+          <Heading>Free, and done in minutes</Heading>
+          <Rows>
+            {wins.map((w) => (
+              <Row
+                key={w.id}
+                art={w.art}
+                title={w.title}
+                sub={w.time}
+                onPress={() => {
+                  setWinShown(w);
+                  setWinOpen(true);
+                }}
+              />
+            ))}
+          </Rows>
+        </>
+      )}
+      {hazards.length > 0 && profile && (
+        <>
+          <Heading action="Change" onAction={() => router.push('/home-edit?what=place')}>
+            {profile.state ? `What can happen in ${profile.place}` : 'What can happen near you'}
+          </Heading>
+          <Tiles across={hazards.length === 2 || hazards.length === 4 ? 2 : 3}>
+            {hazards.map((h) => (
+              <Tile
+                key={h.id}
+                small
+                art={HAZARD_ART[h.id]}
+                title={h.title}
+                onPress={() => router.push(`/hazard/${h.id}`)}
+              />
+            ))}
+          </Tiles>
+          {!!local && (
+            <Rows>
+              <Row
+                art="where"
+                title={`Extra things for ${profile.place}`}
+                sub={toGet(local.left)}
+                onPress={() => openArea('place')}
+              />
+            </Rows>
+          )}
+        </>
+      )}
+      <Heading>Think it through now</Heading>
       <Rows>
-        {local && profile && (
-          <Row
-            art="where"
-            title={`Extra for ${profile.place}`}
-            sub={toGet(local.left)}
-            onPress={() => openArea('place')}
-          />
-        )}
+        <Row
+          art="leave"
+          title="Stay or leave?"
+          sub="How to decide, and what to grab"
+          onPress={() => router.push('/our-plan')}
+        />
+        <Row
+          art="valve"
+          title="Where do things shut off?"
+          sub={planAsked('off') ? 'Water, power and gas. Saved' : 'Water, power and gas'}
+          end={word(planAsked('off') ? 'Change' : 'Add')}
+          onPress={() => router.push('/plan-make?only=off')}
+        />
+        <Row
+          art="bottle"
+          title="Who needs extra help?"
+          sub="Babies, older people, medicine"
+          end={word(planAsked('help') ? 'Change' : 'Add')}
+          onPress={() => router.push('/plan-make?only=help')}
+        />
         <Row
           art="family"
           title={profile ? who : 'Who lives with you?'}
           sub={profile ? 'Amounts fit your home' : 'So the amounts fit your home'}
           end={word(profile ? 'Change' : 'Add')}
-          onPress={() => router.push(profile ? '/place?only=home' : '/place')}
+          onPress={() => router.push(profile ? '/home-edit?what=people' : '/place')}
         />
+        {!!profile?.pets && (
+          <Row
+            art="pets"
+            title="Get your pets ready"
+            sub="Food, water and a way to carry them"
+            onPress={() => router.push('/help/pets')}
+          />
+        )}
       </Rows>
       <Heading>If it lasts for months</Heading>
       <Rows>
@@ -306,7 +337,7 @@ export default function MyPlan() {
   const head = (
     <TabHead
       path="/my-plan"
-      title="My plan"
+      title="Prep"
       right={
         <RoundButton
           icon="settings-sharp"

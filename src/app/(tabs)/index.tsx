@@ -323,7 +323,10 @@ export default function Home() {
         </View>
       )}
       <View style={s.group}>
-        <Heading action={profile ? 'Change' : undefined} onAction={() => router.push('/place')}>
+        <Heading
+          action={profile ? 'Change' : undefined}
+          onAction={() => router.push('/home-edit?what=place')}
+        >
           {profile ? `Likely in ${profile.place}` : 'Likely where you live'}
         </Heading>
         {hazards.length > 0 ? (

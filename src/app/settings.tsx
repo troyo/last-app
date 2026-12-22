@@ -15,7 +15,7 @@ import { SUPPORT_FORM_KEY } from '../lib/config';
 import { useLibrary } from '../lib/LibraryContext';
 import { invitesOn } from '../lib/paywall';
 import { getProfile, GOALS } from '../lib/place';
-import { getTextScale, TEXT_SCALES, useTextScale } from '../lib/text-scale';
+import { TEXT_SCALES, useTextSize } from '../lib/text-scale';
 import { useNight, useTheme } from '../lib/theme';
 import { topicPicture } from '../lib/topic-pictures';
 
@@ -24,7 +24,7 @@ export default function Settings() {
   const t = useTheme();
   const book = useBook();
   const night = useNight();
-  useTextScale(); // redraw when the size changes
+  const size = useTextSize();
   // An answer may have changed on the page we just came back from.
   const [, refresh] = useState(0);
   useFocusEffect(useCallback(() => refresh((n) => n + 1), []));
@@ -48,7 +48,7 @@ export default function Settings() {
               title="Where I live"
               sub={`${profile.place[0].toUpperCase()}${profile.place.slice(1)}`}
               end={change}
-              onPress={go('/place')}
+              onPress={go('/home-edit?what=place')}
             />
             <Row
               art="family"
@@ -58,14 +58,14 @@ export default function Settings() {
                 (profile.pets ? `, ${count(profile.pets, 'pet', 'pets')}` : '')
               }
               end={change}
-              onPress={go('/place?only=home')}
+              onPress={go('/home-edit?what=people')}
             />
             <Row
               art="calendar"
               title="Getting ready for"
               sub={profile.goal ? GOALS[profile.goal].title : 'Not set yet'}
               end={change}
-              onPress={go('/place?only=goal')}
+              onPress={go('/home-edit?what=goal')}
             />
           </Rows>
         </>
@@ -98,7 +98,7 @@ export default function Settings() {
         <Row
           art="letters"
           title="Text size"
-          sub={TEXT_SCALES[getTextScale()].name}
+          sub={TEXT_SCALES[size].name}
           onPress={go('/text-size')}
         />
         <Row
@@ -152,8 +152,8 @@ export default function Settings() {
       <Rows>
         <Row
           art="gift"
-          title={invitesOn() ? 'Invite friends' : 'Have a code?'}
-          sub={invitesOn() ? 'Get a free month for each friend' : 'Use it here'}
+          title={invitesOn() ? 'Invite friends' : 'Share, or use a code'}
+          sub={invitesOn() ? 'Get a free month for each friend' : 'Send the app, or type a code'}
           onPress={go('/give')}
         />
       </Rows>

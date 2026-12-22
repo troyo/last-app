@@ -6,9 +6,9 @@ export function OurPlanRow() {
   return (
     <Rows>
       <Row
-        art="list"
-        title="If the grid goes down"
-        sub="What to do, in order"
+        art="leave"
+        title="Stay or leave?"
+        sub="How to decide, and what to do first"
         onPress={() => router.push('/our-plan')}
       />
     </Rows>

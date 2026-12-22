@@ -1,27 +1,136 @@
 import Constants from 'expo-constants';
-import { ComponentRef, useRef, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { Spread } from '../components/Book';
-import { Button, Card, IconTile, Text } from '../components/ui';
+import { Ionicons } from '@expo/vector-icons';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { ComponentRef, ReactNode, useRef, useState } from 'react';
+import {
+  Alert,
+  Linking,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
+import { Choice, FLOAT_BAR, FloatBar, Heading, Row, Rows } from '../components/blocks';
+import { KeyboardPage, useBoxInView } from '../components/KeyboardPage';
+import { Button, Card, ColorIcon, Text } from '../components/ui';
+import type { Art } from '../lib/art';
 import { SUPPORT_FORM_KEY, SUPPORT_FORM_URL } from '../lib/config';
-import { useTier } from '../lib/purchases';
+import { restore, useTier } from '../lib/purchases';
 import { useTheme } from '../lib/theme';
 
-// Contact support: a short form that emails the team. No address is shown anywhere (Troy):
-// the form posts to SUPPORT_FORM_URL, which forwards it to the support inbox.
-// This is the one screen that needs internet, and it says so.
+// Support: the answers people need most, then a short form that emails the team. No address is
+// shown anywhere (Troy): the form posts to SUPPORT_FORM_URL, which forwards it to the inbox.
+// Writing needs internet, and the page says so.
 
 const okEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 
 export default function Support() {
+  const { write } = useLocalSearchParams<{ write?: string }>();
+  return write ? <Write /> : <Fixes />;
+}
+
+const bringBack = async () => {
+  const r = await restore();
+  if (r === 'offline')
+    Alert.alert('No connection', 'This needs internet for a moment. Please try again.');
+  else if (r === 'nothing')
+    Alert.alert('Nothing to restore', 'We couldn’t find an earlier purchase on this account.');
+  else Alert.alert('All set', 'Your purchases are back.');
+};
+
+const FIXES: { art: Art; q: string; a: string; go?: { label: string; press: () => void } }[] = [
+  {
+    art: 'books',
+    q: 'My guides won’t save',
+    a: 'Connect to Wi-Fi, open My library and tap “Finish saving”. It picks up where it stopped, so nothing is lost.',
+    go: { label: 'Open My library', press: () => router.push('/packs') },
+  },
+  {
+    art: 'cash',
+    q: 'I paid, but it’s still locked',
+    a: 'Check that this phone uses the same App Store account you paid with, then bring your purchase back.',
+    go: { label: 'Bring it back', press: bringBack },
+  },
+  {
+    art: 'map',
+    q: 'My map is blank',
+    a: 'Only areas you saved show their streets. Save the area while you have internet and it works with no signal.',
+    go: { label: 'Open Maps', press: () => router.push('/maps') },
+  },
+  {
+    art: 'compass',
+    q: 'The arrow points the wrong way',
+    a: 'Hold the phone flat, step away from cars and metal, and move it slowly in a figure eight.',
+  },
+  {
+    art: 'calendar',
+    q: 'How do I cancel?',
+    a: 'Unlimited is billed by the App Store, so you cancel it there. What you already saved keeps working.',
+    go: {
+      label: 'Open my subscriptions',
+      press: () => {
+        Linking.openURL('https://apps.apple.com/account/subscriptions').catch(() => {});
+      },
+    },
+  },
+];
+
+function Fixes() {
+  const t = useTheme();
+  const [open, setOpen] = useState(-1);
+  return (
+    <ScrollView contentContainerStyle={[s.wrap, { paddingBottom: 40 }]}>
+      <Heading>Quick fixes</Heading>
+      <Rows>
+        {FIXES.map((f, i) => (
+          <View key={f.q}>
+            <Row
+              art={f.art}
+              title={f.q}
+              end={
+                <Ionicons
+                  name={open === i ? 'chevron-up' : 'chevron-down'}
+                  size={22}
+                  color={t.accent}
+                />
+              }
+              onPress={() => setOpen(open === i ? -1 : i)}
+            />
+            {open === i && (
+              <View style={{ gap: 12, paddingBottom: 14 }}>
+                <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>{f.a}</Text>
+                {f.go && <Button label={f.go.label} kind="secondary" onPress={f.go.press} />}
+              </View>
+            )}
+          </View>
+        ))}
+      </Rows>
+      <Heading>Still stuck?</Heading>
+      <Rows>
+        <Row
+          art="chat"
+          title="Write to us"
+          sub="A real person reads every message"
+          onPress={() => router.push('/support?write=1')}
+        />
+      </Rows>
+    </ScrollView>
+  );
+}
+
+const ABOUT = ['Something’s broken', 'I have a question', 'I have an idea'] as const;
+
+function Write() {
   const t = useTheme();
   const tier = useTier();
+  const [about, setAbout] = useState<(typeof ABOUT)[number]>(ABOUT[0]);
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
-  // Keeps the Send button in view while the keyboard is up (it used to sit half under it).
-  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const showSend = () => setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 350);
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const { frame, ...boxes } = useBoxInView(scroller, FLOAT_BAR - 10);
   const ready = okEmail(email) && message.trim().length >= 5 && state !== 'sending';
 
   const send = async () => {
@@ -32,7 +141,7 @@ export default function Support() {
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
           access_key: SUPPORT_FORM_KEY,
-          subject: 'Last App support',
+          subject: `Last App support: ${about}`,
           from_name: 'Last App support form',
           email: email.trim(),
           message: message.trim(),
@@ -47,40 +156,70 @@ export default function Support() {
     }
   };
 
-  const input = [s.input, { color: t.text, borderColor: t.border, backgroundColor: t.solid }];
-
+  const page = (body: ReactNode) => (
+    <>
+      <Stack.Screen options={{ title: 'Write to us' }} />
+      {body}
+    </>
+  );
   if (state === 'sent')
-    return (
-      <ScrollView contentContainerStyle={s.wrap}>
-        <Card style={s.center}>
-          <IconTile name="check-circle" hue="green" size={64} />
-          <Text style={[s.h1, { color: t.text }]}>Message sent</Text>
-          <Text style={[s.body, { color: t.text }]}>
-            Thanks for writing. We’ll answer at {email.trim()}, usually within a couple of days.
+    return page(
+      <View style={{ flex: 1 }}>
+        <View style={[s.wrap, { alignItems: 'center', paddingTop: 60, gap: 14 }]}>
+          <ColorIcon name="chat" size={96} />
+          <Text style={{ color: t.text, fontSize: 28, fontWeight: '800', lineHeight: 34 }}>
+            Message sent
           </Text>
-        </Card>
-      </ScrollView>
+          <Text style={{ color: t.text, fontSize: 18, lineHeight: 26, textAlign: 'center' }}>
+            We’ll answer at {email.trim()}, usually within a couple of days.
+          </Text>
+        </View>
+        <FloatBar label="Done" onPress={() => router.back()} />
+      </View>,
     );
 
-  return (
-    <>
-      <Spread
-        split={3}
-        ref={scroll}
-        contentContainerStyle={s.wrap}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="interactive"
-        automaticallyAdjustKeyboardInsets
-      >
-        <Text style={[s.h1, { color: t.text, textAlign: 'left' }]}>How can we help?</Text>
-        <Text style={[s.body, { color: t.text, textAlign: 'left' }]}>
-          Tell us what’s wrong or what you’d like to see. A real person reads every message.
-        </Text>
-        <View style={{ gap: 6 }}>
-          <Text style={[s.label, { color: t.text }]}>Your email</Text>
+  const input = [s.input, { color: t.text, borderColor: t.border, backgroundColor: t.solid }];
+  return page(
+    <KeyboardPage>
+      <View ref={frame} collapsable={false} style={{ flex: 1 }}>
+        <ScrollView
+          ref={scroller}
+          contentContainerStyle={s.wrap}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+          scrollEventThrottle={16}
+          onScroll={boxes.onScroll}
+        >
+          <Heading>What’s it about?</Heading>
+          <Rows>
+            {ABOUT.map((a) => (
+              <Choice key={a} title={a} on={about === a} onPress={() => setAbout(a)} />
+            ))}
+          </Rows>
+          <Heading>Tell us more</Heading>
+          <TextInput
+            value={message}
+            onChangeText={setMessage}
+            onFocus={boxes.onFocus}
+            placeholder={
+              about === ABOUT[0]
+                ? 'What did you tap, and what happened?'
+                : about === ABOUT[1]
+                  ? 'Your question'
+                  : 'What would help you?'
+            }
+            placeholderTextColor={t.muted}
+            multiline
+            textAlignVertical="top"
+            maxLength={4000}
+            style={[input, s.big]}
+            accessibilityLabel="Your message"
+          />
+          <Heading>Your email</Heading>
           <TextInput
             value={email}
             onChangeText={setEmail}
+            onFocus={boxes.onFocus}
             placeholder="So we can write back"
             placeholderTextColor={t.muted}
             keyboardType="email-address"
@@ -90,53 +229,36 @@ export default function Support() {
             style={input}
             accessibilityLabel="Your email"
           />
-        </View>
-        <View style={{ gap: 6 }}>
-          <Text style={[s.label, { color: t.text }]}>Your message</Text>
-          <TextInput
-            value={message}
-            onChangeText={setMessage}
-            placeholder="What happened, or what do you need?"
-            placeholderTextColor={t.muted}
-            multiline
-            onFocus={showSend}
-            textAlignVertical="top"
-            maxLength={4000}
-            style={[input, s.big]}
-            accessibilityLabel="Your message"
-          />
-        </View>
-        {state === 'failed' && (
-          <Text style={{ color: t.bad, fontSize: 16, fontWeight: '700' }}>
-            That didn’t send. This needs internet for a moment. Check your connection and try again.
+          {state === 'failed' && (
+            <Card>
+              <Text style={{ color: t.bad, fontSize: 17, fontWeight: '700', lineHeight: 24 }}>
+                That didn’t send. Check your internet and try again.
+              </Text>
+            </Card>
+          )}
+          <Text style={{ color: t.text, fontSize: 16, lineHeight: 23 }}>
+            Sending needs internet. We only use your email to answer you.
           </Text>
-        )}
-        <Button
-          label={state === 'sending' ? 'Sending…' : 'Send message'}
+        </ScrollView>
+        <FloatBar
+          label={state === 'sending' ? 'Sending…' : 'Send'}
           onPress={send}
           disabled={!ready}
         />
-        <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
-          Sending needs internet. Your message and email go to our support inbox and are only used
-          to answer you.
-        </Text>
-      </Spread>
-    </>
+      </View>
+    </KeyboardPage>,
   );
 }
 
 const s = StyleSheet.create({
-  wrap: { padding: 18, gap: 14, paddingBottom: 40 },
-  center: { alignItems: 'center', gap: 10, paddingVertical: 28 },
-  h1: { fontSize: 24, fontWeight: '800', textAlign: 'center' },
-  body: { fontSize: 16.5, lineHeight: 23, textAlign: 'center' },
-  label: { fontSize: 16, fontWeight: '800' },
+  wrap: { paddingHorizontal: 18, paddingTop: 0, gap: 12, paddingBottom: FLOAT_BAR + 20 },
   input: {
+    minHeight: 56,
+    borderRadius: 18,
     borderWidth: 1,
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
     fontSize: 17,
   },
-  big: { minHeight: 120, maxHeight: 180 },
+  big: { minHeight: 130 },
 });

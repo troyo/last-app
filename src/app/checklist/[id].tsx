@@ -25,12 +25,12 @@ import { useTheme } from '../../lib/theme';
 import { Book, BookPage, useBook } from '../../components/Book';
 
 // One checklist. Tap a line to tick it; it's remembered on this phone.
-// "Why?" on a line slides up the same panel My plan uses: a picture, why it matters, the way to
+// "Why?" on a line slides up the same panel Prep uses: a picture, why it matters, the way to
 // its guide. Nothing opens inside the list, so every line keeps its size and place.
 export default function ChecklistScreen() {
   const t = useTheme();
   const book = useBook();
-  // From My plan: only one area of the list (water, food...), or only what's still missing.
+  // From Prep: only one area of the list (water, food...), or only what's still missing.
   const { id, area, left } = useLocalSearchParams<{ id: string; area?: string; left?: string }>();
   const [, refresh] = useState(0);
   const { sheet, show } = useNeedSheet(() => refresh((n) => n + 1));
@@ -160,7 +160,10 @@ export default function ChecklistScreen() {
       </Text>
 
       {/* Says who the list was written for, or offers to tailor it. */}
-      <Pressable onPress={() => router.push('/place')} style={[s.fit, { backgroundColor: t.soft }]}>
+      <Pressable
+        onPress={() => router.push('/home-edit?what=people')}
+        style={[s.fit, { backgroundColor: t.soft }]}
+      >
         <Ionicons name="location" size={18} color={t.accent} />
         <Text style={{ color: t.text, fontSize: 15, lineHeight: 21, flex: 1 }}>
           {profile

@@ -63,7 +63,7 @@ function Counter(props: {
   );
 }
 
-// "What do you have right now?" A rough count is fine. My plan turns it into days.
+// "What do you have right now?" A rough count is fine. Prep turns it into days.
 export default function CountPage() {
   const t = useTheme();
   const book = useBook();

@@ -71,7 +71,7 @@ export default function OurPlanPage() {
           onPress={() => router.navigate('/emergency')}
         />
       </Rows>
-      <Heading>Stay or leave?</Heading>
+      <Heading>Then decide</Heading>
       <Card style={{ gap: 10, paddingVertical: 16 }}>
         <Text style={[s.ask, { color: t.text }]}>Leave now if</Text>
         {LEAVE_IF.map((line) => (
@@ -88,9 +88,9 @@ export default function OurPlanPage() {
           </Text>
         </View>
       </Card>
-      <Heading>If you stay: the first hour</Heading>
+      <Heading>If you stay and the power’s out</Heading>
       {steps(firstHour())}
-      <Heading>Tonight, and every day after</Heading>
+      <Heading>Every day after</Heading>
       {steps(daysAfter())}
     </>
   );
@@ -167,7 +167,7 @@ export default function OurPlanPage() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'If the grid goes down' }} />
+      <Stack.Screen options={{ title: 'Stay or leave?' }} />
       {book ? (
         <Book
           left={
