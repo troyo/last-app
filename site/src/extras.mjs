@@ -233,6 +233,7 @@ export const EXTRAS = {
       ['Does boiling remove chemicals?', 'No. Boiling and bleach kill germs. They do not remove chemicals or fuel. Do not drink flood water or water that smells of fuel.'],
       ['What if the water is cloudy?', 'Let it settle, then pour it through a clean cloth or coffee filter before you boil or treat it.'],
       ['Is rainwater safe to drink?', 'Rain you catch yourself in clean pots is the safest wild water, but treat it the same way before drinking.'],
+      ['How do I purify water with bleach?', 'Filter it first if it is cloudy. Add 8 drops of plain 6% bleach per gallon, or 6 drops of 8.25% bleach, and double that for cloudy water. Stir and wait 30 minutes before you drink it.'],
     ],
   },
   'find-water': {
@@ -267,6 +268,8 @@ export const EXTRAS = {
       ['Why should I not sleep on the ground?', 'The cold ground pulls heat out of you faster than the air does. Make a bed of dry leaves, grass or branches at least a hand’s length thick before anything else.'],
       ['Where should I not build a shelter?', 'Under dead trees, below cliffs, on river banks that can flood, in a dry riverbed, or at the very bottom of a valley where water and cold air collect.'],
       ['Can I have a fire inside my shelter?', 'No. Do not burn anything inside a small shelter. Put the fire outside the opening.'],
+      ['How do I build an emergency shelter with a tarp?', 'Tie a line between two trees, hang the tarp over it and weigh down the edges with rocks or logs. A poncho or trash bags work too. Then make a thick bed of leaves under you.'],
+      ['How long before dark should I start building?', 'At least 2 hours. Look for something to improve first, such as a rock overhang, a fallen tree or a thick evergreen, because that is faster than building from nothing.'],
     ],
   },
   signal: {
@@ -360,6 +363,8 @@ export const HAZARD_EXTRAS = {
       ['What is the eye of the storm?', 'The calm in the middle. The sky can clear and the wind can drop, then the wind comes back from the other side. Stay inside until the whole storm has passed.'],
       ['Is tap water safe after a hurricane?', 'Treat it as unsafe until you are told otherwise. Boil it for 1 minute or treat it with plain bleach.'],
       ['What kills people after the storm has passed?', 'Floodwater, generators run indoors or too close to the house, and cleanup injuries. Stay out of floodwater, run generators outside far from windows, and wear boots and gloves.'],
+      ['How do I prepare my house for a hurricane?', 'Cut plywood to fit your windows or fit storm shutters, and bring in anything the wind could throw. Store 2 weeks of water and food, fill the car, and put cash, medicine and papers in one waterproof bag.'],
+      ['How do I stay safe during a hurricane?', 'Stay in an inside room or hallway, away from windows, until the whole storm has passed. If water rises inside, go up, and take a tool that can break through the roof.'],
     ],
   },
   tornado: {
@@ -371,6 +376,8 @@ export const HAZARD_EXTRAS = {
       ['What if I am in a car or outside?', 'Get into a sturdy building if you can. With no shelter, lie flat in a ditch or low spot and cover your head. Do not shelter under a highway bridge, and do not try to outrun it through traffic.'],
       ['Is a mobile home safe in a tornado?', 'No. Find a sturdy building nearby that you can run to, and go as soon as a warning is given.'],
       ['What are the signs a tornado is close?', 'A loud roar like a train, a dark green sky, large hail or a sudden calm.'],
+      ['How do I prepare for a tornado?', 'Pick your safe spot today and practice getting everyone there in under a minute. Keep shoes, a flashlight, a whistle and a helmet for each person in it, and get a battery or hand-crank weather radio.'],
+      ['What should I do right after a tornado?', 'Wait for the roar to pass fully, because another can follow. Put on sturdy shoes, stay away from fallen wires, and get out if you smell gas. Then check on your neighbors.'],
     ],
   },
   earthquake: {
@@ -392,6 +399,8 @@ export const HAZARD_EXTRAS = {
       ['What should I wear when leaving a wildfire?', 'Long cotton or wool clothes, sturdy shoes, and a mask or dry cloth over your nose. Do not wear synthetic clothes, which melt.'],
       ['What if I am trapped by a wildfire in my car?', 'Park in a clear area away from brush, close the windows and vents, and lie on the floor under a wool blanket or coat.'],
       ['Is it safe to go home after a wildfire?', 'Wait until it is fully burned out, because fires flare up again in wind. Watch for smoking stumps and ash pits, wet ash down before sweeping, and do not drink tap water until you know it is clean.'],
+      ['What should be on a wildfire evacuation checklist?', 'Water, masks, medicine, papers and sturdy shoes in a go bag by the door. The car facing out with at least half a tank. As you leave, shut all windows and doors and turn off the gas.'],
+      ['How do I make a wildfire evacuation plan?', 'Know two ways out by car and one on foot, and agree on a meeting place outside the area. Then leave as soon as you see or smell fire close by.'],
     ],
   },
   flood: {
@@ -551,6 +560,7 @@ export const SIT_EXTRAS = {
     intro: 'When someone is hurt, the hardest part is knowing where to start. Check the two things that cannot wait first: bad bleeding, and whether they are awake and breathing. After that, match what you see to a guide below. Each one gives big, plain steps, one action at a time.',
     faq: [
       ['What should I check first when someone is hurt?', 'Bad bleeding and breathing. If blood is flowing, spurting or soaking through, press hard on the wound. If they will not wake up and are not breathing normally, start CPR. Everything else can wait a moment.'],
+      ['What are the basic first aid steps?', 'Stop bad bleeding first by pressing hard on the wound. Next, check that they are awake and breathing, and start CPR if they are not. Then treat what is left, such as burns, cuts and broken bones, and keep them warm.'],
       ['What if I am not sure what is wrong?', 'Go by what you can see: blood, a burn, a limb that looks bent, trouble breathing, hard shivering or someone who is far too hot. Pick the guide that matches. If you can reach 911 or a doctor, do that first.'],
       ['Can I use these guides without internet?', 'On this website you need a connection. In the Last App iPhone app, every guide is saved on the phone and works with no signal, with a picture for each step.'],
     ],
@@ -598,6 +608,7 @@ export const SIT_EXTRAS = {
     intro: 'Leaving early is almost always safer than leaving late. Fire, flood water and traffic all move faster than people expect. If you are told to go, or you see flames, rising water or smell gas, go now. The list below is what to grab, and the guides after it cover the trip itself.',
     faq: [
       ['What should I take if I have to leave fast?', 'Water, medicine, phone and charger, papers and cash, warm clothes and sturdy shoes. Take pets, with their food and a leash or carrier.'],
+      ['How do I make an emergency evacuation plan?', 'Decide where you would go and pick two ways to get there. Agree on a meeting place outside your area, keep a go bag by the door, and keep the car at least half full. Then practice it once with everyone at home.'],
       ['Should I turn off the gas, water and power before I go?', 'Only if there is time and you know how. Do not delay leaving to do it. Leave a note on the door saying where you went and when.'],
       ['Is it safe to drive through flood water?', 'No. Never walk or drive into moving water. Six inches can knock you over and 1 foot can float a car. Take roads you know, and do not drive around road barriers.'],
     ],

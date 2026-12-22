@@ -116,7 +116,17 @@ export const FAQ_ASK = {
     ['How do you treat a burn on a finger or hand?', 'Take off rings right away, because fingers swell. Cool the burn with cool running water for 20 minutes, then cover it loosely with a clean, non-fluffy cloth. If more than one finger is burned, put a dry, clean, non-stick dressing between them so they don’t stick together. Keep the hand raised. Get a burn on the hand looked at by a doctor if you can reach one.'],
   ], src: [{ by: 'MedlinePlus, US National Library of Medicine', title: 'Burns: first aid', url: 'https://medlineplus.gov/ency/article/000030.htm' }] },
   'broken-bone': { first: 'What do you do first for a broken bone or bad sprain?', dont: 'What should you not do with a broken bone?', danger: 'What are the danger signs with a broken bone?' },
-  heat: { first: 'How do you cool someone down fast?', dont: 'What should you not do for someone who is overheating?', danger: 'When is overheating an emergency?' },
+  heat: { first: 'How do you cool someone down fast?', dont: 'What should you not do for someone who is overheating?', danger: 'When is overheating an emergency?', more: [
+    ['What is the difference between heat exhaustion and heat stroke?', 'With heat exhaustion, people sweat heavily, feel weak, dizzy or sick, and have cool, clammy skin. Heat stroke is worse: a very high temperature, hot skin, confusion, slurred speech or passing out. Heat stroke can kill, so cool them right away, give nothing to drink, and do whatever it takes to reach help.'],
+    ['How do you treat heat exhaustion?', 'Move them somewhere cool, loosen their clothes, put cool wet cloths on their skin and give sips of water. If they throw up, get worse, or are no better after 1 hour, they need medical help.'],
+    ['How long does it take to recover from heat exhaustion?', 'Most people need a day or two. Rest and keep drinking for at least 48 hours before hard work or exercise. Heat stroke can take much longer, sometimes weeks or months.'],
+    ['Do fever medicines help with heat stroke?', 'No. Medicine like acetaminophen does not help, because heat stroke is not a fever. Cooling the body is what works.'],
+    ['How do you prevent heat stroke?', 'Drink water through the day, wear loose clothes, do hard jobs in the cooler hours, and take breaks in the shade. Give your body a couple of weeks to get used to the heat.'],
+  ], src: [
+    { by: 'US National Weather Service', title: 'Heat cramps, exhaustion, stroke', url: 'https://www.weather.gov/safety/heat-illness' },
+    { by: 'Cleveland Clinic', title: 'Heat exhaustion', url: 'https://my.clevelandclinic.org/health/diseases/21480-heat-exhaustion' },
+    { by: 'Cleveland Clinic', title: 'Heat stroke', url: 'https://my.clevelandclinic.org/health/diseases/21812-heatstroke' },
+  ] },
   cold: { first: 'What is the first thing to do for hypothermia?', dont: 'What should you not do when warming someone up?', danger: 'When is someone who is too cold in danger?' },
   'snake-bite': { first: 'What should you do first for a snake bite?', dont: 'What should you not do for a snake bite?', danger: 'What are the danger signs after a snake bite?' },
   seizure: { first: 'What do you do when someone has a seizure?', dont: 'What should you not do during a seizure?', danger: 'When is a seizure an emergency?', more: [
@@ -125,6 +135,10 @@ export const FAQ_ASK = {
     ['What should I do after a seizure stops?', 'Keep them on their side, stay with them and check their breathing often. They will be sleepy and confused for a while. No food or drink until they are fully awake.'],
   ] },
   dehydration: { first: 'How do you treat dehydration from diarrhea or vomiting at home?', dont: 'What should you not give someone with diarrhea and vomiting?', danger: 'When is dehydration dangerous?' },
-  wound: { first: 'How do you clean a cut?', dont: 'What should you not put on a cut?', danger: 'What are the signs a cut is infected?' },
+  wound: { first: 'How do you clean a cut?', dont: 'What should you not put on a cut?', danger: 'What are the signs a cut is infected?', more: [
+    ['How do you disinfect a wound at home?', 'Use lots of clean water, not a strong disinfectant. Pour or squirt it in until no dirt is left, then wash the skin around it with soap. Alcohol, peroxide and iodine damage the flesh inside an open wound.'],
+    ['What should you do if a cut looks infected?', 'Get medical help as soon as you can, because washing alone may not stop an infection. Until then, keep it clean and covered, change the cover every day, and draw around the redness with a pen so you can see if it spreads.'],
+    ['When does a cut need a doctor?', 'When it is deep, on the face, will not stop bleeding, came from a bite or a rusty object, has something stuck in it, or shows signs of infection. Go too if your last tetanus shot was more than 10 years ago.'],
+  ], src: [{ by: 'MedlinePlus, US National Library of Medicine', title: 'Cuts and puncture wounds', url: 'https://medlineplus.gov/ency/article/000043.htm' }] },
   allergy: { first: 'What do you do first for a bad allergic reaction?', dont: 'What should you not do during a bad allergic reaction?', danger: 'What are the danger signs of a bad allergic reaction?' },
 };
