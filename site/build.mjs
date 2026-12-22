@@ -11,6 +11,7 @@ import sharp from 'sharp';
 import { loadData } from './load-data.mjs';
 import { EXTRAS, HAZARD_SOURCES, HAZARD_EXTRAS, GLOSSARY, PATH_EXTRAS, SIT_EXTRAS, TOPIC_EXTRAS } from './src/extras.mjs';
 import { STEP_TITLES, NUMBERS } from './src/guide-notes.mjs';
+import { LEADS } from './src/leads.mjs';
 import { GRID_HUB, GRID_PAGES, GRID_SOURCES, GRID_SRC } from './src/grid-down.mjs';
 import { PREP_PAGES, PREP_SRC } from './src/prep-pages.mjs';
 import { GEAR_PAGES, GEAR_SRC, GEAR_CALC } from './src/gear-pages.mjs';
@@ -399,7 +400,7 @@ const shortBy = (by) => (by.match(/\(([^)]+)\)\s*$/)?.[1] || by);
 const byline = (src) => `<p class="byline">${src.length ? `<a href="#sources">Sources: ${esc([...new Set(src.map((x) => shortBy(x.by)))].slice(0, 4).join(', '))}</a><i> · </i>` : ''}<span>By <a href="/about/">Last App</a>, the offline survival app for iPhone</span><i> · </i><span>Updated <time datetime="${TODAY}">${UPDATED}</time></span><i> · </i><a href="/how-we-write/">How we write these</a></p>`;
 const introBlock = (x) => (x?.intro ? `<p class="intro">${esc(x.intro)}</p>` : '');
 const haveBlock = (x) => (x?.have ? `<div class="block"><h2>What to have on hand</h2><p class="lead">None of it? The steps below still work with what is in most homes.</p><ul class="check have">${x.have.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '');
-const faqBlock = (x) => (x?.faq ? `<div class="block"><h2>Common questions</h2><div class="qa">${x.faq.map(([q, a], i) => `<details${i === 0 ? ' open' : ''}><summary><h3>${esc(q)}</h3></summary><p>${esc(a)}</p></details>`).join('')}</div></div>` : '');
+const faqBlock = (x) => (x?.faq ? `<div class="block"><h2>Common questions</h2><div class="qa">${x.faq.map(([q, a], i) => `<details name="faq"${i === 0 ? ' open' : ''}><summary><h3>${esc(q)}</h3></summary><p>${esc(a)}</p></details>`).join('')}</div></div>` : '');
 const faqLd = (x) => (x?.faq ? { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: x.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) } : null);
 const sourcesBlock = (src, lead) => (src.length ? `<div class="block" id="sources"><h2>Sources</h2><p class="lead">${lead}</p><ul class="sources">${src.map((x) => `<li><a href="${esc(x.url)}" rel="noopener nofollow">${esc(x.by)}: ${esc(x.title)}</a></li>`).join('')}</ul><a class="more-link" href="/sources/">Every source we use</a></div>` : '');
 const inlineApp = (h, p) => `<div class="inline-app"><div><h2>${esc(h)}</h2><p>${esc(p)}</p></div>${badge('inline')}</div>`;
@@ -414,7 +415,7 @@ const divEnd = (html, start) => {
   return -1;
 };
 const cut = (html, open) => { const a = html.indexOf(open); if (a < 0) return [html, '']; const b = divEnd(html, a); return [html.slice(0, a) + html.slice(b), html.slice(a, b)]; };
-function blueHour(body, crumbs, nums) {
+function blueHour(body, crumbs, nums, lead) {
   let [rest, top] = cut(body, '<div class="head">');
   if (!top) [rest, top] = cut(body, '<div class="hub-head">');
   if (!top) return null;
@@ -442,7 +443,7 @@ function blueHour(body, crumbs, nums) {
   if (jump) top = top.replace(/<\/div>\s*$/, `${jump}</div>`);
   // The top shows the page's own first picture (a guide's first step, a disaster's first move). Pages with no picture get plain navy.
   const m = rest.match(/<img src="(\/img\/steps\/[^"]+)" alt="([^"]*)"/);
-  const fig = m ? `<figure class="bh-fig"><img src="${m[1]}" alt="${m[2]}" width="1080" height="780" fetchpriority="high" decoding="async"></figure>` : '';
+  const fig = lead ? `<figure class="bh-fig"><img src="/img/lead/${lead.pic}?v=${ver(`lead/${lead.pic}`)}" alt="${esc(lead.alt)}" width="1080" height="780" fetchpriority="high" decoding="async"></figure>` : m ? `<figure class="bh-fig"><img src="${m[1]}" alt="${m[2]}" width="1080" height="780" fetchpriority="high" decoding="async"></figure>` : '';
   return `<section class="bh${quick ? ' has-quick' : ''}${fig ? ' has-fig' : ''}"><div class="wrap">${crumbs}${top}${fig}</div></section>${rest}`;
 }
 
@@ -451,10 +452,13 @@ function page({ url, title, desc, trail, body, lds = [], image, priority = 0.6, 
   const crumbsOf = (cls) => (trail
     ? `<nav class="crumbs${cls}" aria-label="Breadcrumb">${trail.map(([n, u], i) => (i < trail.length - 1 ? `<a href="${u}">${esc(n)}</a><span>›</span>` : `<b>${esc(n)}</b>`)).join('')}</nav>`
     : '');
+  // A page in src/leads.mjs has its own share image, drawn by make-share.mjs.
+  const share = `share/${url.split('/').filter(Boolean).pop()}.jpg`;
+  if (LEADS[url] && fs.existsSync(path.join(here, 'src', share))) image = `/img/${share}?v=${ver(share)}`;
   // Every article says when it was first published and carries a picture: its own first one, or the share image.
   const isArticle = lds.some((x) => x?.['@type'] === 'Article');
   lds = lds.map((x) => (x?.['@type'] === 'Article' ? { ...x, image: [SITE + (image || '/img/og.jpg')], datePublished: FIRST_DAY } : x));
-  const bh = blueHour(body.trim(), crumbsOf(''), nums);
+  const bh = blueHour(body.trim(), crumbsOf(''), nums, LEADS[url]);
   const html = `${head({ title, desc, url, image, type: isArticle ? 'article' : 'website', extra: [...lds.filter(Boolean), trail && crumbsLd(trail)].filter(Boolean).map(ld).join('\n') })}
 <body class="page${bh ? ' bhp' : ''}">
 ${topbar()}
@@ -532,6 +536,7 @@ fs.copyFileSync(path.join(here, 'src/tools.js'), path.join(dist, 'tools.js'));
 for (const f of fs.readdirSync(path.join(here, 'src/static')).filter((x) => !x.startsWith('.'))) fs.copyFileSync(path.join(here, 'src/static', f), path.join(dist, f));
 fs.mkdirSync(path.join(dist, 'img/duo'), { recursive: true });
 for (const f of fs.readdirSync(path.join(here, 'src/duo'))) fs.copyFileSync(path.join(here, 'src/duo', f), path.join(dist, 'img/duo', f));
+for (const dir of ['lead', 'share']) if (fs.existsSync(path.join(here, 'src', dir))) fs.cpSync(path.join(here, 'src', dir), path.join(dist, 'img', dir), { recursive: true });
 fs.mkdirSync(path.join(dist, 'img/hero'), { recursive: true });
 for (const f of fs.readdirSync(path.join(here, 'src/hero'))) fs.copyFileSync(path.join(here, 'src/hero', f), path.join(dist, 'img/hero', f));
 if (fs.existsSync(path.join(here, 'src/og.jpg'))) fs.copyFileSync(path.join(here, 'src/og.jpg'), path.join(dist, 'img/og.jpg'));
@@ -1675,7 +1680,7 @@ const home = `${head({
 
 <section class="aurora" id="faq"><div class="wrap">
   <div class="center reveal"><h2 class="kick">Questions people ask</h2></div>
-  <div class="faq">${FAQ.map(([q, a], i) => `<details${i === 0 ? ' open' : ''}><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>
+  <div class="faq">${FAQ.map(([q, a], i) => `<details name="faq"${i === 0 ? ' open' : ''}><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>
   <div class="center"><a class="more-link" href="/best-offline-survival-app/">Comparing apps? See the best offline survival apps for preppers</a></div>
 </div></section>
 
@@ -1703,6 +1708,7 @@ ${stick(['Last App for iPhone', 'Free to download'])}
 write('index.html', home);
 pages.unshift({ url: '/', title: 'Last App: Offline Survival Guide for iPhone', desc: homeDesc, priority: 1 });
 
+for (const u of Object.keys(LEADS)) if (!pages.some((p) => p.url === u)) throw new Error(`leads.mjs names a page that does not exist: ${u}`);
 for (const u of prepLinks) if (!pages.some((p) => p.url === u.split('#')[0])) throw new Error(`prep-pages.mjs links to a page that does not exist: ${u}`);
 
 // ---------- site search ----------
