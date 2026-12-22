@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Heading, Row, Rows, TabHead, Tiles } from '../../components/blocks';
+import { OurPlanRow } from '../../components/OurPlanRow';
 import { PickUp } from '../../components/PickUp';
 import { usePowerOut } from '../../components/PowerOut';
 import { AppIcon, IconName, TAB_PAGE, TabPage, Text, Tile } from '../../components/ui';
@@ -92,6 +93,7 @@ export default function Emergency() {
         <Tile small art="hotcold" title="Too hot or too cold" onPress={sit('temp')} />
         <Tile small art="lost" title="Lost outdoors" onPress={() => open('lost')} />
       </Tiles>
+      <OurPlanRow />
       <Text
         style={{
           color: t.text,
