@@ -41,6 +41,7 @@ startMetaAds();
 // Full-screen pages with no back arrow and title at the top.
 const NO_TITLE_BAR = new Set([
   'paywall',
+  'unlocked',
   '(tabs)',
   'welcome',
   'agree',
@@ -59,6 +60,7 @@ const WIDE = new Set([
   'map-view',
   'map-download',
   'paywall',
+  'unlocked',
   'power-out',
   // Setup draws its scene edge to edge and keeps its words clear on its own (SceneSafe).
   'welcome',
