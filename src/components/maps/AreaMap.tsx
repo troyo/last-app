@@ -42,7 +42,7 @@ import {
   placeName,
 } from '../../lib/places-db';
 import { useTheme } from '../../lib/theme';
-import { WalkRoute } from '../../lib/walk-graph';
+import { WalkRoute, walkTime } from '../../lib/walk-graph';
 import { useWalkState, useWarmWalk, walkRoute } from '../../lib/walk-routes';
 import { Choice, Row, Tiles } from '../blocks';
 import { useBook } from '../Book';
@@ -87,13 +87,15 @@ function boxOf(spots: LonLat[]): Bounds {
   ];
 }
 
-// A straight line is shorter than the streets, and people walk about 3 miles an hour. Rounded up:
-// arriving early is better than running out of light.
-function away(p: Nearby): string {
+// The real walk when this map has its walking directions, so the list and the route agree. Without
+// them: a straight line is shorter than the streets, and people walk about 3 miles an hour. That
+// guess is rounded up: arriving early is better than running out of light.
+function away(p: Nearby, meters?: number): string {
   const far = `${formatMiles(p.miles)} ${p.direction}`;
+  if (meters !== undefined) return `${far}, ${walkTime(meters)} on foot`;
   const walk = (p.miles * 1.4 * 60) / 3;
   const min = walk > 10 ? Math.ceil(walk / 5) * 5 : Math.max(1, Math.round(walk));
-  return p.miles > 3 ? far : `${far}, about ${min} minutes on foot`;
+  return p.miles > 3 ? far : `${far}, about ${min} min on foot`;
 }
 
 // Opening a map with no internet. It answers one question, "where is the closest help?": it opens
@@ -364,6 +366,26 @@ export function AreaMap() {
   // Walking directions inside a saved map, worked out on the phone.
   const walk = useWalkState(area?.id);
   useWarmWalk(area?.id, walk.state === 'ready');
+  // How far the walk to each place on the list really is, in meters, worked out one at a time.
+  const [onFoot, setOnFoot] = useState<Record<number, number>>({});
+  const listKey = list.map((p) => p.id).join(',');
+  const canTime = walk.state === 'ready' && !!meHere;
+  useEffect(() => {
+    setOnFoot({});
+    if (!area || !canTime || !listKey) return;
+    const todo = list.filter((p) => p.miles <= 3);
+    let timer: ReturnType<typeof setTimeout>;
+    const next = () => {
+      const p = todo.shift();
+      if (!p) return;
+      const res = walkRoute(area.id, from, [p.lon, p.lat]);
+      if (res.ok) setOnFoot((was) => ({ ...was, [p.id]: res.route.meters }));
+      timer = setTimeout(next, 30);
+    };
+    timer = setTimeout(next, 60);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [area?.id, canTime, listKey, spotKey]);
   const [route, setRoute] = useState<{
     route: WalkRoute;
     to: Spot;
@@ -671,7 +693,7 @@ export function AreaMap() {
                   key={p.id}
                   art={ART[kind]}
                   title={placeName(p)}
-                  sub={away(p)}
+                  sub={away(p, onFoot[p.id])}
                   on={p === picked}
                   onPress={() => pick(p)}
                 />

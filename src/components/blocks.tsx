@@ -1,6 +1,6 @@
 // The larger building blocks the redesigned pages share: section headings, lists of rows in
 // one glass card, picture cards, the red help button and the sheet that slides up.
-import { Children, ReactNode } from 'react';
+import { Children, ReactNode, useState } from 'react';
 import {
   Image,
   ImageSourcePropType,
@@ -349,6 +349,8 @@ export function PhotoRow(props: {
   const scale = useTextScale() * Math.min(Math.max(fontScale, 1), 1.25);
   // Little room for words: the name in full, and no half of a line under it.
   const tight = scale > 1.2 || width < 350;
+  // A name that needs a third line takes it from the words under it.
+  const [long, setLong] = useState(false);
   return (
     <Card
       onPress={props.onPress}
@@ -361,13 +363,17 @@ export function PhotoRow(props: {
       {props.art ? props.art(s.photo) : <Picture source={props.picture} style={s.photo} />}
       <View style={{ flex: 1 }}>
         <Text
-          numberOfLines={tight ? 3 : 2}
+          numberOfLines={3}
+          onTextLayout={(e) => setLong(e.nativeEvent.lines.length > 2)}
           style={{ color: t.text, fontSize: 17, fontWeight: '800', lineHeight: 22 }}
         >
           {props.title}
         </Text>
         {!!props.sub && !tight && (
-          <Text numberOfLines={2} style={{ color: t.muted, fontSize: 15, lineHeight: 20 }}>
+          <Text
+            numberOfLines={long ? 1 : 2}
+            style={{ color: t.muted, fontSize: 15, lineHeight: 20 }}
+          >
             {props.sub}
           </Text>
         )}

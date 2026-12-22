@@ -89,7 +89,7 @@ KEEP = {
     'rb-mold-4', 'hz-basement', 'rb-pandemic-6', 'rb-solar-12v-5', 'rb-camp-long-1',
     'rb-grain-2', 'rb-calendar-4', 'rb-siphon-5', 'rb-unrest-5', 'cold-wrap',
 }
-# save-gallon was fixed by hand (its circle filled with peach first): do not make it again with this.
+# save-gallon and save-fill were fixed by hand: do not make them again with this.
 # Thin dark wires or pale line art that would vanish on the dark page: only dimmed.
 DIM = {'rb-tree-line-0', 'rb-tree-line-4', 'rb-asthma-3', 'rb-well-flood-1', 'rb-well-flood-7'}
 
