@@ -115,7 +115,7 @@ export const PREP_PAGES = [
     peeks: [['water', 'How to make water safe once your bottles run out.'], ['signal', 'How to get seen or heard with no phone.'], ['bleeding', 'The first aid to know before you need it.']],
     rows: ['lost', 'shelter', 'find-way', 'wound'],
     links: [['/help/need-to-leave/', 'exit-run', 'coral', 'Need to leave: how to evacuate fast', 'What to do in order when you have to go'], ['/prep/3-day-emergency-kit/', 'calendar-today', 'green', '72-hour kit checklist for home', 'The 3-day kit to keep at home']],
-    lock: ['Every step and picture for these guides, saved offline', 'A prep list sized for your household', 'Offline maps to shelters and hospitals, with walking directions', 'Tick items off as you pack, saved on your phone'],
+    lock: ['Every step and picture for these guides, saved offline', 'A prep list sized for your household', 'Offline maps with walking directions, plus an arrow to the closest hospital', 'Tick items off as you pack, saved on your phone'],
     faq: [
       ['What is a bug out bag?', 'A bag packed with what you need for about 3 days away from home, ready to grab when you have to leave fast. It is also called a go bag, grab bag or 72-hour bag.'],
       ['Is a bug out bag the same as a 72-hour kit?', 'Close. Both cover about 3 days. A 72-hour kit can be a box or bin kept at home. A bug out bag is the version you can carry out the door, so it needs to be lighter.'],
@@ -188,7 +188,7 @@ export const PREP_PAGES = [
     peeks: [['bleeding', 'The first skill to learn. It can be over in minutes.'], ['store-water', 'The supply that matters most.'], ['power', 'What to do the moment the lights go out.']],
     rows: ['cpr', 'choking', 'water', 'food-cold'],
     links: [['/prep/bug-out-bag-list/', 'bag-personal', 'coral', 'Bug out bag list', 'What to pack in a go bag'], ['/prep/3-day-emergency-kit/', 'calendar-today', 'green', '72-hour kit checklist', 'The 3-day kit to keep at home'], ['/disasters/', 'weather-lightning-rainy', 'blue', 'Disaster guides', 'Before, during and after each disaster']],
-    lock: ['A prep list sized for your household and your area', 'Disaster plans for where you live, saved offline', 'Offline maps to hospitals and shelters, with walking directions', 'Tick items off as you go, saved on your phone'],
+    lock: ['A prep list sized for your household and your area', 'Disaster plans for where you live, saved offline', 'Offline maps with walking directions, plus an arrow to the closest hospital', 'Tick items off as you go, saved on your phone'],
     faq: [
       ['What are the basics of emergency preparedness?', 'Four things: know which disasters can hit your area, make a family plan, build a kit of supplies, and learn a few skills like stopping bleeding and CPR.'],
       ['What should be on an emergency preparedness checklist?', 'Alerts and evacuation routes, a family meeting place and out-of-town contact, a 3-day kit and a go bag, your gas, water and power shut-offs, smoke and carbon monoxide alarms, copies of papers, some cash and basic first aid skills.'],
@@ -257,7 +257,7 @@ export const PREP_PAGES = [
     peeks: [['power', 'Start here the moment the lights go out.'], ['food-cold', 'How to save what is in the fridge and freezer.'], ['generator', 'Generator safety, step by step.']],
     rows: ['light', 'warm', 'cool', 'toilet', 'car-charge'],
     links: [['/help/power-is-out/', 'power-off', 'violet', 'Power’s out: what to do, in order', 'The steps for right now'], ['/grid-down/what-to-do-if-the-power-grid-goes-down/', 'power-off', 'green', 'If the power grid goes down', 'The first hour, the first day and the days after'], ['/tools/power-outage-food-safety/', 'fridge', 'blue', 'Power outage food checker', 'Is the food in your fridge still safe?']],
-    lock: ['Every step and picture for these guides, saved offline', 'A prep list sized for your household', 'Offline maps to hospitals and shelters, with walking directions', 'Ask a question in your own words, with no signal'],
+    lock: ['Every step and picture for these guides, saved offline', 'A prep list sized for your household', 'Offline maps with walking directions, plus an arrow to the closest hospital', 'Ask a question in your own words, with no signal'],
     faq: [
       ['What should I do first in a power outage?', 'Use flashlights, not candles. Keep the fridge and freezer shut. Fill containers with water while the taps still run, unplug TVs and computers, and put your phone in Low Power Mode.'],
       ['How long does food last in the fridge without power?', 'About 4 hours if the door stays shut. A full freezer holds for about 2 days and a half-full one for about 1 day.'],
