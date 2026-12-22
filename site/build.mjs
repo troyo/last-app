@@ -570,9 +570,8 @@ fs.mkdirSync(path.join(dist, 'img/duo'), { recursive: true });
 for (const f of fs.readdirSync(path.join(here, 'src/duo'))) fs.copyFileSync(path.join(here, 'src/duo', f), path.join(dist, 'img/duo', f));
 for (const dir of ['lead', 'share']) if (fs.existsSync(path.join(here, 'src', dir))) fs.cpSync(path.join(here, 'src', dir), path.join(dist, 'img', dir), { recursive: true });
 // Trusted circle invites (/p) open straight in the app when it is installed. Apple checks this
-// file to allow that. It needs the Apple developer Team ID, which is public but not known to
-// this repo yet: set APPLE_TEAM_ID when building (Vercel env) and the file is written.
-const TEAM = (process.env.APPLE_TEAM_ID || '').trim();
+// file to allow that. It needs the Apple developer Team ID, which is public.
+const TEAM = (process.env.APPLE_TEAM_ID || 'VYVWPD8GG9').trim();
 if (/^[A-Z0-9]{10}$/.test(TEAM)) {
   fs.mkdirSync(path.join(dist, '.well-known'), { recursive: true });
   fs.writeFileSync(
