@@ -100,7 +100,8 @@ export default function CirclePage() {
     </View>
   );
 
-  // Until someone joins, the big button is the next useful thing to do, and Home is right under it.
+  // Until someone joins, there is nothing to do but wait, so the page says so and the button leaves.
+  // Only a missing invite or a missing home comes first. Saving the map can wait for "Get ready".
   const alone = here.length === 0 && c.people.length > 0;
   const saveMap = () =>
     home && router.push({ pathname: '/map-download', params: { lon: home.lon, lat: home.lat } });
@@ -112,7 +113,7 @@ export default function CirclePage() {
     if (!went.length && why === 'offline')
       Alert.alert('No internet right now', 'They’re saved. Try again when you’re online.');
   };
-  const next = !sent.length
+  const next = fresh.length
     ? {
         label: busy
           ? 'Getting it ready…'
@@ -121,18 +122,13 @@ export default function CirclePage() {
       }
     : !home
       ? { label: 'Add my home', go: () => router.push('/circle/start?at=home') }
-      : needMap
-        ? { label: 'Save my map', go: saveMap }
-        : null;
-  const wait =
-    (sent.length === 1
-      ? `${firstName(sent[0].name)} shows up here after joining.`
-      : 'Each person shows up here after joining.') +
-    (!home
-      ? ' Next, add your home so they can find you.'
-      : needMap
-        ? ' Next, save your map for no signal.'
-        : ' No answer? Tap a name to resend it.');
+      : null;
+  const one = sent.length === 1 ? firstName(sent[0].name) : '';
+  const wait = fresh.length
+    ? `${fresh.length === 1 ? `${firstName(fresh[0].name)} still needs` : `${fresh.length} people still need`} an invite.`
+    : home
+      ? `You’re done for now. When ${one ? `${one} joins, their home shows` : 'they join, their homes show'} up on this map.`
+      : `Add your home so ${one || 'they'} can find you.`;
 
   return (
     <MapPage
@@ -166,7 +162,7 @@ export default function CirclePage() {
               <Quiet label="Go to Home" onPress={goHome} />
             </>
           ) : (
-            <Button label="Go to Home" onPress={goHome} />
+            <Button label="Done" onPress={goHome} />
           )}
           {!short && here.length > 0 && pair}
         </>
@@ -176,7 +172,9 @@ export default function CirclePage() {
         {checking && checked
           ? `${checked} of ${here.length} checked in`
           : alone && sent.length
-            ? `Waiting for ${sent.length === 1 ? firstName(sent[0].name) : `${sent.length} people`}`
+            ? sent.length === 1
+              ? 'Invite sent'
+              : 'Invites sent'
             : 'My trusted circle'}
       </Title>
       {!signal && here.length > 0 && (
@@ -217,6 +215,11 @@ export default function CirclePage() {
               onPress={() => open(p)}
             />
           ))}
+          {alone && !next && (
+            <View style={s.again}>
+              <Says>No answer? Tap a name to send it again.</Says>
+            </View>
+          )}
         </View>
       )}
       {fresh.length > 0 && (
@@ -265,8 +268,8 @@ export default function CirclePage() {
         {needMap && !(alone && sent.length) && (
           <PersonRow
             lead={icon('map')}
-            title="Save the map around home"
-            sub="Streets and walking directions, with no signal"
+            title="Keep this map on your phone"
+            sub="So it still opens with no signal"
             onPress={saveMap}
           />
         )}
@@ -293,6 +296,7 @@ export default function CirclePage() {
 
 const s = StyleSheet.create({
   pair: { flexDirection: 'row', justifyContent: 'space-evenly', flexWrap: 'wrap' },
+  again: { marginTop: 8 },
   group: { gap: 4, marginTop: 14 },
   dot: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
 });

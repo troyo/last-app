@@ -61,6 +61,8 @@ export function CircleMap(props: {
       side: spot ? 84 : 60,
       bottom: 64,
     },
+    // One home alone is shown with its whole neighborhood, not a single corner of it.
+    pins.length === 1 ? 13.5 : undefined,
   );
   // Two people under one roof still get a pin each: the second stands beside the first.
   const stood: { x: number; y: number }[] = [];
