@@ -2,7 +2,6 @@
 // drawing, and the compiler would keep showing the first answer. See docs/react-compiler.md.
 'use no memo';
 
-import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { ReactNode, useRef, useState } from 'react';
 import {
@@ -21,23 +20,11 @@ import { FLOAT_BAR, FloatBar, Rows } from '../components/blocks';
 import { Box } from '../components/PowerOut';
 import { Button, Card, ColorIcon, Text, Warning } from '../components/ui';
 import type { Art } from '../lib/art';
-import {
-  callable,
-  getOurPlan,
-  Helped,
-  HELPED,
-  isSpot,
-  OurPlan,
-  saveOurPlan,
-  Spot,
-  SPOTS,
-} from '../lib/our-plan';
+import { getOurPlan, Helped, HELPED, OurPlan, PlanPage, saveOurPlan } from '../lib/our-plan';
 import { getProfile } from '../lib/place';
 import { useTheme } from '../lib/theme';
 
-type Place = 'meet' | 'goTo' | 'goBackup';
 type Shutoff = 'water' | 'power' | 'gas';
-export type PlanPage = 'meet' | 'go' | 'call' | 'help' | 'off';
 
 const HELP_ART: Record<Helped, Art> = {
   baby: 'bottle',
@@ -58,61 +45,6 @@ function Input(props: TextInputProps) {
   );
 }
 
-/** Pick a place, then make it exact right under the one you picked. */
-function PickPlace(props: { spots: Spot[]; value: string; set: (value: string) => void }) {
-  const t = useTheme();
-  const { spots, value, set } = props;
-  return (
-    <Rows>
-      {spots.map((x) => {
-        const on = isSpot(value, x.words);
-        return (
-          <View key={x.words}>
-            <Pressable
-              onPress={() => set(on ? '' : x.words)}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: on }}
-              accessibilityLabel={`${x.words}. ${x.sub}`}
-              style={({ pressed }) => [s.tick, pressed && { opacity: 0.6 }]}
-            >
-              <ColorIcon name={x.art} size={50} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: t.text, fontSize: 18, lineHeight: 24, fontWeight: '700' }}>
-                  {x.words}
-                </Text>
-                <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>{x.sub}</Text>
-              </View>
-              <Ionicons
-                name={on ? 'checkmark-circle' : 'ellipse-outline'}
-                size={30}
-                color={on ? t.accent : t.muted}
-              />
-            </Pressable>
-            {on && x.ask && (
-              <View style={{ paddingBottom: 14 }}>
-                <Input
-                  accessibilityLabel={`${x.words}: ${x.ask}`}
-                  placeholder={x.ask}
-                  value={value.slice(x.words.length + 2)}
-                  onChangeText={(v) => set(v ? `${x.words}, ${v}` : x.words)}
-                />
-              </View>
-            )}
-            {on && x.closest && (
-              <Button
-                label="See the closest ones"
-                kind="secondary"
-                onPress={() => router.push('/closest')}
-                style={{ marginBottom: 14 }}
-              />
-            )}
-          </View>
-        );
-      })}
-    </Rows>
-  );
-}
-
 // Making the plan: one question to a page, answered with a tap. Anything can stay
 // blank. Every answer is saved right away, so leaving halfway loses nothing.
 export default function PlanMake() {
@@ -122,13 +54,8 @@ export default function PlanMake() {
   const { only } = useLocalSearchParams<{ only?: PlanPage }>();
   const [p, setP] = useState<OurPlan>(getOurPlan);
   const alone = getProfile()?.people === 1;
-  const pages: PlanPage[] = only
-    ? [only]
-    : alone
-      ? ['go', 'call', 'help', 'off']
-      : ['meet', 'go', 'call', 'help', 'off'];
+  const pages: PlanPage[] = only ? [only] : ['help', 'off'];
   const [at, setAt] = useState(0);
-  const [persons, setPersons] = useState(Math.max(1, callable(p).length));
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const boxes = useBoxInView(scroller, FLOAT_BAR - 10);
   const page = pages[at];
@@ -140,24 +67,6 @@ export default function PlanMake() {
     Keyboard.dismiss();
     setAt(to);
     scroller.current?.scrollTo({ y: 0, animated: false });
-  };
-  const place = (key: Place, not = '') => (
-    <PickPlace
-      key={key}
-      spots={SPOTS[key].filter((x) => !not || !isSpot(not, x.words))}
-      value={p[key]}
-      set={(v) => {
-        // The backup can't be the place they just picked, or stand alone without a first choice.
-        const same = SPOTS.goBackup.some((x) => isSpot(v, x.words) && isSpot(p.goBackup, x.words));
-        set(key === 'goTo' && (!v || same) ? { goTo: v, goBackup: '' } : { [key]: v });
-      }}
-    />
-  );
-  const person = (i: number) => p.people[i] ?? { name: '', phone: '' };
-  const setPerson = (i: number, change: { name?: string; phone?: string }) => {
-    const people = [0, 1, 2].map(person);
-    people[i] = { ...people[i], ...change };
-    set({ people });
   };
   const shutoff = (key: Shutoff, art: Art, name: string, ideas: string[]) => (
     <Card key={key} style={{ gap: 12, paddingVertical: 14 }}>
@@ -194,69 +103,9 @@ export default function PlanMake() {
   );
 
   const PAGES: Record<PlanPage, { title: string; lead: string; body: ReactNode }> = {
-    meet: {
-      title: 'Phones are down.\nWhere do you all meet?',
-      lead: 'You’re in different places and nobody can call. Everyone heads here.',
-      body: place('meet'),
-    },
-    go: {
-      title: `Home isn’t safe.\nWhere do you ${alone ? '' : 'all '}go?`,
-      lead: 'A flood, a wildfire, or you’re told to leave.',
-      body: (
-        <>
-          {place('goTo')}
-          {!!p.goTo && (
-            <>
-              <Text style={[s.label, { color: t.text, marginTop: 6 }]}>
-                And if you can’t get there?
-              </Text>
-              {place('goBackup', p.goTo)}
-            </>
-          )}
-        </>
-      ),
-    },
-    call: {
-      title: 'Who do you call?',
-      lead: 'Start with someone out of town. When local calls won’t go through, long distance often does.',
-      body: (
-        <>
-          {Array.from({ length: persons }, (_, i) => (
-            <Card key={i} style={{ gap: 10, paddingVertical: 14 }}>
-              <Text style={[s.label, { color: t.text }]}>
-                {['Someone out of town', 'Someone close by', 'One more'][i]}
-              </Text>
-              <Input
-                accessibilityLabel={`Name, person ${i + 1}`}
-                placeholder="Name"
-                value={person(i).name}
-                onChangeText={(name) => setPerson(i, { name })}
-                autoCapitalize="words"
-                autoCorrect={false}
-              />
-              <Input
-                accessibilityLabel={`Phone number, person ${i + 1}`}
-                placeholder="Phone number"
-                value={person(i).phone}
-                onChangeText={(phone) => setPerson(i, { phone })}
-                keyboardType="phone-pad"
-              />
-            </Card>
-          ))}
-          {persons < 3 && (
-            <Button
-              label="Add another person"
-              kind="secondary"
-              icon="plus"
-              onPress={() => setPersons(persons + 1)}
-            />
-          )}
-        </>
-      ),
-    },
     help: {
       title: alone ? 'Do you need extra help?' : 'Who needs extra help?',
-      lead: 'We’ll add what they need to your grab list. No one? Keep going.',
+      lead: 'We’ll add what they need to the plan. No one? Just tap Save.',
       body: (
         <>
           <Rows>
@@ -323,16 +172,11 @@ export default function PlanMake() {
   const now = PAGES[page];
   const next = pages[at + 1];
   const finish = () => {
+    set({ asked: [...new Set([...p.asked, page])] });
     if (next) go(at + 1);
-    else if (only) router.back();
-    else router.replace('/our-plan');
+    else router.back();
   };
-  // Nothing here has to be answered, and the button says so.
-  const blank =
-    (page === 'meet' && !p.meet) ||
-    (page === 'go' && !p.goTo) ||
-    (page === 'call' && !callable(p).length);
-  const label = next ? (blank ? 'Skip for now' : 'Next') : only ? 'Save' : 'See our plan';
+  const label = next ? 'Next' : 'Save';
   const back = at > 0 ? () => go(at - 1) : undefined;
 
   const body = (
@@ -367,7 +211,7 @@ export default function PlanMake() {
   );
   return (
     <>
-      <Stack.Screen options={{ title: alone ? 'My emergency plan' : 'Our plan' }} />
+      <Stack.Screen options={{ title: 'My home' }} />
       {book ? (
         <Book
           left={
@@ -377,11 +221,7 @@ export default function PlanMake() {
           }
           right={
             <BookPage safe={false} pad={22} top={40} contentContainerStyle={{ gap: 12 }}>
-              <Button
-                label={label}
-                kind={next && blank ? 'secondary' : 'primary'}
-                onPress={finish}
-              />
+              <Button label={label} onPress={finish} />
               {back && <Button label="Go back one" kind="quiet" onPress={back} />}
             </BookPage>
           }
@@ -399,7 +239,7 @@ export default function PlanMake() {
             >
               {body}
             </ScrollView>
-            <FloatBar label={label} quiet={!!next && blank} onPress={finish} onBack={back} />
+            <FloatBar label={label} onPress={finish} onBack={back} />
           </View>
         </KeyboardPage>
       )}

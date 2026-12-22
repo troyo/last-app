@@ -190,12 +190,6 @@ const LISTS: RawList[] = [
             'Paper map of your area',
             'For when your phone is dead. You can also save maps in this app’s Maps tab while you still have internet.',
           ),
-          i(
-            'meet',
-            'A meeting place your family has agreed on',
-            'If phones are down you can’t call each other. Pick one spot near home and one outside the neighborhood. It costs nothing and matters more than most gear.',
-            (c) => !c.p || c.n > 1,
-          ),
         ],
       },
     ],

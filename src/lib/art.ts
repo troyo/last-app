@@ -1,6 +1,7 @@
 // Small color pictures for tiles, drawn to match the guide art. Each one must say what its
 // label says at a glance: check any new one next to its words before it ships.
 export const ART = {
+  pets: require('../../assets/icons/pets.webp'),
   bottle: require('../../assets/icons/bottle.webp'),
   glasses: require('../../assets/icons/glasses.webp'),
   walker: require('../../assets/icons/walker.webp'),
@@ -104,6 +105,7 @@ export const ART = {
 };
 /** The same pictures for dark mode, with the navy parts lightened. Made by tools/art/dark.py. */
 export const ART_DARK: typeof ART = {
+  pets: require('../../assets/icons/dark/pets.webp'),
   bottle: require('../../assets/icons/dark/bottle.webp'),
   glasses: require('../../assets/icons/dark/glasses.webp'),
   walker: require('../../assets/icons/dark/walker.webp'),
@@ -305,7 +307,6 @@ export const ITEM_ART: Record<string, Art> = {
   'fl-up': 'papers',
   cash: 'cash',
   map: 'map',
-  meet: 'meet',
   numbers: 'phonebook',
   comfort: 'mug',
   games: 'books',
