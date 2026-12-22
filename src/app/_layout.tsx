@@ -49,7 +49,6 @@ const NO_TITLE_BAR = new Set([
   'map-download',
   'map-view',
   'power-out',
-  'settings',
 ]);
 
 // Pages that fill the screen edge to edge and keep clear of the camera and clock themselves:
@@ -60,7 +59,6 @@ const WIDE = new Set([
   'map-download',
   'paywall',
   'power-out',
-  'settings',
   // Setup draws its scene edge to edge and keeps its words clear on its own (SceneSafe).
   'welcome',
   'agree',

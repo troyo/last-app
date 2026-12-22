@@ -4,12 +4,11 @@
 
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Switch, View } from 'react-native';
-import { guidePicture, Heading, PhotoRow, Picture, Row, Rows, Tiles } from '../components/blocks';
-import { sceneNow } from '../components/HomeScene';
-import { ScenePage } from '../components/ScenePage';
+import { ScrollView, Switch, View } from 'react-native';
+import { guidePicture, Heading, PhotoRow, Picture, Row, Rows } from '../components/blocks';
+import { Book, BookPage, useBook } from '../components/Book';
 import { sharePitch } from '../components/SharePrompt';
-import { Button, Card, Text, Tile } from '../components/ui';
+import { Button, Card, Text } from '../components/ui';
 import { UpgradeHero } from '../components/UpgradeCard';
 import { SUPPORT_FORM_KEY } from '../lib/config';
 import { useLibrary } from '../lib/LibraryContext';
@@ -22,6 +21,7 @@ import { topicPicture } from '../lib/topic-pictures';
 // Everything you set once and rarely touch, behind the gear: your home, this phone, the app.
 export default function Settings() {
   const t = useTheme();
+  const book = useBook();
   const night = useNight();
   useTextScale(); // redraw when the size changes
   // An answer may have changed on the page we just came back from.
@@ -34,35 +34,39 @@ export default function Settings() {
   const share = sharePitch();
   const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
+  const change = <Text style={{ color: t.accent, fontSize: 16, fontWeight: '800' }}>Change</Text>;
+
   const first = (
     <>
       {profile ? (
         <>
           <Heading>Your home</Heading>
-          <Tiles>
-            <Tile
-              small
+          <Rows>
+            <Row
               art="where"
-              title={`${profile.place[0].toUpperCase()}${profile.place.slice(1)}`}
-              label="My place"
+              title="Where I live"
+              sub={`${profile.place[0].toUpperCase()}${profile.place.slice(1)}`}
+              end={change}
               onPress={go('/place')}
             />
-            <Tile
-              small
+            <Row
               art="family"
-              title={
+              title="Who’s at home"
+              sub={
                 count(profile.people, 'person', 'people') +
-                (profile.pets ? `,\n${count(profile.pets, 'pet', 'pets')}` : '')
+                (profile.pets ? `, ${count(profile.pets, 'pet', 'pets')}` : '')
               }
+              end={change}
               onPress={go('/place?only=home')}
             />
-            <Tile
-              small
+            <Row
               art="calendar"
-              title={profile.goal ? GOALS[profile.goal].title : 'How long?'}
+              title="Getting ready for"
+              sub={profile.goal ? GOALS[profile.goal].title : 'Not set yet'}
+              end={change}
               onPress={go('/place?only=goal')}
             />
-          </Tiles>
+          </Rows>
         </>
       ) : (
         <PhotoRow
@@ -155,5 +159,19 @@ export default function Settings() {
     </>
   );
 
-  return <ScenePage scene={sceneNow()} title="Settings" first={first} rest={rest} />;
+  if (book)
+    return (
+      <Book
+        left={<BookPage contentContainerStyle={{ gap: 14 }}>{first}</BookPage>}
+        right={<BookPage contentContainerStyle={{ gap: 14 }}>{rest}</BookPage>}
+      />
+    );
+  return (
+    <ScrollView
+      contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 6, gap: 14, paddingBottom: 40 }}
+    >
+      {first}
+      {rest}
+    </ScrollView>
+  );
 }
