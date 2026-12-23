@@ -2,13 +2,15 @@
 // picks it, and it counts for everyone who says yes.
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useBook } from '../../components/Book';
 import { CircleMap } from '../../components/circle/CircleMap';
-import { Face, MapPage, Quiet, Says, Title } from '../../components/circle/parts';
+import { Faces } from '../../components/circle/Faces';
+import { MapPage, Quiet, Says, Title } from '../../components/circle/parts';
 import { PlacePicker } from '../../components/circle/PlacePicker';
 import { goBack } from '../../components/ScenePage';
-import { Button, Text } from '../../components/ui';
+import { Button } from '../../components/ui';
 import {
   answerMeet,
   farWords,
@@ -25,13 +27,16 @@ import {
   walkMinutes,
 } from '../../lib/circle';
 import { syncCircle } from '../../lib/circle-share';
-import { useTheme } from '../../lib/theme';
+import { useCircleTheme } from '../../lib/theme';
 
 export default function MeetPage() {
-  const t = useTheme();
+  const t = useCircleTheme();
   const c = useCircle();
   const insets = useSafeAreaInsets();
   const { pick } = useLocalSearchParams<{ pick?: string }>();
+  const { width } = useWindowDimensions();
+  const book = useBook();
+  const tile = Math.floor(Math.min(112, ((book ? width / 2 : width) - 28) / 4));
   const now = meetingSpot(c);
   const near = walkable(c);
   const ideas = useMemo(
@@ -47,11 +52,7 @@ export default function MeetPage() {
   );
   const walk = (from: Spot | null | undefined, spot: Spot) => {
     const miles = milesTo(from ?? null, spot);
-    return (
-      <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>
-        {miles === null ? '' : `${walkMinutes(miles)} min walk`}
-      </Text>
-    );
+    return miles === null ? '' : `${walkMinutes(miles)} min`;
   };
 
   if (picking || (!now && !chosen && !ideas.length))
@@ -125,22 +126,15 @@ export default function MeetPage() {
       >
         <Title>Our meeting spot</Title>
         {!!meet.spot.label && <Says strong>{meet.spot.label}</Says>}
-        {[...yes, ...waiting].map((p) => (
-          <View
-            key={p.id}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 58 }}
-          >
-            <Face person={p} />
-            <Text style={{ flex: 1, color: t.text, fontSize: 18, fontWeight: '800' }}>
-              {firstName(p.name)}
-            </Text>
-            <Text
-              style={{ color: yes.includes(p) ? t.good : t.text, fontSize: 17, fontWeight: '700' }}
-            >
-              {yes.includes(p) ? 'Said yes' : 'No answer yet'}
-            </Text>
-          </View>
-        ))}
+        <View style={{ marginTop: 14, marginHorizontal: -8 }}>
+          <Faces
+            people={[...yes, ...waiting]}
+            tile={tile}
+            size={60}
+            ok={(p) => yes.includes(p)}
+            sub={(p) => (yes.includes(p) ? 'Said yes' : 'No answer')}
+          />
+        </View>
       </MapPage>
     );
   }
@@ -170,24 +164,16 @@ export default function MeetPage() {
     >
       <Title>{'Meet here if\nphones go down?'}</Title>
       {!!spot.label && <Says strong>{spot.label}</Says>}
-      {[
-        { key: 'you', face: <Face letters="You" />, name: 'You', home: c.home },
-        ...near.map((p) => ({
-          key: p.id,
-          face: <Face person={p} />,
-          name: firstName(p.name),
-          home: p.card?.home,
-        })),
-      ].map((r) => (
-        <View
-          key={r.key}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 58 }}
-        >
-          {r.face}
-          <Text style={{ flex: 1, color: t.text, fontSize: 18, fontWeight: '800' }}>{r.name}</Text>
-          {walk(r.home, spot)}
-        </View>
-      ))}
+      <Says>Walking time from each home:</Says>
+      <View style={{ marginTop: 14, marginHorizontal: -8 }}>
+        <Faces
+          people={near}
+          tile={tile}
+          size={60}
+          you={walk(c.home, spot)}
+          sub={(p) => walk(p.card?.home, spot)}
+        />
+      </View>
     </MapPage>
   );
 }

@@ -63,13 +63,7 @@ export default function CheckInPage() {
     );
   }
   return (
-    <MapPage
-      footer={
-        <Says strong middle>
-          This doesn’t call 911.
-        </Says>
-      }
-    >
+    <MapPage footer={<Says strong>This doesn’t call 911.</Says>}>
       <Title>Are you OK?</Title>
       <Says>Tap one to tell your trusted circle.</Says>
       <View style={{ gap: 14, marginTop: 10 }}>

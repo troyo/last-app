@@ -27,7 +27,7 @@ export default function PaperPage() {
   return (
     <MapPage footer={<Button label="Print or save it" onPress={print} />}>
       <Title>Take it on paper</Title>
-      <Says>For when a battery dies, or for someone without the app.</Says>
+      <Says>{'For when a battery dies, or\nfor someone without the app.'}</Says>
       <View ref={paper} collapsable={false} style={s.paper}>
         <Text maxFontSizeMultiplier={1} style={s.title}>
           {c.name ? `${c.name}’s trusted circle` : 'My trusted circle'}

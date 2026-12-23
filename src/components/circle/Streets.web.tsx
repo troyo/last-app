@@ -4,9 +4,15 @@ import { Image, StyleSheet, View } from 'react-native';
 import { placeOn, View as MapView } from '../../lib/circle-map';
 import { useState } from 'react';
 
+const DUSK = 'rgba(8,30,66,0.8)';
+
 type Shot = { uri: string; box: [number, number, number, number] };
 
-export function Streets(props: { view: MapView; onMove?: (middle: [number, number]) => void }) {
+export function Streets(props: {
+  view: MapView;
+  dusk?: boolean;
+  onMove?: (middle: [number, number]) => void;
+}) {
   const [size, setSize] = useState({ width: 0, height: 0 });
   const shot = (globalThis as { __map?: Shot }).__map;
   const { width, height } = size;
@@ -24,6 +30,7 @@ export function Streets(props: { view: MapView; onMove?: (middle: [number, numbe
           style={{ position: 'absolute', left: a.x, top: a.y, width: b.x - a.x, height: b.y - a.y }}
         />
       )}
+      {props.dusk && <View style={[StyleSheet.absoluteFill, { backgroundColor: DUSK }]} />}
     </View>
   );
 }

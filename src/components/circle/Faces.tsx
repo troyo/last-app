@@ -16,56 +16,89 @@ export function Faces(props: {
   /** How wide each person's space is, and how big their face. */
   tile: number;
   size: number;
-  onPerson: (p: Person) => void;
+  onPerson?: (p: Person) => void;
+  /** Puts you first, with this under your name. */
+  you?: string;
   /** Choosing who to send an invite to again: every face is a button. */
   picking?: boolean;
   /** Puts an "Add" circle at the end. */
   onAdd?: () => void;
-  /** The words' color, off the night picture. There, every face opens that person. */
-  ink?: string;
+  /** Every face opens that person, not only the ones who still need an invite. */
+  tap?: boolean;
+  /** A word or two under the name, like how far away they are. */
+  sub?: (p: Person) => string;
+  /** Who gets a check on their face: they said they're OK. */
+  ok?: (p: Person) => boolean;
 }) {
-  const { tile, size, ink = ON.text } = props;
+  const { tile, size } = props;
   const round = { width: size, height: size, borderRadius: size / 2 };
   return (
-    <View
-      style={[
-        s.faces,
-        // Off the night picture, the first face lines up with the words over it.
-        !!props.ink && { justifyContent: 'flex-start', marginHorizontal: (size - tile) / 2 },
-      ]}
-    >
+    <View style={s.faces}>
+      {props.you !== undefined && (
+        <View accessible style={[s.tile, { width: tile }]}>
+          <Face letters="You" size={size} style={s.ring} />
+          <Text maxFontSizeMultiplier={1.2} style={s.name}>
+            You
+          </Text>
+          {!!props.you && (
+            <Text maxFontSizeMultiplier={1.2} numberOfLines={2} style={s.sub}>
+              {props.you}
+            </Text>
+          )}
+        </View>
+      )}
       {props.people.map((p) => {
         const waiting = p.state === 'new';
         const name = firstName(p.name);
+        const sub = props.sub?.(p);
+        const ok = !!props.ok?.(p);
         return (
           <Pressable
             key={p.id}
-            disabled={!props.ink && !props.picking && !waiting}
-            onPress={() => props.onPerson(p)}
-            accessibilityRole="button"
+            disabled={!props.onPerson || (!props.tap && !props.picking && !waiting)}
+            onPress={() => props.onPerson?.(p)}
+            accessibilityRole={props.onPerson ? 'button' : 'text'}
             accessibilityLabel={
               props.picking
                 ? `Send ${name} the invite again`
-                : `${name}, ${waiting ? 'not invited yet' : 'invited'}`
+                : [
+                    name,
+                    waiting ? 'not invited yet' : p.state === 'sent' ? 'invited' : sub,
+                    ok && props.onPerson && 'checked in',
+                  ]
+                    .filter(Boolean)
+                    .join(', ')
             }
             style={({ pressed }) => [s.tile, { width: tile }, pressed && { opacity: 0.6 }]}
           >
             {waiting ? (
-              <View style={[s.empty, round, { borderColor: ink }]}>
-                <Text maxFontSizeMultiplier={1} style={[s.letter, { color: ink }]}>
+              <View style={[s.empty, round]}>
+                <Text maxFontSizeMultiplier={1} style={s.letter}>
                   {name.charAt(0).toUpperCase()}
                 </Text>
               </View>
             ) : (
-              <Face person={p} size={size} style={!props.ink && s.ring} />
+              <View>
+                <Face person={p} size={size} style={s.ring} />
+                {ok && (
+                  <View style={s.ok}>
+                    <Ionicons name="checkmark" size={17} color={ON.ink} />
+                  </View>
+                )}
+              </View>
             )}
             <Text
               maxFontSizeMultiplier={1.2}
               numberOfLines={name.includes(' ') ? 2 : 1}
-              style={[s.name, { color: ink }]}
+              style={s.name}
             >
               {name}
             </Text>
+            {!!sub && (
+              <Text maxFontSizeMultiplier={1.2} numberOfLines={2} style={s.sub}>
+                {sub}
+              </Text>
+            )}
           </Pressable>
         );
       })}
@@ -79,7 +112,7 @@ export function Faces(props: {
           <View style={[s.add, round]}>
             <Ionicons name="add" size={size / 2} color={ON.text} />
           </View>
-          <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={[s.name, { color: ink }]}>
+          <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={s.name}>
             Add
           </Text>
         </Pressable>
@@ -89,10 +122,11 @@ export function Faces(props: {
 }
 
 const s = StyleSheet.create({
-  faces: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', rowGap: 12 },
+  faces: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', rowGap: 16 },
   tile: { alignItems: 'center', gap: 4 },
   ring: { borderWidth: 3, borderColor: '#FFFFFF' },
   empty: {
+    borderColor: ON.text,
     borderWidth: 3,
     borderStyle: 'dashed',
     alignItems: 'center',
@@ -103,6 +137,20 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  letter: { fontSize: 24, fontWeight: '800' },
-  name: { fontSize: 15.5, fontWeight: '700', lineHeight: 19, textAlign: 'center' },
+  ok: {
+    position: 'absolute',
+    right: -4,
+    bottom: -3,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 3,
+    borderColor: '#0B1A2C',
+    backgroundColor: ON.glow,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sub: { color: '#D5E0EA', fontSize: 15, lineHeight: 19, marginTop: -2, textAlign: 'center' },
+  letter: { color: ON.text, fontSize: 24, fontWeight: '800' },
+  name: { color: ON.text, fontSize: 15.5, fontWeight: '700', lineHeight: 19, textAlign: 'center' },
 });

@@ -16,7 +16,7 @@ import {
 import { edgeSpots, fitView, placeOn } from '../../lib/circle-map';
 import { formatMiles } from '../../lib/places-db';
 import { AppIcon, Text } from '../ui';
-import { Face } from './parts';
+import { Face, MapFade } from './parts';
 import { Streets } from './Streets';
 
 const LABEL = { width: 118, height: 46 };
@@ -41,7 +41,7 @@ export function CircleMap(props: {
     return at ? [{ id: person.id, at, person }] : [];
   });
   const start = c.home ?? props.meet ?? people[0]?.at;
-  if (!start) return <Streets view={{ center: [-96, 38.5], zoom: 2.6 }} />;
+  if (!start) return <Streets dusk view={{ center: [-96, 38.5], zoom: 2.6 }} />;
   const far = (p: Pin) => milesTo(start, p.at) ?? 0;
   const reach = people.some((p) => far(p) <= WALK_MILES) ? WALK_MILES : DRIVE_MILES;
   const near = props.only ? people : people.filter((p) => far(p) <= reach);
@@ -104,7 +104,8 @@ export function CircleMap(props: {
   );
   return (
     <View style={{ width, height, overflow: 'hidden' }}>
-      <Streets view={view} />
+      <Streets dusk view={view} />
+      <MapFade />
       {pins.map((p) => {
         const { x, y } = at.get(p.id)!;
         const { person } = p;

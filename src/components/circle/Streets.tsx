@@ -7,8 +7,13 @@ import type { View as MapView } from '../../lib/circle-map';
 import { BLANK_STYLE, MAP_STYLE } from '../../lib/map-areas';
 import { useAreas } from '../../lib/offline-maps';
 
+/** Laid over the map, so a map saved for no signal gets it too. */
+const DUSK = 'rgba(8,30,66,0.8)';
+
 export function Streets(props: {
   view: MapView;
+  /** Under the circle's pins: the same streets after dark. */
+  dusk?: boolean;
   /** Lets them move it, and says where its middle is when they stop. */
   onMove?: (middle: [number, number]) => void;
 }) {
@@ -46,8 +51,11 @@ export function Streets(props: {
           <Camera center={view.center} zoom={view.zoom} duration={0} />
         )}
       </Map>
+      {props.dusk && (
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: DUSK }]} />
+      )}
       {real && (
-        <RNText allowFontScaling={false} style={s.credit}>
+        <RNText allowFontScaling={false} style={[s.credit, props.dusk && { color: '#FFFFFF' }]}>
           © OpenStreetMap
         </RNText>
       )}

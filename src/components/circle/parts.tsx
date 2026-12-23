@@ -18,7 +18,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { colorOf, firstName, Person, useCircle } from '../../lib/circle';
-import { useTheme } from '../../lib/theme';
+import { CircleLook, useCircleTheme } from '../../lib/theme';
 import { RoundButton } from '../blocks';
 import { Book, BookPage, useBook } from '../Book';
 import { ON, SceneSafe, SceneSpread, sceneType } from '../Scene';
@@ -77,7 +77,7 @@ export function Quiet(props: {
   color?: string;
   style?: StyleProp<ViewStyle>;
 }) {
-  const t = useTheme();
+  const t = useCircleTheme();
   return (
     <Pressable
       onPress={props.onPress}
@@ -117,13 +117,13 @@ export function RedButton(props: { label: string; onPress: () => void }) {
 export function NightSky() {
   const id = useId();
   return (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: '#08202B' }]} pointerEvents="none">
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: '#0B1A2C' }]} pointerEvents="none">
       <Svg width="100%" height="100%">
         <Defs>
           <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset={0} stopColor="#0A2140" />
-            <Stop offset={0.55} stopColor="#08202B" />
-            <Stop offset={1} stopColor="#0B1D18" />
+            <Stop offset={0} stopColor="#0E2747" />
+            <Stop offset={0.55} stopColor="#0B1A2C" />
+            <Stop offset={1} stopColor="#0B1A2C" />
           </LinearGradient>
         </Defs>
         <Rect width="100%" height="100%" fill={`url(#${id})`} />
@@ -228,23 +228,44 @@ export const Guess = (props: { letters: string; color?: string }) => (
   </View>
 );
 
+/** Under the pins, the streets fade into the page the way the invite pages' picture does. */
+export function MapFade() {
+  const t = useCircleTheme();
+  const id = useId();
+  return (
+    <View pointerEvents="none" style={s.fade}>
+      <Svg width="100%" height="100%">
+        <Defs>
+          <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset={0} stopColor={t.solid} stopOpacity={0} />
+            <Stop offset={1} stopColor={t.solid} />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill={`url(#${id})`} />
+      </Svg>
+    </View>
+  );
+}
+
 export const goHome = () => router.dismissTo('/');
 
 /** The way out of the circle, in words. */
-function HomeButton(props: { solid?: boolean }) {
-  const t = useTheme();
-  const ink = props.solid ? '#0B1A15' : t.text;
-  const fill = props.solid ? '#FFFFFF' : t.card;
+function HomeButton() {
+  const t = useCircleTheme();
   return (
     <Pressable
       onPress={goHome}
       accessibilityRole="button"
       accessibilityLabel="Home"
       hitSlop={10}
-      style={({ pressed }) => [s.home, { backgroundColor: fill }, pressed && { opacity: 0.7 }]}
+      style={({ pressed }) => [
+        s.home,
+        { backgroundColor: 'rgba(11,26,44,0.78)' },
+        pressed && { opacity: 0.7 },
+      ]}
     >
-      <Ionicons name="chevron-back" size={24} color={ink} />
-      <Text maxFontSizeMultiplier={1.4} style={{ color: ink, fontSize: 18, fontWeight: '800' }}>
+      <Ionicons name="chevron-back" size={24} color={t.text} />
+      <Text maxFontSizeMultiplier={1.4} style={{ color: t.text, fontSize: 18, fontWeight: '800' }}>
         Home
       </Text>
     </Pressable>
@@ -252,7 +273,14 @@ function HomeButton(props: { solid?: boolean }) {
 }
 
 /** A page about people: the map up top, what it says under it, and the buttons always in sight. */
-export function MapPage(props: {
+export function MapPage(props: Parameters<typeof Page>[0]) {
+  return (
+    <CircleLook.Provider value={true}>
+      <Page {...props} />
+    </CircleLook.Provider>
+  );
+}
+function Page(props: {
   /** The map, told how much room it has. Leave out for a page with no map. */
   map?: (width: number, height: number) => ReactNode;
   children: ReactNode;
@@ -260,14 +288,14 @@ export function MapPage(props: {
   /** The back button goes Home and says so. */
   home?: boolean;
 }) {
-  const t = useTheme();
+  const t = useCircleTheme();
   const insets = useSafeAreaInsets();
   const book = useBook();
   const c = useCircle();
   const { width, height } = useWindowDimensions();
   const focused = useIsFocused();
   const button = props.home ? (
-    <HomeButton solid={!!props.map} />
+    <HomeButton />
   ) : (
     <RoundButton solid icon="chevron-back" label="Back" onPress={goBack} />
   );
@@ -275,12 +303,7 @@ export function MapPage(props: {
     <View style={[s.back, { top: insets.top + 8, left: 16 + insets.left }]}>{button}</View>
   );
   const footer = !!props.footer && (
-    <View
-      style={[
-        s.pageFoot,
-        { borderTopColor: t.border, paddingBottom: book ? 6 : Math.max(insets.bottom, 12) },
-      ]}
-    >
+    <View style={[s.pageFoot, { paddingBottom: book ? 6 : Math.max(insets.bottom, 12) }]}>
       {props.footer}
     </View>
   );
@@ -335,21 +358,14 @@ export function MapPage(props: {
   const tall = Math.round(Math.min(430, height * 0.43)) + insets.top * 0.4;
   return (
     <View style={{ flex: 1, backgroundColor: t.solid }}>
-      {/* The map is light in both themes, so the clock over it stays dark. */}
-      {focused && !!props.map && <StatusBar style="dark" />}
+      {focused && <StatusBar style="light" />}
       <ScrollView bounces={false} contentInsetAdjustmentBehavior="never" style={{ flex: 1 }}>
         {props.map ? (
           <View style={{ height: tall }}>{props.map(width, tall)}</View>
         ) : (
           <View style={{ height: insets.top + 60 }} />
         )}
-        <View
-          style={[
-            s.words,
-            { paddingLeft: 18 + insets.left, paddingRight: 18 + insets.right },
-            !!props.map && [s.sheet, { backgroundColor: t.solid }],
-          ]}
-        >
+        <View style={[s.words, { paddingLeft: 18 + insets.left, paddingRight: 18 + insets.right }]}>
           {props.children}
         </View>
       </ScrollView>
@@ -360,20 +376,15 @@ export function MapPage(props: {
 }
 
 export function Title(props: { children: string }) {
-  const t = useTheme();
+  const t = useCircleTheme();
   return (
     <Text accessibilityRole="header" style={[s.title, { color: t.text }]}>
       {props.children}
     </Text>
   );
 }
-export function Says(props: {
-  children: ReactNode;
-  strong?: boolean;
-  color?: string;
-  middle?: boolean;
-}) {
-  const t = useTheme();
+export function Says(props: { children: ReactNode; strong?: boolean; color?: string }) {
+  const t = useCircleTheme();
   return (
     <Text
       style={{
@@ -381,7 +392,7 @@ export function Says(props: {
         fontSize: 18,
         lineHeight: 26,
         fontWeight: props.strong ? '800' : '400',
-        textAlign: props.middle ? 'center' : undefined,
+        textAlign: 'center',
       }}
     >
       {props.children}
@@ -389,7 +400,7 @@ export function Says(props: {
   );
 }
 export const Go = () => {
-  const t = useTheme();
+  const t = useCircleTheme();
   return <Ionicons name="chevron-forward" size={22} color={t.accent} />;
 };
 
@@ -402,7 +413,7 @@ export function PersonRow(props: {
   end?: ReactNode;
   onPress: () => void;
 }) {
-  const t = useTheme();
+  const t = useCircleTheme();
   return (
     <Pressable
       onPress={props.onPress}
@@ -470,15 +481,20 @@ const s = StyleSheet.create({
     paddingLeft: 10,
     paddingRight: 18,
   },
-  sheet: { marginTop: -24, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 22 },
+  fade: { position: 'absolute', left: 0, right: 0, bottom: -1, height: 84 },
   words: { paddingHorizontal: 18, paddingBottom: 26, gap: 10 },
   pageFoot: {
     paddingHorizontal: 18,
     paddingTop: 12,
     gap: 6,
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
-  title: { fontSize: 31, fontWeight: '800', lineHeight: 37, letterSpacing: -0.6 },
+  title: {
+    textAlign: 'center',
+    fontSize: 31,
+    fontWeight: '800',
+    lineHeight: 37,
+    letterSpacing: -0.6,
+  },
   person: {
     flexDirection: 'row',
     alignItems: 'center',

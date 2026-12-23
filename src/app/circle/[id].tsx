@@ -27,10 +27,10 @@ import { invitePeople } from '../../lib/circle-text';
 import { textPeople } from '../../lib/contacts';
 import { getAreas } from '../../lib/offline-maps';
 import { formatMiles } from '../../lib/places-db';
-import { useTheme } from '../../lib/theme';
+import { useCircleTheme } from '../../lib/theme';
 
 export default function CirclePerson() {
-  const t = useTheme();
+  const t = useCircleTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const c = useCircle();
   const signal = useSignal();
@@ -117,7 +117,7 @@ export default function CirclePerson() {
         <View style={{ alignItems: 'center', gap: 12, paddingTop: 40 }}>
           <Face person={p} size={96} />
           <Title>{name}</Title>
-          <Says middle>
+          <Says>
             {again
               ? 'Invited, but hasn’t joined yet.'
               : 'Saved on your phone, but not invited yet.'}

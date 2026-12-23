@@ -6,7 +6,7 @@ import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
 import { milesTo, Spot, farWords, useCircle } from '../../lib/circle';
 import { JUST_NOW, locate } from '../../lib/locate';
 import { addressAt } from '../../lib/place-search';
-import { useTheme } from '../../lib/theme';
+import { useCircleTheme } from '../../lib/theme';
 import { AppIcon } from '../ui';
 import { spotFrom, useFound } from './HomeSteps';
 import { Face, MapPage, PersonRow, Quiet, Says, Title } from './parts';
@@ -14,7 +14,7 @@ import { Face, MapPage, PersonRow, Quiet, Says, Title } from './parts';
 export type Idea = { spot: Spot; title: string; lead?: React.ReactNode };
 
 export const PlaceDot = (props: { icon?: 'map-marker' | 'flag' | 'shelter' }) => {
-  const t = useTheme();
+  const t = useCircleTheme();
   return (
     <View style={[s.dot, { backgroundColor: t.soft }]}>
       <AppIcon name={props.icon ?? 'map-marker'} size={24} color={t.accent} />
@@ -32,7 +32,7 @@ export function PlacePicker(props: {
   skip?: string;
   onSkip?: () => void;
 }) {
-  const t = useTheme();
+  const t = useCircleTheme();
   const c = useCircle();
   const [q, setQ] = useState('');
   const { found, busy } = useFound(q);

@@ -6,7 +6,7 @@ import { STATE_SHAPES } from '../../data/state-shapes';
 import { firstName, lonLat, Person, Spot } from '../../lib/circle';
 import { fitView, placeOn } from '../../lib/circle-map';
 import { Text } from '../ui';
-import { Face } from './parts';
+import { Face, MapFade } from './parts';
 
 /** The outlines cover the lower 48. Anywhere else gets the ordinary map. */
 export const onOutline = (p: Spot) => p.lat > 24 && p.lat < 49.5 && p.lon > -125 && p.lon < -66.5;
@@ -65,12 +65,13 @@ export function FarMap(props: {
   };
   return (
     <View
-      style={{ width, height, backgroundColor: '#CFE3F1', overflow: 'hidden' }}
+      style={{ width, height, backgroundColor: '#0D2546', overflow: 'hidden' }}
       accessibilityLabel={`You and ${firstName(props.person.name)} on a map of the country`}
     >
       <Svg width={width} height={height}>
-        <Path d={paths.join('')} fill="#F7F3EE" stroke="#B9AC9A" strokeWidth={1.2} />
+        <Path d={paths.join('')} fill="#24405F" stroke="#4A6A8C" strokeWidth={1.2} />
       </Svg>
+      <MapFade />
       {pin(at, <Face person={props.person} size={56} style={s.ring} />, at.town)}
       {pin(you, <Face letters="You" size={56} style={s.ring} />, you.town)}
     </View>
