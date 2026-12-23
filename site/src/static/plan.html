@@ -136,7 +136,7 @@
   };
   if (!key) return plain('This invite isn’t complete', 'Part of the link is missing. Ask your friend to send it again.');
 
-  el('open').href = 'lastapp:///circle/join?k=' + key;
+  el('open').href = 'lastapp:///?circle=' + key;
   el('have').hidden = !apple;
   // An app that knows trusted circles opens the link by itself and never shows this page. So
   // someone here with the app most likely has an older one, which has no page to join on.

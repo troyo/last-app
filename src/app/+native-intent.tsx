@@ -8,6 +8,10 @@ import { keyIn } from '../lib/circle-join';
 
 export function redirectSystemPath({ path }: { path: string; initial: boolean }) {
   try {
+    // The invite page's own button. It asks for Home, which every version of the app has, so an
+    // older one opens there instead of on "page not found".
+    const asked = /^lastapp:\/{2,3}\?circle=([A-Za-z0-9_-]{16})$/.exec(path);
+    if (asked) return `/circle/join?k=${asked[1]}`;
     if (!/^https?:\/\/(?:www\.)?trylastapp\.com\/p(?:[/?#]|$)/.test(path)) return path;
     // A link that got cut off on the way still opens the join page, which says what to do.
     const key = keyIn(path);
