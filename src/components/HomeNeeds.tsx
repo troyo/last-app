@@ -1,7 +1,8 @@
-// The middle of Home: six quick buttons under the search box, the row that opens what to do when everything is down,
+// The middle of Home: the headline with the search box and six quick buttons, the row that opens what to do when everything is down,
 // and the tools. Few pictures on purpose, so the red button and the search box stay first.
 import { Ionicons } from '@expo/vector-icons';
 import { Href, router } from 'expo-router';
+import type { ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import type { Art } from '../lib/art';
 import { PATH_PICTURE } from '../lib/path-picture';
@@ -21,8 +22,8 @@ const NEEDS: [Art, string, Href][] = [
   ['map', 'Maps', '/maps'],
 ];
 
-/** "What do you need?": six small buttons, two to a row. */
-export function Needs() {
+/** "What do you need?" over two ways to answer it: the search box, then six small buttons. */
+export function Needs(props: { ask: ReactNode }) {
   const t = useTheme();
   const hop = useHop();
   // With bigger text (Settings) one to a row, so no name is cut.
@@ -51,6 +52,7 @@ export function Needs() {
       <Text accessibilityRole="header" style={[s.ask, { color: t.text }]}>
         What do you need?
       </Text>
+      {props.ask}
       {big ? <View style={{ gap: 10 }}>{buttons}</View> : <Tiles across={2}>{buttons}</Tiles>}
     </View>
   );
@@ -120,8 +122,8 @@ export function PathRow() {
 
 const s = StyleSheet.create({
   ask: {
-    fontSize: 22,
-    lineHeight: 28,
+    fontSize: 24,
+    lineHeight: 30,
     fontWeight: '800',
     letterSpacing: -0.4,
     textAlign: 'center',

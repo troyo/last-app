@@ -88,8 +88,8 @@ const WHAT_IF: { title: string; guide: string; href: string }[] = [
 ];
 const SKILL_TOPICS = ['first-aid', 'water', 'food', 'shelter', 'power', 'grow'];
 
-// Home. Help first, then a box to ask anything with six quick buttons under it, and one small next step to be more
-// ready. While the power is out it turns into a short list for right now.
+// Home. Help first, then "What do you need?" with a search box and six quick buttons, and one
+// small next step to be more ready. While the power is out it turns into a short list for right now.
 export default function Home() {
   const t = useTheme();
   const firstGuidesArt = usePicture(require('../../../assets/illustrations/welcome.png'));
@@ -431,8 +431,7 @@ export default function Home() {
       {helpNow}
       {lightsOut}
       {pickUp}
-      {ask}
-      <Needs />
+      <Needs ask={ask} />
       <CircleCard />
       <PathRow />
       <ToolRow />
