@@ -9,7 +9,15 @@ const mercator = (lat: number) =>
 const unmercator = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI;
 
 export type View = { center: LonLat; zoom: number };
-export type Room = { width: number; height: number; top: number; side: number; bottom: number };
+export type Room = {
+  width: number;
+  height: number;
+  top: number;
+  side: number;
+  bottom: number;
+  /** Taken up on the right by the clock and camera of a phone that has them on its side. */
+  right?: number;
+};
 
 /** The closest view that shows all of these with room around them. */
 export function fitView(spots: LonLat[], room: Room, closest = 15): View {
@@ -17,7 +25,7 @@ export function fitView(spots: LonLat[], room: Room, closest = 15): View {
   const ys = spots.map((s) => mercator(s[1]));
   const [w, e] = [Math.min(...xs), Math.max(...xs)];
   const [n, s] = [Math.min(...ys), Math.max(...ys)];
-  const wide = Math.max(1, room.width - room.side * 2);
+  const wide = Math.max(1, room.width - room.side * 2 - (room.right ?? 0));
   const tall = Math.max(1, room.height - room.top - room.bottom);
   const zoom = Math.min(
     closest,
@@ -26,7 +34,8 @@ export function fitView(spots: LonLat[], room: Room, closest = 15): View {
   );
   // The free room isn't in the middle of the map: a button sits over its top.
   const y = (n + s) / 2 - (room.top - room.bottom) / 2 / (WORLD * 2 ** zoom);
-  return { center: [((w + e) / 2) * 360 - 180, unmercator(y)], zoom };
+  const x = (w + e) / 2 + (room.right ?? 0) / 2 / (WORLD * 2 ** zoom);
+  return { center: [x * 360 - 180, unmercator(y)], zoom };
 }
 
 /** Where a spot is on a map of this size, in pixels from its top left. */

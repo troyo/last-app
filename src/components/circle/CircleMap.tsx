@@ -1,6 +1,7 @@
 // Everyone close by on one map. Anyone too far to fit is left to the faces under it, so the
 // streets around you stay big enough to read.
 import { Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Line } from 'react-native-svg';
 import {
   Circle,
@@ -14,6 +15,7 @@ import {
   WALK_MILES,
 } from '../../lib/circle';
 import { fitView, placeOn } from '../../lib/circle-map';
+import { useBook } from '../Book';
 import { AppIcon, Text } from '../ui';
 import { Face, MapFade } from './parts';
 import { Streets } from './Streets';
@@ -35,6 +37,9 @@ export function CircleMap(props: {
   lines?: boolean;
 }) {
   const { circle: c, width, height } = props;
+  const insets = useSafeAreaInsets();
+  // Open like a book, the map is the left page and the clock is over the other one.
+  const right = useBook() ? 0 : insets.right;
   const people: Pin[] = (props.only ?? c.people).flatMap((person) => {
     const at = person.card?.home;
     return at ? [{ id: person.id, at, person }] : [];
@@ -58,6 +63,7 @@ export function CircleMap(props: {
       top: props.top + 88,
       side: spot ? 84 : 60,
       bottom: 64,
+      right,
     },
     // One home alone is shown with its whole neighborhood, not a single corner of it.
     pins.length === 1 ? 13.5 : undefined,
@@ -87,7 +93,7 @@ export function CircleMap(props: {
       tries.find(
         (t) =>
           t.x > 30 &&
-          t.x < width - 30 &&
+          t.x < width - right - 30 &&
           t.y < height - 40 &&
           t.y > props.top + 30 &&
           !(flagAt && Math.hypot(flagAt.x - t.x, flagAt.y - 30 - t.y) < 46) &&

@@ -136,11 +136,17 @@ export function Invited(props: {
   // Tall enough to keep your pin under the clock on a wide, short screen.
   const tall = Math.max(
     Math.min(width * 1.4, height * (height < 700 ? 0.56 : 0.6)),
-    width * TALL * (1 - ROOF.y) + insets.top + 80,
+    width * TALL * (1 - ROOF.y) + insets.top + (height < 700 ? 72 : 80),
   );
 
   const words = (
-    <View style={[s.words, crowd && !wide && { marginTop: -0.2 * width * TALL }]}>
+    <View
+      style={[
+        s.words,
+        height < 700 && s.tight,
+        crowd && !wide && { marginTop: -0.2 * width * TALL },
+      ]}
+    >
       <Text accessibilityRole="header" style={[sceneType.title, s.middle]}>
         {says.title}
       </Text>
@@ -319,6 +325,7 @@ function Neighborhood(props: {
 
 const s = StyleSheet.create({
   middle: { textAlign: 'center' },
+  tight: { paddingTop: 4, paddingBottom: 6, gap: 6 },
   words: {
     paddingHorizontal: 26,
     paddingTop: 22,

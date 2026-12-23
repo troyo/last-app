@@ -96,7 +96,8 @@ export default function CirclePage() {
           ? `Waiting for ${sent.length === 1 ? firstName(sent[0].name) : `${sent.length} people`} to join.\nYou’ll see ${sent.length === 1 ? 'their home' : 'their homes'} here.`
           : 'Add your home, so they can find you.';
   // Four across, and a little closer to the edges than the words.
-  const room = Math.min(book ? width / 2 : width, 560) - 28;
+  const room =
+    Math.min(book ? width / 2 - insets.right : width - insets.left - insets.right, 560) - 28;
   return (
     <MapPage
       home

@@ -311,7 +311,14 @@ function Page(props: {
     <View style={[s.back, { top: insets.top + 8, left: 16 + insets.left }]}>{button}</View>
   );
   const footer = !!props.footer && (
-    <View style={[s.pageFoot, { paddingBottom: book ? 6 : Math.max(insets.bottom, 12) }]}>
+    <View
+      style={[
+        s.pageFoot,
+        { paddingBottom: book ? 6 : Math.max(insets.bottom, 12) },
+        // Under the words, not under the clock of a folding phone.
+        !book && { paddingLeft: 18 + insets.left, paddingRight: 18 + insets.right },
+      ]}
+    >
       {props.footer}
     </View>
   );

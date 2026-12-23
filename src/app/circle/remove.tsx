@@ -3,6 +3,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBook } from '../../components/Book';
 import { Faces } from '../../components/circle/Faces';
 import { Face, MapPage, Quiet, RedButton, Says, Title } from '../../components/circle/parts';
@@ -15,6 +16,7 @@ export default function RemoveSomeone() {
   const c = useCircle();
   const { width } = useWindowDimensions();
   const book = useBook();
+  const insets = useSafeAreaInsets();
   // Kept here, so the page doesn't change under them while it slides away.
   const [who, setWho] = useState<Person | undefined>(() => c.people.find((p) => p.id === id));
 
@@ -27,7 +29,9 @@ export default function RemoveSomeone() {
             tap
             minus
             people={byDistance(c.people, c.home)}
-            tile={Math.floor(Math.min(112, ((book ? width / 2 : width) - 28) / 4))}
+            tile={Math.floor(
+              Math.min(112, ((book ? width / 2 : width - insets.left) - insets.right - 28) / 4),
+            )}
             size={60}
             onPerson={setWho}
           />

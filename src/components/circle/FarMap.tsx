@@ -1,10 +1,12 @@
 // Two people hundreds of miles apart, on the outline of the country. It ships inside the app
 // (src/data/state-shapes.ts), so it looks the same with no signal.
 import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { STATE_SHAPES } from '../../data/state-shapes';
 import { firstName, lonLat, Person, Spot } from '../../lib/circle';
 import { fitView, placeOn } from '../../lib/circle-map';
+import { useBook } from '../Book';
 import { Text } from '../ui';
 import { Face, MapFade } from './parts';
 
@@ -20,9 +22,11 @@ export function FarMap(props: {
   top: number;
 }) {
   const { you, at, width, height } = props;
+  const insets = useSafeAreaInsets();
+  const right = useBook() ? 0 : insets.right;
   const view = fitView(
     [lonLat(you), lonLat(at)],
-    { width, height, top: props.top + 40, side: 90, bottom: 80 },
+    { width, height, top: props.top + 40, side: 90, bottom: 80, right },
     5.6,
   );
   const paths: string[] = [];
