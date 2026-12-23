@@ -1,20 +1,13 @@
 // Your trusted circle: everyone on one map and in one list, closest first. All of it is saved on
 // this phone, so it reads the same with no signal.
 import { Redirect, router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useCallback } from 'react';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Heading } from '../../components/blocks';
 import { CircleMap } from '../../components/circle/CircleMap';
-import {
-  Face,
-  goHome,
-  MapPage,
-  PersonRow,
-  Quiet,
-  Says,
-  Title,
-} from '../../components/circle/parts';
+import { Invited } from '../../components/circle/Invited';
+import { Face, MapPage, PersonRow, Quiet, Says, Title } from '../../components/circle/parts';
 import { PlaceDot } from '../../components/circle/PlacePicker';
 import { AppIcon, Button } from '../../components/ui';
 import {
@@ -32,7 +25,6 @@ import {
   whereIs,
 } from '../../lib/circle';
 import { syncCircle, useSignal } from '../../lib/circle-share';
-import { invitePeople } from '../../lib/circle-text';
 import { useAreas } from '../../lib/offline-maps';
 import { useTheme } from '../../lib/theme';
 
@@ -45,7 +37,6 @@ export default function CirclePage() {
   const insets = useSafeAreaInsets();
   const short = useWindowDimensions().height < 700;
   const { areas, loaded } = useAreas();
-  const [busy, setBusy] = useState(false);
   useFocusEffect(useCallback(() => void syncCircle(), []));
   if (!c.seen || !c.name) return <Redirect href="/circle/start" />;
 
@@ -100,35 +91,12 @@ export default function CirclePage() {
     </View>
   );
 
-  // Until someone joins, there is nothing to do but wait, so the page says so and the button leaves.
-  // Only a missing invite or a missing home comes first. Saving the map can wait for "Get ready".
-  const alone = here.length === 0 && c.people.length > 0;
   const saveMap = () =>
     home && router.push({ pathname: '/map-download', params: { lon: home.lon, lat: home.lat } });
   const needMap = !!home && loaded && !mapped;
-  const inviteAll = async () => {
-    setBusy(true);
-    const { sent: went, why } = await invitePeople(fresh.map((p) => p.id));
-    setBusy(false);
-    if (!went.length && why === 'offline')
-      Alert.alert('No internet right now', 'They’re saved. Try again when you’re online.');
-  };
-  const next = fresh.length
-    ? {
-        label: busy
-          ? 'Getting it ready…'
-          : `Invite ${fresh.length === 1 ? firstName(fresh[0]?.name ?? '') : 'them now'}`,
-        go: inviteAll,
-      }
-    : !home
-      ? { label: 'Add my home', go: () => router.push('/circle/start?at=home') }
-      : null;
-  const one = sent.length === 1 ? firstName(sent[0].name) : '';
-  const wait = fresh.length
-    ? `${fresh.length === 1 ? `${firstName(fresh[0].name)} still needs` : `${fresh.length} people still need`} an invite.`
-    : home
-      ? `You’re done for now. When ${one ? `${one} joins, their home shows` : 'they join, their homes show'} up on this map.`
-      : `Add your home so ${one || 'they'} can find you.`;
+
+  // Until someone joins, there's no map of them to show: it says what's left to do instead.
+  if (!here.length && c.people.length) return <Invited circle={c} />;
 
   return (
     <MapPage
@@ -154,28 +122,15 @@ export default function CirclePage() {
               label={mine ? 'Change my check-in' : 'Check in'}
               onPress={() => router.push('/circle/check-in')}
             />
-          ) : !alone ? (
-            <Button label="Add someone" onPress={() => router.push('/circle/start?at=people')} />
-          ) : next ? (
-            <>
-              <Button label={next.label} disabled={busy} onPress={next.go} />
-              <Quiet label="Go to Home" onPress={goHome} />
-            </>
           ) : (
-            <Button label="Done" onPress={goHome} />
+            <Button label="Add someone" onPress={() => router.push('/circle/start?at=people')} />
           )}
           {!short && here.length > 0 && pair}
         </>
       }
     >
       <Title>
-        {checking && checked
-          ? `${checked} of ${here.length} checked in`
-          : alone && sent.length
-            ? sent.length === 1
-              ? 'Invite sent'
-              : 'Invites sent'
-            : 'My trusted circle'}
+        {checking && checked ? `${checked} of ${here.length} checked in` : 'My trusted circle'}
       </Title>
       {!signal && here.length > 0 && (
         <Says>No signal. These are the last updates your phone got.</Says>
@@ -183,7 +138,6 @@ export default function CirclePage() {
       {!!mine && here.length > 0 && (
         <Says>{signal ? mine : `${mine}. It goes out when your phone is back online.`}</Says>
       )}
-      {alone && sent.length > 0 && <Says>{wait}</Says>}
       {!c.people.length && <Says>Add friends and family, so you can find each other.</Says>}
 
       {!!meet && !meet.mine && meet.from && (
@@ -206,7 +160,7 @@ export default function CirclePage() {
 
       {sent.length > 0 && (
         <View style={s.group}>
-          {!alone && <Heading>Invited, not here yet</Heading>}
+          <Heading>Invited, not here yet</Heading>
           {sent.map((p) => (
             <PersonRow
               key={p.id}
@@ -215,11 +169,6 @@ export default function CirclePage() {
               onPress={() => open(p)}
             />
           ))}
-          {alone && !next && (
-            <View style={s.again}>
-              <Says>No answer? Tap a name to send it again.</Says>
-            </View>
-          )}
         </View>
       )}
       {fresh.length > 0 && (
@@ -236,10 +185,10 @@ export default function CirclePage() {
         </View>
       )}
 
-      {(short || alone) && pair}
+      {short && pair}
       <View style={s.group}>
-        {!alone && <Heading>Get ready</Heading>}
-        {!home && !(alone && sent.length) && (
+        <Heading>Get ready</Heading>
+        {!home && (
           <PersonRow
             lead={icon('home')}
             title="Add your home"
@@ -265,7 +214,7 @@ export default function CirclePage() {
             />
           )
         )}
-        {needMap && !(alone && sent.length) && (
+        {needMap && (
           <PersonRow
             lead={icon('map')}
             title="Keep this map on your phone"
@@ -296,7 +245,6 @@ export default function CirclePage() {
 
 const s = StyleSheet.create({
   pair: { flexDirection: 'row', justifyContent: 'space-evenly', flexWrap: 'wrap' },
-  again: { marginTop: 8 },
   group: { gap: 4, marginTop: 14 },
   dot: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
 });
