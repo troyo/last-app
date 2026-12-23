@@ -212,13 +212,11 @@ export default function CirclePage() {
       <Title>
         {checking && checked ? `${checked} of ${here.length} checked in` : 'My trusted circle'}
       </Title>
-      {!signal && here.length > 0 && (
-        <Says>No signal. These are the last updates your phone got.</Says>
-      )}
+      {!signal && here.length > 0 && <Says>No signal. This is the last update.</Says>}
       {!!mine && here.length > 0 && (
         <Says>{signal ? mine : `${mine}. It goes out when your phone is back online.`}</Says>
       )}
-      {!!status && <Says>{status}</Says>}
+      {!!status && (signal || !here.length) && <Says>{status}</Says>}
       {!c.people.length && <Says>{'Add friends and family,\nso you can find each other.'}</Says>}
 
       {calling.map((p) => (
