@@ -21,6 +21,7 @@ import { Book, BOOK_EDGE, BookPage, SPINE, useBook, useBookPages } from '../../c
 import { CircleCard } from '../../components/circle/HomeCard';
 import { HomeScene, sceneNow } from '../../components/HomeScene';
 import { ItemPicture, needTitle, nextNeeds, useNeedSheet } from '../../components/NextUp';
+import { Needs, PathRow, ToolRow } from '../../components/HomeNeeds';
 import { PickUp } from '../../components/PickUp';
 import { sinceWords, usePowerOut } from '../../components/PowerOut';
 import {
@@ -87,8 +88,8 @@ const WHAT_IF: { title: string; guide: string; href: string }[] = [
 ];
 const SKILL_TOPICS = ['first-aid', 'water', 'food', 'shelter', 'power', 'grow'];
 
-// Home. Help first, then a box to ask anything, the tools, and one small next step to be more
-// ready. While the power is out it turns into a short list for right now.
+// Home. Help first, then "What do you need?" with a search box and six quick buttons, and one
+// small next step to be more ready. While the power is out it turns into a short list for right now.
 export default function Home() {
   const t = useTheme();
   const firstGuidesArt = usePicture(require('../../../assets/illustrations/welcome.png'));
@@ -197,22 +198,6 @@ export default function Home() {
     />
   );
   const pickUp = <PickUp left={left} onPress={(id) => router.push(`/help/${id}`)} />;
-  const tools = (
-    <Tiles>
-      {/* While it's out, the card above already opens that list. */}
-      {outage ? (
-        <Tile small art="hospital" title="Closest help" onPress={() => router.push('/closest')} />
-      ) : (
-        <Tile small art="bulb" title="Power’s out" onPress={powerOut.ask} />
-      )}
-      <Tile small art="torch" title="Light" onPress={() => router.push('/tools/light')} />
-      <Tile small art="sos" title="SOS" onPress={() => router.push('/tools/sos')} />
-      <Tile small art="compass" title="Compass" onPress={() => router.push('/tools/compass')} />
-      <Tile small art="where" title="Where am I" onPress={() => router.push('/tools/where')} />
-      <Tile small art="tools" title="All tools" onPress={() => router.push('/tools')} />
-    </Tiles>
-  );
-
   // What's on the phone, when it needs something from them; otherwise the rest of the library.
   const library = !state.pack ? (
     <Card style={{ gap: 14 }}>
@@ -272,7 +257,7 @@ export default function Home() {
       />
     </Card>
   ) : (
-    <UpgradeHero />
+    <UpgradeHero plain />
   );
 
   const ask = (
@@ -291,7 +276,7 @@ export default function Home() {
         style={{ color: t.text, fontSize: 18, fontWeight: '700', flex: 1 }}
         numberOfLines={1}
         adjustsFontSizeToFit
-        minimumFontScale={0.8}
+        minimumFontScale={0.65}
       >
         Ask or search anything
       </Text>
@@ -446,9 +431,10 @@ export default function Home() {
       {helpNow}
       {lightsOut}
       {pickUp}
-      {ask}
-      {tools}
+      <Needs ask={ask} />
       <CircleCard />
+      <PathRow />
+      <ToolRow />
       {library}
       {banners}
       {nextUp}

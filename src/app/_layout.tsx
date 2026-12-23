@@ -52,6 +52,7 @@ const NO_TITLE_BAR = new Set([
   'map-download',
   'map-view',
   'power-out',
+  'plan',
   'circle/index',
   'circle/start',
   'circle/join',
@@ -73,6 +74,7 @@ const WIDE = new Set([
   'paywall',
   'unlocked',
   'power-out',
+  'plan',
   // Setup draws its scene edge to edge and keeps its words clear on its own (SceneSafe).
   'welcome',
   'agree',
@@ -181,7 +183,10 @@ export default function RootLayout() {
             <Stack.Screen name="ready" options={{ headerShown: false, gestureEnabled: false }} />
             <Stack.Screen name="hazard/[id]" options={{ title: '' }} />
             <Stack.Screen name="prep" options={{ title: 'Get ready' }} />
-            <Stack.Screen name="plan" options={{ title: 'One-year plan' }} />
+            <Stack.Screen
+              name="plan"
+              options={{ headerShown: false, title: 'If it all goes down' }}
+            />
             <Stack.Screen name="our-plan" options={{ title: 'Stay or leave?' }} />
             <Stack.Screen name="plan-make" options={{ title: 'My home' }} />
             <Stack.Screen name="count" options={{ title: 'Water and food' }} />

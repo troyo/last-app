@@ -18,6 +18,7 @@ const DARK_DRAWINGS = new Map<number, number>([
     require('../../assets/illustrations/upgrade-large.png'),
     require('../../assets/illustrations/dark/upgrade-large.webp'),
   ],
+  [require('../../assets/path/light.webp'), require('../../assets/path/dark.webp')],
 ]);
 
 /** The color behind a dark copy, so a panel around it has no visible edge. */
