@@ -2,7 +2,7 @@
 // security and offline ability to be top of mind").
 //
 // A phone LOCKS a note (AES-256-GCM, done on the phone) and parks the locked copy here for the
-// other phone to pick up: an invite, or one person's home and last check-in. Where a copy is
+// other phone to pick up: an invite, or one person's home. Where a copy is
 // parked (`code` below) is worked out from its key by a one-way sum. The key itself is in the
 // invite link after the "#", or is made by the two phones together. Browsers and phones never send
 // the part after "#" to any server, so this server never sees a key and cannot read a note. A

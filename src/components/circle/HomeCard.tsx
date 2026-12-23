@@ -1,8 +1,8 @@
 // The trusted circle on Home. Before setup it says what it's for; after, who is in it. It turns
-// green when someone needs an answer or needs help.
+// green when someone needs an answer.
 import { router } from 'expo-router';
 import { Image, StyleSheet, View } from 'react-native';
-import { byDistance, firstName, meetingSpot, namesOf, recent, useCircle } from '../../lib/circle';
+import { byDistance, firstName, meetingSpot, namesOf, useCircle } from '../../lib/circle';
 import { PhotoRow } from '../blocks';
 import { Face, YOU } from './parts';
 
@@ -16,22 +16,19 @@ export function CircleCard(props: { title?: string; sub?: string }) {
     people.filter((p) => p.state === 'in'),
     c.home,
   );
-  const help = here.find((p) => recent(p.card?.check)?.kind === 'help');
   const meet = meetingSpot(c);
   const asked = meet && !meet.mine ? meet.from : undefined;
-  const sub = help
-    ? `${firstName(help.name)} needs help`
-    : asked
-      ? `${firstName(asked.name)} picked a place to meet`
-      : people.length
-        ? namesOf(here.length ? here : people)
-        : 'Find your people, even with no signal';
+  const sub = asked
+    ? `${firstName(asked.name)} picked a place to meet`
+    : people.length
+      ? namesOf(here.length ? here : people)
+      : 'Find your people, even with no signal';
   const faces = (here.length ? here : people).slice(0, 2);
   return (
     <PhotoRow
       title={props.title ?? 'Your trusted circle'}
       sub={props.sub ?? sub}
-      strong={!!help || !!asked}
+      strong={!!asked}
       onPress={() => router.push(c.seen && c.name ? '/circle' : '/circle/start')}
       art={(style) => (
         <View style={[style, s.picture]}>

@@ -25,10 +25,6 @@ export function Faces(props: {
   tap?: boolean;
   /** A word or two under the name, like how far away they are. */
   sub?: (p: Person) => string;
-  /** Who gets a check on their face: they said they're OK. */
-  ok?: (p: Person) => boolean;
-  /** Who gets a red ring: they asked for help. */
-  alert?: (p: Person) => boolean;
   /** Puts a red minus on every face, on the page for taking someone out. */
   minus?: boolean;
 }) {
@@ -40,8 +36,6 @@ export function Faces(props: {
         const waiting = p.state === 'new';
         const name = firstName(p.name);
         const sub = props.sub?.(p);
-        const ok = !!props.ok?.(p);
-        const alert = !!props.alert?.(p);
         return (
           <Pressable
             key={p.id}
@@ -51,11 +45,7 @@ export function Faces(props: {
             accessibilityLabel={
               props.picking
                 ? `Send ${name} the invite again`
-                : [
-                    name,
-                    waiting ? 'not invited yet' : sub || (p.state === 'sent' && 'invited'),
-                    ok && props.onPerson && 'checked in',
-                  ]
+                : [name, waiting ? 'not invited yet' : sub || (p.state === 'sent' && 'invited')]
                     .filter(Boolean)
                     .join(', ')
             }
@@ -69,19 +59,10 @@ export function Faces(props: {
               </View>
             ) : (
               <View>
-                <Face
-                  person={p}
-                  size={size}
-                  style={[s.ring, alert && { borderColor: '#FF6B57' }]}
-                />
+                <Face person={p} size={size} style={s.ring} />
                 {props.minus && (
-                  <View style={[s.ok, s.minus]}>
+                  <View style={s.minus}>
                     <Ionicons name="remove" size={18} color="#FFFFFF" />
-                  </View>
-                )}
-                {ok && (
-                  <View style={s.ok}>
-                    <Ionicons name="checkmark" size={17} color={ON.ink} />
                   </View>
                 )}
               </View>
@@ -94,11 +75,7 @@ export function Faces(props: {
               {name}
             </Text>
             {!!sub && (
-              <Text
-                maxFontSizeMultiplier={1.2}
-                numberOfLines={2}
-                style={[s.sub, alert && { color: '#FF9C8A', fontWeight: '700' }]}
-              >
+              <Text maxFontSizeMultiplier={1.2} numberOfLines={2} style={s.sub}>
                 {sub}
               </Text>
             )}
@@ -140,20 +117,19 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ok: {
+  minus: {
     position: 'absolute',
     right: -4,
-    bottom: -3,
+    top: -3,
     width: 26,
     height: 26,
     borderRadius: 13,
     borderWidth: 3,
     borderColor: '#0B1A2C',
-    backgroundColor: ON.glow,
+    backgroundColor: '#C93A26',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  minus: { top: -3, bottom: undefined, backgroundColor: '#C93A26' },
   sub: { color: '#D5E0EA', fontSize: 15, lineHeight: 19, marginTop: -2, textAlign: 'center' },
   letter: { color: ON.text, fontSize: 24, fontWeight: '800' },
   name: { color: ON.text, fontSize: 15.5, fontWeight: '700', lineHeight: 19, textAlign: 'center' },

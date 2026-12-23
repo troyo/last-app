@@ -33,8 +33,8 @@ the phone. `/i/<CODE>` is the page an invite link opens (get the app, then use t
 
 ## Trusted circle (`api/plan.js`, `api/plan-sweep.js`)
 
-Phones in a trusted circle leave each other locked notes here: an invite, or one person's home and
-last check-in. The app locks each note on the phone (AES-256-GCM, `src/lib/circle-share.ts`). An
+Phones in a trusted circle leave each other locked notes here: an invite, or one person's home.
+The app locks each note on the phone (AES-256-GCM, `src/lib/circle-share.ts`). An
 invite link is `trylastapp.com/p#<key>`, and the part after the `#` never reaches a server, so this
 server cannot read a note. The spot a note is parked at is a one-way sum of its key.
 

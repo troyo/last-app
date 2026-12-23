@@ -1,5 +1,5 @@
-// Your trusted circle: everyone on one map, with their faces under it, closest first. All of it is saved on
-// this phone, so it reads the same with no signal.
+// Your trusted circle: everyone on one map, with their faces under it, closest first. All of it is
+// saved on this phone, so it reads the same with no signal.
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -8,21 +8,16 @@ import { useBook } from '../../components/Book';
 import { CircleMap } from '../../components/circle/CircleMap';
 import { Faces } from '../../components/circle/Faces';
 import { MapPage, Quiet, Says, Title } from '../../components/circle/parts';
-import { PersonPage } from '../../components/circle/PersonPage';
 import { Button } from '../../components/ui';
 import {
   byDistance,
-  checkingIn,
-  checkWords,
   firstName,
   meetingSpot,
   milesTo,
   MOST_PEOPLE,
   Person,
-  recent,
-  timeWords,
   useCircle,
-  whereIs,
+  walkable,
 } from '../../lib/circle';
 import { syncCircle, useSignal } from '../../lib/circle-share';
 import { invitePeople } from '../../lib/circle-text';
@@ -37,37 +32,25 @@ export default function CirclePage() {
   const { width } = useWindowDimensions();
   const book = useBook();
   const [busy, setBusy] = useState(false);
-  const [everyone, setEveryone] = useState(false);
   useFocusEffect(useCallback(() => void syncCircle(), []));
   if (!c.seen || !c.name) return <Redirect href="/circle/start" />;
 
   const { home } = c;
-  // Whoever needs help, then everyone who joined, closest first, then who hasn't yet.
-  const asking = (p: Person) => recent(p.card?.check)?.kind === 'help';
+  // Everyone who joined, closest first, then who hasn't yet.
   const here = byDistance(
     c.people.filter((p) => p.state === 'in'),
     home,
-  ).sort((a, b) => Number(asking(b)) - Number(asking(a)));
+  );
   const sent = c.people.filter((p) => p.state === 'sent');
   const fresh = c.people.filter((p) => p.state === 'new');
-  const checking = here.length > 0 && checkingIn(c);
-  const checked = here.filter((p) => recent(p.card?.check)).length;
-  const said = recent(c.check);
   const meet = meetingSpot(c);
   const offer = meet && !meet.mine ? meet.from : undefined;
-
-  // One person asking for help is all this page is about, until you ask for everyone.
-  const calling = here.filter(asking);
-  if (calling.length && !everyone)
-    return <PersonPage id={calling[0].id} onEveryone={() => setEveryone(true)} />;
 
   const under = (p: Person) => {
     if (p.state === 'new') return 'Not invited';
     if (p.state === 'sent') return here.length ? 'Invited' : '';
-    if (asking(p)) return 'Needs help';
-    if (checking && checked) return recent(p.card?.check) ? 'OK' : 'No word';
-    const miles = milesTo(home, whereIs(p.card));
-    return miles === null ? '' : miles < 0.03 ? 'With you' : formatMiles(miles);
+    const miles = milesTo(home, p.card?.home ?? null);
+    return miles === null ? '' : miles < 0.03 ? 'Your home' : formatMiles(miles);
   };
 
   const inviteAll = async () => {
@@ -78,17 +61,16 @@ export default function CirclePage() {
       Alert.alert('No internet right now', 'They’re saved. Try again when you’re online.');
   };
   const addMore = () => router.push('/circle/start?at=people');
-  // Before anyone joins there is nobody to check in with, so the button is whatever is missing.
+  // The button is whatever comes next: people first, then a place to meet the ones close by.
+  const spot = () => router.push('/circle/meet');
   const main = here.length
     ? offer
-      ? {
-          label: `See where ${firstName(offer.name)} wants to meet`,
-          go: () => router.push('/circle/meet'),
-        }
-      : {
-          label: said ? 'Change my check-in' : 'Check in',
-          go: () => router.push('/circle/check-in'),
-        }
+      ? { label: `See where ${firstName(offer.name)} wants to meet`, go: spot }
+      : meet
+        ? { label: 'See our meeting spot', go: spot }
+        : walkable(c).length
+          ? { label: 'Pick a meeting spot', go: spot }
+          : { label: 'Add someone', go: addMore }
     : fresh.length
       ? {
           label: busy
@@ -104,12 +86,8 @@ export default function CirclePage() {
     ? 'Add friends and family,\nso you can find each other.'
     : here.length
       ? !signal
-        ? 'No signal. Anything new goes out\nwhen you’re back online.'
-        : said
-          ? said.kind === 'help'
-            ? `You asked for help, ${timeWords(said.at)}`
-            : `You said: ${checkWords(said)}`
-          : 'Tap anyone to see where they\u00a0live.'
+        ? 'No signal, but everyone’s home\nis saved on this phone.'
+        : 'Tap anyone to see where they\u00a0live.'
       : fresh.length
         ? fresh.length === 1
           ? `${firstName(fresh[0].name)} still needs an invite.`
@@ -140,24 +118,17 @@ export default function CirclePage() {
       footer={
         <>
           <Button label={main.label} disabled={busy} onPress={main.go} />
-          <View style={s.pair}>
-            {here.length > 0 && offer && (
-              <Quiet label="Check in" onPress={() => router.push('/circle/check-in')} />
-            )}
-            {here.length > 0 || (!c.people.length && home) ? (
-              <Quiet label="More options" onPress={() => router.push('/circle/more')} />
-            ) : (
-              c.people.length > 0 && (
-                <Quiet label="Remove someone" onPress={() => router.push('/circle/remove')} />
-              )
-            )}
-          </View>
+          {here.length > 0 || (!c.people.length && home) ? (
+            <Quiet label="More options" onPress={() => router.push('/circle/more')} />
+          ) : (
+            c.people.length > 0 && (
+              <Quiet label="Remove someone" onPress={() => router.push('/circle/remove')} />
+            )
+          )}
         </>
       }
     >
-      <Title>
-        {checking && checked ? `${checked} of ${here.length} checked in` : 'My trusted circle'}
-      </Title>
+      <Title>My trusted circle</Title>
       <Says>{line}</Says>
       {c.people.length > 0 && (
         <View style={s.faces}>
@@ -167,8 +138,6 @@ export default function CirclePage() {
             tile={Math.floor(Math.min(112, room / 4))}
             size={64}
             sub={under}
-            ok={(p) => !!recent(p.card?.check) && !asking(p)}
-            alert={asking}
             onPerson={open}
             onAdd={main.go === addMore || c.people.length >= MOST_PEOPLE ? undefined : addMore}
           />
@@ -179,6 +148,5 @@ export default function CirclePage() {
 }
 
 const s = StyleSheet.create({
-  pair: { flexDirection: 'row', justifyContent: 'space-evenly', flexWrap: 'wrap' },
   faces: { marginTop: 14, marginHorizontal: -8 },
 });

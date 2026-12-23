@@ -2,8 +2,8 @@
 //
 // Everything here lives on this phone, so the map, the list and the arrow all work offline.
 // What travels between phones (locked, see circle-share.ts) is one small card per person: a
-// first name, a home, the last check-in, and a meeting spot if there is one. Nobody is followed
-// around: a phone only ever shares the home its owner saved and the place they said they'd be.
+// first name, a home, and a meeting spot if there is one. Nobody is followed
+// around: a phone only ever shares the home its owner saved.
 import { useMemo, useSyncExternalStore } from 'react';
 import { File, Paths } from './fs';
 import { MyPlace, useMyPlaces } from './my-places';
@@ -12,15 +12,12 @@ import { formatMiles, milesBetween, Place, placeName, placesInBox, boxAround } f
 /** `label` is the street or the name of the place, and is empty when nobody typed one. */
 /** `area` is the town with its state and ZIP, to tell apart two streets with the same name. */
 export type Spot = { lat: number; lon: number; label: string; town?: string; area?: string };
-/** The last thing someone said about themselves. */
-export type CheckIn = { kind: 'home' | 'out' | 'help'; at: number; spot?: Spot };
 /** A place to meet. `id` tells two offers apart, so a "yes" is to one place and not the next. */
 export type Meet = { id: string; at: number; spot: Spot };
 /** What one phone tells another. */
 export type Card = {
   name: string;
   home: Spot | null;
-  check: CheckIn | null;
   /** A meeting spot they are offering to the person reading this. */
   meet?: Meet | null;
   /** The offer from the person reading this that they said yes to. */
@@ -55,7 +52,6 @@ export type Person = {
 export type Circle = {
   name: string;
   home: Spot | null;
-  check: CheckIn | null;
   people: Person[];
   /** The meeting spot you offered, and who to. */
   meet: (Meet & { to: string[] }) | null;
@@ -72,7 +68,6 @@ export type Circle = {
 const EMPTY: Circle = {
   name: '',
   home: null,
-  check: null,
   people: [],
   meet: null,
   yes: null,
@@ -175,7 +170,6 @@ export function cardFor(p: Person, c = getCircle()): Card {
   return {
     name: c.name,
     home: c.home,
-    check: c.check,
     ...(meet?.to.includes(p.id) && { meet: { id: meet.id, at: meet.at, spot: meet.spot } }),
     ...(c.yes?.from === p.id && { yes: c.yes.id }),
   };
@@ -186,15 +180,6 @@ export function cardFor(p: Person, c = getCircle()): Card {
 /** Up to here people walk, up to there they drive, and past it a trip needs real planning. */
 export const WALK_MILES = 3;
 export const DRIVE_MILES = 100;
-
-/** Where someone is: where they said they'd be if that is recent, otherwise their home. */
-export const RECENT = 24 * 3600 * 1000;
-export const recent = (check?: CheckIn | null) =>
-  check && Date.now() - check.at < RECENT ? check : null;
-export function whereIs(card?: Card | null): Spot | null {
-  const check = recent(card?.check);
-  return (check && check.kind !== 'home' && check.spot) || card?.home || null;
-}
 
 export const lonLat = (s: Spot): [number, number] => [s.lon, s.lat];
 export const milesTo = (from: Spot | null, to: Spot | null) =>
@@ -222,7 +207,7 @@ export function farWords(from: Spot | null, to: Spot): string {
 
 /** Closest first. People whose home isn't known yet go last. */
 export function byDistance(people: Person[], from: Spot | null): Person[] {
-  const far = new Map(people.map((p) => [p.id, milesTo(from, whereIs(p.card)) ?? 1e9]));
+  const far = new Map(people.map((p) => [p.id, milesTo(from, p.card?.home ?? null) ?? 1e9]));
   return [...people].sort((a, b) => far.get(a.id)! - far.get(b.id)!);
 }
 
@@ -255,15 +240,6 @@ export const colorOf = (p: Person) =>
       getCircle().people.findIndex((x) => x.id === p.id),
     ) % COLORS.length
   ];
-
-/** "12:04 PM", or "Dec 20" once it isn't today. */
-export function timeWords(at: number): string {
-  const d = new Date(at);
-  return d.toDateString() === new Date().toDateString()
-    ? // Never split over two lines.
-      d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\s/, '\u00a0')
-    : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-}
 
 // ---------- the meeting spot ----------
 
@@ -342,7 +318,7 @@ export function answerMeet(from: Person, meet: Meet, yes: boolean): boolean {
 
 /** People in your circle as places, so the maps and the arrow can take you to them. */
 const asPlace = (p: Person): MyPlace | null => {
-  const at = whereIs(p.card);
+  const at = p.card?.home;
   return p.state === 'in' && at
     ? { id: `circle-${p.id}`, kind: 'family', name: firstName(p.name), lon: at.lon, lat: at.lat }
     : null;
@@ -370,20 +346,3 @@ export function useMapPlaces(): MyPlace[] {
     [mine, c],
   );
 }
-
-// ---------- what to say about each person ----------
-
-/** "At home, 12:04 PM". Null when they haven't checked in lately. */
-export function checkWords(check?: CheckIn | null): string | null {
-  const now = recent(check);
-  if (!now) return null;
-  const at = timeWords(now.at);
-  if (now.kind === 'home') return `OK at home, ${at}`;
-  const where = now.spot?.label ? ` at ${now.spot.label}` : '';
-  if (now.kind === 'help') return `Needs help${where}, ${at}`;
-  return where ? `OK${where}, ${at}` : `OK, away from home, ${at}`;
-}
-
-/** Someone has checked in lately, so it's worth saying who has and who hasn't. */
-export const checkingIn = (c: Circle) =>
-  !!recent(c.check) || c.people.some((p) => p.state === 'in' && recent(p.card?.check));

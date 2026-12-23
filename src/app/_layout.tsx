@@ -57,7 +57,6 @@ const NO_TITLE_BAR = new Set([
   'circle/join',
   'circle/[id]',
   'circle/remove',
-  'circle/check-in',
   'circle/meet',
   'circle/paper',
   'circle/more',
@@ -84,7 +83,6 @@ const WIDE = new Set([
   'circle/join',
   'circle/[id]',
   'circle/remove',
-  'circle/check-in',
   'circle/meet',
   'circle/paper',
   'circle/more',
@@ -200,7 +198,6 @@ export default function RootLayout() {
             <Stack.Screen name="circle/join" options={{ title: 'Join a trusted circle' }} />
             <Stack.Screen name="circle/[id]" options={{ title: '' }} />
             <Stack.Screen name="circle/remove" options={{ title: 'Remove someone' }} />
-            <Stack.Screen name="circle/check-in" options={{ title: 'Check in' }} />
             <Stack.Screen name="circle/meet" options={{ title: 'Our meeting spot' }} />
             <Stack.Screen name="circle/paper" options={{ title: 'Take it on paper' }} />
             <Stack.Screen name="circle/more" options={{ title: 'More options' }} />

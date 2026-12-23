@@ -10,10 +10,8 @@ import {
   meetingSpot,
   milesTo,
   Person,
-  recent,
   Spot,
   WALK_MILES,
-  whereIs,
 } from '../../lib/circle';
 import { fitView, placeOn } from '../../lib/circle-map';
 import { AppIcon, Text } from '../ui';
@@ -38,7 +36,7 @@ export function CircleMap(props: {
 }) {
   const { circle: c, width, height } = props;
   const people: Pin[] = (props.only ?? c.people).flatMap((person) => {
-    const at = whereIs(person.card);
+    const at = person.card?.home;
     return at ? [{ id: person.id, at, person }] : [];
   });
   const start = c.home ?? props.meet ?? people[0]?.at;
@@ -151,7 +149,6 @@ export function CircleMap(props: {
           );
         }
         const size = props.lines && props.only?.length === 1 ? 68 : person ? 48 : 56;
-        const help = recent(person?.card?.check)?.kind === 'help';
         return (
           <Pressable
             key={p.id}
@@ -161,20 +158,7 @@ export function CircleMap(props: {
             accessibilityLabel={person ? firstName(person.name) : 'Your home'}
             style={{ position: 'absolute', left: x - size / 2, top: y - size / 2 }}
           >
-            {help && (
-              <View
-                style={[
-                  s.halo,
-                  { left: -14, top: -14, right: -14, bottom: -14, borderRadius: size },
-                ]}
-              />
-            )}
-            <Face
-              person={person}
-              letters={person ? undefined : 'You'}
-              size={size}
-              style={[s.pin, help && { borderColor: '#FF6B57' }]}
-            />
+            <Face person={person} letters={person ? undefined : 'You'} size={size} style={s.pin} />
           </Pressable>
         );
       })}
@@ -192,7 +176,6 @@ const SHADOW = {
 
 const s = StyleSheet.create({
   pin: { borderWidth: 3, borderColor: '#FFFFFF', ...SHADOW },
-  halo: { position: 'absolute', backgroundColor: 'rgba(255,90,69,0.32)' },
   meetWrap: { position: 'absolute', width: 140, alignItems: 'center' },
   meet: {
     flexDirection: 'row',

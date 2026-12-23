@@ -2,14 +2,13 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import { Big, MapPage, Title } from '../../components/circle/parts';
-import { meetingSpot, useCircle, walkable } from '../../lib/circle';
+import { useCircle } from '../../lib/circle';
 import { useAreas } from '../../lib/offline-maps';
 
 export default function CircleMore() {
   const c = useCircle();
   const { areas, loaded } = useAreas();
   const { home } = c;
-  const meet = meetingSpot(c);
   const joined = c.people.some((p) => p.state === 'in');
   const mapped =
     !!home &&
@@ -21,13 +20,6 @@ export default function CircleMore() {
     <MapPage middle>
       <Title>More options</Title>
       <View style={{ gap: 12, marginTop: 14 }}>
-        {(!!meet || walkable(c).length > 0) && (
-          <Big
-            icon="flag"
-            title={meet ? 'Our meeting spot' : 'Pick a meeting spot'}
-            onPress={() => router.push('/circle/meet')}
-          />
-        )}
         {home && loaded && !mapped && (
           <Big
             icon="map"

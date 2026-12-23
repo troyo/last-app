@@ -2,7 +2,7 @@
 // security and offline ability to be top of mind").
 //
 // Our server is only a set of numbered lockers (server/api/plan.js). It never has a key, so it
-// can't read a name, a home or a check-in. Everything is locked on the phone first, with
+// can't read a name or a home. Everything is locked on the phone first, with
 // AES-256-GCM from the audited @noble libraries; nothing here is homemade.
 //
 //   1. Inviting. This phone makes a new key for each person and puts a locked note in a locker:
@@ -25,7 +25,6 @@ import {
   Card,
   cardFor,
   changePerson,
-  CheckIn,
   Circle,
   findPerson,
   freshId,
@@ -212,15 +211,8 @@ function asSpot(x: unknown): Spot | null {
   const area = words(x.area, 100);
   return { lat, lon, label: words(x.label, 120), ...(town && { town }), ...(area && { area }) };
 }
-// A clock set to next year must not make someone "just checked in" for a year.
+// A clock set to next year must not make one meeting spot the newest for a year.
 const asTime = (x: unknown) => (typeof x === 'number' && x > 0 ? Math.min(x, Date.now()) : 0);
-function asCheck(x: unknown): CheckIn | null {
-  if (!isObject(x)) return null;
-  const { kind } = x;
-  if (kind !== 'home' && kind !== 'out' && kind !== 'help') return null;
-  const spot = asSpot(x.spot);
-  return { kind, at: asTime(x.at), ...(spot && { spot }) };
-}
 function asMeet(x: unknown): Meet | null {
   if (!isObject(x)) return null;
   const spot = asSpot(x.spot);
@@ -236,7 +228,6 @@ export function asCard(x: unknown): Card | null {
   return {
     name,
     home: asSpot(x.home),
-    check: asCheck(x.check),
     ...(meet && { meet }),
     ...(yes && { yes }),
   };
@@ -269,17 +260,17 @@ export async function makeInvites(ids: string[]): Promise<{ person: Person; link
   return made.filter((m) => !!m);
 }
 const inviteNote = (p: Person, secret: string) => {
-  const { name, home, check } = cardFor(p);
+  const { name, home } = cardFor(p);
   return {
     t: 'invite',
-    card: { name, home, check },
+    card: { name, home },
     half: toText(x25519.getPublicKey(toBytes(secret))),
   };
 };
 /** What an invite says, boiled down, so it's only written again when that changed. */
 const noteKey = (p: Person) => {
-  const { name, home, check } = cardFor(p);
-  return JSON.stringify([name, home, check]);
+  const { name, home } = cardFor(p);
+  return JSON.stringify([name, home]);
 };
 
 // ---------- joining ----------
@@ -312,7 +303,7 @@ export async function joinCircle(invite: Invite): Promise<Person | null> {
   const mySecret = getRandomBytes(32);
   const keys = meetKeys(toText(mySecret), invite.half, false);
   const c = getCircle();
-  const mine: Card = { name: c.name, home: c.home, check: c.check };
+  const mine: Card = { name: c.name, home: c.home };
   // Their locker is filled with what the invite said, so there is something in it from the start.
   const [a, b] = await Promise.all([
     put(keys.out, { t: 'card', card: mine }),

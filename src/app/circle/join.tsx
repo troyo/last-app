@@ -20,7 +20,6 @@ import {
   saveCircle,
   WALK_MILES,
   walkWords,
-  whereIs,
 } from '../../lib/circle';
 import { holdInvite, inviteDone, keyIn } from '../../lib/circle-join';
 import { Invite, joinCircle, openInvite } from '../../lib/circle-share';
@@ -258,7 +257,7 @@ function Joined(props: { person: Person; first: boolean }) {
   const { person } = props;
   const name = firstName(person.name);
   const home = getCircle().home;
-  const at = whereIs(person.card);
+  const at = person.card?.home ?? null;
   const miles = milesTo(home, at);
   const next = () => (props.first ? router.replace('/') : router.replace('/circle'));
   return (
