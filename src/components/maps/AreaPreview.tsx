@@ -1,10 +1,10 @@
 import { StaticMapImageManager } from '@maplibre/maplibre-react-native';
 import { useEffect, useState } from 'react';
-import { Image, useWindowDimensions, View } from 'react-native';
+import { Image, Text as RNText, useWindowDimensions, View } from 'react-native';
 import { Directory, File, Paths } from '../../lib/fs';
 import { Bounds, MAP_STYLE } from '../../lib/map-areas';
 import { useTheme } from '../../lib/theme';
-import { AppIcon, Text } from '../ui';
+import { AppIcon } from '../ui';
 
 // A still picture of one downloaded map, for the Maps page. It used to be a live map,
 // which made the Maps tab slow to open. Now the picture is made once from what is saved on
@@ -23,12 +23,28 @@ const fileFor = (b: Bounds, size = '') =>
 // Pictures already made this session, so switching maps never waits.
 const made = new Map<string, string>();
 
-/** The area with a little room round it, so its green edge sits inside the picture. */
-function padded(b: Bounds): Bounds {
+// The map engine prints a long credit along the bottom of every picture, too wide for a card. So
+// the picture is made taller, that part is cut off, and a short credit gets a strip of its own
+// under the green edge.
+const EXTRA = 74;
+const STRIP = 18;
+
+/** The area with a little room round it, so its green edge sits inside the part that shows. */
+function padded(b: Bounds, height: number): Bounds {
   const dx = (b[2] - b[0]) * 0.08;
-  const dy = (b[3] - b[1]) * 0.08;
+  const dy = (b[3] - b[1]) * ((1.16 * (height + EXTRA)) / (height - STRIP) / 2 - 0.5);
   return [b[0] - dx, b[1] - dy, b[2] + dx, b[3] + dy];
 }
+
+/** Small print the map's makers ask for. It is written out in full lower on the page. */
+const CREDIT = {
+  position: 'absolute',
+  right: 6,
+  bottom: 3,
+  fontSize: 10,
+  lineHeight: 13,
+  color: '#14231D',
+} as const;
 
 const mercY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
 
@@ -54,18 +70,21 @@ export function AreaPreview(props: {
   height: number;
   /** For a small tile: its exact width. Left out, it fills the page. */
   width?: number;
-  /** Not on the phone yet: no "Works offline" badge, and the picture isn't kept. */
+  /** Not on the phone yet, so the picture isn't kept. */
   unsaved?: boolean;
 }) {
   const t = useTheme();
   const { width: screen } = useWindowDimensions();
-  // The card is about as wide as the page; Duo's book layout uses half of a wide screen.
-  const width = Math.round(props.width ?? Math.min(screen - 40, 560));
-  const size = props.width ? `_${width}x${props.height}` : '';
+  // Exactly as wide as the card it sits in, which is half a page or less on an open Duo. The
+  // guess only holds the space until the card has been measured.
+  const [room, setRoom] = useState(props.width);
+  const width = Math.round(room ?? Math.min(screen - 40, 560));
+  const size = `_${width}x${props.height}d`;
   const key = props.bounds.join(',') + size;
   const [uri, setUri] = useState<string | undefined>(() => made.get(key));
 
   useEffect(() => {
+    if (!room) return;
     if (made.has(key)) return setUri(made.get(key));
     let live = true;
     (async () => {
@@ -77,10 +96,10 @@ export function AreaPreview(props: {
       }
       try {
         const tmp = await StaticMapImageManager.createImage({
-          bounds: padded(props.bounds),
+          bounds: padded(props.bounds, props.height),
           mapStyle: MAP_STYLE,
           width,
-          height: props.height,
+          height: props.height + EXTRA,
           output: 'file',
         });
         if (props.unsaved) {
@@ -88,7 +107,8 @@ export function AreaPreview(props: {
           return;
         }
         if (!FOLDER.exists) FOLDER.create({ intermediates: true, idempotent: true });
-        new File(tmp).copy(file);
+        // Wait for it: shown too soon, the picture is blank until the app restarts.
+        await new File(tmp).copy(file);
         made.set(key, file.uri);
         if (live) setUri(file.uri);
       } catch {
@@ -99,39 +119,32 @@ export function AreaPreview(props: {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [key, !room]);
 
-  const edge = edgeIn(props.bounds, padded(props.bounds), width, props.height);
+  const tall = props.height + EXTRA;
+  const edge = edgeIn(props.bounds, padded(props.bounds, props.height), width, tall);
   return (
-    <View pointerEvents="none" style={{ height: props.height, backgroundColor: t.soft }}>
+    <View
+      pointerEvents="none"
+      onLayout={(e) => props.width ?? setRoom(Math.round(e.nativeEvent.layout.width))}
+      style={{ height: props.height, backgroundColor: t.soft }}
+    >
       {uri ? (
-        <View style={{ width, height: props.height, alignSelf: 'center' }}>
-          <Image source={{ uri }} style={{ width, height: props.height }} />
-          {/* The green edge: everything inside it is saved. */}
-          <View style={{ position: 'absolute', ...edge, borderWidth: 3, borderColor: '#1F7A55' }} />
+        <View style={{ width, height: props.height, alignSelf: 'center', overflow: 'hidden' }}>
+          <View style={{ height: tall, marginTop: -(STRIP + EXTRA) / 2 }}>
+            <Image source={{ uri }} style={{ width, height: tall }} />
+            {/* The green edge: everything inside it is saved. */}
+            <View
+              style={{ position: 'absolute', ...edge, borderWidth: 3, borderColor: '#1F7A55' }}
+            />
+          </View>
+          <RNText allowFontScaling={false} style={CREDIT}>
+            © OpenStreetMap
+          </RNText>
         </View>
       ) : (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           <AppIcon name="map" size={56} color={t.good} />
-        </View>
-      )}
-      {/* Says plainly that this one is on the phone. A small tile says it underneath. */}
-      {!props.width && (
-        <View style={{ position: 'absolute', left: 12, top: 12 }}>
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 5,
-              backgroundColor: '#FFFFFF',
-              borderRadius: 12,
-              paddingHorizontal: 10,
-              paddingVertical: 5,
-            }}
-          >
-            <AppIcon name="offline-pin" size={17} color="#0B6B4F" />
-            <Text style={{ color: '#0B6B4F', fontSize: 15, fontWeight: '800' }}>Works offline</Text>
-          </View>
         </View>
       )}
     </View>

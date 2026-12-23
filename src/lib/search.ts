@@ -9,6 +9,8 @@ import { File, Paths } from './fs';
 import { Hazard, HAZARDS } from './hazards';
 import { isDownloaded } from './library';
 import { findQuickHelp, helpText, QUICK_HELP, QuickHelp } from './quick-help';
+import { cardsFor } from './card-match';
+import { everydayCards, needsCare } from './everyday';
 import { broadQuestion, FollowUp, symptomsOf } from './symptoms';
 
 // Everyday word -> the words guides actually use.
@@ -133,7 +135,7 @@ export function wordsOf(query: string): string[] {
 // Short words hide inside longer ones ("ink" in "drinking", "tea" in "teach"),
 // so a word of 4 letters or fewer has to be a whole word in the text, give or
 // take an ending ("cut" finds "cuts", "burn" finds "burned").
-const found = (text: string, word: string): boolean => {
+export const found = (text: string, word: string): boolean => {
   if (word.length > 4) return text.includes(word);
   let at = text.indexOf(word);
   while (at !== -1) {
@@ -146,7 +148,7 @@ const found = (text: string, word: string): boolean => {
 };
 
 /** How well one typed word matches one guide (0 = not at all). */
-function wordScore(word: string, title: string, rest: string): number {
+export function wordScore(word: string, title: string, rest: string): number {
   if (title.startsWith(word) && found(title, word)) return 12;
   if (found(title, word)) return 8;
   if (found(rest, word)) return 3;
@@ -183,13 +185,15 @@ export function search(query: string, limit = 60): SearchResults {
     const plain = words.filter((w) => !VAGUE.has(w));
     words = plain.length ? plain : words;
   }
-  if (words.length === 0)
+  // Never "nothing found" for someone who may be thinking of ending their life.
+  const care = needsCare(query);
+  if (words.length === 0 || care)
     return {
-      help: [],
+      help: [care && findQuickHelp('morale')].filter((h): h is QuickHelp => !!h),
       hazards: [],
       guides: [],
       total: 0,
-      more: broadQuestion(query),
+      more: care ? undefined : broadQuestion(query),
     };
   ensureIndex();
 
@@ -206,6 +210,19 @@ export function search(query: string, limit = 60): SearchResults {
     // Other cards only matched a stray word ("back" in "my back is sore"), so they'd mislead.
     if (lead.length) help.splice(0, help.length, ...lead);
     else help.splice(0, help.length, ...help.filter((h) => inTitle(h)));
+  }
+
+  // Everyday phrases ("too hot no ac") have a known card. A longer sentence rarely has every
+  // word on one card, so then it's matched the way Ask does.
+  if (!sym?.cards.length) {
+    const everyday = everydayCards(query).map(findQuickHelp);
+    if (everyday.length)
+      help.splice(0, help.length, ...everyday.filter((h): h is QuickHelp => !!h));
+    else if (!help.length)
+      for (const a of cardsFor(query, wordsOf(query), new Set()).fits.slice(0, 3)) {
+        const h = a.key.startsWith('help-') ? findQuickHelp(a.key.slice(5)) : undefined;
+        if (h) help.push(h);
+      }
   }
 
   const hazards = (sym ? [] : HAZARDS).filter((h) => {

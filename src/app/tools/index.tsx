@@ -33,8 +33,7 @@ export default function Tools() {
         {TOOLS.map((tool) => (
           <View key={tool.id} style={s.half}>
             <Tile
-              icon={tool.icon}
-              hue={tool.hue}
+              art={tool.art}
               title={tool.title}
               onPress={() => router.push(`/tools/${tool.id}`)}
             />

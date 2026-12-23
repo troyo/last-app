@@ -5,10 +5,17 @@
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { trackUse } from '../lib/analytics';
 import { LOW_BATTERY, usePower } from '../lib/battery';
 import { File, Paths } from '../lib/fs';
 import { setNight, useNight, useTheme } from '../lib/theme';
 import { AppIcon, Button, Text } from './ui';
+
+/** Turn night mode on or off, and count it. */
+export function switchNight(on: boolean) {
+  setNight(on);
+  trackUse('setting_change', { setting: 'night_mode', choice: on ? 'on' : 'off' });
+}
 
 /** Draw last, over everything. Touches pass straight through it. */
 export function NightWash() {
@@ -37,7 +44,7 @@ export function NightBar() {
         Night mode is on
       </Text>
       <Pressable
-        onPress={() => setNight(false)}
+        onPress={() => switchNight(false)}
         accessibilityRole="button"
         accessibilityLabel="Turn off night mode"
         hitSlop={10}
@@ -115,7 +122,7 @@ export function BatteryPrompt() {
           <Button
             label="Turn on night mode"
             onPress={() => {
-              setNight(true);
+              switchNight(true);
               close();
             }}
             style={{ alignSelf: 'stretch', marginTop: 4 }}

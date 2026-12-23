@@ -6,10 +6,9 @@
 // from a guide, it can't make things up, and each one links to its source.
 
 import { getChecklists } from './checklists';
-import { HAZARDS } from './hazards';
+import { cardsFor, coverOf, ENOUGH, unknownIn } from './card-match';
 import { fileFor, isDownloaded } from './library';
-import { helpText, QUICK_HELP } from './quick-help';
-import { search, SYNONYMS, wordsOf } from './search';
+import { found, search, SYNONYMS, wordScore, wordsOf } from './search';
 
 export type Answer = {
   key: string;
@@ -23,6 +22,8 @@ export type Answer = {
   /** Where "Read the full guide" goes. */
   href: string;
   linkLabel: string;
+  /** Only near the question, not an answer to it. Shown as "the closest I have". */
+  near?: boolean;
   /** A little more of the source than is shown, for the on-phone AI to read (ask-ai.ts). */
   context?: string;
 };
@@ -52,8 +53,8 @@ function hits(words: string[], text: string, weak?: Set<string>): number {
   let n = 0;
   for (const w of words) {
     const k = weak?.has(w) ? 0.5 : 1;
-    if (hay.includes(w)) n += 2 * k;
-    else if ((SYNONYMS[w] ?? []).some((alt) => hay.includes(alt))) n += k;
+    if (found(hay, w)) n += 2 * k;
+    else if ((SYNONYMS[w] ?? []).some((alt) => found(hay, alt))) n += k;
   }
   return n;
 }
@@ -125,35 +126,18 @@ export async function ask(question: string, hints: string[] = []): Promise<Answe
   const answers: (Answer & { score: number })[] = [];
   const need = 2; // at least one of the question's words, said outright
 
-  // 1. Emergency cards: the most carefully written steps we have.
-  for (const h of QUICK_HELP) {
-    const about = hits(words, helpText(h), weak); // the card is about this
-    const inside = hits(words, h.steps.join(' '), weak); // or its steps mention it a lot
-    if (about < 2 && inside < 4) continue;
-    answers.push({
-      key: `help-${h.id}`,
-      from: 'Emergency steps',
-      title: h.title,
-      steps: h.steps,
-      href: `/help/${h.id}`,
-      linkLabel: 'Open the full card',
-      score: about * 3 + inside * 0.5 + 2,
-    });
-  }
-
-  // 2. Disaster guides.
-  for (const h of HAZARDS) {
-    if (hits(words, `${h.title} ${h.search}`, weak) < 2) continue;
-    answers.push({
-      key: `hazard-${h.id}`,
-      from: 'Disaster guide',
-      title: `${h.title}: if it’s happening now`,
-      steps: h.during,
-      href: `/hazard/${h.id}`,
-      linkLabel: 'See before, during and after',
-      score: hits(words, `${h.title} ${h.search}`, weak) * 2 + 2,
-    });
-  }
+  // 1 and 2. Emergency cards and disaster guides: the most carefully written steps we have,
+  // and the most harmful to get wrong. A card has to be about what was asked, not share a
+  // word with it ("her face is swelling" must never open Drowning).
+  const { fits, near } = cardsFor(question, typed, weak);
+  answers.push(...fits);
+  const share = coverOf(typed, weak);
+  // A list or an article has to name the very thing asked about when no card does.
+  const unknown = weak.size ? [] : unknownIn(typed);
+  const cover = (title: string, text: string) =>
+    unknown.every((w) => wordScore(w, title.toLowerCase(), text.toLowerCase()) > 0)
+      ? share(title, text)
+      : 0;
 
   // 3. The "why" notes on the get-ready lists: short and practical.
   for (const list of getChecklists())
@@ -161,7 +145,7 @@ export async function ask(question: string, hints: string[] = []): Promise<Answe
       for (const item of g.items) {
         if (!item.why) continue;
         const score = hits(words, `${item.text} ${item.why}`, weak);
-        if (score < 4) continue;
+        if (score < 4 || cover(item.text, item.why) < ENOUGH) continue;
         answers.push({
           key: `list-${list.id}-${item.id}`,
           from: `Get ready for ${list.title}`,
@@ -214,6 +198,8 @@ export async function ask(question: string, hints: string[] = []): Promise<Answe
   );
   for (const r of read) {
     if (!r || r.best.score < need) continue;
+    // One shared word in a long article is not an answer.
+    if (cover(r.item.title, `${r.best.heading} ${r.best.text}`) < ENOUGH) continue;
     answers.push({
       key: `guide-${r.item.id}`,
       from: r.best.heading || 'Saved guide',
@@ -228,6 +214,9 @@ export async function ask(question: string, hints: string[] = []): Promise<Answe
       score: r.best.score + (8 - r.rank) * 0.3,
     });
   }
+
+  // Nothing really answers it: offer what comes closest, and say that is what it is.
+  if (answers.length === 0) return near;
 
   // Best first, one answer per source, and never a wall of cards.
   const seen = new Set<string>();
@@ -247,10 +236,10 @@ export async function ask(question: string, hints: string[] = []): Promise<Answe
 }
 
 export const ASK_IDEAS = [
-  'How do I make water safe to drink?',
+  'How do I start a fire?',
   'What do I do for a deep cut?',
   'How do I stay warm with no power?',
-  'How long does food last in the fridge?',
-  'How do I start a fire?',
+  'How long is fridge food safe?',
   'What should be in a first aid kit?',
+  'How do I make water safe to drink?',
 ];

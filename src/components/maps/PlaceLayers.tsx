@@ -1,212 +1,176 @@
-import { GeoJSONSource, GeoJSONSourceRef, Layer } from '@maplibre/maplibre-react-native';
-import { RefObject, useMemo } from 'react';
-import { byKind, kindOf, Place, toFeatures } from '../../lib/places-db';
+import { GeoJSONSource, Images, Layer } from '@maplibre/maplibre-react-native';
+import { useMemo } from 'react';
+import type { MyPlace } from '../../lib/my-places';
+import { Place, toFeatures } from '../../lib/places-db';
+
+/* eslint-disable @typescript-eslint/no-require-imports */
+const PINS = {
+  'pin-hospital': require('../../../assets/map/pin-hospital.png'),
+  'pin-clinic': require('../../../assets/map/pin-clinic.png'),
+  'pin-shelter': require('../../../assets/map/pin-shelter.png'),
+  'pin-water': require('../../../assets/map/pin-water.png'),
+  'pin-fire': require('../../../assets/map/pin-fire.png'),
+  'pin-police': require('../../../assets/map/pin-police.png'),
+  'pin-pharmacy': require('../../../assets/map/pin-pharmacy.png'),
+  stripes: require('../../../assets/map/stripes.png'),
+};
+/* eslint-enable @typescript-eslint/no-require-imports */
 
 type Press = { nativeEvent: { features: GeoJSON.Feature[] } };
 
+/** The pictures the pins and the "not saved" stripes are drawn with. */
+export const MapPictures = () => <Images images={PINS} />;
+
 /**
- * The emergency places drawn on a map: hospitals biggest and never grouped, everything
- * else grouped into numbered bubbles when zoomed out, and a ring round the one picked.
- * `labels` is off on the plain map, which has no letter shapes to draw words with.
+ * The places on a map, each a round picture pin: small ones to choose from, and big ones with
+ * their names for the closest help or the one picked. Never numbered bubbles, which say nothing
+ * about where to go. `labels` is off on the plain map, which has no letters to draw words with.
  */
 export function PlaceLayers(props: {
   places: Place[];
-  picked: Place | null;
+  /** Drawn big, on top, with their names. */
+  main: Place[];
   labels: boolean;
-  othersRef: RefObject<GeoJSONSourceRef | null>;
-  hospitalsRef: RefObject<GeoJSONSourceRef | null>;
-  onPress: (e: Press, source: RefObject<GeoJSONSourceRef | null>) => void;
+  onPress: (e: Press) => void;
 }) {
-  const { labels } = props;
-  // Built only when the places change, so moving the map or opening a card doesn't send
-  // every pin to the map again (that was a big part of the lag).
-  const { hospitals, rest } = useMemo(
-    () => ({
-      hospitals: toFeatures(props.places.filter((p) => p.kind === 'hospital')),
-      rest: toFeatures(props.places.filter((p) => p.kind !== 'hospital')),
-    }),
-    [props.places],
-  );
-  const picked = useMemo(() => toFeatures(props.picked ? [props.picked] : []), [props.picked]);
-  const red = kindOf('hospital')!.color;
+  const mainIds = props.main.map((p) => p.id).join(',');
+  const small = useMemo(() => {
+    const big = new Set(mainIds.split(',').map(Number));
+    return toFeatures(props.places.filter((p) => !big.has(p.id)));
+  }, [props.places, mainIds]);
+  const main = useMemo(() => toFeatures(props.main), [props.main]);
   return (
     <>
       <GeoJSONSource
         id="places"
-        ref={props.othersRef}
-        data={rest}
-        cluster
-        clusterRadius={50}
-        clusterMaxZoom={12}
-        onPress={(e) => props.onPress(e, props.othersRef)}
+        data={small}
+        onPress={props.onPress}
         hitbox={{ top: 12, right: 12, bottom: 12, left: 12 }}
       >
         <Layer
-          id="places-clusters"
-          type="circle"
-          filter={['has', 'point_count']}
-          paint={{
-            'circle-color': '#263238',
-            'circle-opacity': 0.88,
-            'circle-radius': ['step', ['get', 'point_count'], 15, 10, 18, 50, 22, 200, 27],
-            'circle-stroke-color': '#FFFFFF',
-            'circle-stroke-width': 2,
-          }}
-        />
-        {labels && (
-          <Layer
-            id="places-cluster-count"
-            type="symbol"
-            filter={['has', 'point_count']}
-            layout={{
-              'text-field': ['get', 'point_count_abbreviated'],
-              'text-font': ['Noto Sans Bold'],
-              'text-size': 13,
-              'text-allow-overlap': true,
-            }}
-            paint={{ 'text-color': '#FFFFFF' }}
-          />
-        )}
-        <Layer
           id="places-pins"
-          type="circle"
-          filter={['!', ['has', 'point_count']]}
-          paint={{
-            'circle-color': byKind((k) => k.color, '#333333'),
-            'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 7, 12, 11, 15, 14],
-            'circle-stroke-color': '#FFFFFF',
-            'circle-stroke-width': 2,
+          type="symbol"
+          layout={{
+            'icon-image': ['concat', 'pin-', ['get', 'kind']],
+            'icon-size': ['interpolate', ['linear'], ['zoom'], 8, 0.13, 12, 0.22, 15, 0.32],
+            'icon-allow-overlap': true,
+            'icon-ignore-placement': true,
           }}
         />
-        {labels && (
-          <Layer
-            id="places-letters"
-            type="symbol"
-            filter={['!', ['has', 'point_count']]}
-            minzoom={10}
-            layout={{
-              'text-field': byKind((k) => k.letter, ''),
-              'text-font': ['Noto Sans Bold'],
-              'text-size': ['interpolate', ['linear'], ['zoom'], 10, 9, 15, 13],
-              'text-allow-overlap': true,
-              'text-ignore-placement': true,
-            }}
-            paint={{ 'text-color': '#FFFFFF' }}
-          />
-        )}
-        {labels && (
+        {props.labels && (
           <Layer
             id="places-names"
             type="symbol"
-            filter={['!', ['has', 'point_count']]}
             minzoom={13.5}
             layout={{
               'text-field': ['get', 'name'],
               'text-font': ['Noto Sans Bold'],
-              'text-size': 12,
+              'text-size': 13,
               'text-anchor': 'top',
-              'text-offset': [0, 1.2],
+              'text-offset': [0, 1.4],
               'text-max-width': 9,
               'text-optional': true,
             }}
-            paint={{ 'text-color': '#14231D', 'text-halo-color': '#FFFFFF', 'text-halo-width': 2 }}
+            paint={NAME}
           />
         )}
       </GeoJSONSource>
-
       <GeoJSONSource
-        id="hospitals"
-        ref={props.hospitalsRef}
-        data={hospitals}
-        cluster
-        clusterRadius={52}
-        clusterMaxZoom={8}
-        onPress={(e) => props.onPress(e, props.hospitalsRef)}
+        id="main-places"
+        data={main}
+        onPress={props.onPress}
         hitbox={{ top: 14, right: 14, bottom: 14, left: 14 }}
       >
-        <Layer
-          id="hospital-clusters"
-          type="circle"
-          filter={['has', 'point_count']}
-          paint={{
-            'circle-color': red,
-            'circle-radius': ['step', ['get', 'point_count'], 14, 10, 17, 50, 21],
-            'circle-stroke-color': '#FFFFFF',
-            'circle-stroke-width': 2.5,
-          }}
-        />
-        {labels && (
+        {/* Names under pins: the layer on top is placed first, and the names go round it. */}
+        {props.labels && (
           <Layer
-            id="hospital-cluster-count"
+            id="main-names"
             type="symbol"
-            filter={['has', 'point_count']}
-            layout={{
-              'text-field': ['concat', 'H ', ['get', 'point_count_abbreviated']],
-              'text-font': ['Noto Sans Bold'],
-              'text-size': 12,
-              'text-allow-overlap': true,
-            }}
-            paint={{ 'text-color': '#FFFFFF' }}
-          />
-        )}
-        <Layer
-          id="hospital-pins"
-          type="circle"
-          filter={['!', ['has', 'point_count']]}
-          paint={{
-            'circle-color': red,
-            'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 5, 9, 9, 12, 13, 15, 16],
-            'circle-stroke-color': '#FFFFFF',
-            'circle-stroke-width': 2.5,
-          }}
-        />
-        {labels && (
-          <Layer
-            id="hospital-letters"
-            type="symbol"
-            filter={['!', ['has', 'point_count']]}
-            layout={{
-              'text-field': 'H',
-              'text-font': ['Noto Sans Bold'],
-              'text-size': ['interpolate', ['linear'], ['zoom'], 7, 9, 12, 13, 15, 16],
-              'text-allow-overlap': true,
-              'text-ignore-placement': true,
-            }}
-            paint={{ 'text-color': '#FFFFFF' }}
-          />
-        )}
-        {labels && (
-          <Layer
-            id="hospital-names"
-            type="symbol"
-            filter={['!', ['has', 'point_count']]}
-            minzoom={11}
             layout={{
               'text-field': ['get', 'name'],
               'text-font': ['Noto Sans Bold'],
-              'text-size': 13,
-              'text-anchor': 'top',
-              'text-offset': [0, 1.3],
+              'text-size': 15,
+              // Under the pin, or wherever there's room when two places sit close together.
+              'text-variable-anchor': ['top', 'bottom', 'left', 'right'],
+              'text-radial-offset': 2,
+              'text-justify': 'auto',
               'text-max-width': 9,
-              'text-optional': true,
             }}
-            paint={{ 'text-color': '#8E1B1B', 'text-halo-color': '#FFFFFF', 'text-halo-width': 2 }}
+            paint={NAME}
           />
         )}
-      </GeoJSONSource>
-
-      <GeoJSONSource id="picked" data={picked}>
         <Layer
-          id="picked-ring"
-          type="circle"
-          paint={{
-            'circle-color': 'rgba(0,0,0,0)',
-            'circle-radius': 22,
-            'circle-stroke-color': '#111111',
-            'circle-stroke-width': 3,
+          id="main-pins"
+          type="symbol"
+          layout={{
+            'icon-image': ['concat', 'pin-', ['get', 'kind']],
+            'icon-size': 0.44,
+            'icon-allow-overlap': true,
+            // Takes up its room, so no name is written across another pin.
+            'icon-ignore-placement': false,
+            'icon-padding': 0,
           }}
         />
       </GeoJSONSource>
     </>
   );
 }
+
+/** The places they saved themselves: an orange dot with its name, unlike any pin on the list. */
+export function MyPins(props: {
+  places: MyPlace[];
+  labels: boolean;
+  onPress: (id: string) => void;
+}) {
+  const data = useMemo<GeoJSON.FeatureCollection>(
+    () => ({
+      type: 'FeatureCollection',
+      features: props.places.map((p) => ({
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
+        properties: { mine: p.id, name: p.name },
+      })),
+    }),
+    [props.places],
+  );
+  return (
+    <GeoJSONSource
+      id="my-places"
+      data={data}
+      onPress={(e: Press) => {
+        const id = e.nativeEvent.features?.[0]?.properties?.mine;
+        if (id) props.onPress(String(id));
+      }}
+      hitbox={{ top: 14, right: 14, bottom: 14, left: 14 }}
+    >
+      <Layer
+        id="my-places-dot"
+        type="circle"
+        paint={{
+          'circle-radius': 11,
+          'circle-color': '#E8641B',
+          'circle-stroke-color': '#FFFFFF',
+          'circle-stroke-width': 4,
+        }}
+      />
+      {props.labels && (
+        <Layer
+          id="my-places-names"
+          type="symbol"
+          layout={{
+            'text-field': ['get', 'name'],
+            'text-font': ['Noto Sans Bold'],
+            'text-size': 15,
+            'text-variable-anchor': ['top', 'bottom', 'left', 'right'],
+            'text-radial-offset': 1.2,
+            'text-justify': 'auto',
+            'text-max-width': 9,
+          }}
+          paint={NAME}
+        />
+      )}
+    </GeoJSONSource>
+  );
+}
+
+const NAME = { 'text-color': '#14231D', 'text-halo-color': '#FFFFFF', 'text-halo-width': 2 };

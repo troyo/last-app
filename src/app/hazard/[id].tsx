@@ -1,68 +1,40 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { guidePicture, Heading, PhotoRow, Picture } from '../../components/blocks';
 import { SourcesCard } from '../../components/SourcesCard';
 import { UpgradeNudge } from '../../components/UpgradeCard';
-import { Bullets, Card, IconName, IconTile, Steps, Text, TitleBar } from '../../components/ui';
+import { Bullets, Card, Steps, Text, TitleBar } from '../../components/ui';
+import { lineFor } from '../../lib/card-lines';
+import { cardLocked } from '../../lib/card-tiers';
 import { findHazard } from '../../lib/hazards';
+import { useTier } from '../../lib/purchases';
+import { findQuickHelp } from '../../lib/quick-help';
 import { SHOW_ME } from '../../lib/show-me';
-import { HUES, useTheme } from '../../lib/theme';
+import { useTheme } from '../../lib/theme';
+import { useHop } from '../../lib/way-back';
 import { Book, BookPage, useBook } from '../../components/Book';
 
-const PARTS = [
-  { key: 'before', label: 'Get ready', head: 'Do these on a calm day' },
-  { key: 'during', label: 'It’s happening', head: 'Do this now' },
-  { key: 'after', label: 'Afterwards', head: 'The hours and days after' },
-] as const;
-
-// One "what can happen here" guide, in three parts you flip between.
+// One "what can happen here" guide on one page: what to do if it's happening now comes first,
+// because that person can't wait, then the calm days before it and the days after.
 export default function HazardScreen() {
+  const hop = useHop();
   const t = useTheme();
   const book = useBook();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const [part, setPart] = useState<(typeof PARTS)[number]['key']>('before');
+  useTier(); // redraw when they unlock
   const h = findHazard(id);
   if (!h) return null;
-  const now = PARTS.find((p) => p.key === part)!;
   const show = SHOW_ME[`hazard-${h.id}`];
-  const lines = h[part];
 
   // What to do, and beside it what not to do and where it comes from. Open like a book,
   // the steps stay on the left page and the warnings sit on the right.
   const doing = (
     <>
-      <Text style={{ color: t.muted, fontSize: 16, lineHeight: 23 }}>{h.blurb}</Text>
+      <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>{h.blurb}</Text>
 
-      <View style={[s.tabs, { backgroundColor: t.soft }]}>
-        {PARTS.map((p) => {
-          const on = p.key === part;
-          return (
-            <Pressable
-              key={p.key}
-              onPress={() => setPart(p.key)}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: on }}
-              style={[s.tab, on && { backgroundColor: t.accent }]}
-            >
-              <Text
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.8}
-                style={{
-                  color: on ? t.accentText : t.text,
-                  fontSize: 15,
-                  fontWeight: on ? '800' : '600',
-                }}
-              >
-                {p.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      {now.key === 'during' && show && (
+      <Heading>If it’s happening now</Heading>
+      {show && (
         <Pressable
           onPress={() => router.push(`/show/hazard-${h.id}`)}
           accessibilityRole="button"
@@ -74,7 +46,10 @@ export default function HazardScreen() {
           ]}
         >
           <View style={s.thumb}>
-            <Image source={show[0].pics[0]} style={{ width: '100%', height: '100%' }} />
+            <Picture
+              source={show[0].pics[0]}
+              style={{ borderRadius: 0, width: '100%', height: '100%' }}
+            />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={{ color: t.text, fontSize: 18, fontWeight: '700' }}>
@@ -89,19 +64,39 @@ export default function HazardScreen() {
           </View>
         </Pressable>
       )}
-      <Text style={[s.label, { color: t.accent, marginTop: 4 }]}>{now.head}</Text>
-      <Steps steps={lines} />
-    </>
-  );
-  const around = (
-    <>
+      <Steps steps={h.during} />
       <Card style={{ paddingBottom: 6 }}>
-        <Text style={[s.label, { color: t.bad }]}>Don’t</Text>
+        <Text style={{ color: t.bad, fontSize: 20, fontWeight: '800', lineHeight: 26 }}>Don’t</Text>
         <Bullets items={h.dont} kind="dont" />
       </Card>
+    </>
+  );
+  // The step-by-step cards for this disaster. No upgrade offers here: a card that is part of
+  // Unlimited only shows once they have it.
+  const cards = h.cards
+    .filter((c) => !cardLocked(c))
+    .map(findQuickHelp)
+    .filter((c) => !!c);
+  const around = (
+    <>
+      <Heading>Step by step for this</Heading>
+      {cards.map((c) => (
+        <PhotoRow
+          key={c.id}
+          picture={guidePicture(c.id)}
+          title={c.title}
+          sub={lineFor(c.id)}
+          onPress={() => router.push(`/help/${c.id}`)}
+        />
+      ))}
+
+      <Heading>Before it comes</Heading>
+      <Steps steps={h.before} />
+      <Heading>When it’s over</Heading>
+      <Steps steps={h.after} />
 
       <Card
-        onPress={() => router.push({ pathname: '/search', params: { q: h.search } })}
+        onPress={() => hop({ pathname: '/search', params: { q: h.search } })}
         style={[s.more, { backgroundColor: t.soft }]}
       >
         <Ionicons name="search" size={20} color={t.accent} />
@@ -128,12 +123,7 @@ export default function HazardScreen() {
     <>
       <Stack.Screen
         options={{
-          header: () => (
-            <TitleBar
-              title={h.title}
-              icon={<IconTile name={h.icon as IconName} {...HUES[h.hue]} size={44} />}
-            />
-          ),
+          header: () => <TitleBar title={h.title} />,
         }}
       />
       {book ? (
@@ -151,7 +141,11 @@ export default function HazardScreen() {
           }
         />
       ) : (
-        <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
+        <ScrollView
+          bounces={false}
+          style={{ backgroundColor: t.bg }}
+          contentContainerStyle={s.wrap}
+        >
           {doing}
           {around}
         </ScrollView>
@@ -165,19 +159,9 @@ const s = StyleSheet.create({
   wrap: { paddingHorizontal: 18, paddingTop: 4, gap: 10, paddingBottom: 40 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   title: { fontSize: 26, fontWeight: '800', lineHeight: 31, flex: 1 },
-  tabs: { flexDirection: 'row', borderRadius: 999, padding: 4, marginTop: 4 },
-  tab: {
-    flex: 1,
-    height: 40,
-    paddingHorizontal: 6,
-    borderRadius: 999,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   step: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   num: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   stepText: { flex: 1, fontSize: 16, lineHeight: 24, paddingTop: 3 },
-  label: { fontSize: 15, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5 },
   show: {
     flexDirection: 'row',
     alignItems: 'center',

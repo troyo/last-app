@@ -1,5 +1,7 @@
 import { CAMP_CARDS } from './camp-cards';
 import { CLEANUP_CARDS, CRISIS_CARDS, DROWNING, FAMILY_CARDS } from './crisis-cards';
+import { CYBER_CARDS } from './cyber-cards';
+import { HOME_DANGER_CARDS, INSULIN, MORE_FIRST_AID } from './more-cards';
 import { REBUILD_CARDS } from './rebuild-cards';
 import { TECH_CARDS } from './tech-cards';
 import type { DiagramId } from './diagrams';
@@ -47,8 +49,8 @@ export type QuickHelp = {
   group?: 'outage' | 'long' | 'rebuild' | 'vehicle' | 'electric' | 'crisis' | 'family' | 'cleanup' | 'camp';
   /** How much it asks of you. Basic: anyone, today, with what is around. Advanced: practice, special tools or a helper. */
   level?: 'basic' | 'advanced';
-  /** A short safety warning. Kept apart from the level: "Basic" never means "safe". */
-  risky?: string;
+  /** One safety warning: what to do in a few words, then why in a line. Kept apart from the level: "Basic" never means "safe". */
+  risky?: { title: string; why: string };
 };
 
 const CARDS: QuickHelp[] = [
@@ -197,7 +199,7 @@ const CARDS: QuickHelp[] = [
       'Rest in the cool for the rest of the day. No hard work in the heat tomorrow either.',
     ],
     dont: ['Don’t give drinks to someone who is confused or sleepy.'],
-    danger: ['Confused, fainting or having a fit', 'Still very hot after 30 minutes of cooling'],
+    danger: ['Confused, fainting or having a seizure', 'Still very hot after 30 minutes of cooling'],
   },
   {
     id: 'cold',
@@ -361,7 +363,7 @@ const CARDS: QuickHelp[] = [
       'Flowing water is better than still water. Clear is better than cloudy. Take it upstream of camps, roads and animals.',
       'No surface water? Dig a hole in a damp, low spot or on the outside bend of a dry stream. Wait for it to fill.',
       'At dawn, wipe dew off grass with a cloth and wring it into a cup.',
-      'Treat it before drinking. See the card “Make water safe to drink”.',
+      'Treat it before drinking. Open the “Make water safe to drink” card.',
     ],
     next: [
       'Each person needs about 1 gallon a day for drinking and cooking. More in heat.',
@@ -997,7 +999,7 @@ const CARDS: QuickHelp[] = [
       'Feet, bottom or an arm comes first.',
       'Hard pushing for 2 hours with no progress.',
       'The afterbirth has not come after 1 hour.',
-      'Before or after the birth: fits, a very bad headache, or blurred sight.',
+      'Before or after the birth: seizures, a very bad headache, or blurred sight.',
       'In the days after: fever, bad-smelling fluid, or belly pain getting worse.',
       'A baby who won’t feed, feels cold or hot, or breathes fast.',
     ],
@@ -1212,7 +1214,7 @@ const CARDS: QuickHelp[] = [
       'Don’t drink pine tea if you are pregnant. Never use yew, which has flat needles and red berries.',
     ],
     danger: [
-      'After eating a wild plant: a numb or burning mouth, vomiting, bad cramps, fits or confusion.',
+      'After eating a wild plant: a numb or burning mouth, vomiting, bad cramps, seizures or confusion.',
       'Stop eating it and keep a piece of the plant. Give sips of water. Do whatever it takes to reach help.',
     ],
     know: 'Wild plants add vitamins and stretch your store. They rarely give enough calories to live on by themselves.',
@@ -1408,6 +1410,10 @@ const FIRST = CARDS.flatMap((c) => (c.id === 'choking' ? [c, DROWNING] : [c]));
 
 export const QUICK_HELP: QuickHelp[] = [
   ...FIRST.map((c) => (LEVELS[c.id] ? { ...c, level: LEVELS[c.id] } : c)),
+  ...MORE_FIRST_AID,
+  INSULIN,
+  ...HOME_DANGER_CARDS,
+  ...CYBER_CARDS,
   ...CRISIS_CARDS,
   ...FAMILY_CARDS,
   ...CLEANUP_CARDS,
@@ -1417,6 +1423,42 @@ export const QUICK_HELP: QuickHelp[] = [
 ];
 
 const WORDS: Record<string, string> = {
+  'head-injury': 'concussion hit my head bump on the head knocked out skull fell on head brain injury head trauma dazed',
+  stroke: 'face drooping droop slurred speech arm weak numb one side fast mini stroke tia brain',
+  poison:
+    'poisoned poisoning swallowed drank ate bleach cleaner chemicals detergent pod pills overdose button battery magnet toxic mushroom berries antifreeze gasoline',
+  'eye-injury':
+    'eye eyes something in my eye chemical splash bleach in eye scratched eye poked in the eye hit in the eye metal in eye contact lens',
+  asthma: 'asthma attack inhaler wheezing wheeze can’t breathe cant breathe short of breath tight chest puffer spacer albuterol',
+  'low-sugar':
+    'low blood sugar hypoglycemia diabetes diabetic sugar crash shaky glucagon glucose hypo insulin too much',
+  'co-poison':
+    'carbon monoxide co poisoning alarm beeping fumes headache generator indoors heater exhaust car garage gas leak dizzy',
+  insulin: 'insulin diabetes diabetic medicine fridge refrigerate medication cold cooler warm insulin spoiled',
+  'house-fire':
+    'house fire home fire on fire flames smoke alarm smoke detector escape trapped kitchen fire grease fire pan fire oven fire electrical fire clothes on fire stop drop roll apartment fire',
+  'car-water':
+    'car sinking sinking car in water underwater submerged drove into lake river canal flood trapped in car seat belt window',
+  cyberattack:
+    'cyberattack cyber attack hacked hackers hacking ransomware malware computer attack grid attack infrastructure attack banks down everything down digital blackout scam phishing',
+  'cyber-ready':
+    'prepare for cyberattack cyber attack get ready hackers protect accounts password two step sign in two factor backup cash paper copies safe word credit freeze identity theft',
+  'no-phones':
+    'no cell service phones down phone lines down internet down internet outage wifi down no wifi no bars no service sos only can’t call cant call can’t text reach family satellite text network down',
+  'no-cards':
+    'cards don’t work card declined atm down atms down bank down banks down bank app no cash money bank outage credit card debit card payment failed payday paycheck',
+  'money-gone':
+    'money missing money gone money stolen bank account hacked account drained unauthorized charge payment i didn’t make fraud scammed zelle debit card stolen report theft identity stolen claim number',
+  'lock-accounts':
+    'protect accounts password passwords two step sign in two factor passkey sim swap phone number stolen credit freeze identity theft irs pin alerts safe word code word ai scam password manager',
+  'paper-backup':
+    'paper copies phone numbers on paper household sheet emergency contacts bills autopay bank statement documents print list important papers go bag',
+  'gas-smell':
+    'gas leak smell gas rotten eggs natural gas propane hissing turn off gas shut off gas meter valve tank',
+  'tree-line':
+    'power line down downed line wire fallen tree on wires electric line live wire storm hanging wire car on power line',
+  'well-flood':
+    'well water flood flooded well contaminated bleach shock chlorinate disinfect private well safe brown water',
   'camp-start':
     'camping camp no signal no cell service no service no reception backcountry wilderness hiking trip outdoors woods tent camping trip off grid',
   'camp-plan': 'trip plan tell someone where going itinerary return time hiking plan emergency contact search and rescue',

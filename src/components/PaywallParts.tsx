@@ -398,7 +398,7 @@ export function CancelSheet(p: {
       >
         {/* Only scrolls when the text is set very large or the phone is held sideways. */}
         <ScrollView
-          alwaysBounceVertical={false}
+          bounces={false}
           contentContainerStyle={[
             s.sheetIn,
             {
@@ -526,7 +526,7 @@ export function Started(p: {
       />
       <View style={wide ? { flex: 1, paddingTop: insets.top } : s.startedPage}>
         <ScrollView
-          alwaysBounceVertical={false}
+          bounces={false}
           showsVerticalScrollIndicator={false}
           style={wide ? { flex: 1 } : { flexGrow: 1, flexShrink: 1 }}
           contentContainerStyle={[s.started, sides, wide && s.startedWide]}

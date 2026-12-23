@@ -38,6 +38,7 @@ export const HtmlView = forwardRef<
   }));
   return (
     <WebView
+      bounces={false}
       ref={(w) => {
         web.current = w;
       }}

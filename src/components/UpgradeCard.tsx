@@ -12,9 +12,11 @@ import { openPaywall, PaywallSource } from '../lib/paywall';
 import { guideCount } from '../lib/card-tiers';
 import { useLibrary } from '../lib/LibraryContext';
 import { dismissGiftEnded, priceOf, trialDays, usePlan, useTier } from '../lib/purchases';
+import { usePicture } from '../lib/pictures';
 import { useTheme } from '../lib/theme';
 import { Pitch, pitchFor } from '../lib/upgrade';
 import { AppIcon, Button, Card, Gradient, Text } from './ui';
+import { guidePicture, Picture } from './blocks';
 
 export const UPGRADE_ART = {
   medium: require('../../assets/illustrations/upgrade-medium.png'),
@@ -51,6 +53,7 @@ export const tryLabel = () => {
  */
 export function UpgradeCard(props: { onNotNow?: () => void; from?: PaywallSource }) {
   const t = useTheme();
+  const art = usePicture(UPGRADE_ART.large);
   // Home has 20pt margins; the picture fills the card's width.
   const { width } = useWindowDimensions();
   const tier = useTier();
@@ -67,7 +70,7 @@ export function UpgradeCard(props: { onNotNow?: () => void; from?: PaywallSource
       >
         <View style={[s.art, { height: Math.round((Math.min(width, 700) - 40) * 0.56) }]}>
           <Image
-            source={UPGRADE_ART.large}
+            source={art}
             style={{ width: '100%', height: '100%' }}
             resizeMode="cover"
           />
@@ -339,12 +342,15 @@ function useWaiting(): number {
   return Math.max(0, guideCount('large') - guideCount(state.pack));
 }
 
+/** The guides whose pictures show on that card. All three need Unlimited. */
+const HERO_GUIDES = ['flat-tire', 'solar-phone', 'camp-sleep'];
+
 /**
  * The upgrade card at the top of Home for people on the free plan: how many guides they have
  * out of the whole library, and one green button. Calm on purpose: no meter (the plan card
  * right under it has one) and no loud colors.
  */
-export function UpgradeHero() {
+export function UpgradeHero(props: { from?: PaywallSource }) {
   const t = useTheme();
   const tier = useTier();
   const waiting = useWaiting();
@@ -374,21 +380,29 @@ export function UpgradeHero() {
   const have = all - p.extra;
   return (
     <Card
-      onPress={() => openPaywall('home')}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 }}
+      onPress={() => openPaywall(props.from ?? 'home')}
+      style={{ padding: 0, overflow: 'hidden' }}
     >
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ color: t.text, fontWeight: '800', fontSize: 18, lineHeight: 23 }}>
-          {have.toLocaleString()} of {all.toLocaleString()} guides
-        </Text>
-        <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>
-          Get the other {p.extra.toLocaleString()} too.
-        </Text>
+      {/* A look at what is inside, from guides that really are in Unlimited. */}
+      <View style={{ flexDirection: 'row', gap: 2 }}>
+        {HERO_GUIDES.map((id) => (
+          <Picture key={id} source={guidePicture(id)} style={{ flex: 1, borderRadius: 0 }} />
+        ))}
       </View>
-      <View style={[s.heroPill, { backgroundColor: t.accent }]}>
-        <Text style={{ color: t.accentText, fontWeight: '800', fontSize: 15 }}>
-          {days > 0 ? 'Try for free' : 'Get it'}
-        </Text>
+      <View style={s.heroRow}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={{ color: t.text, fontWeight: '800', fontSize: 18, lineHeight: 23 }}>
+            {have.toLocaleString()} of {all.toLocaleString()} guides
+          </Text>
+          <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>
+            Get the other {p.extra.toLocaleString()} too.
+          </Text>
+        </View>
+        <View style={[s.heroPill, { backgroundColor: t.accent }]}>
+          <Text style={{ color: t.accentText, fontWeight: '800', fontSize: 16 }}>
+            {days > 0 ? 'Try for free' : 'Get it'}
+          </Text>
+        </View>
       </View>
     </Card>
   );
@@ -397,13 +411,14 @@ export function UpgradeHero() {
 /** A one-line version for the bottom of a topic list: "412 more guides on this topic". */
 export function UpgradeRow(props: { count: number; from?: PaywallSource }) {
   const t = useTheme();
+  const art = usePicture(UPGRADE_ART.large);
   const tier = useTier();
   const p = pitchFor(tier);
   if (!p || props.count === 0) return null;
   const days = trialDays();
   return (
     <Card onPress={() => openPaywall(props.from ?? 'topic')} style={s.row}>
-      <Image source={UPGRADE_ART.large} style={s.thumb} resizeMode="cover" />
+      <Image source={art} style={s.thumb} resizeMode="cover" />
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={{ color: t.text, fontSize: 17, fontWeight: '800', lineHeight: 22 }}>
           {props.count.toLocaleString()} more {props.count === 1 ? 'guide' : 'guides'} on this topic
@@ -453,7 +468,8 @@ const s = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
   },
   nudgeArt: { width: 44, height: 44 },
-  heroPill: { paddingVertical: 9, paddingHorizontal: 16, borderRadius: 999 },
+  heroRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, paddingLeft: 16 },
+  heroPill: { paddingVertical: 12, paddingHorizontal: 18, borderRadius: 999 },
   nudgeGo: {
     width: 28,
     height: 28,

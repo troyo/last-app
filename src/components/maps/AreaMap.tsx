@@ -2,63 +2,109 @@ import {
   Camera,
   CameraRef,
   GeoJSONSource,
-  GeoJSONSourceRef,
-  Images,
   Layer,
   Map,
+  MapRef,
   NetworkManager,
   UserLocation,
 } from '@maplibre/maplibre-react-native';
-import { router, useLocalSearchParams } from 'expo-router';
-import { RefObject, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Linking,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { canLocateQuietly, locate } from '../../lib/locate';
+import { trackUse } from '../../lib/analytics';
+import { closestFirst, labelArea, middleOf } from '../../lib/area-names';
+import type { Art } from '../../lib/art';
+import { canLocateQuietly, followMe, JUST_NOW, locate, locationRefused } from '../../lib/locate';
 import { BLANK_STYLE, Bounds, MAP_STYLE, outlineOf, outsideOf } from '../../lib/map-areas';
-import { useShownKinds } from '../../lib/map-prefs';
 import { Area, getAreas, useAreas } from '../../lib/offline-maps';
 import {
   boxAround,
-  directionTo,
   formatMiles,
+  helpAround,
   kindOf,
-  KINDS,
+  directionTo,
   milesBetween,
+  Nearby,
   nearest,
   Place,
-  PlaceKind,
   placeById,
-  placesInBox,
+  PlaceKind,
+  placeName,
 } from '../../lib/places-db';
+import { artOf, MyPlace, setPickedSpot, useMyPlaces } from '../../lib/my-places';
 import { useTheme } from '../../lib/theme';
-import { useBook } from '../Book';
-import { AppIcon, Button, Text } from '../ui';
-import { closestFirst, labelArea, middleOf } from '../../lib/area-names';
-import { MapSwitcher } from './MapSwitcher';
-import { PlaceFilterSheet } from './PlaceFilters';
-import { PlaceLayers } from './PlaceLayers';
-import { WalkPanel } from './WalkPanel';
-import { WalkRoute } from '../../lib/walk-graph';
+import { WalkRoute, walkTime } from '../../lib/walk-graph';
 import { useWalkState, useWarmWalk, walkRoute } from '../../lib/walk-routes';
-import { addWalking } from './WalkLine';
+import { Choice, Row, Tiles } from '../blocks';
+import { useBook } from '../Book';
+import { AppIcon, Button, Text, Tile } from '../ui';
+import { THERE } from '../MyPlaces';
+import { MapSwitcher } from './MapSwitcher';
+import { MapPictures, MyPins, PlaceLayers } from './PlaceLayers';
+import { addWalking, WalkLine } from './WalkLine';
+import { WalkPanel } from './WalkPanel';
 
 type LonLat = [number, number];
+type Spot = { at: LonLat; name: string };
 const inside = (b: Bounds, [lon, lat]: LonLat) =>
   lon >= b[0] && lon <= b[2] && lat >= b[1] && lat <= b[3];
-const STRIPES = require('../../../assets/map/stripes.png'); // eslint-disable-line @typescript-eslint/no-require-imports
 
-/** Round a box out to whole steps, so small moves of the map give the same box. */
-const snapBox = (b: number[], step: number) => [
-  Math.floor(b[0] / step) * step - step,
-  Math.floor(b[1] / step) * step - step,
-  Math.ceil(b[2] / step) * step + step,
-  Math.ceil(b[3] / step) * step + step,
-];
+const ART: Record<PlaceKind, Art> = {
+  hospital: 'hospital',
+  clinic: 'firstaid',
+  pharmacy: 'pills',
+  fire: 'truck',
+  police: 'police',
+  shelter: 'shelter',
+  water: 'jug',
+};
+/** What the map opens on: a doctor, someone who can help, and something to drink. */
+const FIRST: PlaceKind[] = ['hospital', 'fire', 'water'];
+const TILES: PlaceKind[] = ['hospital', 'clinic', 'pharmacy', 'fire', 'police', 'shelter'];
 
-// Opening a map with no internet. Either a downloaded area (its streets, and nothing
-// outside it), or, for a place outside every downloaded area, the emergency pins on a
-// plain background with a clear "streets aren't downloaded here" note. This screen never
-// loads a live map.
+/** A box that holds these spots, never so tight that the streets around them are cut off. */
+function boxOf(spots: LonLat[]): Bounds {
+  const xs = spots.map((c) => c[0]);
+  const ys = spots.map((c) => c[1]);
+  const w = Math.min(...xs);
+  const e = Math.max(...xs);
+  const so = Math.min(...ys);
+  const n = Math.max(...ys);
+  const least = boxAround([(w + e) / 2, (so + n) / 2], 0.35);
+  return [
+    Math.min(w, least[0]),
+    Math.min(so, least[1]),
+    Math.max(e, least[2]),
+    Math.max(n, least[3]),
+  ];
+}
+
+// The real walk when this map has its walking directions, so the list and the route agree. Without
+// them: a straight line is shorter than the streets, and people walk about 3 miles an hour. That
+// guess is rounded up: arriving early is better than running out of light.
+function away(p: Nearby, meters?: number): string {
+  const far = `${formatMiles(p.miles)} ${p.direction}`;
+  if (meters !== undefined) return `${far}, ${walkTime(meters)} on foot`;
+  const walk = (p.miles * 1.4 * 60) / 3;
+  const min = walk > 10 ? Math.ceil(walk / 5) * 5 : Math.max(1, Math.round(walk));
+  return p.miles > 3 ? far : `${far}, about ${min} min on foot`;
+}
+
+// Opening a map with no internet. It answers one question, "where is the closest help?": it opens
+// on you with the closest few places named, lists them underneath, and one button walks you there.
+// Either a saved area (its streets, and nothing outside it), or, for a place outside every saved
+// area, the places on a plain background with a clear note. This screen never loads a live map.
 export function AreaMap() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
@@ -70,17 +116,24 @@ export function AreaMap() {
     fromLon?: string;
     fromLat?: string;
     fromWords?: string;
+    /** Only here to put a pin on a spot, for the page that asked. */
+    pick?: string;
+    /** One of their own saved places. */
+    my?: string;
   }>();
   const camera = useRef<CameraRef>(null);
-  const others = useRef<GeoJSONSourceRef>(null);
-  const hospitalsRef = useRef<GeoJSONSourceRef>(null);
+  const map = useRef<MapRef>(null);
+  const mapSize = useRef({ width: 0, height: 0 });
   const { areas } = useAreas(); // keeps the list fresh
   const saved = areas.filter((a) => a.state === 'done');
   const [switchOpen, setSwitchOpen] = useState(false);
+  // Open like a book: the map on the left page, the list on the right.
+  const side = useBook();
+  const { width: screenW, height: screenH } = useWindowDimensions();
 
   const point: LonLat | null =
     params.lon && params.lat ? [Number(params.lon), Number(params.lat)] : null;
-  // Which downloaded area to show: the one asked for, or the one this place is in.
+  // Which saved area to show: the one asked for, or the one this place is in.
   const area: Area | undefined = useMemo(() => {
     const done = getAreas().filter((a) => a.state === 'done');
     if (params.area) return done.find((a) => a.id === params.area);
@@ -90,281 +143,816 @@ export function AreaMap() {
   const plain = !area;
   const label = area ? labelArea(area.bounds, area.name) : undefined;
 
-  const startCenter: LonLat =
-    point ??
-    (area
-      ? [(area.bounds[0] + area.bounds[2]) / 2, (area.bounds[1] + area.bounds[3]) / 2]
-      : [-96, 38.5]);
-  const [center, setCenter] = useState<LonLat>(startCenter);
-  const [view, setView] = useState<number[]>(boxAround(startCenter, 30));
-  const [me, setMe] = useState<LonLat | null>(null);
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const shown = useShownKinds();
+  // Where distances start: you once GPS finds you, until then what the last page used, or the
+  // middle of the map, and it says which.
+  const given: LonLat | null =
+    params.fromLon && params.fromLat ? [Number(params.fromLon), Number(params.fromLat)] : null;
+  const [me, setMe] = useState<LonLat | null>(params.fromWords === 'from you' ? given : null);
+  const meHere = me && (!area || inside(area.bounds, me)) ? me : null;
+  const middle: LonLat = area ? middleOf(area.bounds) : (point ?? [-96, 38.5]);
+  const from: LonLat =
+    meHere ?? (given && (!area || inside(area.bounds, given)) ? given : (point ?? middle));
+  // A few steps don't re-sort the list.
+  const spotKey = `${from[0].toFixed(3)},${from[1].toFixed(3)}`;
+  const box = area?.bounds;
+  const boxKey = box?.join(',');
 
-  // The place whose card is open; opening from "Nearest" starts with that place picked.
-  const [picked, setPicked] = useState<Place | null>(() => {
-    if (!point || !params.kind) return null;
-    return nearest(point, params.kind as PlaceKind, 1, 2)[0] ?? null;
-  });
-  // Where distances are measured from until GPS finds you: what the Maps page used.
-  const [pickedFrom, setPickedFrom] = useState<LonLat>(
-    params.fromLon && params.fromLat
-      ? [Number(params.fromLon), Number(params.fromLat)]
-      : startCenter,
+  const [kind, setKind] = useState<PlaceKind | null>(
+    point && kindOf(params.kind ?? '') ? (params.kind as PlaceKind) : null,
   );
+  const [more, setMore] = useState(false);
+  const [pickedId, setPickedId] = useState<number | null>(() => {
+    if (!point || !kind) return null;
+    return nearest(point, kind, 1, 2)[0]?.id ?? null;
+  });
 
-  // A downloaded map must never quietly fetch more over the internet (Android can switch
-  // the map's network off; on iPhone the map simply can't be moved outside the area).
+  const myPlaces = useMyPlaces();
+  const [mineId, setMineId] = useState(params.my);
+  const mine = myPlaces.find((p) => p.id === mineId);
+
+  // The closest of each, for the first page.
+  const closest = useMemo(
+    () => FIRST.map((k) => ({ kind: k, place: helpAround(from, k, box, 1)[0] })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [spotKey, boxKey],
+  );
+  // Everything of the kind picked, best first.
+  const found = useMemo(
+    () => (kind ? helpAround(from, kind, box) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [kind, spotKey, boxKey],
+  );
+  const picked = found.find((p) => p.id === pickedId) ?? found[0];
+  // Three to choose from. One tapped on the map that isn't among them takes the first line.
+  const list =
+    picked && !found.slice(0, 3).includes(picked)
+      ? [picked, ...found.slice(0, 2)]
+      : found.slice(0, 3);
+
+  const [center, setCenter] = useState<LonLat>(point ?? from);
+  const [view, setView] = useState<number[] | null>(null);
+  const [moved, setMoved] = useState(false);
+  const [looking, setLooking] = useState(false);
+  // True once they've started looking around, so the map no longer jumps to them.
+  const opened = useRef(false);
+
+  // A saved map must never quietly fetch more over the internet (Android can switch the map's
+  // network off; on iPhone the map simply can't be moved outside the area).
   useEffect(() => {
     if (Platform.OS !== 'android' || plain) return;
     NetworkManager.setConnected(false);
     return () => NetworkManager.setConnected(true);
   }, [plain]);
 
+  // The room left for places: clear of the buttons on top, with space for their names.
+  // On a closed Duo that includes the clock and camera column; open, the panel covers it.
+  const padding = {
+    top: insets.top + 90,
+    right: 70 + (side ? 0 : insets.right),
+    bottom: 92,
+    left: 70 + insets.left,
+  };
+  // What the map is showing, so it can fit it again when the panel grows or a Duo folds. Empty
+  // once someone moves the map themselves.
+  const showing = useRef<LonLat[]>([]);
+  const show = (spots: LonLat[], duration = 800) => {
+    showing.current = spots;
+    camera.current?.fitBounds(boxOf(spots), { padding, duration });
+  };
+  const refit = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const onMapSize = (width: number, height: number) => {
+    const was = mapSize.current;
+    mapSize.current = { width, height };
+    if (!was.width && !opened.current && !showing.current.length) showing.current = startSpots;
+    if (!was.width || (Math.abs(was.width - width) < 2 && Math.abs(was.height - height) < 2))
+      return;
+    // The map underneath takes its new size a moment after this, so fit it then, and once more
+    // in case it was slow.
+    refit.current.forEach(clearTimeout);
+    refit.current = [100, 600].map((ms) =>
+      setTimeout(() => {
+        if (showing.current.length) show(showing.current, 300);
+      }, ms),
+    );
+  };
+  // The map says where it is while it moves, but not always when a drag stops at its edge. So
+  // wait for it to go quiet, then take the last word.
+  const quiet = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const stopTimers = () => {
+    clearTimeout(quiet.current);
+    refit.current.forEach(clearTimeout);
+  };
+  useEffect(() => stopTimers, []);
+  const onMapMove = (e: {
+    nativeEvent: { center: number[]; bounds: number[]; userInteraction?: boolean };
+  }) => {
+    const { center: c, bounds: b, userInteraction } = e.nativeEvent;
+    if (userInteraction) {
+      opened.current = true;
+      showing.current = [];
+    }
+    clearTimeout(quiet.current);
+    quiet.current = setTimeout(() => {
+      if (c) setCenter([c[0], c[1]]);
+      if (b) setView([b[0], b[1], b[2], b[3]]);
+      if (userInteraction) setMoved(true);
+    }, 180);
+  };
+  /** The spot under the pin's tip: the middle of the map on screen. */
+  const underPin = async (): Promise<LonLat> => {
+    const { width, height } = mapSize.current;
+    try {
+      const at = width ? await map.current?.unproject([width / 2, height / 2]) : undefined;
+      if (at) return [at[0], at[1]];
+    } catch {
+      // use the map's own idea of its middle
+    }
+    return center;
+  };
+  const firstSpots = (at: LonLat, places: (Nearby | undefined)[]): LonLat[] => [
+    at,
+    // One far-off place shouldn't shrink everything else to dots.
+    ...places.filter((p): p is Nearby => !!p && p.miles < 4).map((p): LonLat => [p.lon, p.lat]),
+  ];
+
+  // Keeps up as you walk, once the phone has found you.
+  const lastFix = useRef(0);
+  const following = useRef<(() => void) | undefined>(undefined);
+  const follow = () => {
+    following.current ??= followMe(({ lon, lat }) => {
+      setMe([lon, lat]);
+      lastFix.current = Date.now();
+    });
+  };
+  // Find you quietly if you've said yes before.
   useEffect(() => {
-    if (canLocateQuietly()) locate().then((fix) => fix && setMe([fix.lon, fix.lat]));
+    let gone = false;
+    const leave = () => {
+      gone = true;
+      following.current?.();
+      following.current = undefined;
+    };
+    if (!canLocateQuietly()) return leave;
+    locate(60000, JUST_NOW).then((fix) => {
+      if (gone || !fix) return;
+      const here: LonLat = [fix.lon, fix.lat];
+      setMe(here);
+      follow();
+      // Move to them only if they haven't started looking around already.
+      if (!opened.current && !point && (!area || inside(area.bounds, here)))
+        show(
+          firstSpots(
+            here,
+            FIRST.map((k) => helpAround(here, k, box, 1)[0]),
+          ),
+        );
+    });
+    return leave;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const goToMe = async () => {
-    const fix = await locate();
-    if (!fix) {
+  /** With no signal GPS can take a minute, so it keeps looking and the button shows it. */
+  const findMe = async (): Promise<LonLat | null> => {
+    setLooking(true);
+    const fix = await locate(60000, JUST_NOW);
+    setLooking(false);
+    if (fix) {
+      const here: LonLat = [fix.lon, fix.lat];
+      setMe(here);
+      follow();
+      return here;
+    }
+    if (locationRefused())
+      Alert.alert('Location is off', 'Turn it on in Settings, so the map can show where you are.', [
+        { text: 'Not now', style: 'cancel' },
+        { text: 'Open Settings', onPress: () => Linking.openSettings() },
+      ]);
+    else
       Alert.alert(
         'Couldn’t find you',
-        'Step outside for a clear view of the sky, and check that Last App may use your location in Settings.',
+        'Go outside, where you can see the sky, and try again. It works with no signal, but it can take a minute.',
       );
-      return;
-    }
-    const here: LonLat = [fix.lon, fix.lat];
-    setMe(here);
+    return null;
+  };
+  const goToMe = async () => {
+    // Already found: go there at once. The dot keeps itself up to date.
+    const here = me ?? (await findMe());
+    if (!here) return;
+    setMoved(false);
     if (area && !inside(area.bounds, here)) {
       Alert.alert(
         'You’re outside this map',
-        `Where you are isn’t inside your “${label?.title}” map. Tap the map’s name at the top to switch to another one.`,
+        saved.length > 1
+          ? `Tap “${label?.title}” at the top to switch to another map.`
+          : `You aren’t inside your “${label?.title}” map right now.`,
       );
       return;
     }
-    camera.current?.flyTo({ center: here, zoom: 13, duration: 900 });
+    show([here]);
   };
 
-  // Which pins to hand the map. A saved map can't be moved outside its area, so that's
-  // all it ever needs: worked out once. Elsewhere, what's on screen plus a margin, rounded
-  // so that panning a little doesn't rebuild anything. (It used to send every place in the
-  // state, 10,000+ around a big city, each time the map stopped moving.)
-  const wide = view[2] - view[0] > 12 || view[3] - view[1] > 8;
-  const boxKey = area
-    ? area.bounds.join(',')
-    : snapBox(wide ? boxAround(center, 200) : view, wide ? 2 : 0.5).join(',');
-  const inView = useMemo(
-    () => placesInBox(boxKey.split(',').map(Number)).filter((p) => shown.includes(p.kind)),
-    [boxKey, shown],
+  const openMine = (p: MyPlace) => {
+    opened.current = true;
+    setKind(null);
+    setMore(false);
+    setMoved(false);
+    setMineId(p.id);
+    show([from, [p.lon, p.lat]]);
+  };
+  // Back from saving the spot under the pin: show it, so they can see it saved.
+  const savingSpot = useRef(false);
+  const knownPlaces = useRef(myPlaces);
+  const [savedId, setSavedId] = useState<string | null>(null);
+  useEffect(() => {
+    const before = knownPlaces.current;
+    knownPlaces.current = myPlaces;
+    const added = myPlaces.find((p) => !before.includes(p));
+    if (!savingSpot.current || !added) return;
+    savingSpot.current = false;
+    setPlan(null);
+    setSavedId(added.id);
+    openMine(added);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [myPlaces]);
+  // Back without saving: a place saved somewhere else later is not this one.
+  useFocusEffect(
+    useCallback(() => {
+      const timer = setTimeout(() => (savingSpot.current = false), 1000);
+      return () => clearTimeout(timer);
+    }, []),
   );
-  const places = useMemo(
-    () => (picked && !inView.some((p) => p.id === picked.id) ? [...inView, picked] : inView),
-    [inView, picked],
-  );
-
-  // Near the edge of a saved map, part of the screen shows ground that isn't saved.
-  const pastEdge =
-    !!area &&
-    (view[0] < area.bounds[0] - (view[2] - view[0]) * 0.08 ||
-      view[2] > area.bounds[2] + (view[2] - view[0]) * 0.08 ||
-      view[1] < area.bounds[1] - (view[3] - view[1]) * 0.08 ||
-      view[3] > area.bounds[3] + (view[3] - view[1]) * 0.08);
-  const [panelHeight, setPanelHeight] = useState(0);
-  // Open like a book, a walking route gets the right page to itself and the map keeps the left.
-  const book = useBook();
-  const { width: screenW } = useWindowDimensions();
-  // The closest saved map, offered when you're looking at somewhere that isn't saved.
-  const closestSaved = plain ? closestFirst(saved, center)[0] : undefined;
-  const here = plain ? labelArea(boxAround(center, 4) as Bounds) : undefined;
-  const saveHere = () =>
-    router.replace({
-      pathname: '/map-download',
-      params: { lon: center[0], lat: center[1], then: 'view' },
-    });
-
-  const onPlacePress = async (
-    e: { nativeEvent: { features: GeoJSON.Feature[] } },
-    source: RefObject<GeoJSONSourceRef | null>,
-  ) => {
-    const f = e.nativeEvent.features?.[0];
-    if (!f) return;
-    const props = (f.properties ?? {}) as Record<string, unknown>;
-    if (props.cluster) {
-      const coords = (f.geometry as GeoJSON.Point).coordinates as LonLat;
-      const zoom = await source.current
-        ?.getClusterExpansionZoom(Number(props.cluster_id))
-        .catch(() => undefined);
-      camera.current?.flyTo({
-        center: coords,
-        zoom: (zoom ?? 12) + 0.5,
-        duration: 700,
-      });
-      return;
-    }
-    const p = placeById(Number(props.id));
-    if (p && plan) {
-      const spot: Spot = { at: [p.lon, p.lat], name: p.name || kindOf(p.kind)?.one || 'the place' };
-      if (plan.step === 'from') setStart({ ...spot, name: `from ${spot.name}` });
-      else setEnd(spot);
-      return;
-    }
-    if (p) {
-      if (!picked && !params.fromLon) setPickedFrom(center);
-      setPicked(p);
-    }
+  const openKind = (k: PlaceKind) => {
+    opened.current = true;
+    setMineId(undefined);
+    setMore(false);
+    setMoved(false);
+    setKind(k);
+    const best = helpAround(from, k, box, 1)[0];
+    setPickedId(best?.id ?? null);
+    if (best) show([from, [best.lon, best.lat]]);
   };
-
-  const focus = (p: Place, zoom = 15) => {
-    setPicked(p);
-    camera.current?.flyTo({ center: [p.lon, p.lat], zoom, duration: 900 });
+  const pick = (p: Place) => {
+    opened.current = true;
+    setMineId(undefined);
+    setMoved(false);
+    setMore(false);
+    setKind(p.kind);
+    setPickedId(p.id);
+    show([from, [p.lon, p.lat]]);
   };
-
-  // Walking directions inside a downloaded map, worked out on the phone.
-  const walk = useWalkState(area?.id);
-  useWarmWalk(area?.id, walk.state === 'ready');
-  const [route, setRoute] = useState<{ route: WalkRoute; to: string; words: string } | null>(null);
-  // Planning a route: first where you start, then where you're going. Each is picked by
-  // moving the map under a pin (or tapping a place), since GPS may not work.
-  type Spot = { at: LonLat; name: string };
-  const [plan, setPlan] = useState<{ step: 'from' | 'to'; from?: Spot; to?: Spot } | null>(null);
-  const [finding, setFinding] = useState(false);
-  // A different place picked: the old route no longer applies.
-  useEffect(() => setRoute(null), [picked?.id]);
-
-  const onSide = book && !!route && !plan;
-  const fitTo = (line: LonLat[]) => {
-    const xs = line.map((c) => c[0]);
-    const ys = line.map((c) => c[1]);
-    camera.current?.fitBounds(
-      [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
-      // Beside the steps page the map is narrow: more room at the sides keeps the place's
-      // name on screen.
-      {
-        padding: { top: 140, right: onSide ? 70 : 40, bottom: 60, left: onSide ? 70 : 40 },
-        duration: 900,
-      },
+  const home = () => {
+    setKind(null);
+    setMineId(undefined);
+    setMore(false);
+    setMoved(false);
+    show(
+      firstSpots(
+        from,
+        closest.map((c) => c.place),
+      ),
     );
   };
-  // Show the whole route once it is found. Open like a book the map first shrinks to the left
-  // page, so the fit waits for that: fitted to the full screen, both ends fell off the page.
-  useEffect(() => {
-    if (!route) return;
-    const id = setTimeout(() => fitTo(route.route.line), onSide ? 350 : 0);
-    return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [route, onSide]);
 
-  const findWay = async (from: Spot, to: Spot) => {
+  // Walking directions inside a saved map, worked out on the phone.
+  const walk = useWalkState(area?.id);
+  useWarmWalk(area?.id, walk.state === 'ready');
+  // How far the walk to each place on the list really is, in meters, worked out one at a time.
+  const [onFoot, setOnFoot] = useState<Record<number, number>>({});
+  const listKey = list.map((p) => p.id).join(',');
+  const canTime = walk.state === 'ready' && !!meHere;
+  useEffect(() => {
+    setOnFoot({});
+    if (!area || !canTime || !listKey) return;
+    const todo = list.filter((p) => p.miles <= 3);
+    let timer: ReturnType<typeof setTimeout>;
+    const next = () => {
+      const p = todo.shift();
+      if (!p) return;
+      const res = walkRoute(area.id, from, [p.lon, p.lat]);
+      if (res.ok) setOnFoot((was) => ({ ...was, [p.id]: res.route.meters }));
+      timer = setTimeout(next, 30);
+    };
+    timer = setTimeout(next, 60);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [area?.id, canTime, listKey, spotKey]);
+  const [route, setRoute] = useState<{
+    route: WalkRoute;
+    to: Spot;
+    words: string;
+    place?: Place;
+  } | null>(null);
+  // Picking a spot by moving the map under a pin: where to go, or, when GPS can't find you,
+  // where you're starting.
+  const [plan, setPlan] = useState<
+    { step: 'to' } | { step: 'save' } | { step: 'from'; to: Spot } | null
+  >(params.pick ? { step: 'save' } : null);
+  const [finding, setFinding] = useState(false);
+
+  const findWay = async (start: Spot, to: Spot) => {
     if (!area) return;
     setFinding(true);
-    await new Promise((r) => setTimeout(r, 20)); // let "Finding a route" show
-    const res = walkRoute(area.id, from.at, to.at);
+    await new Promise((r) => setTimeout(r, 20)); // let "Finding a way" show
+    const res = walkRoute(area.id, start.at, to.at);
     setFinding(false);
+    trackUse('walk_route', { result: res.ok ? 'ok' : res.why });
     if (!res.ok) {
       Alert.alert(
         'No walking route',
         res.why === 'outside'
           ? 'Walking directions cover the middle part of this map, and this trip goes outside it.'
           : res.why === 'no-path'
-            ? 'We couldn’t find mapped streets or paths joining these two spots. Try moving a pin onto a street.'
+            ? 'We couldn’t find mapped streets or paths joining these two spots. Try moving the pin onto a street.'
             : 'This map’s walking directions aren’t saved yet.',
       );
       return;
     }
     setPlan(null);
-    setRoute({ route: res.route, to: to.name, words: from.name });
+    const place = main.find((p) => p.lon === to.at[0] && p.lat === to.at[1]);
+    setMoved(false);
+    setRoute({ route: res.route, to, words: start.name, place });
+    show(res.route.line);
   };
 
-  /** Start planning, maybe with the destination already known. */
-  const startPlan = (dest?: Place) => {
-    if (!area) return;
-    if (walk.state !== 'ready') {
-      if (walk.state === 'building')
-        Alert.alert('Almost ready', 'Walking directions for this map are still saving.');
-      else
-        Alert.alert(
-          'Add walking directions?',
-          'This saves the streets and footpaths of this map so you can get walking directions with no internet. It needs internet once, and takes a minute or two.',
-          [
-            { text: 'Not now', style: 'cancel' },
-            { text: 'Add them', onPress: () => addWalking(area) },
-          ],
-        );
-      return;
-    }
-    setRoute(null);
-    setPlan({
-      step: 'from',
-      to: dest
-        ? { at: [dest.lon, dest.lat], name: dest.name || kindOf(dest.kind)?.one || 'the place' }
-        : undefined,
-    });
-  };
-
-  const setStart = (spot: Spot) => {
-    if (!plan) return;
-    if (plan.to) findWay(spot, plan.to);
-    else {
-      setPlan({ step: 'to', from: spot });
-    }
-  };
-  const setEnd = (spot: Spot) => plan?.from && findWay(plan.from, spot);
-
-  const startFromGps = async () => {
-    setFinding(true);
-    const fix = me ? { lon: me[0], lat: me[1] } : await locate(8000);
-    setFinding(false);
-    if (!fix || !area || !inside(area.bounds, [fix.lon, fix.lat])) {
+  /** True when this map's walking directions are on the phone. If not, says what to do. */
+  const canWalk = () => {
+    if (!area) return false;
+    if (walk.state === 'ready') return true;
+    if (walk.state === 'building')
+      Alert.alert('Almost ready', 'Walking directions for this map are still saving.');
+    else
       Alert.alert(
-        fix ? 'You’re outside this map' : 'Couldn’t find you',
-        'No problem: move the map so the pin sits on where you are, then tap “Start here”.',
+        'Save walking directions?',
+        'They need internet once, and take a minute or two. After that they work with no signal.',
+        [
+          { text: 'Not now', style: 'cancel' },
+          { text: 'Save them', onPress: () => addWalking(area) },
+        ],
+      );
+    return false;
+  };
+  const walkTo = async (to: Spot) => {
+    if (!canWalk()) return;
+    if (meHere) {
+      // Start from where you are now, not where you were a few minutes ago.
+      let at = meHere;
+      if (Date.now() - lastFix.current > JUST_NOW) {
+        setFinding(true);
+        const fix = await locate(8000, JUST_NOW);
+        if (fix && area && inside(area.bounds, [fix.lon, fix.lat])) {
+          at = [fix.lon, fix.lat];
+          setMe(at);
+        }
+      }
+      findWay({ at, name: 'from you' }, to);
+    } else {
+      setPlan({ step: 'from', to });
+      showing.current = [];
+      camera.current?.flyTo({ center: to.at, zoom: 14, duration: 800 });
+    }
+  };
+  const startFromGps = async (to: Spot) => {
+    const here = me ?? (await findMe());
+    if (!here || !area) return;
+    if (!inside(area.bounds, here)) {
+      Alert.alert(
+        'You’re outside this map',
+        'Move the map so the pin sits on where you’ll start, then tap “Start here”.',
       );
       return;
     }
-    setMe([fix.lon, fix.lat]);
-    setStart({ at: [fix.lon, fix.lat], name: 'from you' });
+    findWay({ at: here, name: 'from you' }, to);
   };
 
-  const k = picked ? kindOf(picked.kind) : undefined;
-  const from: LonLat = me ?? pickedFrom;
-  const fromWords = me ? 'from you' : (params.fromWords ?? 'from the middle of the map');
-  const shownLabels = KINDS.filter((x) => shown.includes(x.id)).map((x) => x.label);
+  const onPlacePress = (e: { nativeEvent: { features: GeoJSON.Feature[] } }) => {
+    if (plan || route) return;
+    const p = placeById(Number(e.nativeEvent.features?.[0]?.properties?.id));
+    if (p) pick(p);
+  };
 
-  const side = onSide;
+  const onMinePress = (id: string) => {
+    if (plan || route) return;
+    const p = myPlaces.find((x) => x.id === id);
+    if (p) openMine(p);
+  };
+
+  // Near the edge of a saved map, part of the screen shows ground that isn't saved. Only worth
+  // saying once someone has moved the map there themselves.
+  const past = (() => {
+    if (!area || !view || !moved) return false;
+    const w = view[2] - view[0];
+    const h = view[3] - view[1];
+    const [bw, bs, be, bn] = area.bounds;
+    return (
+      Math.max((bw - view[0]) / w, (view[2] - be) / w, (bs - view[1]) / h, (view[3] - bn) / h) >
+      0.15
+    );
+  })();
+  const saveHere = () =>
+    router.replace({
+      pathname: '/map-download',
+      params: { lon: center[0], lat: center[1], then: 'view' },
+    });
+  // The closest saved map, offered when you're looking at somewhere that isn't saved.
+  const closestSaved = plain ? closestFirst(saved, center)[0] : undefined;
+  const here = plain ? labelArea(boxAround(center, 4) as Bounds) : undefined;
+
+  const shown: Place[] = kind ? found : [];
+  const main: Place[] =
+    more || mine
+      ? []
+      : kind
+        ? picked
+          ? [picked]
+          : []
+        : closest.flatMap((c) => (c.place ? [c.place] : []));
+  const startSpots = point
+    ? [from, point]
+    : firstSpots(
+        from,
+        closest.map((c) => c.place),
+      );
+
+  const { routeLine, routeEnds } = useMemo(() => {
+    const line = route?.route.line ?? [];
+    const dot = (at: LonLat, end: string): GeoJSON.Feature => ({
+      type: 'Feature',
+      properties: { end },
+      geometry: { type: 'Point', coordinates: at },
+    });
+    const of = (features: GeoJSON.Feature[]): GeoJSON.FeatureCollection => ({
+      type: 'FeatureCollection',
+      features,
+    });
+    return {
+      routeLine: of(
+        line.length > 1
+          ? [
+              {
+                type: 'Feature',
+                properties: {},
+                geometry: { type: 'LineString', coordinates: line },
+              },
+            ]
+          : [],
+      ),
+      // A place keeps its own pin at the end. A spot they pointed to gets a red one.
+      routeEnds: of(
+        route && line.length
+          ? [dot(line[0], 'start'), ...(route.place ? [] : [dot(route.to.at, 'end')])]
+          : [],
+      ),
+    };
+  }, [route]);
+
+  const title = (words: string, onClose?: () => void) => (
+    <View style={s.head}>
+      <Text
+        accessibilityRole="header"
+        style={{ color: t.text, fontSize: 22, fontWeight: '800', lineHeight: 28, flex: 1 }}
+      >
+        {words}
+      </Text>
+      {onClose && (
+        <Pressable
+          onPress={onClose}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+          style={[s.close, { backgroundColor: t.soft }]}
+        >
+          <AppIcon name="close" size={20} color={t.text} />
+        </Pressable>
+      )}
+    </View>
+  );
+  const note = (words: string) => (
+    <Text style={{ color: t.text, fontSize: 16, lineHeight: 22 }}>{words}</Text>
+  );
+  const lines = (rows: ReactNode[]) =>
+    rows.map((row, i) => (
+      <View
+        key={i}
+        style={i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.border }}
+      >
+        {row}
+      </View>
+    ));
+  // Said only when the distances don't start from you.
+  const fromNote = !meHere && (
+    <Button
+      label={looking ? 'Looking for you…' : 'Find where I am'}
+      kind="secondary"
+      disabled={looking}
+      onPress={goToMe}
+    />
+  );
+
+  let panel: ReactNode;
+  if (plan?.step === 'save')
+    panel = (
+      <>
+        {title('Where is it?', () => router.back())}
+        {note('Move the map until the pin sits on the spot.')}
+        <Button
+          label="Put the pin here"
+          onPress={() =>
+            underPin().then((at) => {
+              setPickedSpot(at);
+              router.back();
+            })
+          }
+        />
+      </>
+    );
+  else if (plan) {
+    const to = plan.step === 'from' ? plan.to : null;
+    panel = (
+      <>
+        {title(to ? 'Where are you starting?' : 'Where do you want to go?', () => setPlan(null))}
+        {note('Move the map until the pin sits on the spot.')}
+        <Button
+          label={finding ? 'Finding a way…' : to ? 'Start here' : 'Walk here'}
+          disabled={finding}
+          onPress={() =>
+            to
+              ? underPin().then((at) => findWay({ at, name: 'from the spot you picked' }, to))
+              : underPin().then((at) => walkTo({ at, name: 'the spot you picked' }))
+          }
+        />
+        {to && (
+          <Button
+            label={looking ? 'Looking for you…' : 'Start from where I am'}
+            kind="secondary"
+            disabled={looking || finding}
+            onPress={() => startFromGps(to)}
+          />
+        )}
+        {!to && (
+          <Button
+            label="Save this spot"
+            kind="secondary"
+            onPress={() =>
+              underPin().then(([lon, lat]) => {
+                savingSpot.current = true;
+                router.push({ pathname: '/save-place', params: { lon, lat } });
+              })
+            }
+          />
+        )}
+      </>
+    );
+  } else if (route)
+    panel = (
+      <WalkPanel
+        route={route.route}
+        to={route.to.name}
+        fromWords={route.words}
+        onClose={() => {
+          setRoute(null);
+          if (mine) show([from, [mine.lon, mine.lat]]);
+          else if (picked) show([from, [picked.lon, picked.lat]]);
+          else home();
+        }}
+      />
+    );
+  else if (past && !more)
+    panel = (
+      <>
+        {title('Your saved map ends here')}
+        {note('Past the green line, streets won’t show without internet.')}
+        <Button label="Save the next area" onPress={saveHere} />
+        <Button
+          label={meHere ? 'Back to where I am' : 'Back to my map'}
+          kind="secondary"
+          onPress={home}
+        />
+      </>
+    );
+  else if (more)
+    panel = (
+      <>
+        {title('What do you need?', home)}
+        <Tiles>
+          {TILES.map((k) => (
+            <Tile key={k} small art={ART[k]} title={kindOf(k)!.one} onPress={() => openKind(k)} />
+          ))}
+        </Tiles>
+        <View>
+          {lines([
+            ...myPlaces
+              .filter((p) => !area || inside(area.bounds, [p.lon, p.lat]))
+              .map((p) => (
+                <Row
+                  key={p.id}
+                  art={artOf(p)}
+                  title={p.name}
+                  sub="A place you saved"
+                  onPress={() => openMine(p)}
+                />
+              )),
+            <Row
+              key="water"
+              art="jug"
+              title="Drinking water"
+              sub="Public taps and fountains"
+              onPress={() => openKind('water')}
+            />,
+            ...(area
+              ? [
+                  <Row
+                    key="spot"
+                    art="where"
+                    title="Any spot on the map"
+                    sub="Walk there, or save it"
+                    onPress={() => {
+                      setMore(false);
+                      showing.current = [];
+                      setPlan({ step: 'to' });
+                    }}
+                  />,
+                ]
+              : []),
+          ])}
+        </View>
+      </>
+    );
+  else if (mine)
+    panel = (
+      <>
+        {title(mine.name, home)}
+        {note(
+          `${savedId === mine.id ? 'Saved. ' : ''}${
+            meHere && milesBetween(from, [mine.lon, mine.lat]) < THERE
+              ? 'You’re here'
+              : `${formatMiles(milesBetween(from, [mine.lon, mine.lat]))} ${directionTo(from, [mine.lon, mine.lat])}${meHere ? '' : ` ${params.fromWords ?? 'from the middle of the map'}`}`
+          }`,
+        )}
+        {area && (
+          <Button
+            label={
+              finding
+                ? 'Finding a way…'
+                : walk.state === 'building'
+                  ? `Saving directions, ${walk.percent}%`
+                  : 'Walk there'
+            }
+            disabled={finding || walk.state === 'building'}
+            onPress={() => walkTo({ at: [mine.lon, mine.lat], name: mine.name })}
+          />
+        )}
+        <Row
+          art="compass"
+          title={area ? 'Follow an arrow instead' : 'Follow the arrow'}
+          sub="Turns with you, no streets needed"
+          onPress={() => router.push({ pathname: '/closest', params: { my: mine.id } })}
+        />
+      </>
+    );
+  else if (kind)
+    panel = (
+      <>
+        {title(kindOf(kind)!.label, home)}
+        {list.length === 0 ? (
+          note(area ? 'There are none on this map.' : 'There are none near here.')
+        ) : (
+          <View>
+            {lines(
+              list.map((p) => (
+                <Choice
+                  key={p.id}
+                  art={ART[kind]}
+                  title={placeName(p)}
+                  sub={away(p, onFoot[p.id])}
+                  on={p === picked}
+                  onPress={() => pick(p)}
+                />
+              )),
+            )}
+          </View>
+        )}
+        {!meHere &&
+          list.length > 0 &&
+          note(`Distances are ${params.fromWords ?? 'from the middle of the map'}.`)}
+        {list.length > 0 && picked ? (
+          area ? (
+            <Button
+              label={
+                finding
+                  ? 'Finding a way…'
+                  : walk.state === 'building'
+                    ? `Saving directions, ${walk.percent}%`
+                    : 'Walk there'
+              }
+              disabled={finding || walk.state === 'building'}
+              onPress={() => walkTo({ at: [picked.lon, picked.lat], name: placeName(picked) })}
+            />
+          ) : (
+            <Button label="Save the streets here" onPress={saveHere} />
+          )
+        ) : (
+          <Button label="Follow an arrow to the closest" onPress={() => router.push('/closest')} />
+        )}
+        {list.length > 0 && picked && (
+          <Row
+            art="compass"
+            title="Follow an arrow instead"
+            sub="Turns with you, no streets needed"
+            onPress={() => router.push({ pathname: '/closest', params: { to: picked.id } })}
+          />
+        )}
+        {kind === 'shelter' &&
+          note('These may not be open. In a disaster, listen to the radio for the ones that are.')}
+      </>
+    );
+  else if (plain)
+    panel = (
+      <>
+        {title('This area isn’t saved')}
+        {note('You’ll see places to get help, but no streets. Save it while you have internet.')}
+        <Button label="Save this map" onPress={saveHere} />
+        {closestSaved && (
+          <Button
+            label={`Open my ${labelArea(closestSaved.bounds, closestSaved.name).title} map`}
+            kind="secondary"
+            onPress={() =>
+              router.replace({ pathname: '/map-view', params: { area: closestSaved.id } })
+            }
+          />
+        )}
+      </>
+    );
+  else
+    panel = (
+      <>
+        {title(meHere ? 'Closest to you' : 'Closest to the middle of this map')}
+        <View>
+          {lines([
+            ...closest.map(({ kind: k, place }) => (
+              <Row
+                key={k}
+                art={ART[k]}
+                title={k === 'water' ? 'Drinking water' : kindOf(k)!.one}
+                sub={!place ? 'None on this map' : k === 'water' ? 'Public tap' : placeName(place)}
+                label={
+                  place &&
+                  `Closest ${kindOf(k)!.one.toLowerCase()}: ${placeName(place)}, ${formatMiles(place.miles)} ${place.direction}`
+                }
+                end={
+                  place ? (
+                    <View style={s.end}>
+                      <Text style={{ color: t.accent, fontSize: 17, fontWeight: '800' }}>
+                        {formatMiles(place.miles)}
+                      </Text>
+                      <AppIcon name="chevron-right" size={22} color={t.muted} />
+                    </View>
+                  ) : undefined
+                }
+                onPress={() => openKind(k)}
+              />
+            )),
+            <Row
+              key="more"
+              art="where"
+              title="Something else"
+              sub="Police, pharmacy, any spot"
+              onPress={() => {
+                opened.current = true;
+                setMore(true);
+              }}
+            />,
+          ])}
+        </View>
+        {fromNote}
+        {area && walk.state !== 'ready' && <WalkLine area={area} />}
+      </>
+    );
+
   const sideW = side ? Math.round(screenW / 2) : 0;
   return (
     <View style={{ flex: 1, backgroundColor: t.solid, flexDirection: side ? 'row' : 'column' }}>
-      <View style={{ flex: 1 }}>
+      <View
+        style={{ flex: 1 }}
+        onLayout={(e) => onMapSize(e.nativeEvent.layout.width, e.nativeEvent.layout.height)}
+      >
         <Map
+          ref={map}
           style={{ flex: 1 }}
           mapStyle={plain ? BLANK_STYLE : MAP_STYLE}
           logo={false}
           attribution={false}
-          compass
-          onRegionDidChange={(e: { nativeEvent: { center: number[]; bounds: number[] } }) => {
-            const { center: c, bounds: b } = e.nativeEvent;
-            if (c) setCenter([c[0], c[1]]);
-            if (b) setView([b[0], b[1], b[2], b[3]]);
-          }}
+          compass={false}
+          onRegionIsChanging={onMapMove}
+          onRegionDidChange={onMapMove}
         >
           <Camera
             ref={camera}
-            initialViewState={
-              point
-                ? { center: point, zoom: 14 }
-                : area
-                  ? {
-                      bounds: area.bounds,
-                      padding: { top: 120, right: 20, bottom: 40, left: 20 },
-                    }
-                  : { center: startCenter, zoom: 4 }
-            }
-            // Stay inside the downloaded area, and no closer than its detail allows.
+            initialViewState={{ bounds: boxOf(startSpots), padding }}
+            // Stay inside the saved area, and no closer than its detail allows.
             maxBounds={area?.bounds}
             maxZoom={area ? Math.min(area.maxZoom + 2.5, 17) : 16}
           />
-          <Images images={{ stripes: STRIPES }} />
+          <MapPictures />
           {/* Striped wherever nothing is saved: all of the plain map, or past a map's edge. */}
           <GeoJSONSource id="not-saved" data={outsideOf(area?.bounds)}>
             <Layer
@@ -382,61 +970,42 @@ export function AreaMap() {
               />
             </GeoJSONSource>
           )}
-          {route && (
-            <GeoJSONSource
-              id="walk-route"
-              data={{
-                type: 'Feature',
-                properties: {},
-                geometry: { type: 'LineString', coordinates: route.route.line },
+          {/* Always here, empty until there's a route, so the pins stay on top of the line. */}
+          <GeoJSONSource id="walk-route" data={routeLine}>
+            <Layer
+              id="walk-route-edge"
+              type="line"
+              layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+              paint={{ 'line-color': '#FFFFFF', 'line-width': 11 }}
+            />
+            <Layer
+              id="walk-route-line"
+              type="line"
+              layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+              paint={{ 'line-color': '#1A73E8', 'line-width': 7 }}
+            />
+          </GeoJSONSource>
+          <GeoJSONSource id="walk-ends" data={routeEnds}>
+            <Layer
+              id="walk-ends-dot"
+              type="circle"
+              paint={{
+                'circle-radius': 10,
+                'circle-color': ['match', ['get', 'end'], 'start', '#1F7A55', '#D32F2F'],
+                'circle-stroke-color': '#FFFFFF',
+                'circle-stroke-width': 3,
               }}
-            >
-              <Layer
-                id="walk-route-edge"
-                type="line"
-                layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-                paint={{ 'line-color': '#FFFFFF', 'line-width': 10 }}
-              />
-              <Layer
-                id="walk-route-line"
-                type="line"
-                layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-                paint={{ 'line-color': '#1A73E8', 'line-width': 6 }}
-              />
-            </GeoJSONSource>
-          )}
+            />
+          </GeoJSONSource>
           <PlaceLayers
-            places={places}
-            picked={picked}
+            places={route || plan ? [] : shown}
+            main={
+              route ? (route.place ? [route.place] : []) : plan && plan.step !== 'from' ? [] : main
+            }
             labels={!plain}
-            othersRef={others}
-            hospitalsRef={hospitalsRef}
             onPress={onPlacePress}
           />
-          {(plan?.from || route) && (
-            <GeoJSONSource
-              id="walk-start"
-              data={{
-                type: 'Feature',
-                properties: {},
-                geometry: {
-                  type: 'Point',
-                  coordinates: plan?.from ? plan.from.at : route!.route.line[0],
-                },
-              }}
-            >
-              <Layer
-                id="walk-start-dot"
-                type="circle"
-                paint={{
-                  'circle-radius': 9,
-                  'circle-color': '#1F7A55',
-                  'circle-stroke-color': '#FFFFFF',
-                  'circle-stroke-width': 3,
-                }}
-              />
-            </GeoJSONSource>
-          )}
+          <MyPins places={plan ? [] : myPlaces} labels={!plain} onPress={onMinePress} />
           {me && <UserLocation />}
         </Map>
         {plan && (
@@ -451,388 +1020,97 @@ export function AreaMap() {
         )}
       </View>
 
-      {/* Top: back, what this map is, filters and find me */}
+      {/* Top: back, which map this is, and find me */}
       <View
+        pointerEvents="box-none"
         style={[
           s.top,
           {
             top: insets.top + 8,
-            left: 12 + insets.left,
-            right: side ? sideW + 12 : 12 + insets.right,
+            left: 16 + insets.left,
+            right: side ? sideW + 16 : 16 + insets.right,
           },
         ]}
       >
         <Pressable
           onPress={() => router.back()}
           accessibilityRole="button"
-          accessibilityLabel="Back to Maps"
-          style={[s.round, { backgroundColor: t.sheet }]}
+          accessibilityLabel="Back"
+          style={({ pressed }) => [
+            s.round,
+            { backgroundColor: t.sheet },
+            pressed && { opacity: 0.8 },
+          ]}
         >
-          <AppIcon name="arrow-left" size={24} color={t.text} />
+          <AppIcon name="chevron-left" size={30} color={t.text} />
         </Pressable>
         <Pressable
-          onPress={saved.length ? () => setSwitchOpen(true) : undefined}
-          accessibilityRole={saved.length ? 'button' : undefined}
-          accessibilityHint={saved.length ? 'Switch to another downloaded map' : undefined}
+          onPress={saved.length > (area ? 1 : 0) ? () => setSwitchOpen(true) : undefined}
+          accessibilityRole={saved.length > (area ? 1 : 0) ? 'button' : 'header'}
+          accessibilityHint={
+            saved.length > (area ? 1 : 0) ? 'Switch to another saved map' : undefined
+          }
           style={({ pressed }) => [
-            s.title,
+            s.name,
             { backgroundColor: t.sheet },
             pressed && { opacity: 0.85 },
           ]}
         >
-          <View style={s.badge}>
-            <Text
-              style={{
-                color: t.text,
-                fontSize: 17,
-                fontWeight: '800',
-                flexShrink: 1,
-              }}
-              numberOfLines={1}
-            >
-              {label ? label.title : (here?.title ?? 'Emergency places')}
-            </Text>
-            {saved.length > (area ? 1 : 0) && (
-              <AppIcon name="chevron-down" size={22} color={t.accent} />
-            )}
-          </View>
-          <View style={s.badge}>
-            <AppIcon
-              name={area ? 'offline-pin' : 'cloud-off'}
-              size={17}
-              color={area ? t.good : t.warn}
-            />
-            <Text
-              style={{
-                color: area ? t.good : t.warn,
-                fontSize: 15,
-                fontWeight: '700',
-                flexShrink: 1,
-              }}
-              numberOfLines={1}
-            >
-              {area ? 'Saved · works with no signal' : 'Not saved · places only'}
-            </Text>
-          </View>
-        </Pressable>
-        <View style={{ gap: 8 }}>
-          <Pressable
-            onPress={() => setFiltersOpen(true)}
-            accessibilityRole="button"
-            accessibilityLabel="Choose what the map shows"
-            style={[s.round, { backgroundColor: t.sheet }]}
+          <Text
+            style={{ color: t.text, fontSize: 18, fontWeight: '800', flexShrink: 1 }}
+            numberOfLines={1}
           >
-            <AppIcon name="tune" size={24} color={t.accent} />
-          </Pressable>
-          <Pressable
-            onPress={goToMe}
-            accessibilityRole="button"
-            accessibilityLabel="Show where I am"
-            style={[s.round, { backgroundColor: t.sheet }]}
-          >
-            <AppIcon name="crosshairs-gps" size={24} color={t.accent} />
-          </Pressable>
-          {area && (
-            <Pressable
-              onPress={() => startPlan()}
-              accessibilityRole="button"
-              accessibilityLabel="Walking directions"
-              style={[s.round, { backgroundColor: t.accent }]}
-            >
-              <AppIcon name="directions" size={26} color={t.accentText} />
-            </Pressable>
+            {label?.title ?? here?.title ?? 'Places near here'}
+          </Text>
+          {saved.length > (area ? 1 : 0) && (
+            <AppIcon name="chevron-down" size={22} color={t.accent} />
           )}
-        </View>
+        </Pressable>
+        <Pressable
+          onPress={goToMe}
+          disabled={looking}
+          accessibilityRole="button"
+          accessibilityLabel={looking ? 'Looking for you' : 'Show where I am'}
+          style={({ pressed }) => [
+            s.round,
+            { backgroundColor: t.sheet },
+            pressed && { opacity: 0.8 },
+          ]}
+        >
+          {looking ? (
+            <ActivityIndicator color={t.accent} />
+          ) : (
+            <AppIcon name="crosshairs-gps" size={25} color={t.accent} />
+          )}
+        </Pressable>
       </View>
 
-      {/* Somewhere with nothing saved: say so in the middle of the screen, not in small print. */}
-      {plain && !picked && (
-        <View
-          pointerEvents="none"
-          style={[s.noMap, { top: insets.top + 150, backgroundColor: t.sheet }]}
-        >
-          <AppIcon name="cloud-off" size={36} color={t.warn} />
-          <Text style={{ color: t.text, fontSize: 17, fontWeight: '800', textAlign: 'center' }}>
-            No street map saved here
-          </Text>
-          <Text style={{ color: t.text, fontSize: 15, textAlign: 'center' }}>
-            Only the emergency places show
-          </Text>
-        </View>
-      )}
-
-      {/* At the edge of a saved map: the striped part isn't saved, and won't show offline. */}
-      {pastEdge && !plan && !route && !picked && panelHeight > 0 && (
-        <View
-          pointerEvents="none"
-          style={[s.edge, { bottom: panelHeight + 10, backgroundColor: t.sheet }]}
-        >
-          <View style={[s.edgeIcon, { backgroundColor: '#FCEFC9' }]}>
-            <AppIcon name="alert-circle" size={24} color="#8A5300" />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: t.text, fontSize: 16, fontWeight: '800' }} numberOfLines={1}>
-              Edge of your {label?.title} map
-            </Text>
-            <Text style={{ color: t.text, fontSize: 15, lineHeight: 20 }}>
-              The striped part isn’t saved, so it won’t show offline.
-            </Text>
-          </View>
-        </View>
-      )}
-
-      {/* Bottom: the picked place, or what's shown and how to change it */}
+      {/* Bottom, or the right page: one thing at a time */}
       <View
-        onLayout={(e) => setPanelHeight(e.nativeEvent.layout.height)}
         style={[
           s.panel,
-          { backgroundColor: t.sheet, paddingBottom: insets.bottom + 12 },
-          side && {
-            width: sideW,
-            marginTop: 0,
-            borderTopLeftRadius: 0,
-            borderTopRightRadius: 0,
-            paddingTop: Math.max(insets.top, 18) + 8,
-            paddingLeft: 24,
-            paddingRight: 16 + insets.right,
-          },
+          { backgroundColor: t.sheet },
+          side
+            ? {
+                width: sideW,
+                marginTop: 0,
+                borderTopLeftRadius: 0,
+                borderTopRightRadius: 0,
+                paddingTop: Math.max(insets.top, 18),
+                paddingRight: insets.right,
+              }
+            : { maxHeight: screenH * 0.58 },
         ]}
       >
-        {plan ? (
-          <>
-            <View style={s.cardHead}>
-              <View
-                style={[s.pin, { backgroundColor: plan.step === 'from' ? '#1F7A55' : '#D32F2F' }]}
-              >
-                <AppIcon
-                  name={plan.step === 'from' ? 'walk' : 'flag-checkered'}
-                  size={22}
-                  color="#FFFFFF"
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: t.text, fontSize: 19, fontWeight: '800' }}>
-                  {plan.step === 'from' ? 'Where are you starting?' : 'Where are you going?'}
-                </Text>
-                {plan.to && (
-                  <Text style={{ color: t.text, fontSize: 15 }} numberOfLines={1}>
-                    To {plan.to.name}
-                  </Text>
-                )}
-              </View>
-              <Pressable
-                onPress={() => setPlan(null)}
-                hitSlop={10}
-                accessibilityLabel="Cancel directions"
-                style={[s.close, { backgroundColor: t.soft }]}
-              >
-                <AppIcon name="close" size={20} color={t.text} />
-              </Pressable>
-            </View>
-            <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
-              {plan.step === 'from'
-                ? 'Move the map so the green pin sits on your starting spot, or use GPS.'
-                : 'Move the map so the red pin sits on where you’re going, or tap a place.'}
-            </Text>
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              {plan.step === 'from' ? (
-                <Button
-                  label="Use my GPS"
-                  kind="secondary"
-                  disabled={finding}
-                  onPress={startFromGps}
-                  style={{ flex: 1 }}
-                />
-              ) : (
-                <Button
-                  label="Back"
-                  kind="secondary"
-                  onPress={() => setPlan({ step: 'from' })}
-                  style={{ flex: 1 }}
-                />
-              )}
-              <Button
-                label={finding ? 'Finding…' : plan.step === 'from' ? 'Start here' : 'Go here'}
-                disabled={finding}
-                onPress={() =>
-                  plan.step === 'from'
-                    ? setStart({ at: center, name: 'from the spot you picked' })
-                    : setEnd({ at: center, name: 'the spot you picked' })
-                }
-                style={{ flex: 1 }}
-              />
-            </View>
-          </>
-        ) : route ? (
-          <WalkPanel
-            route={route.route}
-            to={route.to}
-            fromWords={route.words}
-            onClose={() => setRoute(null)}
-            page={side}
-          />
-        ) : picked && k ? (
-          <>
-            <View style={s.cardHead}>
-              <View style={[s.pin, { backgroundColor: k.color }]}>
-                <AppIcon name={k.icon} size={22} color="#FFFFFF" />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: t.text, fontSize: 19, fontWeight: '800' }} numberOfLines={2}>
-                  {picked.name || k.one}
-                </Text>
-                <Text style={{ color: t.text, fontSize: 15 }}>{k.one}</Text>
-              </View>
-              <Pressable
-                onPress={() => setPicked(null)}
-                hitSlop={10}
-                accessibilityLabel="Close"
-                style={[s.close, { backgroundColor: t.soft }]}
-              >
-                <AppIcon name="close" size={20} color={t.text} />
-              </Pressable>
-            </View>
-            <View style={[s.direction, { backgroundColor: t.soft }]}>
-              <AppIcon name="map-marker-path" size={22} color={t.accent} />
-              <Text
-                style={{
-                  color: t.text,
-                  fontSize: 17,
-                  fontWeight: '700',
-                  flex: 1,
-                }}
-              >
-                {formatMiles(milesBetween(from, [picked.lon, picked.lat]))}{' '}
-                {directionTo(from, [picked.lon, picked.lat])}{' '}
-                <Text style={{ color: t.text, fontSize: 15, fontWeight: '400' }}>
-                  {fromWords}, as the crow flies
-                </Text>
-              </Text>
-            </View>
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              {!area ? (
-                <Button
-                  label="Zoom in"
-                  kind="secondary"
-                  onPress={() => focus(picked, 16)}
-                  style={{ flex: 1 }}
-                />
-              ) : (
-                <Button
-                  label={
-                    walk.state === 'building' ? `Saving directions ${walk.percent}%` : 'Walk there'
-                  }
-                  disabled={walk.state === 'building'}
-                  onPress={() => startPlan(picked)}
-                  style={{ flex: 1 }}
-                />
-              )}
-              <Button
-                label="Next closest"
-                kind={area ? 'secondary' : 'primary'}
-                onPress={() => {
-                  const list = nearest(from, picked.kind, 6);
-                  const at = list.findIndex((p) => p.id === picked.id);
-                  const next = list[at + 1] ?? list[0];
-                  if (next) focus(next, 14);
-                }}
-                style={{ flex: 1 }}
-              />
-            </View>
-            <Text style={{ color: t.muted, fontSize: 13, lineHeight: 18 }}>
-              From OpenStreetMap, so it may be out of date. Roads can be blocked: check the route
-              before you go.
-            </Text>
-          </>
-        ) : (
-          <>
-            {plain && (
-              <>
-                <View style={s.cardHead}>
-                  <View style={[s.notSavedIcon, { backgroundColor: '#FBE3DC' }]}>
-                    <AppIcon name="cloud-off" size={28} color="#B3311F" />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ color: t.text, fontSize: 21, fontWeight: '800' }}>
-                      This area isn’t saved
-                    </Text>
-                    <Text style={{ color: t.text, fontSize: 15, lineHeight: 21 }}>
-                      You’ll see hospitals and shelters, but no streets. Save it while you have
-                      internet, so it works with no signal.
-                    </Text>
-                  </View>
-                </View>
-                <Button label="Pick this area to save" icon="map-search" onPress={saveHere} />
-                {closestSaved && (
-                  <Pressable
-                    onPress={() =>
-                      router.replace({ pathname: '/map-view', params: { area: closestSaved.id } })
-                    }
-                    accessibilityRole="button"
-                    style={({ pressed }) => [
-                      s.showing,
-                      { backgroundColor: t.soft },
-                      pressed && { opacity: 0.8 },
-                    ]}
-                  >
-                    <AppIcon name="offline-pin" size={22} color={t.accent} />
-                    <View style={{ flex: 1 }}>
-                      <Text
-                        style={{ color: t.text, fontSize: 16, fontWeight: '800' }}
-                        numberOfLines={1}
-                      >
-                        Open your {labelArea(closestSaved.bounds, closestSaved.name).title} map
-                      </Text>
-                      <Text style={{ color: t.text, fontSize: 15 }} numberOfLines={1}>
-                        {formatMiles(milesBetween(center, middleOf(closestSaved.bounds)))}{' '}
-                        {directionTo(center, middleOf(closestSaved.bounds))} · saved
-                      </Text>
-                    </View>
-                    <AppIcon name="chevron-right" size={24} color={t.accent} />
-                  </Pressable>
-                )}
-              </>
-            )}
-            {!plain && (
-              <Pressable
-                onPress={() => setFiltersOpen(true)}
-                accessibilityRole="button"
-                style={({ pressed }) => [
-                  s.showing,
-                  { backgroundColor: t.soft },
-                  pressed && { opacity: 0.8 },
-                ]}
-              >
-                <AppIcon name="tune" size={22} color={t.accent} />
-                <Text style={{ color: t.text, fontSize: 15, flex: 1 }} numberOfLines={2}>
-                  <Text style={{ color: t.text, fontSize: 15, fontWeight: '800' }}>Showing: </Text>
-                  {shownLabels.length ? shownLabels.join(', ') : 'nothing'}
-                </Text>
-                <Text style={{ color: t.accent, fontSize: 15, fontWeight: '800' }}>Change</Text>
-              </Pressable>
-            )}
-            {pastEdge && (
-              <Pressable
-                onPress={saveHere}
-                accessibilityRole="button"
-                style={({ pressed }) => [
-                  s.showing,
-                  { backgroundColor: t.soft },
-                  pressed && { opacity: 0.8 },
-                ]}
-              >
-                <AppIcon name="map-search" size={22} color={t.accent} />
-                <Text style={{ color: t.text, fontSize: 16, fontWeight: '800', flex: 1 }}>
-                  Add the area past the edge
-                </Text>
-                <AppIcon name="chevron-right" size={24} color={t.accent} />
-              </Pressable>
-            )}
-          </>
-        )}
+        <ScrollView
+          bounces={false}
+          contentContainerStyle={[s.inside, { paddingBottom: insets.bottom + 14 }]}
+          showsVerticalScrollIndicator={false}
+        >
+          {panel}
+        </ScrollView>
       </View>
 
-      <PlaceFilterSheet open={filtersOpen} onClose={() => setFiltersOpen(false)} />
       <MapSwitcher
         open={switchOpen}
         onClose={() => setSwitchOpen(false)}
@@ -841,7 +1119,11 @@ export function AreaMap() {
         me={me}
         onPick={(a) => {
           setSwitchOpen(false);
-          if (a.id !== area?.id) router.replace({ pathname: '/map-view', params: { area: a.id } });
+          if (a.id !== area?.id)
+            router.replace({
+              pathname: '/map-view',
+              params: { area: a.id, ...(params.pick && { pick: '1' }) },
+            });
         }}
       />
     </View>
@@ -859,54 +1141,44 @@ const shadow = {
 const s = StyleSheet.create({
   top: {
     position: 'absolute',
-    left: 12,
-    right: 12,
     flexDirection: 'row',
-    gap: 8,
-    alignItems: 'flex-start',
-  },
-  round: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...shadow,
-  },
-  title: {
-    flex: 1,
-    borderRadius: 20,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    ...shadow,
-  },
-  badge: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
-  panel: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    gap: 12,
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
-    marginTop: -22,
-    ...shadow,
-  },
-  showing: {
-    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
     gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: 16,
   },
-  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  pin: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+  round: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: '#FFFFFF',
+    ...shadow,
+  },
+  name: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    flexShrink: 1,
+    minHeight: 50,
+    borderRadius: 25,
+    paddingHorizontal: 20,
+    ...shadow,
+  },
+  panel: {
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    marginTop: -26,
+    ...shadow,
+  },
+  inside: { paddingHorizontal: 18, paddingTop: 18, gap: 10 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  end: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  close: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   centerPin: {
     position: 'absolute',
@@ -914,57 +1186,5 @@ const s = StyleSheet.create({
     left: '50%',
     marginTop: -46,
     marginLeft: -24,
-  },
-  noMap: {
-    position: 'absolute',
-    alignSelf: 'center',
-    alignItems: 'center',
-    gap: 2,
-    paddingHorizontal: 22,
-    paddingVertical: 14,
-    borderRadius: 20,
-    ...shadow,
-  },
-  edge: {
-    position: 'absolute',
-    left: 12,
-    right: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: 18,
-    zIndex: 0,
-    ...shadow,
-  },
-  edgeIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  notSavedIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  close: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  direction: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: 14,
   },
 });

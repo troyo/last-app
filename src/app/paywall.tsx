@@ -26,6 +26,7 @@ import {
   PlanPick,
   Started,
 } from '../components/PaywallParts';
+import { Welcome } from '../components/Welcome';
 import { AppIcon, IconName, Text } from '../components/ui';
 import { labelArea } from '../lib/area-names';
 import { itemsForPack } from '../lib/catalog';
@@ -62,6 +63,7 @@ import {
   usePlan,
 } from '../lib/purchases';
 import { GOALS, getProfile } from '../lib/place';
+import { loadWelcomeArt } from '../lib/welcome-art';
 import { useTheme } from '../lib/theme';
 import { whatPackAdds } from '../lib/upgrade';
 
@@ -144,6 +146,8 @@ export default function Paywall() {
   const [second, setSecond] = useState(false);
   // The page after a purchase, and the "you weren't charged" sheet (the plan they tried).
   const [started, setStarted] = useState(false);
+  // What they just got, while the welcome plays. After it comes "Now make it work offline".
+  const [welcome, setWelcome] = useState<{ key: PlanKey; trial: number } | null>(null);
   const [cancelled, setCancelled] = useState<PlanPick | null>(null);
   const [mapSaving, setMapSaving] = useState(false);
   // True from the tap on Buy, so the unlock itself doesn't close this screen first.
@@ -211,8 +215,9 @@ export default function Paywall() {
       'Couldn’t start the map',
       'Please check your internet connection, then tap Save again.',
     );
-  const done = () => {
+  const done = (key: PlanKey, trial: number) => {
     setCancelled(null);
+    setWelcome({ key, trial });
     setStarted(true);
     // The map they came here for starts saving by itself.
     if (wanted)
@@ -226,9 +231,11 @@ export default function Paywall() {
     noteBuyTapped(source, key, step);
     setBusy(true);
     bought.current = true;
+    loadWelcomeArt().catch(() => {}); // so the welcome starts right away
+    const trial = trialDays(); // asked before buying: afterwards there is none left to offer
     const r = await buy(key);
     setBusy(false);
-    if (r === 'bought') return done();
+    if (r === 'bought') return done(key, trial);
     bought.current = false;
     setCancelled(null);
     if (r === 'cancelled') {
@@ -305,6 +312,22 @@ export default function Paywall() {
   // Places with their own reason to be here keep their own headline.
   const own = ['map', 'guide', 'search', 'topic', 'trial'].includes(source) ? copy : undefined;
   const text = paywallText(source, { total, extra, days, yearly, lifetime }, own);
+
+  if (welcome)
+    return (
+      <Welcome
+        plan={welcome.key === 'yearly' ? 'Unlimited' : 'Lifetime'}
+        line={
+          welcome.key !== 'yearly'
+            ? 'Yours for life. Nothing more to pay.'
+            : welcome.trial > 0
+              ? `Your ${welcome.trial} free days start now.`
+              : 'Everything is unlocked.'
+        }
+        button={library.pack === 'large' && library.complete ? 'Continue' : 'Save it to my phone'}
+        onDone={() => setWelcome(null)}
+      />
+    );
 
   if (started)
     return (
@@ -811,6 +834,7 @@ export default function Paywall() {
         </View>
       )}
       <ScrollView
+        bounces={false}
         contentContainerStyle={[s.wrap, sides, tight && lean && s.wrapTight]}
         showsVerticalScrollIndicator={false}
         onContentSizeChange={(_, h) => setBodyH(h)}

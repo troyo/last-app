@@ -3,60 +3,35 @@ import * as Haptics from 'expo-haptics';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { Card, IconName, IconTile, Text, TitleBar } from '../../components/ui';
+import { Card, Text } from '../../components/ui';
 import { cardFor, findSkillPath, isLearned, learnedIn, toggleLearned } from '../../lib/skills';
-import { HUES, useHues, useTheme } from '../../lib/theme';
+import { useTheme } from '../../lib/theme';
 import { Spread } from '../../components/Book';
 
 // One skill path: a short list of cards in the order to learn them.
 export default function SkillPathScreen() {
   const t = useTheme();
-  const hues = useHues();
   const { id } = useLocalSearchParams<{ id: string }>();
   const path = findSkillPath(id ?? '');
   const [, bump] = useState(0);
   useFocusEffect(useCallback(() => bump((n) => n + 1), []));
   if (!path) return null;
-  const hue = hues[path.hue];
   const done = learnedIn(path);
   // The first step not ticked yet is the one to do now.
   const nextUp = path.steps.find((s) => !isLearned(path.id, s.card))?.card;
 
   return (
     <>
-      <Stack.Screen
-        options={{
-          header: () => (
-            <TitleBar
-              title={path.title}
-              icon={<IconTile name={path.icon as IconName} {...HUES[path.hue]} size={44} />}
-            />
-          ),
-        }}
-      />
+      <Stack.Screen options={{ title: path.title }} />
       <Spread split={1} style={{ backgroundColor: t.bg }} contentContainerStyle={s.wrap}>
-        <View
-          style={[s.hero, { backgroundColor: t.card, borderColor: t.cardEdge, borderWidth: 1 }]}
-        >
-          <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>{path.goal}</Text>
-          <View
-            style={[s.track, { backgroundColor: t.card, borderColor: t.cardEdge, borderWidth: 1 }]}
-          >
-            <View
-              style={{
-                width: `${(done / path.steps.length) * 100}%`,
-                backgroundColor: hue.color,
-                height: '100%',
-                borderRadius: 4,
-              }}
-            />
-          </View>
-          <Text style={{ color: t.text, fontSize: 15, fontWeight: '700' }}>
+        <Card style={{ gap: 6 }}>
+          <Text style={{ color: t.text, fontSize: 18, lineHeight: 26 }}>{path.goal}</Text>
+          <Text style={{ color: t.accent, fontSize: 17, fontWeight: '800', lineHeight: 24 }}>
             {done === path.steps.length
               ? 'All learned. Go over them now and then so they stick.'
               : `${done} of ${path.steps.length} learned`}
           </Text>
-        </View>
+        </Card>
 
         <Card style={{ paddingVertical: 4 }}>
           {path.steps.map((step, i) => {
@@ -124,7 +99,7 @@ export default function SkillPathScreen() {
           })}
         </Card>
         <Text style={{ color: t.muted, fontSize: 15, lineHeight: 21, textAlign: 'center' }}>
-          Open a card, read it, try it if you can. Then tick the number.
+          Open a card, read it, try it if you can. Then check it off.
         </Text>
       </Spread>
     </>
@@ -133,8 +108,6 @@ export default function SkillPathScreen() {
 
 const s = StyleSheet.create({
   wrap: { paddingHorizontal: 18, paddingTop: 4, gap: 12, paddingBottom: 40 },
-  hero: { borderRadius: 24, padding: 16, gap: 12 },
-  track: { height: 8, borderRadius: 4, overflow: 'hidden' },
   step: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   box: {
     width: 36,
@@ -145,5 +118,5 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   open: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  now: { fontSize: 15, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5 },
+  now: { fontSize: 15, fontWeight: '800' },
 });

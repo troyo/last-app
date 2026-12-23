@@ -3,13 +3,15 @@
 'use no memo';
 
 import { Ionicons } from '@expo/vector-icons';
-import { router, Stack } from 'expo-router';
+import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { Bullets, Card, IconName, IconTile, Text, TitleBar } from '../components/ui';
-import { HUES, useHues, useTheme } from '../lib/theme';
+import { Heading } from '../components/blocks';
+import { Bullets, Card, Text } from '../components/ui';
+import { useTheme } from '../lib/theme';
 import { currentPhase, doneIn, isDone, PlanJob, toggleDone, YEAR_PLAN } from '../lib/year-plan';
+import { useHop } from '../lib/way-back';
 import { Book, useBook } from '../components/Book';
 
 // Splits "Do this. Here is how." into the job and the detail.
@@ -21,12 +23,11 @@ const split = (text: string) => {
 export default function PlanScreen() {
   const t = useTheme();
   const book = useBook();
-  const hues = useHues();
+  const hop = useHop();
   const [phaseId, setPhaseId] = useState(() => currentPhase().id);
   const [, bump] = useState(0);
   const page = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const phase = YEAR_PLAN.find((p) => p.id === phaseId) ?? YEAR_PLAN[0];
-  const hue = hues[phase.hue];
   const done = doneIn(phase);
 
   const tick = (job: PlanJob) => {
@@ -37,7 +38,7 @@ export default function PlanScreen() {
   const open = (job: PlanJob) => {
     if (job.open?.href) router.push(job.open.href as never);
     else if (job.open?.search)
-      router.push({ pathname: '/search', params: { q: job.open.search } } as never);
+      hop({ pathname: '/search', params: { q: job.open.search } } as never);
   };
 
   const chips = (
@@ -75,33 +76,15 @@ export default function PlanScreen() {
     </View>
   );
   const head = (
-    <View style={[s.hero, { backgroundColor: t.card, borderColor: t.cardEdge, borderWidth: 1 }]}>
-      <View style={s.heroTop}>
-        <IconTile name={phase.icon as IconName} color={hue.color} tint={t.card} size={48} />
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: t.text, fontSize: 24, fontWeight: '800', lineHeight: 30 }}>
-            {phase.title}
-          </Text>
-          <Text style={{ color: t.text, fontSize: 15, fontWeight: '600' }}>
-            {done} of {phase.jobs.length} done
-          </Text>
-        </View>
-      </View>
-      <View style={[s.track, { backgroundColor: t.card, borderColor: t.cardEdge, borderWidth: 1 }]}>
-        <View
-          style={{
-            width: `${(done / phase.jobs.length) * 100}%`,
-            backgroundColor: hue.color,
-            height: '100%',
-            borderRadius: 4,
-          }}
-        />
-      </View>
-      <Text style={{ color: t.text, fontSize: 16, lineHeight: 23 }}>
-        <Text style={{ color: t.text, fontSize: 16, fontWeight: '800' }}>The goal: </Text>
-        {phase.goal}
+    <Card style={{ gap: 6 }}>
+      <Text style={{ color: t.text, fontSize: 24, fontWeight: '800', lineHeight: 30 }}>
+        {phase.title}
       </Text>
-    </View>
+      <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>{phase.goal}</Text>
+      <Text style={{ color: t.accent, fontSize: 17, fontWeight: '800', lineHeight: 24 }}>
+        {done === phase.jobs.length ? 'All done' : `${done} of ${phase.jobs.length} done`}
+      </Text>
+    </Card>
   );
   const list = (
     <Card style={{ paddingVertical: 4 }}>
@@ -179,7 +162,7 @@ export default function PlanScreen() {
     <>
       {phase.notes && (
         <>
-          <Text style={[s.label, { color: t.accent }]}>{phase.notesTitle}</Text>
+          <Heading>{phase.notesTitle}</Heading>
           <Bullets items={phase.notes} kind="note" />
         </>
       )}
@@ -188,16 +171,6 @@ export default function PlanScreen() {
 
   return (
     <>
-      <Stack.Screen
-        options={{
-          header: () => (
-            <TitleBar
-              title="Your one-year plan"
-              icon={<IconTile name="map-marker-path" {...HUES.green} size={44} />}
-            />
-          ),
-        }}
-      />
       <View style={{ flex: 1, backgroundColor: t.bg }}>
         {book ? (
           // Open like a book: when and why on the left page, the things to do on the right.
@@ -205,14 +178,22 @@ export default function PlanScreen() {
             left={
               <View style={{ flex: 1 }}>
                 {chips}
-                <ScrollView contentContainerStyle={s.wrap} showsVerticalScrollIndicator={false}>
+                <ScrollView
+                  bounces={false}
+                  contentContainerStyle={s.wrap}
+                  showsVerticalScrollIndicator={false}
+                >
                   {head}
                   {notes}
                 </ScrollView>
               </View>
             }
             right={
-              <ScrollView ref={page} contentContainerStyle={[s.wrap, { paddingTop: 12 }]}>
+              <ScrollView
+                bounces={false}
+                ref={page}
+                contentContainerStyle={[s.wrap, { paddingTop: 12 }]}
+              >
                 {list}
               </ScrollView>
             }
@@ -220,7 +201,7 @@ export default function PlanScreen() {
         ) : (
           <>
             {chips}
-            <ScrollView ref={page} contentContainerStyle={s.wrap}>
+            <ScrollView bounces={false} ref={page} contentContainerStyle={s.wrap}>
               {head}
               {list}
               {notes}
@@ -244,9 +225,6 @@ const s = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   wrap: { paddingHorizontal: 18, paddingTop: 4, gap: 12, paddingBottom: 40 },
-  hero: { borderRadius: 24, padding: 16, gap: 12 },
-  heroTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  track: { height: 8, borderRadius: 4, overflow: 'hidden' },
   job: { flexDirection: 'row', gap: 12, paddingVertical: 14 },
   box: {
     width: 30,
@@ -266,13 +244,6 @@ const s = StyleSheet.create({
     minHeight: 36,
     paddingHorizontal: 12,
     borderRadius: 18,
-    marginTop: 4,
-  },
-  label: {
-    fontSize: 15,
-    fontWeight: '800',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
     marginTop: 4,
   },
 });

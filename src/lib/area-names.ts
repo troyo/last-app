@@ -32,6 +32,27 @@ function allTowns(): Town[] {
 export const middleOf = (b: Bounds): LonLat => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
 const inside = (b: Bounds, t: Town) =>
   t.lon >= b[0] && t.lon <= b[2] && t.lat >= b[1] && t.lat <= b[3];
+/** US towns and cities that match what someone typed, like "miami" or "Miami, FL". */
+export function searchTowns(typed: string, most = 12) {
+  const words = typed.toLowerCase().replace(/[.,]/g, ' ').trim().split(/\s+/).filter(Boolean);
+  if (words.join('').length < 2) return [];
+  const last = words[words.length - 1];
+  const all = words.join(' ');
+  // "miami fl": the last word may be the state, but a town can also end in two letters.
+  const name = words.length > 1 && last.length === 2 ? words.slice(0, -1).join(' ') : null;
+  const starts: Town[] = [];
+  const within: Town[] = [];
+  // Biggest first, so the one most people mean comes out on top.
+  for (const t of allTowns()) {
+    const n = t.name.toLowerCase().replace(/[.,]/g, ' ').replace(/\s+/g, ' ');
+    if (n.startsWith(all) || (name && t.state.toLowerCase() === last && n.startsWith(name)))
+      starts.push(t);
+    else if (within.length < most && n.includes(` ${all}`)) within.push(t);
+    if (starts.length >= most) break;
+  }
+  return [...starts, ...within].slice(0, most);
+}
+
 /** How far the box reaches from its middle, in miles (half its height). */
 export const reachOf = (b: Bounds) => Math.round(((b[3] - b[1]) * 69.05) / 2);
 

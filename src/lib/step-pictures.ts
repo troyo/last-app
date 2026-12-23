@@ -10,14 +10,14 @@ const STEP_PICS: Record<string, (ShowPic | null)[]> = {
   choking: [null, 'slapB', 'thrustA', null, 'pushB'],
   burn: ['burnCoolB', 'burnRings', 'burnCover', 'sipB'],
   'broken-bone': ['boneStill', 'boneSplint', 'boneSling', 'boneCold', 'legsUp'],
-  heat: ['heatShade', null, 'heatCoolA', 'heatCloths', 'sipA'],
+  heat: ['heatShade', null, 'heatCoolA', 'heatCloths', 'sipWater'],
   cold: ['coldInsideA', 'coldDry', 'coldWrap', 'coldShare', 'warmDrinkA'],
   'snake-bite': [
     'snakeAway',
     'snakeStill',
     'burnRings',
     'boneSplint',
-    'burnCover',
+    'snakeCover',
     'snakeMark',
     'snakeCarry',
   ],
@@ -31,7 +31,7 @@ const STEP_PICS: Record<string, (ShowPic | null)[]> = {
     null,
     'seizureStay',
   ],
-  dehydration: ['orsStirB', null, 'sipB', 'orsWait', 'orsPee', null, null, 'orsFresh'],
+  dehydration: ['orsStirB', null, 'sipWater', 'orsWait', 'orsPee', null, null, 'orsFresh'],
   wound: [
     'pressA',
     'washHandsB',
@@ -51,7 +51,7 @@ const STEP_PICS: Record<string, (ShowPic | null)[]> = {
     'allergySecond',
   ],
   water: ['waterFilter', 'waterBoilB', 'waterBleach', 'waterWait', 'waterStore'],
-  lost: ['lostStop', 'lostWarm', 'lostSignalB', 'lostThreeC', 'sipA'],
+  lost: ['lostStop', 'lostWarm', 'lostSignalB', 'lostThreeC', 'sipWater'],
   fire: ['fireSpot', 'firePiles', 'fireSnapB', 'fireTent', 'fireLightB', 'fireFeedB'],
   shelter: [
     'shelterEarly',
@@ -99,7 +99,7 @@ const STEP_PICS: Record<string, (ShowPic | null)[]> = {
   cook: ['cookOutside', 'cookMatch', 'cookBricksB', 'cookLid', 'cookSoak', 'waterBoilB'],
   toilet: ['toiletFlushB', 'toiletBags', 'toiletCoverB', 'toiletTie', 'washHandsB'],
   'food-cold': ['foodShut', 'powerFridge', 'foodFreezer', 'foodCooler', 'foodCookB'],
-  cool: ['sipA', 'heatCloths', 'coolCurtain', 'coolLow', 'coolNight', 'heatShade'],
+  cool: ['sipWater', 'heatCloths', 'coolCurtain', 'coolLow', 'coolNight', 'heatShade'],
   phone: ['powerPhone', 'phoneAirplane', 'phonePaper', 'phoneTemp', 'phoneCar'],
   'store-water': ['saveFillB', 'saveTub', 'saveGallon', 'saveHeater', 'saveRainB'],
   latrine: [

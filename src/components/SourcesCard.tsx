@@ -63,10 +63,8 @@ export function SourcesCard({ id }: { id: string }) {
 
 const s = StyleSheet.create({
   label: {
-    fontSize: 15,
+    fontSize: 17,
     fontWeight: '800',
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
   },
   row: {
     flexDirection: 'row',

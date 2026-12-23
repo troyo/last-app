@@ -23,6 +23,8 @@ export type Hazard = {
   /** The hours and days after, on your own. */
   after: string[];
   dont: string[];
+  /** The step-by-step cards people need for this one, most urgent first. */
+  cards: string[];
   /** Words to try in Search for deeper guides. */
   search: string;
 };
@@ -37,7 +39,7 @@ export const HAZARDS: Hazard[] = [
     before: [
       'Decide now: if you live near the coast or in a mobile home, your plan is to leave early.',
       'Know two ways out by road, and where you would stay inland.',
-      'Store 2 weeks of water and food. Shops empty days before the storm.',
+      'Store 2 weeks of water and food. Stores sell out days before the storm.',
       'Fill the car and spare fuel cans when a storm is named. Pumps need power.',
       'Cut plywood to fit your windows, or fit storm shutters.',
       'Keep cash, medicine and papers in one waterproof bag you can grab.',
@@ -62,6 +64,7 @@ export const HAZARDS: Hazard[] = [
       'Don’t drive or walk through moving water.',
       'Don’t use candles if you can smell gas.',
     ],
+    cards: ['store-water', 'food-cold', 'generator', 'tree-line', 'insulin', 'bleeding', 'baby-care', 'roof-tarp', 'chainsaw', 'mold'],
     search: 'hurricane',
   },
   {
@@ -97,6 +100,7 @@ export const HAZARDS: Hazard[] = [
       'Don’t try to outrun it in a car through traffic.',
       'Don’t stay in a mobile home.',
     ],
+    cards: ['bleeding', 'head-injury', 'broken-bone', 'cpr', 'signal', 'gas-smell', 'tree-line', 'roof-tarp', 'chainsaw'],
     search: 'tornado',
   },
   {
@@ -111,7 +115,7 @@ export const HAZARDS: Hazard[] = [
       'Learn where your gas, water and power shut-offs are. Keep a wrench by the gas meter.',
       'Keep shoes and a flashlight under every bed.',
       'Store 2 weeks of water. Pipes often break and taps stop.',
-      'Near the sea? Know the fastest way to high ground on foot.',
+      'Near the coast? Know the fastest way to high ground on foot.',
     ],
     during: [
       'Drop to your hands and knees.',
@@ -130,10 +134,11 @@ export const HAZARDS: Hazard[] = [
       'Save the water in your water heater and toilet tank (not the bowl). It’s clean.',
     ],
     dont: [
-      'Don’t run outside during the shaking. Falling glass and bricks hurt most people.',
+      'Don’t run outside during the shaking. Most people are hurt by falling glass and bricks.',
       'Don’t stand in a doorway. It’s no safer.',
       'Don’t light matches until you’re sure there is no gas leak.',
     ],
+    cards: ['gas-smell', 'bleeding', 'head-injury', 'broken-bone', 'signal', 'water', 'toilet'],
     search: 'earthquake',
   },
   {
@@ -162,7 +167,7 @@ export const HAZARDS: Hazard[] = [
       'Stay away until it’s fully burned out. Fires flare up again in wind.',
       'Watch for hot spots: smoking stumps and ash pits burn feet badly.',
       'Wet down ash before sweeping so you don’t breathe it.',
-      'Don’t drink tap water until you know it’s clean. Fire can poison pipes.',
+      'Don’t drink tap water until you know it’s clean. A fire can leave poisons in the pipes.',
       'Smoke hurts for days after. Stay in, and rest if your chest is tight.',
     ],
     dont: [
@@ -170,6 +175,7 @@ export const HAZARDS: Hazard[] = [
       'Don’t run uphill from a fire. Fire climbs fast.',
       'Don’t wear synthetic clothes. They melt.',
     ],
+    cards: ['house-fire', 'burn', 'asthma', 'eye-injury', 'pets', 'lost', 'signal'],
     search: 'wildfire',
   },
   {
@@ -193,7 +199,7 @@ export const HAZARDS: Hazard[] = [
       'Car stalls in water: get out and move to higher ground.',
     ],
     after: [
-      'Floodwater is sewage. Wash hands with soap and clean water after any contact.',
+      'Floodwater is full of sewage. Wash your hands with soap and clean water after any contact.',
       'Boil or bleach all water until you know the supply is clean. Disinfect your well.',
       'Throw out any food that touched floodwater, even sealed in cardboard or screw-top jars.',
       'Don’t switch power back on if wiring got wet.',
@@ -205,6 +211,7 @@ export const HAZARDS: Hazard[] = [
       'Don’t touch anything electrical while standing in water.',
       'Don’t let children play in floodwater.',
     ],
+    cards: ['car-water', 'drowning', 'cold', 'water', 'well-flood', 'elec-safe', 'gas-smell', 'pets', 'mold'],
     search: 'flood',
   },
   {
@@ -234,13 +241,14 @@ export const HAZARDS: Hazard[] = [
       'Shovel in short stints. Heavy snow shoveling causes heart attacks.',
       'Clear snow from vents, the furnace exhaust and the roof if it’s deep.',
       'If a pipe burst, shut off the main water valve.',
-      'Watch for numb white skin (frostbite) and shivering with confusion (hypothermia). See the Too cold card under Emergency.',
+      'Watch for numb white skin (frostbite) and shivering with confusion (hypothermia). Open the “Too cold” card.',
     ],
     dont: [
       'Don’t use a grill, camp stove, oven or generator indoors for heat. The fumes kill without warning.',
       'Don’t drink alcohol to warm up. It cools you faster.',
       'Don’t eat snow for water. Melt it first.',
     ],
+    cards: ['warm', 'cold', 'co-poison', 'tree-line', 'firewood', 'generator', 'car-no-start', 'car-stuck'],
     search: 'cold weather',
   },
   {
@@ -267,13 +275,14 @@ export const HAZARDS: Hazard[] = [
     after: [
       'Keep drinking for a day or two. Catching up takes time.',
       'Food spoils fast in heat with no fridge. When in doubt, throw it out.',
-      'Headache, cramps, dizziness or feeling sick mean stop, cool down and drink. See the Overheating card under Emergency.',
+      'Headache, cramps, dizziness or feeling sick mean stop, cool down and drink. Open the “Overheating” card.',
     ],
     dont: [
       'Don’t leave anyone in a parked car, even for a minute.',
       'Don’t rely on a fan alone above about 95°F. Wet your skin too.',
       'Don’t wait for thirst. In dry heat you don’t notice the sweat.',
     ],
+    cards: ['heat', 'cool', 'dehydration', 'insulin', 'baby-care', 'pets'],
     search: 'heat',
   },
 ];

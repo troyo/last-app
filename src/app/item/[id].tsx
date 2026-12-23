@@ -3,15 +3,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  StyleSheet,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardPage } from '../../components/KeyboardPage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Text } from '../../components/ui';
 import { BookCover, BookHead, useBook, useBookPages, usePaper } from '../../components/Book';
@@ -19,7 +12,7 @@ import { HtmlView, HtmlViewHandle } from '../../components/HtmlView';
 import { findItem, getCatalog, Item } from '../../lib/catalog';
 import { noteGuideClosed, noteGuideOpened } from '../../lib/pack-popup';
 import { noteGuideReadForRating } from '../../lib/rate';
-import { trackGuideOpen } from '../../lib/analytics';
+import { trackGuideOpen, trackUse } from '../../lib/analytics';
 import { openPaywall } from '../../lib/paywall';
 import { canOpen, useTier } from '../../lib/purchases';
 import { cardForGuide, isEasy, otherVersion, plainTitle } from '../../lib/guide-rows';
@@ -164,7 +157,7 @@ function Article({ item }: { item: Item }) {
             source: item.source,
             license: item.license,
             px: TEXT_SIZES[size],
-            colors: book ? { ...t, bg: paper } : t,
+            colors: { ...t, dark, ...(book && { bg: paper }) },
             leftShare,
             isSaved: (other) => {
               const target = findItem(other);
@@ -200,15 +193,7 @@ function Article({ item }: { item: Item }) {
   const typed = query.trim().length > 1;
 
   return (
-    <KeyboardAvoidingView
-      style={{
-        flex: 1,
-        backgroundColor: t.bg,
-      }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      // The header is part of this screen, so the keyboard needs no extra offset.
-      keyboardVerticalOffset={0}
-    >
+    <KeyboardPage>
       <Stack.Screen
         options={{
           headerRight: () => (
@@ -239,6 +224,10 @@ function Article({ item }: { item: Item }) {
                       stopFinding();
                       const next = stepTextSize(by);
                       setSize(next);
+                      trackUse('setting_change', {
+                        setting: 'guide_text_size',
+                        choice: TEXT_SIZE_NAMES[next],
+                      });
                       setSizeNote(TEXT_SIZE_NAMES[next]);
                       if (noteTimer.current) clearTimeout(noteTimer.current);
                       noteTimer.current = setTimeout(() => setSizeNote(null), 1600);
@@ -375,7 +364,7 @@ function Article({ item }: { item: Item }) {
           </Pressable>
         </View>
       )}
-    </KeyboardAvoidingView>
+    </KeyboardPage>
   );
 }
 

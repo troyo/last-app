@@ -346,7 +346,10 @@ export const CLEANUP_CARDS: QuickHelp[] = [
     id: 'chainsaw',
     group: 'cleanup',
     level: 'advanced',
-    risky: 'Chainsaws cause many injuries after storms. Never cut alone, above your shoulders or near wires.',
+    risky: {
+      title: 'Never cut alone',
+      why: 'Never cut above your shoulders or near wires either. Chainsaws hurt a lot of people after storms.',
+    },
     icon: 'saw-blade',
     hue: 'sun',
     title: 'Use a chainsaw after a storm',
@@ -379,7 +382,10 @@ export const CLEANUP_CARDS: QuickHelp[] = [
     id: 'roof-tarp',
     group: 'cleanup',
     level: 'advanced',
-    risky: 'Falls from roofs and ladders are a top cause of injury after storms.',
+    risky: {
+      title: 'Falls hurt a lot of people',
+      why: 'Roofs and ladders are a top cause of injuries after a storm.',
+    },
     icon: 'home-roof',
     hue: 'brown',
     title: 'Cover a damaged roof',

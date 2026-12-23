@@ -70,6 +70,45 @@ export type WalkGraph = {
   marks?: { lon: number[]; lat: number[]; name: string[] };
 };
 
+// ---------- Saving ----------
+
+// How it's written to the phone: each number as the step from the one before it, since
+// neighbors in the list are neighbors on the ground. A third of the size, same streets.
+export type SavedGraph = Omit<WalkGraph, 'v'> & { v: 2 };
+
+const steps = (list: number[]) => list.map((n, i) => (i ? n - list[i - 1] : n));
+function unsteps(list: number[]) {
+  for (let i = 1; i < list.length; i++) list[i] += list[i - 1];
+  return list;
+}
+
+export function pack(g: WalkGraph): SavedGraph {
+  return {
+    ...g,
+    v: 2,
+    lon: steps(g.lon),
+    lat: steps(g.lat),
+    a: steps(g.a),
+    b: g.b.map((b, i) => b - g.a[i]),
+    n: steps(g.n),
+  };
+}
+
+/** Reads both kinds: maps saved before 1.0.9 have the plain numbers. */
+export function unpack(g: WalkGraph | SavedGraph): WalkGraph {
+  if (g.v === 1) return g;
+  const a = unsteps(g.a);
+  return {
+    ...g,
+    v: 1,
+    lon: unsteps(g.lon),
+    lat: unsteps(g.lat),
+    a,
+    b: g.b.map((b, i) => b + a[i]),
+    n: unsteps(g.n),
+  };
+}
+
 // ---------- Building ----------
 
 // Flat x/y in meters around a center point. Plenty accurate for a town.
@@ -83,8 +122,10 @@ function projector(lon0: number, lat0: number) {
 }
 
 const MERGE = 1.2; // points closer than this (meters) are the same point
+const LONGEST = 40; // long straight lines get a point this often, so a walk can start mid-block
 const SNAP = 4; // a dead end this close to another line joins it
 const NAME_REACH = 6; // a street name applies to lines within this many meters
+const SIDEWALK = 18; // and to a footpath running beside it, which is its sidewalk
 
 class Grid {
   cells = new Map<string, number[]>();
@@ -218,6 +259,29 @@ export async function buildGraph(
     else cuts.set(e, [{ t, p }]);
   };
   const edgeCount = ea.length;
+  // A line that ends or bends on the middle of another one (a T junction, or two copies of a
+  // street where map tiles overlap): join them there too. A point on the ground never joins the
+  // bridge above it.
+  const ground = new Uint8Array(xs.length);
+  const raised = new Uint8Array(xs.length);
+  for (let e = 0; e < edgeCount; e++) {
+    const on = eBridge[e] ? raised : ground;
+    on[ea[e]] = 1;
+    on[eb[e]] = 1;
+  }
+  const pointCount = xs.length;
+  for (let p = 0; p < pointCount; p++) {
+    if (tick()) await breathe();
+    const px = xs[p];
+    const py = ys[p];
+    for (const e of new Set(edgeGrid.near(px - MERGE, py - MERGE, px + MERGE, py + MERGE))) {
+      const a = ea[e];
+      const b = eb[e];
+      if (a === p || b === p || !(eBridge[e] ? raised : ground)[p]) continue;
+      const [, , t, d] = onSegment(px, py, xs[a], ys[a], xs[b], ys[b]);
+      if (d <= MERGE && t > 0 && t < 1) cut(e, t, p);
+    }
+  }
   for (let e = 0; e < edgeCount; e++) {
     if (tick()) await breathe();
     if (eBridge[e]) continue;
@@ -355,8 +419,8 @@ export async function buildGraph(
     const my = (ys[a] + ys[b]) / 2;
     const ang = Math.atan2(ys[b] - ys[a], xs[b] - xs[a]);
     let name = -1;
-    let bestD = NAME_REACH;
-    const r = NAME_REACH;
+    const r = ew[e] === 'f' ? SIDEWALK : NAME_REACH;
+    let bestD = r;
     for (const id of new Set(nameGrid.near(mx - r, my - r, mx + r, my + r))) {
       const s = segs[id];
       const d = onSegment(mx, my, s.ax, s.ay, s.bx, s.by)[3];
@@ -365,10 +429,27 @@ export async function buildGraph(
         name = s.n;
       }
     }
-    out.a.push(idOf(a));
-    out.b.push(idOf(b));
-    wl.push(ew[e]);
-    out.n.push(name);
+    // Long straight lines get points along the way.
+    const parts = Math.max(1, Math.ceil(Math.hypot(xs[b] - xs[a], ys[b] - ys[a]) / LONGEST));
+    let from = idOf(a);
+    for (let k = 1; k <= parts; k++) {
+      let to: number;
+      if (k === parts) to = idOf(b);
+      else {
+        const [lon, lat] = P.from(
+          xs[a] + ((xs[b] - xs[a]) * k) / parts,
+          ys[a] + ((ys[b] - ys[a]) * k) / parts,
+        );
+        to = out.lon.length;
+        out.lon.push(Math.round(lon * 1e6));
+        out.lat.push(Math.round(lat * 1e6));
+      }
+      out.a.push(from);
+      out.b.push(to);
+      wl.push(ew[e]);
+      out.n.push(name);
+      from = to;
+    }
   }
   out.w = wl.join('');
   // Landmarks: one per name within 60 m, so a chain store isn't listed twice in a row.
@@ -609,11 +690,31 @@ export function findRoute(g: ReadyGraph, from: LonLat, to: LonLat): WalkRoute | 
   points.reverse();
   edges.reverse();
 
-  const line: LonLat[] = [from, ...points.map((p) => g.proj.from(g.x[p], g.y[p])), to];
-  let meters = offStart + offEnd;
-  for (let i = 1; i < points.length; i++)
-    meters += Math.hypot(g.x[points[i]] - g.x[points[i - 1]], g.y[points[i]] - g.y[points[i - 1]]);
-  return { line, meters, steps: makeSteps(g, points, edges), offStart, offEnd };
+  // Step onto the first street where it's closest, not at its next corner, which can be behind
+  // you. The same at the end.
+  const path = points.map((p): [number, number] => [g.x[p], g.y[p]]);
+  const trim = (px: number, py: number, end: number, inner: number, off: number) => {
+    if (path.length < 2) return { off, cut: 0 };
+    const [x, y, t, d] = onSegment(px, py, ...path[end], ...path[inner]);
+    if (t <= 0 || d >= off) return { off, cut: 0 };
+    const cut = Math.hypot(x - path[end][0], y - path[end][1]);
+    path[end] = [x, y];
+    return { off: d, cut };
+  };
+  const s = trim(fx, fy, 0, 1, offStart);
+  const e = trim(tx, ty, path.length - 1, path.length - 2, offEnd);
+
+  const line: LonLat[] = [from, ...path.map(([x, y]) => g.proj.from(x, y)), to];
+  let meters = s.off + e.off;
+  for (let i = 1; i < path.length; i++)
+    meters += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
+  const steps = makeSteps(g, points, edges);
+  if (steps.length) {
+    steps[0].meters = Math.max(1, steps[0].meters - s.cut);
+    const last = steps[steps.length - 1];
+    last.meters = Math.max(1, last.meters - e.cut);
+  }
+  return { line, meters, steps, offStart: s.off, offEnd: e.off };
 }
 
 // ---------- Turn-by-turn steps ----------
@@ -632,9 +733,9 @@ const COMPASS = [
 type Leg = {
   name: string;
   meters: number;
-  inAng: number;
-  outAng: number;
   key: string;
+  back?: boolean; // this stretch starts by turning around
+  tail?: number; // where the little unnamed bits folded onto its end begin
   from: number; // where in the route's point list this stretch starts and ends
   to: number;
 };
@@ -685,6 +786,34 @@ function markAlong(g: ReadyGraph, points: number[], leg: Leg, used: Set<number>)
   return `You’ll pass ${g.marks!.name[best]} on your ${bestSide}`;
 }
 
+// How far before and after a corner to look when working out which way you turn. Map lines have
+// tiny kinks, so the last few feet alone can point anywhere.
+const LOOK = 15;
+
+/** Which way the route runs over the stretch just before (-1) or just after (1) a point. */
+function headingAt(g: ReadyGraph, points: number[], at: number, dir: 1 | -1): number | null {
+  const p = points[at];
+  let i = at;
+  while (points[i + dir] !== undefined) {
+    i += dir;
+    if (Math.hypot(g.x[points[i]] - g.x[p], g.y[points[i]] - g.y[p]) >= LOOK) break;
+  }
+  if (i === at) return null;
+  const q = points[i];
+  return Math.atan2((g.y[q] - g.y[p]) * dir, (g.x[q] - g.x[p]) * dir);
+}
+
+/** How far you turn between two spots on the route, in degrees. Left is positive. */
+function turnBetween(g: ReadyGraph, points: number[], before: number, after: number): number {
+  const a = headingAt(g, points, before, -1);
+  const b = headingAt(g, points, after, 1);
+  if (a === null || b === null) return 0;
+  let d = ((b - a) * 180) / Math.PI;
+  while (d > 180) d -= 360;
+  while (d < -180) d += 360;
+  return d;
+}
+
 /** Group the route into stretches along one street, and say how to turn between them. */
 function makeSteps(g: ReadyGraph, points: number[], edges: number[]): Step[] {
   if (!edges.length) return [];
@@ -694,32 +823,38 @@ function makeSteps(g: ReadyGraph, points: number[], edges: number[]): Step[] {
     const p = points[i];
     const q = points[i + 1];
     const len = Math.hypot(g.x[q] - g.x[p], g.y[q] - g.y[p]);
-    const ang = Math.atan2(g.y[q] - g.y[p], g.x[q] - g.x[p]);
     const n = g.n[e];
     const w = g.w[e] as WayCode;
     const name = n >= 0 ? g.names[n] : WAY[w].label;
     const key = n >= 0 ? `n${n}` : `w${WAY[w].label}`;
     const last = legs[legs.length - 1];
-    if (last && last.key === key) {
+    // Coming back the same way is its own stretch, or "turn left" would be said the wrong way round.
+    const o = points[i - 1];
+    const back =
+      i > 0 &&
+      (g.x[p] - g.x[o]) * (g.x[q] - g.x[p]) + (g.y[p] - g.y[o]) * (g.y[q] - g.y[p]) < 0 &&
+      Math.abs(turnBetween(g, points, i, i)) > 150;
+    if (last && last.key === key && !back) {
       last.meters += len;
       last.to = i + 1;
-      if (len > 2) last.outAng = ang;
-    } else legs.push({ name, meters: len, inAng: ang, outAng: ang, key, from: i, to: i + 1 });
+    } else legs.push({ name, meters: len, key, back, from: i, to: i + 1 });
   }
   // Fold tiny unnamed bits (a few meters joining two lines) into the stretch before,
   // then join stretches that end up side by side on the same street.
   const folded: Leg[] = [];
   for (const leg of legs) {
     const prev = folded[folded.length - 1];
-    if (prev && (prev.key === leg.key || (leg.meters < 15 && leg.key.startsWith('w')))) {
+    const same = prev?.key === leg.key;
+    if (prev && !leg.back && (same || (leg.meters < 15 && leg.key.startsWith('w')))) {
       prev.meters += leg.meters;
-      prev.outAng = leg.outAng;
       prev.to = leg.to;
+      prev.tail = same ? undefined : (prev.tail ?? leg.from);
     } else folded.push({ ...leg });
   }
   legs.splice(0, legs.length, ...folded);
   const steps: Step[] = [];
-  const head = COMPASS[Math.round(((legs[0].inAng * 180) / Math.PI + 360) / 45) % 8];
+  const head =
+    COMPASS[Math.round((((headingAt(g, points, 0, 1) ?? 0) * 180) / Math.PI + 360) / 45) % 8];
   const used = new Set<number>();
   steps.push({
     text: `Head ${head} on ${legs[0].name}`,
@@ -728,14 +863,13 @@ function makeSteps(g: ReadyGraph, points: number[], edges: number[]): Step[] {
     pass: markAlong(g, points, legs[0], used),
   });
   for (let i = 1; i < legs.length; i++) {
-    let d = ((legs[i].inAng - legs[i - 1].outAng) * 180) / Math.PI;
-    while (d > 180) d -= 360;
-    while (d < -180) d += 360;
+    const d = turnBetween(g, points, legs[i - 1].tail ?? legs[i].from, legs[i].from);
     // Angles here count counter-clockwise, so positive is a left turn.
     const side = d > 0 ? 'left' : 'right';
     const a = Math.abs(d);
-    const [verb, turn]: [string, Step['turn']] =
-      a < 25
+    const [verb, turn]: [string, Step['turn']] = legs[i].back
+      ? ['Turn around on', 'sharp-left']
+      : a < 25
         ? ['Continue onto', 'straight']
         : a < 60
           ? [`Bear ${side} onto`, side]
@@ -771,7 +905,8 @@ export function formatWalk(meters: number) {
 export function walkTime(meters: number) {
   const min = Math.max(1, Math.round((meters / 1609.344) * 20));
   if (min < 60) return `about ${min} min`;
-  const h = Math.floor(min / 60);
-  const m = Math.round((min % 60) / 5) * 5;
+  const near = Math.round(min / 5) * 5; // to the nearest 5, before splitting off the hours
+  const h = Math.floor(near / 60);
+  const m = near % 60;
   return `about ${h} hr${m ? ` ${m} min` : ''}`;
 }

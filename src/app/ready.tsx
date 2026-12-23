@@ -1,8 +1,15 @@
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Glass, ON, Scene, SceneSpread, SceneButton, sceneType } from '../components/Scene';
+import {
+  Glass,
+  ON,
+  Scene,
+  SceneSafe,
+  SceneSpread,
+  SceneButton,
+  sceneType,
+} from '../components/Scene';
 import { AppIcon, FadeIn, IconName, Text } from '../components/ui';
 import { guideCount } from '../lib/card-tiers';
 import { itemsForPack } from '../lib/catalog';
@@ -57,9 +64,9 @@ export default function Ready() {
   return (
     <Scene dim={0.6}>
       <SceneSpread>
-        <SafeAreaView style={{ flex: 1 }}>
+        <SceneSafe>
           <View style={s.top} />
-          <ScrollView contentContainerStyle={s.wrap}>
+          <ScrollView bounces={false} contentContainerStyle={s.wrap}>
             {page === 'set' ? (
               <FadeIn key="set" style={s.page}>
                 {/* The app's own campfire, lit: you're ready. */}
@@ -79,7 +86,7 @@ export default function Ready() {
                   {!!profile && (
                     <Point
                       icon="account-group"
-                      text={`Fitted to ${profile.people === 1 ? 'you' : `${profile.people} people`} in ${profile.place}${profile.goal ? `, for ${GOALS[profile.goal].title.toLowerCase()}` : ''}`}
+                      text={`Set up for ${profile.people === 1 ? 'you' : `${profile.people} people`} in ${profile.place}${profile.goal ? `, for ${GOALS[profile.goal].title.toLowerCase()}` : ''}`}
                     />
                   )}
                 </Glass>
@@ -89,7 +96,7 @@ export default function Ready() {
           <View style={s.footer}>
             <SceneButton label="Continue" onPress={afterRating} />
           </View>
-        </SafeAreaView>
+        </SceneSafe>
       </SceneSpread>
     </Scene>
   );

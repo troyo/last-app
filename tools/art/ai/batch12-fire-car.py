@@ -1,0 +1,36 @@
+# Step pictures for "Fire or smoke at home" and "Car sinking in water" in src/lib/more-cards.ts.
+# Same look as batch11-gaps.py. Writes the full prompts to batch12-fire-car.json.
+import importlib.util,json,os
+D=os.path.dirname(os.path.abspath(__file__))
+sp=importlib.util.spec_from_file_location('b11',os.path.join(D,'batch11-gaps.py'));b=importlib.util.module_from_spec(sp);sp.loader.exec_module(b)
+CAR="The car is a small navy blue car floating level in calm blue water, seen from the side, the water reaching only the bottom of its doors. "
+S={
+'house-fire-0':(0,"Exactly three people inside a home, all facing right and hurrying to the right toward a wide open front door at the right edge with bright daylight outside. In front: one adult in a blue t-shirt holding the hand of one child in an orange shirt. Behind them on the left: one adult in a sage green shirt with one hand cupped beside a wide open shouting mouth and the other hand waving them on. All hands otherwise empty. A round white smoke alarm on the ceiling with small sound waves, a little gray smoke below the ceiling. Everyone wears shoes. Flat shapes with no outlines."),
+'house-fire-1':(1,"Side view: the person crawls on hands and knees along the floor toward an open door on the right. A thick layer of gray smoke fills the upper half of the room, above the person. The air near the floor is clear."),
+'house-fire-2':(1,"The person kneels low in front of a closed wooden door and touches it with the back of one hand. Orange glow and thin gray smoke come through the gap at the bottom of the door."),
+'house-fire-3':(1,"In a hallway, the person crouches and pulls a wooden door closed behind them by its handle. The door is almost shut. Gray smoke stays behind the door in the other room."),
+'house-fire-4':(1,"The person lies stretched out flat on their side on the floor, rolling over, with their hands covering their face. A few tiny orange flames on the lower part of their trouser leg are going out with small gray puffs. A curved orange arrow above them shows the rolling direction. Calm, not gory, no burns shown."),
+'house-fire-5':(1,"Straight front view of a bedroom wall with one fully closed wooden door set flat in its door frame, no gap at the sides. The person kneels on the floor in front of it, seen from the side, and pushes a rolled wet blue towel along the crack at the bottom of the door with both hands. Two thin gray smoke curls come from the bottom crack at the far end. Beside the door, a window with a curtain."),
+'house-fire-6':(0,"Seen from outside a house wall: exactly one adult in a sage green shirt leans at an upstairs window that is open, and waves a white cloth with one hand. The other hand holds a lit flashlight. Exactly two arms. The adult looks calm. No flames."),
+'house-fire-7':(0,"Seen from outside, a two-story house wall: exactly one adult hangs by both hands from the sill of an open upstairs window. We see only their back: the back of the head with short dark hair, no face, the back of a sage green shirt, dark gray trousers and the heels of the shoes. Their chest faces the wall, arms fully straight up, legs straight down. On the grass below lies a thick pile of pillows, blankets and a mattress. Exactly two arms and two legs."),
+'house-fire-8':(0,"Outside at a tall green tree far from a small house, exactly three people stand together: one adult in a sage green shirt points with one finger, counting one adult in a blue t-shirt and one child in an orange shirt. All calm, all wearing shoes. Far in the background, the small house has gray smoke rising from its roof."),
+'car-water-0':(0,"Close-up inside a car: exactly one adult in a sage green shirt sits in the driver's seat and presses the red button of the seat belt buckle with one hand. The belt comes loose. Blue water is visible outside, low, below the side window. Exactly two arms."),
+'car-water-1':(0,"Side view of the back half of a small navy blue car floating in calm blue water that reaches only the bottom of its doors. The back door is closed. Its side window glass is sliding down and is already half open, and a bold orange arrow next to the glass points straight down. One adult in a sage green shirt sits inside on the back seat, looking out through the opening, one finger pressing the window button on the door."),
+'car-water-2':(0,"View from inside a car, looking out through a closed side window with a dark navy door frame around the glass. Outside: calm blue lake water, low, and an orange sky. A closed fist with a sage green sleeve grips a chunky bright orange cylinder-shaped spring punch tool with a short pointed steel tip. The tip is pressed on the glass in the bottom right corner of the window, right beside the frame. A web of cracks spreads from that corner. Exactly one hand, no faces."),
+'car-water-3':(0,CAR+"The back side window is fully open. Inside, one adult in a sage green shirt helps one child in an orange shirt climb out through the open back window. The child is halfway out, head and arms outside. Exactly one adult and one child. All doors are closed."),
+'car-water-4':(0,CAR+"The back side window is fully open. Exactly one adult in a sage green shirt climbs out through the open back window, upper body outside, both hands on the roof edge. All doors are closed. Nobody else."),
+'car-water-5':(0,"A navy blue car in brown moving floodwater, the water up to its door handles. Exactly one adult in a sage green shirt and exactly one child in an orange shirt sit close together safely on top of the car's roof. The adult waves one arm for help. No one is in the water."),
+'car-water-6':(0,"The whole picture is deep under blue lake water, with the wavy water surface far above at the top. A small navy blue car sits on the sandy lake floor, seen from the side, completely covered and filled with water. Exactly one adult in a sage green shirt inside, cheeks puffed and lips closed, pushes the front door open with both hands. The door is slightly open. Small bubbles rise from the car to the surface. Calm, not scary."),
+'car-water-7':(0,"On a grassy lake shore, exactly one adult in a sage green shirt, dark trousers and brown shoes wraps a thick orange blanket around one child who sits on a log. The child wears dry gray trousers and clean blue sneakers on both feet, both shoes clearly visible. A small pile of wet clothes lies beside them. Calm blue water behind them, no car."),
+}
+ICON=" One single small illustrated icon, centered, soft rounded 3D-like flat illustration with gentle shading, warm sunrise orange, sage green and deep navy palette, no face, no text, no letters, plain fully transparent background."
+I={'i-housefire':"A small cozy house with a sage green roof and orange flames and a puff of gray smoke coming out of its window and roof."+ICON,
+'i-carwater':"A small navy blue car seen from the side, floating half under blue waves, the water covering its wheels and the bottom of its doors."+ICON}
+out={}
+for k,(kind,scene) in S.items():
+    who={2:b.TWO,1:b.ONE,0:''}[kind]
+    frame='whole bodies fully in frame with margin around them' if kind else 'the subject centered and fully in frame'
+    out[k]=scene+' '+b.P.format(who=who,frame=frame)
+out.update(I)
+if __name__=='__main__':
+    json.dump(out,open(os.path.join(D,'batch12-fire-car.json'),'w'),indent=0);print(len(out))

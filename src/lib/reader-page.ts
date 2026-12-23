@@ -19,6 +19,8 @@ export type ReaderColors = {
   soft: string;
   border: string;
   sun: string;
+  /** Dark mode: turn the white behind photos and diagrams down so it doesn't glare. */
+  dark?: boolean;
 };
 
 const escapeHtml = (s: string) =>
@@ -39,7 +41,7 @@ const css = (px: number, c: ReaderColors) => `
   li::marker{color:${c.accent};font-weight:700}
   a{color:${c.accent};font-weight:700;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px}
   b,strong{font-weight:700}
-  img{max-width:100%;max-height:260px;width:auto;height:auto;border-radius:14px;display:block;margin:0 auto;background:#fff}
+  img{max-width:100%;max-height:260px;width:auto;height:auto;border-radius:14px;display:block;margin:0 auto;background:#fff${c.dark ? ';filter:brightness(.82)' : ''}}
   figure{margin:1.1em 0 1.3em;padding:0}
   figcaption,.thumbcaption,.gallerytext{font-size:.88em;line-height:1.4;color:${c.text};opacity:.8;margin-top:.5em;text-align:left}
   .gallery{list-style:none;padding:0;margin:1em 0} .gallery li{margin:0 0 1em;padding:0}

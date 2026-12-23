@@ -13,6 +13,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { trackUse } from './analytics';
 import { PackId } from './catalog';
 import { unpackFreePack } from './free-pack';
 import { initPurchases, needsUnlock } from './purchases';
@@ -84,6 +85,9 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   const start = useCallback(
     async (pack: PackId) => {
       if (downloading || unpacking.current || needsUnlock(pack)) return; // paid packs need the unlock
+      const before = readState();
+      const carriedOn = before.pack === pack && !!before.running && !before.complete;
+      trackUse('guides_download', { status: carriedOn ? 'carried_on' : 'started', pack });
       // Switching to a smaller pack? Free up the space right away.
       removeExtras(pack);
       stopRef.current = false;
@@ -112,9 +116,11 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         );
         setLastFailed(res.failed);
         setState(readState());
+        trackUse('guides_download', { status: res.finished ? 'finished' : 'stopped', pack });
       } catch {
         // Never let a download problem take the app down. What's saved stays
         // saved, and tapping download again picks up where it stopped.
+        trackUse('guides_download', { status: 'stopped', pack });
         setLastFailed(['The download stopped unexpectedly. Tap to try again.']);
       } finally {
         deactivateKeepAwake('download').catch(() => {});

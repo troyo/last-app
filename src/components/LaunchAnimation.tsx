@@ -140,7 +140,7 @@ export function LaunchAnimation({ onDone, onReady }: { onDone: () => void; onRea
   const [last, middle, first] = evening ? EVENING : DAY;
   const picture = (
     source: ImageSourcePropType,
-    opacity?: Animated.AnimatedInterpolation<number>
+    opacity?: Animated.AnimatedInterpolation<number>,
   ) => (
     <Animated.Image
       source={source}
@@ -164,7 +164,7 @@ export function LaunchAnimation({ onDone, onReady }: { onDone: () => void; onRea
           inputRange: [0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.85, 1],
           outputRange: [1, 1.05, 0.95, 0.98, 0.85, 0.82, 0.74, 0.76],
           extrapolate: 'clamp',
-        }
+        },
   );
   const sway = t.interpolate({
     inputRange: [0, 0.2, 0.35, 0.5, 0.65, 0.8, 1],

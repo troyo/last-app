@@ -8,6 +8,7 @@ import {
   TransformRequestManager,
 } from '@maplibre/maplibre-react-native';
 import { useEffect, useSyncExternalStore } from 'react';
+import { trackUse } from './analytics';
 import { Bounds, MAP_STYLE, planDownload } from './map-areas';
 import { getWalkRoutes, removeWalkRoutes } from './walk-routes';
 
@@ -41,6 +42,10 @@ const update = (id: string, change: Partial<Area>) => {
   areas = areas.map((a) => (a.id === id ? { ...a, ...change } : a));
   emit();
 };
+
+/** What the map engine says a finished map takes, in MB. The guess from before is only a guess. */
+const realSize = (st: { completedResourceSize?: number } | null) =>
+  Math.round(Number(st?.completedResourceSize ?? 0) / 1e6);
 
 function toArea(p: OfflinePack, percent: number, state: AreaState): Area {
   const bounds = p.bounds as Bounds;
@@ -80,7 +85,9 @@ export async function refreshAreas() {
             : mine?.state === 'downloading' || status.state === 'active'
               ? 'downloading'
               : 'paused';
-        return toArea(p, Math.min(percent, 100), state);
+        const area = toArea(p, Math.min(percent, 100), state);
+        const size = state === 'done' ? realSize(status) : 0;
+        return size ? { ...area, megabytes: size } : area;
       }),
     );
     areas = next;
@@ -92,16 +99,24 @@ export async function refreshAreas() {
   }
 }
 
-const onProgress = (pack: OfflinePack, status: { percentage: number; state: string }) => {
+const onProgress = (
+  pack: OfflinePack,
+  status: { percentage: number; state: string; completedResourceSize?: number },
+) => {
   const percent = Math.min(100, Math.floor(Number(status.percentage) || 0));
   if (status.state === 'complete' || percent >= 100) {
-    update(pack.id, { state: 'done', percent: 100 });
+    // The map engine can say "done" more than once: count the first.
+    if (areas.find((a) => a.id === pack.id)?.state === 'downloading')
+      trackUse('map_download', { status: 'finished' });
+    const size = realSize(status);
+    update(pack.id, { state: 'done', percent: 100, ...(size && { megabytes: size }) });
     dropReplaced();
   } else update(pack.id, { state: 'downloading', percent });
 };
 let onStopped: ((area: Area) => void) | null = null;
 const onError = (pack: OfflinePack) => {
   const a = areas.find((x) => x.id === pack.id);
+  if (a?.state === 'downloading') trackUse('map_download', { status: 'stopped' });
   update(pack.id, { state: 'paused' });
   if (a) onStopped?.(a);
 };
@@ -132,6 +147,7 @@ export async function downloadArea(
     onError,
   );
   areas = [...areas.filter((a) => a.id !== pack.id), toArea(pack, 0, 'downloading')];
+  trackUse('map_download', { status: 'started' });
   emit();
   // Its streets and footpaths too, for walking directions with no internet.
   if (opts.walk !== false) getWalkRoutes(pack.id, bounds);

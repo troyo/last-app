@@ -100,7 +100,7 @@ export const GOALS: Record<Goal, { title: string; blurb: string; icon: string }>
   },
   '1-year': {
     title: 'A year or more',
-    blurb: 'Life without shops, taps or the grid',
+    blurb: 'Life without stores, running water or the grid',
     icon: 'calendar-star',
   },
 };
