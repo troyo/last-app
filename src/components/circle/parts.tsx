@@ -162,11 +162,16 @@ export function NightPage(props: {
   list?: boolean;
 }) {
   const focused = useIsFocused();
-  const { height } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const short = height < 700;
+  // On a phone on its side the picture goes beside the words, or they'd be off the screen.
+  const beside = !useBook() && !!props.art && width > height;
+  const art = !!props.art && (
+    <View style={{ alignItems: 'center', marginBottom: beside ? 0 : 22 }}>{props.art}</View>
+  );
   const head = (
     <>
-      {props.art && <View style={{ alignItems: 'center', marginBottom: 22 }}>{props.art}</View>}
+      {!beside && art}
       <Text accessibilityRole="header" style={[sceneType.title, !props.list && s.middle]}>
         {props.title}
       </Text>
@@ -203,8 +208,20 @@ export function NightPage(props: {
                 keyboardShouldPersistTaps="handled"
                 contentContainerStyle={[s.page, { paddingTop: short ? 8 : 34 }]}
               >
-                {head}
-                {props.children}
+                {beside ? (
+                  <View style={s.beside}>
+                    {art}
+                    <View style={{ flex: 1, gap: 12 }}>
+                      {head}
+                      {props.children}
+                    </View>
+                  </View>
+                ) : (
+                  <>
+                    {head}
+                    {props.children}
+                  </>
+                )}
               </ScrollView>
             )}
             <View style={s.foot}>{props.footer}</View>
@@ -538,6 +555,7 @@ const s = StyleSheet.create({
   top: { minHeight: 52, paddingHorizontal: 16, paddingTop: 8 },
   page: { flexGrow: 1, paddingHorizontal: 24, paddingBottom: 20, gap: 12 },
   middle: { textAlign: 'center' },
+  beside: { flexDirection: 'row', alignItems: 'center', gap: 20 },
   foot: { paddingHorizontal: 22, paddingTop: 10, paddingBottom: 12, gap: 8 },
   window: {
     overflow: 'hidden',

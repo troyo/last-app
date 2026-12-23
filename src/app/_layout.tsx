@@ -60,6 +60,7 @@ const NO_TITLE_BAR = new Set([
   'circle/meet',
   'circle/paper',
   'circle/more',
+  'circle/way',
   '+not-found',
 ]);
 
@@ -86,6 +87,7 @@ const WIDE = new Set([
   'circle/meet',
   'circle/paper',
   'circle/more',
+  'circle/way',
   '+not-found',
 ]);
 
@@ -201,6 +203,7 @@ export default function RootLayout() {
             <Stack.Screen name="circle/meet" options={{ title: 'Our meeting spot' }} />
             <Stack.Screen name="circle/paper" options={{ title: 'Take it on paper' }} />
             <Stack.Screen name="circle/more" options={{ title: 'More options' }} />
+            <Stack.Screen name="circle/way" options={{ title: 'Show me the way' }} />
             <Stack.Screen name="tools/index" options={{ title: 'Tools' }} />
             <Stack.Screen name="tools/[id]" options={{ title: 'Tools' }} />
             <Stack.Screen name="packs" options={{ title: 'My library' }} />

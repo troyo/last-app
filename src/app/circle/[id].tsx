@@ -160,7 +160,7 @@ export default function CirclePerson() {
       }
       footer={
         <>
-          {at && !far && <Button label="Show me the way" onPress={way} />}
+          {at && <Button label="Show me the way" onPress={way} />}
           <Quiet label="Remove from my circle" onPress={toRemove} />
         </>
       }
@@ -178,7 +178,6 @@ export default function CirclePerson() {
                 : `${formatMiles(miles)} away`}
       </Says>
       {!!at?.label && <Says>{[at.label, far && at.town].filter(Boolean).join(', ')}</Says>}
-      {far && <Says>{'If local lines are jammed, a text\nthis far may still get through.'}</Says>}
     </MapPage>
   );
 }

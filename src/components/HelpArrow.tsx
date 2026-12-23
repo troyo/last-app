@@ -1,7 +1,7 @@
 // The arrow that points to help. The places ship inside the app and the arrow is the phone's own
 // compass, so it needs no map, no signal and no internet.
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { ReactNode, useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import type { Art } from '../lib/art';
@@ -39,6 +39,19 @@ export function Arrow({ turn, size, color }: { turn: number; size: number; color
   );
 }
 
+/** Facing it, near enough. */
+export const ahead = (a: number) => a < 25 || a > 335;
+
+/** Which way to turn, for an arrow this many degrees off straight up. */
+export function turnWords(a: number): string {
+  if (ahead(a)) return 'Straight ahead';
+  if (a < 65) return 'A little to your right';
+  if (a <= 135) return 'Turn right';
+  if (a < 225) return 'Turn around';
+  if (a <= 295) return 'Turn left';
+  return 'A little to your left';
+}
+
 const BOX = 252;
 const MID = BOX / 2;
 const OUT = 105; // how far from the middle the letters and the place sit
@@ -51,7 +64,14 @@ const at = (deg: number, half: number) => ({
  * The way to go on Closest help: a big arrow, with the place it leads to at its tip. Small N, E,
  * S and W sit on their real sides. The middle fills in once you face the place.
  */
-export function WayArrow(props: { turn: number; heading: number; facing: boolean; art: Art }) {
+export function WayArrow(props: {
+  turn: number;
+  heading: number;
+  facing: boolean;
+  art?: Art;
+  /** Someone's face at the tip, in place of a picture. */
+  face?: ReactNode;
+}) {
   const t = useTheme();
   const isDark = useDark();
   const { turn, heading, facing } = props;
@@ -84,7 +104,7 @@ export function WayArrow(props: { turn: number; heading: number; facing: boolean
           isDark && { shadowOpacity: 0 },
         ]}
       >
-        <ColorIcon name={props.art} size={44} bare />
+        {props.face ?? <ColorIcon name={props.art ?? 'where'} size={44} bare />}
       </View>
     </View>
   );
