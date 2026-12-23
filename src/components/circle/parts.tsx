@@ -28,7 +28,14 @@ import { CircleMap } from './CircleMap';
 
 export const YOU = '#1C8361';
 
-/** Someone's first letter on their own color. */
+/** Someone's color, light enough to read on the night. */
+const pale = (hex: string) =>
+  `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.4 + 153).toString(16)).join('')}`;
+
+/**
+ * Someone's first letter on their own color. Until they've joined there's only a dashed outline
+ * of them, and before they're even invited not that much.
+ */
 export function Face(props: {
   person?: Person;
   /** In place of a person: the letters and the color. */
@@ -38,6 +45,9 @@ export function Face(props: {
   style?: StyleProp<ViewStyle>;
 }) {
   const { person, size = 46 } = props;
+  const color = props.color ?? (person ? colorOf(person) : YOU);
+  const invited = person?.state === 'sent';
+  const ink = invited ? pale(color) : '#FFFFFF';
   const letters =
     props.letters ??
     firstName(person?.name ?? '?')
@@ -51,15 +61,22 @@ export function Face(props: {
           width: size,
           height: size,
           borderRadius: size / 2,
-          backgroundColor: props.color ?? (person ? colorOf(person) : YOU),
+          backgroundColor: color,
         },
         props.style,
+        invited && {
+          backgroundColor: '#0B1A2C',
+          borderColor: ink,
+          borderStyle: 'dashed',
+          borderWidth: size < 40 ? 2 : 3,
+        },
+        person?.state === 'new' && { backgroundColor: '#33475C', borderWidth: 0 },
       ]}
     >
       <Text
         maxFontSizeMultiplier={1}
         style={{
-          color: '#FFFFFF',
+          color: ink,
           fontSize: size * (letters.length > 1 ? 0.32 : 0.42),
           fontWeight: '800',
         }}

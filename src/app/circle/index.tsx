@@ -48,7 +48,7 @@ export default function CirclePage() {
 
   const under = (p: Person) => {
     if (p.state === 'new') return 'Not invited';
-    if (p.state === 'sent') return here.length ? 'Invited' : '';
+    if (p.state === 'sent') return here.length || fresh.length ? 'Waiting' : '';
     const miles = milesTo(home, p.card?.home ?? null);
     return miles === null ? '' : miles < 0.03 ? 'Your home' : formatMiles(miles);
   };

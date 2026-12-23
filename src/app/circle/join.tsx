@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { HomeSteps } from '../../components/circle/HomeSteps';
 import { NameStep } from '../../components/circle/NameStep';
-import { Face, Guess, MapWindow, NightPage } from '../../components/circle/parts';
+import { Face } from '../../components/circle/parts';
+import { Blank, TwoHomes } from '../../components/circle/TwoHomes';
 import { ON, SceneButton } from '../../components/Scene';
 import { goBack } from '../../components/ScenePage';
 import { hasAgreed } from '../../lib/agreement';
@@ -84,13 +85,15 @@ export default function JoinCircle() {
     setStep('done');
   };
   const them = firstName(invite?.card.name ?? '');
-  const face = (size: number) => (
-    <Face letters={them.charAt(0).toUpperCase()} color="#C94F12" size={size} style={s.ring} />
+  const home = !!getCircle().home;
+  const you = home ? <Face letters="You" size={60} style={s.ring} /> : <Blank letters="You?" />;
+  const theirs = (
+    <Face letters={them.charAt(0).toUpperCase()} color="#C94F12" size={60} style={s.ring} />
   );
 
   if (step === 'paste')
     return (
-      <NightPage
+      <TwoHomes
         title={'Did someone\ninvite you?'}
         lead={
           wrong
@@ -98,11 +101,9 @@ export default function JoinCircle() {
             : 'Tap Paste to open your invite.'
         }
         onBack={first ? undefined : leave}
-        art={
-          <MapWindow>
-            <Guess letters="?" color="#C94F12" />
-          </MapWindow>
-        }
+        lit={home ? 'both' : 'theirs'}
+        them={<Blank letters="?" />}
+        you={you}
         footer={
           <>
             {Platform.OS === 'ios' && Clipboard.isPasteButtonAvailable ? (
@@ -133,15 +134,13 @@ export default function JoinCircle() {
     );
   if (step === 'hello')
     return (
-      <NightPage
+      <TwoHomes
         title={`Join ${them}’s\ntrusted circle`}
         lead={'If phones go down, you’ll know\nwhere to find each other.'}
         onBack={first ? undefined : leave}
-        art={
-          <MapWindow>
-            <View>{face(64)}</View>
-          </MapWindow>
-        }
+        lit={home ? 'both' : 'theirs'}
+        them={theirs}
+        you={you}
         footer={
           <>
             <SceneButton
@@ -184,18 +183,24 @@ export default function JoinCircle() {
     );
   if (step === 'done' && person) return <Joined person={person} first={!!first} />;
   if (step === 'stuck') {
-    const [title, lead] = TROUBLE[why];
+    // The invite you sent someone, tapped on your own phone: it says whose it is.
+    const mine = why === 'mine' && getCircle().people.find((p) => p.link.invite === last.current);
+    const [title, lead] = mine
+      ? [
+          `This invite is\nfor ${firstName(mine.name)}`,
+          `Once ${firstName(mine.name)} taps it, you’ll see\neach other’s homes.`,
+        ]
+      : TROUBLE[why];
     const again = why === 'offline' || why === 'send';
     return (
-      <NightPage
+      <TwoHomes
         title={title}
         lead={lead}
         onBack={first ? undefined : leave}
-        art={
-          <MapWindow>
-            <Guess letters="?" color="#C94F12" />
-          </MapWindow>
-        }
+        lit={home ? 'yours' : 'none'}
+        them={mine ? <Face person={mine} size={60} style={s.ring} /> : <Blank letters="?" />}
+        line={!!mine && home}
+        you={you}
         footer={
           again ? (
             <>
@@ -205,6 +210,14 @@ export default function JoinCircle() {
               />
               <SceneButton label="Not now" kind="quiet" onPress={leave} />
             </>
+          ) : why === 'mine' ? (
+            <SceneButton
+              label="See my circle"
+              onPress={() => {
+                inviteDone();
+                router.replace('/circle');
+              }}
+            />
           ) : (
             <SceneButton label={first ? 'Keep going' : 'OK'} onPress={leave} />
           )
@@ -213,43 +226,43 @@ export default function JoinCircle() {
     );
   }
   return (
-    <NightPage
+    <TwoHomes
       title={step === 'joining' ? 'Joining…' : 'Opening your invite…'}
       footer={<View style={{ height: 56 }} />}
-      art={
-        <MapWindow>
-          <View style={s.wait}>
-            <ActivityIndicator size="large" color={ON.ink} />
-          </View>
-        </MapWindow>
+      lit={home ? 'both' : 'theirs'}
+      them={
+        <Blank>
+          <ActivityIndicator size="small" color={ON.text} />
+        </Blank>
       }
+      you={you}
     />
   );
 }
 
 const TROUBLE: Record<Trouble, [string, string]> = {
-  gone: ['This invite has\nrun out', 'Ask your friend to send you a new one.'],
+  gone: ['This invite has\nrun out', 'Ask your friend to\nsend you a new one.'],
   used: [
     'This invite was\nalready used',
-    'Each invite is for one person. Ask your friend for a new one.',
+    'Each invite is for one person.\nAsk your friend for a new one.',
   ],
   offline: [
     'No internet\nright now',
-    'Your invite needs it just this once. After that, it all works with no signal.',
+    'You only need it this once. After\nthat, it works with no signal.',
   ],
-  send: ['No internet\nright now', 'You’re almost in. Try again when you’re back online.'],
+  send: ['No internet\nright now', 'You’re almost in. Try again\nwhen you’re back online.'],
   bad: [
     'This invite\nisn’t complete',
-    'Part of the link is missing. Ask your friend to send it again.',
+    'Part of the link is missing.\nAsk your friend to send it again.',
   ],
   lost: [
     'This invite\nisn’t complete',
-    'Part of the link is missing. Ask your friend to send it again.',
+    'Part of the link is missing.\nAsk your friend to send it again.',
   ],
-  mine: ['This is an invite\nyou made', 'It’s for your friend to open on their own phone.'],
+  mine: ['This is an invite\nyou made', 'It’s for your friend to open\non their own phone.'],
   full: [
     'Your circle\nis full',
-    `It holds ${MOST_PEOPLE} people. Remove someone, then open this invite again.`,
+    `It holds ${MOST_PEOPLE} people. Remove someone,\nthen open this invite again.`,
   ],
 };
 
@@ -261,7 +274,7 @@ function Joined(props: { person: Person; first: boolean }) {
   const miles = milesTo(home, at);
   const next = () => (props.first ? router.replace('/') : router.replace('/circle'));
   return (
-    <NightPage
+    <TwoHomes
       title={`You and ${name} can\nfind each other`}
       lead={
         miles === null
@@ -274,20 +287,10 @@ function Joined(props: { person: Person; first: boolean }) {
               ? `You live ${formatMiles(miles)} apart, a ${walkWords(miles)}.`
               : `You live ${formatMiles(miles)} apart. ${farWords(null, at!) ? `${name} is in ${at!.town || at!.label}.` : ''}`
       }
-      art={
-        <MapWindow>
-          <Face
-            person={person}
-            size={58}
-            style={[s.ring, { position: 'absolute', left: 32, top: 34 }]}
-          />
-          <Face
-            letters="You"
-            size={58}
-            style={[s.ring, { position: 'absolute', right: 32, bottom: 34 }]}
-          />
-        </MapWindow>
-      }
+      lit={home ? (at ? 'both' : 'yours') : at ? 'theirs' : 'none'}
+      line={!!home && !!at}
+      them={<Face person={person} size={60} style={s.ring} />}
+      you={home ? <Face letters="You" size={60} style={s.ring} /> : <Blank letters="You?" />}
       footer={
         <>
           {props.first ? (
@@ -310,12 +313,4 @@ function Joined(props: { person: Person; first: boolean }) {
 
 const s = StyleSheet.create({
   ring: { borderWidth: 3, borderColor: '#FFFFFF' },
-  wait: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 });

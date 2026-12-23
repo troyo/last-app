@@ -45,28 +45,25 @@ export function Faces(props: {
             accessibilityLabel={
               props.picking
                 ? `Send ${name} the invite again`
-                : [name, waiting ? 'not invited yet' : sub || (p.state === 'sent' && 'invited')]
+                : [
+                    name,
+                    waiting
+                      ? 'not invited yet'
+                      : sub || (p.state === 'sent' && 'hasn’t joined yet'),
+                  ]
                     .filter(Boolean)
                     .join(', ')
             }
             style={({ pressed }) => [s.tile, { width: tile }, pressed && { opacity: 0.6 }]}
           >
-            {waiting ? (
-              <View style={[s.empty, round]}>
-                <Text maxFontSizeMultiplier={1} style={s.letter}>
-                  {name.charAt(0).toUpperCase()}
-                </Text>
-              </View>
-            ) : (
-              <View>
-                <Face person={p} size={size} style={s.ring} />
-                {props.minus && (
-                  <View style={s.minus}>
-                    <Ionicons name="remove" size={18} color="#FFFFFF" />
-                  </View>
-                )}
-              </View>
-            )}
+            <View>
+              <Face person={p} size={size} style={s.ring} />
+              {props.minus && (
+                <View style={s.minus}>
+                  <Ionicons name="remove" size={18} color="#FFFFFF" />
+                </View>
+              )}
+            </View>
             <Text
               maxFontSizeMultiplier={1.2}
               numberOfLines={name.includes(' ') ? 2 : 1}
@@ -105,13 +102,6 @@ const s = StyleSheet.create({
   faces: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', rowGap: 16 },
   tile: { alignItems: 'center', gap: 4 },
   ring: { borderWidth: 3, borderColor: '#FFFFFF' },
-  empty: {
-    borderColor: ON.text,
-    borderWidth: 3,
-    borderStyle: 'dashed',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   add: {
     backgroundColor: 'rgba(255,255,255,0.18)',
     alignItems: 'center',
@@ -131,6 +121,5 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   sub: { color: '#D5E0EA', fontSize: 15, lineHeight: 19, marginTop: -2, textAlign: 'center' },
-  letter: { color: ON.text, fontSize: 24, fontWeight: '800' },
   name: { color: ON.text, fontSize: 15.5, fontWeight: '700', lineHeight: 19, textAlign: 'center' },
 });

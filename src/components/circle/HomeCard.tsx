@@ -2,7 +2,7 @@
 // green when someone needs an answer.
 import { router } from 'expo-router';
 import { Image, StyleSheet, View } from 'react-native';
-import { byDistance, firstName, meetingSpot, namesOf, useCircle } from '../../lib/circle';
+import { byDistance, colorOf, firstName, meetingSpot, namesOf, useCircle } from '../../lib/circle';
 import { PhotoRow } from '../blocks';
 import { Face, YOU } from './parts';
 
@@ -38,7 +38,9 @@ export function CircleCard(props: { title?: string; sub?: string }) {
               faces[i] ? (
                 <Face
                   key={i}
-                  person={faces[i]}
+                  // Too small here for the dashed outline of someone who hasn't joined.
+                  letters={firstName(faces[i].name).charAt(0).toUpperCase()}
+                  color={colorOf(faces[i])}
                   size={26}
                   style={[
                     s.pin,

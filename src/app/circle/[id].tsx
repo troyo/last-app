@@ -1,12 +1,14 @@
 // One person: where they are, how to get there, and how to take them out.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, StyleSheet, TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CircleMap } from '../../components/circle/CircleMap';
 import { FarMap, onOutline } from '../../components/circle/FarMap';
 import { Face, MapPage, Quiet, Says, Title } from '../../components/circle/parts';
+import { Blank, TwoHomes } from '../../components/circle/TwoHomes';
 import { showWay } from '../../components/circle/way';
+import { SceneButton } from '../../components/Scene';
 import { goBack } from '../../components/ScenePage';
 import { Button } from '../../components/ui';
 import {
@@ -37,12 +39,7 @@ export default function CirclePerson() {
   if (!p) return null;
 
   const name = firstName(p.name);
-  const remove = (
-    <Quiet
-      label="Remove from my circle"
-      onPress={() => router.push({ pathname: '/circle/remove', params: { id: p.id } })}
-    />
-  );
+  const toRemove = () => router.push({ pathname: '/circle/remove', params: { id: p.id } });
 
   if (adding)
     return (
@@ -86,13 +83,30 @@ export default function CirclePerson() {
       else if (why === 'offline')
         Alert.alert('No internet right now', `${name} is saved. Try again when you’re online.`);
     };
+    const addHome = () => router.push('/circle/start?at=home');
     return (
-      <MapPage
-        middle
+      <TwoHomes
+        title={again ? `Waiting for ${name}` : `${name} still needs\nan invite`}
+        lead={
+          again
+            ? `When ${name} joins, you’ll see\ntheir home on your map.`
+            : 'Then you can find each other\nif phones go down.'
+        }
+        onBack={goBack}
+        lit={c.home ? 'yours' : 'none'}
+        line={again && !!c.home}
+        them={<Face person={p} size={60} style={s.ring} />}
+        you={
+          c.home ? (
+            <Face letters="You" size={60} style={s.ring} />
+          ) : (
+            <Blank icon="add" label="Add my home" onPress={addHome} />
+          )
+        }
         footer={
           <>
             {p.phone ? (
-              <Button
+              <SceneButton
                 label={
                   busy ? 'Getting it ready…' : again ? 'Send the invite again' : `Invite ${name}`
                 }
@@ -100,22 +114,12 @@ export default function CirclePerson() {
                 onPress={invite}
               />
             ) : (
-              <Button label="Add their number" onPress={() => setAdding(true)} />
+              <SceneButton label="Add their number" onPress={() => setAdding(true)} />
             )}
-            {remove}
+            <SceneButton label="Remove from my circle" kind="quiet" onPress={toRemove} />
           </>
         }
-      >
-        <View style={{ alignItems: 'center', gap: 12 }}>
-          <Face person={p} size={112} style={s.ring} />
-          <Title>{name}</Title>
-          <Says>
-            {again
-              ? 'Invited, but hasn’t joined yet.'
-              : 'Saved on your phone, but not invited yet.'}
-          </Says>
-        </View>
-      </MapPage>
+      />
     );
   }
 
@@ -157,7 +161,7 @@ export default function CirclePerson() {
       footer={
         <>
           {at && !far && <Button label="Show me the way" onPress={way} />}
-          {remove}
+          <Quiet label="Remove from my circle" onPress={toRemove} />
         </>
       }
     >
@@ -180,7 +184,7 @@ export default function CirclePerson() {
 }
 
 const s = StyleSheet.create({
-  ring: { borderWidth: 4, borderColor: '#FFFFFF' },
+  ring: { borderWidth: 3, borderColor: '#FFFFFF' },
   field: {
     height: 58,
     borderRadius: 18,
