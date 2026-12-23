@@ -1,10 +1,10 @@
-// What someone sees once people are invited and nobody has joined yet. Your home is the one lit
-// window in a dark neighborhood, with a line going out to each person you invited. It says one
-// thing at a time: who still needs an invite, then where home is, then that you're done.
+// The page right after inviting people. Your home is the one lit window in a dark neighborhood,
+// with a line going out to each person you invited. It says one thing at a time: who still needs
+// an invite, then where home is, then that you're done. The circle's own page comes after it.
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { router, useIsFocused } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import {
   Alert,
   Animated,
@@ -24,7 +24,8 @@ import { useBook } from '../Book';
 import { useCalm } from '../Film';
 import { ON, SceneButton, sceneType } from '../Scene';
 import { Text } from '../ui';
-import { Face, goHome } from './parts';
+import { Face } from './parts';
+import { Faces, inOrder } from './Faces';
 
 /** The picture's own color at its foot, so the page carries on from it. */
 const NIGHT = '#0B1A2C';
@@ -40,7 +41,15 @@ const names = (people: Person[]) => {
   return all.length < 2 ? (all[0] ?? '') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`;
 };
 
-export function Invited({ circle: c }: { circle: Circle }) {
+export function Invited(props: {
+  circle: Circle;
+  /** Who was just picked, by id. */
+  ids: string[];
+  onDone: () => void;
+  onMore: () => void;
+}) {
+  const { circle: c, onDone } = props;
+  const people = inOrder(c.people.filter((p) => props.ids.includes(p.id)));
   const focused = useIsFocused();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -49,8 +58,8 @@ export function Invited({ circle: c }: { circle: Circle }) {
   const [busy, setBusy] = useState(false);
   const [again, setAgain] = useState(false);
 
-  const sent = c.people.filter((p) => p.state === 'sent');
-  const fresh = c.people.filter((p) => p.state === 'new');
+  const sent = people.filter((p) => p.state === 'sent');
+  const fresh = people.filter((p) => p.state === 'new');
   const one = sent.length === 1 ? firstName(sent[0].name) : '';
 
   const invite = async (people: Person[]) => {
@@ -67,6 +76,11 @@ export function Invited({ circle: c }: { circle: Circle }) {
   };
   const addHome = () => router.push('/circle/start?at=home');
 
+  // A handful of people stand at the foot of the picture. More than that get rows of their own
+  // under the words, so nobody is off the side of the screen.
+  const across = (wide ? width / 2 - insets.left : width) - 24;
+  const crowd = across / (people.length + 1) < 72;
+
   const says = again
     ? { title: 'Who needs it again?', lead: 'Tap their picture and\nwe’ll write the text.' }
     : fresh.length
@@ -80,7 +94,12 @@ export function Invited({ circle: c }: { circle: Circle }) {
       : !c.home
         ? { title: 'Now add your home', lead: `So ${names(sent)}\ncan find you.` }
         : {
-            title: sent.length === 1 ? 'Your invite is sent' : 'Your invites are sent',
+            title:
+              sent.length === 1
+                ? 'Your invite is sent'
+                : crowd
+                  ? `${sent.length} invites sent`
+                  : 'Your invites are sent',
             lead: `When ${one ? `${one} joins, you’ll see\ntheir home` : 'they join, you’ll see\ntheir homes'} on your map.`,
           };
 
@@ -96,16 +115,16 @@ export function Invited({ circle: c }: { circle: Circle }) {
         }
         onPress={() => invite(fresh)}
       />
-      <SceneButton label="Not now" kind="quiet" onPress={goHome} />
+      <SceneButton label="Not now" kind="quiet" onPress={onDone} />
     </>
   ) : !c.home ? (
     <>
       <SceneButton label="Add my home" onPress={addHome} />
-      <SceneButton label="Not now" kind="quiet" onPress={goHome} />
+      <SceneButton label="Not now" kind="quiet" onPress={onDone} />
     </>
   ) : (
     <>
-      <SceneButton label="Done" onPress={goHome} />
+      <SceneButton label="Done" onPress={onDone} />
       <SceneButton
         label={busy ? 'Getting it ready…' : 'Send an invite again'}
         kind="quiet"
@@ -121,7 +140,7 @@ export function Invited({ circle: c }: { circle: Circle }) {
   );
 
   const words = (
-    <View style={s.words}>
+    <View style={[s.words, crowd && !wide && { marginTop: -0.2 * width * TALL }]}>
       <Text accessibilityRole="header" style={[sceneType.title, s.middle]}>
         {says.title}
       </Text>
@@ -131,34 +150,43 @@ export function Invited({ circle: c }: { circle: Circle }) {
   const foot = (
     <View style={[s.foot, { paddingBottom: Math.max(insets.bottom, 12) }]}>{buttons}</View>
   );
-  const home = (
-    <Pressable
-      onPress={goHome}
-      accessibilityRole="button"
-      hitSlop={10}
-      style={({ pressed }) => [
-        s.home,
-        { top: insets.top + 8, left: insets.left + 16 },
-        pressed && { opacity: 0.6 },
-      ]}
-    >
-      <Ionicons name="chevron-back" size={22} color={ON.text} />
-      <Text maxFontSizeMultiplier={1.4} style={s.homeText}>
-        Home
-      </Text>
-    </Pressable>
+  const faces = {
+    people,
+    picking: again,
+    onPerson: (p: Person) => invite([p]),
+    onAdd: again ? undefined : props.onMore,
+  };
+  const rows = crowd && (
+    <View style={s.rows}>
+      <Faces
+        {...faces}
+        size={52}
+        tile={Math.floor(Math.min(420, wide ? width / 2 - insets.right - 28 : width - 28) / 5)}
+      />
+    </View>
   );
-  const picture = (w: number, h: number) => (
-    <Neighborhood
-      circle={c}
-      width={w}
-      height={h}
-      left={wide ? insets.left : 0}
-      onHome={addHome}
-      onPerson={(p) => (again ? invite([p]) : router.push(`/circle/${p.id}`))}
-      picking={again}
-    />
-  );
+  const picture = (w: number, h: number) => {
+    const count = people.length + (again ? 0 : 1);
+    const left = wide ? insets.left : 0;
+    const tile = Math.min(96, (w - left - 24) / count);
+    return (
+      <Neighborhood
+        lit={!!c.home}
+        width={w}
+        height={h}
+        lines={crowd || !c.home ? [] : people.flatMap((p, i) => (p.state === 'new' ? [] : [i]))}
+        first={left + (w - left) / 2 - ((count - 1) / 2) * tile}
+        tile={tile}
+        onHome={addHome}
+      >
+        {!crowd && (
+          <View style={{ paddingLeft: left }}>
+            <Faces {...faces} size={FACE} tile={tile} />
+          </View>
+        )}
+      </Neighborhood>
+    );
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: NIGHT }}>
@@ -172,6 +200,7 @@ export function Invited({ circle: c }: { circle: Circle }) {
               contentContainerStyle={[s.center, { paddingTop: insets.top }]}
             >
               {words}
+              {rows}
             </ScrollView>
             {foot}
           </View>
@@ -179,39 +208,34 @@ export function Invited({ circle: c }: { circle: Circle }) {
       ) : (
         <>
           <ScrollView bounces={false} contentInsetAdjustmentBehavior="never" style={{ flex: 1 }}>
-            {picture(width, Math.round(tall))}
+            {picture(
+              width,
+              Math.round(crowd ? width * TALL * (1 - ROOF.y) + insets.top + 90 : tall),
+            )}
             {words}
+            {rows}
           </ScrollView>
           {foot}
         </>
       )}
-      {home}
     </View>
   );
 }
 
-/** Your street at night, with everyone you invited along its foot. */
+/** Your street at night, with the people you invited along its foot. */
 function Neighborhood(props: {
-  circle: Circle;
+  lit: boolean;
   width: number;
   height: number;
-  left: number;
-  picking: boolean;
+  /** Which people get a line from your home, and where the first of them stands. */
+  lines: number[];
+  first: number;
+  tile: number;
   onHome: () => void;
-  onPerson: (p: Person) => void;
+  children?: ReactNode;
 }) {
-  const { circle: c, width: w, height: h, left } = props;
+  const { width: w, height: h } = props;
   const calm = useCalm();
-  // Whoever still needs an invite comes first, where they can't be missed.
-  const people = [...c.people].sort(
-    (a, b) => Number(b.state === 'new') - Number(a.state === 'new'),
-  );
-  const count = people.length + (props.picking ? 0 : 1);
-  const room = w - left - 24;
-  const each = Math.min(96, room / count);
-  const fits = each >= 72;
-  const tile = fits ? each : 80;
-
   const iw = Math.max(w, h / TALL);
   const ih = iw * TALL;
   // Taller than its space: the sky end is cut, never the faded foot.
@@ -220,6 +244,7 @@ function Neighborhood(props: {
   const roof = { x: x + ROOF.x * iw, y: y + ROOF.y * ih };
   const row = h - FACE - 34;
   const from = Math.min(y + YARD * ih, row - 30);
+  const mid = (row - from) * 0.6;
 
   const [clock] = useState(() => new Animated.Value(0));
   useEffect(() => {
@@ -236,77 +261,28 @@ function Neighborhood(props: {
   const show = (a: number, b: number) =>
     clock.interpolate({ inputRange: [a, b], outputRange: [0, 1], extrapolate: 'clamp' });
 
-  const faces = people.map((p) => {
-    const waiting = p.state === 'new';
-    const name = firstName(p.name);
-    return (
-      <Pressable
-        key={p.id}
-        onPress={() => props.onPerson(p)}
-        accessibilityRole="button"
-        accessibilityLabel={
-          props.picking
-            ? `Send ${name} the invite again`
-            : `${name}, ${waiting ? 'not invited yet' : 'invited'}`
-        }
-        style={({ pressed }) => [s.tile, { width: tile }, pressed && { opacity: 0.6 }]}
-      >
-        {waiting ? (
-          <View style={s.empty}>
-            <Text maxFontSizeMultiplier={1} style={s.letter}>
-              {name.charAt(0).toUpperCase()}
-            </Text>
-          </View>
-        ) : (
-          <Face person={p} size={FACE} style={s.face} />
-        )}
-        <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={s.name}>
-          {name}
-        </Text>
-      </Pressable>
-    );
-  });
-  const add = !props.picking && (
-    <Pressable
-      onPress={() => router.push('/circle/start?at=people')}
-      accessibilityRole="button"
-      accessibilityLabel="Add someone"
-      style={({ pressed }) => [s.tile, { width: tile }, pressed && { opacity: 0.6 }]}
-    >
-      <View style={s.add}>
-        <Ionicons name="add" size={32} color={ON.text} />
-      </View>
-      <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={s.name}>
-        Add
-      </Text>
-    </Pressable>
-  );
-  const first = left + (w - left) / 2 - ((count - 1) / 2) * tile;
-
   return (
     <View style={{ width: w, height: h, overflow: 'hidden' }}>
       <Image
         accessible={false}
         source={
-          c.home
+          props.lit
             ? require('../../../assets/circle/night-home.jpg')
             : require('../../../assets/circle/night-dark.jpg')
         }
         style={{ position: 'absolute', left: x, top: y, width: iw, height: ih }}
       />
-      {fits && !!c.home && (
+      {props.lines.length > 0 && (
         <Animated.View
           pointerEvents="none"
           style={[StyleSheet.absoluteFill, { opacity: show(0.25, 0.7) }]}
         >
           <Svg width={w} height={h}>
-            {people.map((p, i) => {
-              if (p.state === 'new') return null;
-              const to = first + i * tile;
-              const mid = (row - from) * 0.6;
+            {props.lines.map((i) => {
+              const to = props.first + i * props.tile;
               return (
                 <Path
-                  key={p.id}
+                  key={i}
                   d={`M${roof.x} ${from}C${roof.x} ${from + mid} ${to} ${row - mid} ${to} ${row - 8}`}
                   stroke={ON.glow}
                   strokeWidth={4.5}
@@ -322,35 +298,20 @@ function Neighborhood(props: {
       <Pressable
         onPress={props.onHome}
         accessibilityRole="button"
-        accessibilityLabel={c.home ? 'Change my home' : 'Add my home'}
+        accessibilityLabel={props.lit ? 'Change my home' : 'Add my home'}
         style={[s.pin, { left: roof.x - 40, top: roof.y - 72 }]}
       >
-        {c.home ? (
+        {props.lit ? (
           <Face letters="You" size={58} style={s.face} />
         ) : (
-          <View style={[s.empty, { width: 58, height: 58, borderRadius: 29 }]}>
+          <View style={s.empty}>
             <Ionicons name="add" size={32} color={ON.text} />
           </View>
         )}
         <View style={s.stem} />
       </Pressable>
       <Animated.View style={[s.row, { top: row, opacity: show(0, 0.35) }]}>
-        {fits ? (
-          <View style={[s.faces, { paddingLeft: left }]}>
-            {faces}
-            {add}
-          </View>
-        ) : (
-          <ScrollView
-            horizontal
-            bounces={false}
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ paddingLeft: left + 12, paddingRight: 12 }}
-          >
-            {faces}
-            {add}
-          </ScrollView>
-        )}
+        {props.children}
       </Animated.View>
     </View>
   );
@@ -367,6 +328,14 @@ const s = StyleSheet.create({
     maxWidth: 460,
     alignSelf: 'center',
   },
+  rows: {
+    width: '100%',
+    maxWidth: 448,
+    alignSelf: 'center',
+    paddingHorizontal: 14,
+    paddingTop: 4,
+    paddingBottom: 18,
+  },
   lead: { fontSize: 19, lineHeight: 27, color: ON.text },
   center: { flexGrow: 1, justifyContent: 'center' },
   foot: {
@@ -377,26 +346,12 @@ const s = StyleSheet.create({
     maxWidth: 480,
     alignSelf: 'center',
   },
-  home: {
-    position: 'absolute',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-    minHeight: 46,
-    borderRadius: 23,
-    paddingLeft: 9,
-    paddingRight: 17,
-    backgroundColor: 'rgba(11,26,44,0.78)',
-  },
-  homeText: { color: ON.text, fontSize: 17, fontWeight: '800' },
   row: { position: 'absolute', left: 0, right: 0 },
-  faces: { flexDirection: 'row', justifyContent: 'center' },
-  tile: { alignItems: 'center', gap: 6 },
   face: { borderWidth: 3, borderColor: '#FFFFFF' },
   empty: {
-    width: FACE,
-    height: FACE,
-    borderRadius: FACE / 2,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
     borderWidth: 3,
     borderStyle: 'dashed',
     borderColor: '#FFFFFF',
@@ -404,16 +359,6 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  add: {
-    width: FACE,
-    height: FACE,
-    borderRadius: FACE / 2,
-    backgroundColor: 'rgba(255,255,255,0.18)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  letter: { color: '#FFFFFF', fontSize: 25, fontWeight: '800' },
-  name: { color: '#FFFFFF', fontSize: 16, fontWeight: '700', lineHeight: 21 },
   pin: { position: 'absolute', width: 80, alignItems: 'center' },
   stem: { width: 4, height: 14, backgroundColor: '#FFFFFF' },
 });
