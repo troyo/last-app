@@ -1,11 +1,11 @@
-// One person: where they are, how to get there or reach them, and how to take them out.
+// One person: where they are, how to get there, and how to take them out.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CircleMap } from '../../components/circle/CircleMap';
 import { FarMap, onOutline } from '../../components/circle/FarMap';
-import { Face, MapPage, Quiet, Says, Second, Title } from '../../components/circle/parts';
+import { Face, MapPage, Quiet, Says, Title } from '../../components/circle/parts';
 import { showWay } from '../../components/circle/way';
 import { goBack } from '../../components/ScenePage';
 import { Button } from '../../components/ui';
@@ -19,7 +19,6 @@ import {
   walkWords,
 } from '../../lib/circle';
 import { invitePeople } from '../../lib/circle-text';
-import { textPeople } from '../../lib/contacts';
 import { formatMiles } from '../../lib/places-db';
 import { useCircleTheme } from '../../lib/theme';
 
@@ -123,12 +122,7 @@ export default function CirclePerson() {
   const at = p.card?.home ?? null;
   const miles = milesTo(c.home, at);
   const far = miles !== null && miles > DRIVE_MILES;
-  const text = () => {
-    if (!p.phone) return setAdding(true);
-    textPeople([p.phone], '');
-  };
   const way = () => at && showWay(`circle-${p.id}`, at);
-  const textLabel = p.phone ? `Text ${name}` : `Add ${name}’s number`;
   const outline = far && c.home && at && onOutline(c.home) && onOutline(at);
 
   return (
@@ -162,14 +156,7 @@ export default function CirclePerson() {
       }
       footer={
         <>
-          {at && !far ? (
-            <>
-              <Button label="Show me the way" onPress={way} />
-              <Second label={textLabel} onPress={text} />
-            </>
-          ) : (
-            <Button label={textLabel} onPress={text} />
-          )}
+          {at && !far && <Button label="Show me the way" onPress={way} />}
           {remove}
         </>
       }

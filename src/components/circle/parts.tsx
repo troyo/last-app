@@ -23,7 +23,7 @@ import { RoundButton } from '../blocks';
 import { Book, BookPage, useBook } from '../Book';
 import { ON, SceneSafe, SceneSpread, sceneType } from '../Scene';
 import { goBack } from '../ScenePage';
-import { AppIcon, Button, IconName, Text } from '../ui';
+import { AppIcon, IconName, Text } from '../ui';
 import { CircleMap } from './CircleMap';
 
 export const YOU = '#1C8361';
@@ -428,18 +428,6 @@ export function Says(props: { children: ReactNode; strong?: boolean; color?: str
     </Text>
   );
 }
-/** The second thing you can do. An outline, so it still looks like a button beside the white one. */
-export function Second(props: { label: string; onPress: () => void }) {
-  return (
-    <Button
-      kind="secondary"
-      label={props.label}
-      onPress={props.onPress}
-      style={{ borderWidth: 2, borderColor: '#FFFFFF', backgroundColor: 'transparent' }}
-    />
-  );
-}
-
 /** One big choice on a page of them: a solid button all the way across. */
 export function Big(props: {
   icon: IconName;
