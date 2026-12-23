@@ -2,7 +2,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { router, useIsFocused } from 'expo-router';
-import { ReactNode, useId } from 'react';
+import { ReactNode, useId, useState } from 'react';
 import {
   Image,
   KeyboardAvoidingView,
@@ -23,7 +23,7 @@ import { RoundButton } from '../blocks';
 import { Book, BookPage, useBook } from '../Book';
 import { ON, SceneSafe, SceneSpread, sceneType } from '../Scene';
 import { goBack } from '../ScenePage';
-import { Text } from '../ui';
+import { AppIcon, Button, IconName, Text } from '../ui';
 import { CircleMap } from './CircleMap';
 
 export const YOU = '#1C8361';
@@ -287,6 +287,12 @@ function Page(props: {
   footer?: ReactNode;
   /** The back button goes Home and says so. */
   home?: boolean;
+  /** A lower map, for a page with rows of faces to fit under it. */
+  snug?: boolean;
+  /** For a page about one thing: the map takes all the room the words leave. */
+  fill?: boolean;
+  /** For a short page with no map: the words sit in the middle, not up against the top. */
+  middle?: boolean;
 }) {
   const t = useCircleTheme();
   const insets = useSafeAreaInsets();
@@ -294,6 +300,8 @@ function Page(props: {
   const c = useCircle();
   const { width, height } = useWindowDimensions();
   const focused = useIsFocused();
+  const tall = Math.round(Math.min(430, height * (props.snug ? 0.37 : 0.43))) + insets.top * 0.4;
+  const [filled, setFilled] = useState(tall);
   const button = props.home ? (
     <HomeButton />
   ) : (
@@ -325,7 +333,11 @@ function Page(props: {
         <View style={{ flex: 1, paddingRight: insets.right }}>
           <ScrollView
             bounces={false}
-            contentContainerStyle={[s.words, { paddingTop: Math.max(insets.top, 24) }]}
+            contentContainerStyle={[
+              s.words,
+              { paddingTop: Math.max(insets.top, 24) },
+              props.fill && s.center,
+            ]}
           >
             {props.children}
           </ScrollView>
@@ -355,17 +367,34 @@ function Page(props: {
         }
       />
     );
-  const tall = Math.round(Math.min(430, height * 0.43)) + insets.top * 0.4;
   return (
     <View style={{ flex: 1, backgroundColor: t.solid }}>
       {focused && <StatusBar style="light" />}
-      <ScrollView bounces={false} contentInsetAdjustmentBehavior="never" style={{ flex: 1 }}>
-        {props.map ? (
+      <ScrollView
+        bounces={false}
+        contentInsetAdjustmentBehavior="never"
+        style={{ flex: 1 }}
+        contentContainerStyle={{ flexGrow: 1 }}
+      >
+        {props.map && props.fill ? (
+          <View
+            style={{ flexGrow: 1, minHeight: insets.top + 230 }}
+            onLayout={(e) => setFilled(Math.round(e.nativeEvent.layout.height))}
+          >
+            <View style={StyleSheet.absoluteFill}>{props.map(width, filled)}</View>
+          </View>
+        ) : props.map ? (
           <View style={{ height: tall }}>{props.map(width, tall)}</View>
         ) : (
           <View style={{ height: insets.top + 60 }} />
         )}
-        <View style={[s.words, { paddingLeft: 18 + insets.left, paddingRight: 18 + insets.right }]}>
+        <View
+          style={[
+            s.words,
+            { paddingLeft: 18 + insets.left, paddingRight: 18 + insets.right },
+            props.middle && s.center,
+          ]}
+        >
           {props.children}
         </View>
       </ScrollView>
@@ -399,6 +428,51 @@ export function Says(props: { children: ReactNode; strong?: boolean; color?: str
     </Text>
   );
 }
+/** The second thing you can do. An outline, so it still looks like a button beside the white one. */
+export function Second(props: { label: string; onPress: () => void }) {
+  return (
+    <Button
+      kind="secondary"
+      label={props.label}
+      onPress={props.onPress}
+      style={{ borderWidth: 2, borderColor: '#FFFFFF', backgroundColor: 'transparent' }}
+    />
+  );
+}
+
+/** One big choice on a page of them: a solid button all the way across. */
+export function Big(props: {
+  icon: IconName;
+  title: string;
+  sub?: string;
+  /** Leave out for one that opens another page: those are all the same quiet blue. */
+  color?: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={props.onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [
+        s.big,
+        props.color ? { backgroundColor: props.color } : s.bigPlain,
+        pressed && { opacity: 0.8 },
+      ]}
+    >
+      <AppIcon name={props.icon} size={props.color ? 32 : 26} color="#FFFFFF" />
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '800', lineHeight: 26 }}>
+          {props.title}
+        </Text>
+        {!!props.sub && (
+          <Text style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 22 }}>{props.sub}</Text>
+        )}
+      </View>
+      {!props.color && <Go />}
+    </Pressable>
+  );
+}
+
 export const Go = () => {
   const t = useCircleTheme();
   return <Ionicons name="chevron-forward" size={22} color={t.accent} />;
@@ -483,10 +557,21 @@ const s = StyleSheet.create({
   },
   fade: { position: 'absolute', left: 0, right: 0, bottom: -1, height: 84 },
   words: { paddingHorizontal: 18, paddingBottom: 26, gap: 10 },
+  center: { flexGrow: 1, justifyContent: 'center' },
+  big: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    minHeight: 88,
+    borderRadius: 24,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+  },
+  bigPlain: { minHeight: 68, borderRadius: 22, backgroundColor: '#24405F' },
   pageFoot: {
     paddingHorizontal: 18,
     paddingTop: 12,
-    gap: 6,
+    gap: 10,
   },
   title: {
     textAlign: 'center',

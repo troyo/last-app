@@ -25,6 +25,7 @@ export default function RemoveSomeone() {
         <View style={{ marginTop: 18, marginHorizontal: -8 }}>
           <Faces
             tap
+            minus
             people={byDistance(c.people, c.home)}
             tile={Math.floor(Math.min(112, ((book ? width / 2 : width) - 28) / 4))}
             size={60}
@@ -36,6 +37,7 @@ export default function RemoveSomeone() {
   const name = firstName(who.name);
   return (
     <MapPage
+      middle
       footer={
         <>
           <RedButton
@@ -50,8 +52,8 @@ export default function RemoveSomeone() {
         </>
       }
     >
-      <View style={{ alignItems: 'center', gap: 14, paddingTop: 40 }}>
-        <Face person={who} size={96} />
+      <View style={{ alignItems: 'center', gap: 14 }}>
+        <Face person={who} size={112} style={{ borderWidth: 4, borderColor: '#FFFFFF' }} />
         <Title>{`Remove ${name}?`}</Title>
         <Says>
           {who.state === 'in'

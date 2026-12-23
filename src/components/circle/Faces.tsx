@@ -17,8 +17,6 @@ export function Faces(props: {
   tile: number;
   size: number;
   onPerson?: (p: Person) => void;
-  /** Puts you first, with this under your name. */
-  you?: string;
   /** Choosing who to send an invite to again: every face is a button. */
   picking?: boolean;
   /** Puts an "Add" circle at the end. */
@@ -29,29 +27,21 @@ export function Faces(props: {
   sub?: (p: Person) => string;
   /** Who gets a check on their face: they said they're OK. */
   ok?: (p: Person) => boolean;
+  /** Who gets a red ring: they asked for help. */
+  alert?: (p: Person) => boolean;
+  /** Puts a red minus on every face, on the page for taking someone out. */
+  minus?: boolean;
 }) {
   const { tile, size } = props;
   const round = { width: size, height: size, borderRadius: size / 2 };
   return (
     <View style={s.faces}>
-      {props.you !== undefined && (
-        <View accessible style={[s.tile, { width: tile }]}>
-          <Face letters="You" size={size} style={s.ring} />
-          <Text maxFontSizeMultiplier={1.2} style={s.name}>
-            You
-          </Text>
-          {!!props.you && (
-            <Text maxFontSizeMultiplier={1.2} numberOfLines={2} style={s.sub}>
-              {props.you}
-            </Text>
-          )}
-        </View>
-      )}
       {props.people.map((p) => {
         const waiting = p.state === 'new';
         const name = firstName(p.name);
         const sub = props.sub?.(p);
         const ok = !!props.ok?.(p);
+        const alert = !!props.alert?.(p);
         return (
           <Pressable
             key={p.id}
@@ -63,7 +53,7 @@ export function Faces(props: {
                 ? `Send ${name} the invite again`
                 : [
                     name,
-                    waiting ? 'not invited yet' : p.state === 'sent' ? 'invited' : sub,
+                    waiting ? 'not invited yet' : sub || (p.state === 'sent' && 'invited'),
                     ok && props.onPerson && 'checked in',
                   ]
                     .filter(Boolean)
@@ -79,7 +69,16 @@ export function Faces(props: {
               </View>
             ) : (
               <View>
-                <Face person={p} size={size} style={s.ring} />
+                <Face
+                  person={p}
+                  size={size}
+                  style={[s.ring, alert && { borderColor: '#FF6B57' }]}
+                />
+                {props.minus && (
+                  <View style={[s.ok, s.minus]}>
+                    <Ionicons name="remove" size={18} color="#FFFFFF" />
+                  </View>
+                )}
                 {ok && (
                   <View style={s.ok}>
                     <Ionicons name="checkmark" size={17} color={ON.ink} />
@@ -95,7 +94,11 @@ export function Faces(props: {
               {name}
             </Text>
             {!!sub && (
-              <Text maxFontSizeMultiplier={1.2} numberOfLines={2} style={s.sub}>
+              <Text
+                maxFontSizeMultiplier={1.2}
+                numberOfLines={2}
+                style={[s.sub, alert && { color: '#FF9C8A', fontWeight: '700' }]}
+              >
                 {sub}
               </Text>
             )}
@@ -150,6 +153,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  minus: { top: -3, bottom: undefined, backgroundColor: '#C93A26' },
   sub: { color: '#D5E0EA', fontSize: 15, lineHeight: 19, marginTop: -2, textAlign: 'center' },
   letter: { color: ON.text, fontSize: 24, fontWeight: '800' },
   name: { color: ON.text, fontSize: 15.5, fontWeight: '700', lineHeight: 19, textAlign: 'center' },

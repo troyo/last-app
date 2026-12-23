@@ -1,6 +1,7 @@
-// Everyone in the circle on one map. People close by are pins. Anyone too far to fit is a label on
-// the edge, on the side they live, so the streets around you stay big enough to read.
+// Everyone close by on one map. Anyone too far to fit is left to the faces under it, so the
+// streets around you stay big enough to read.
 import { Pressable, StyleSheet, View } from 'react-native';
+import Svg, { Line } from 'react-native-svg';
 import {
   Circle,
   DRIVE_MILES,
@@ -9,17 +10,15 @@ import {
   meetingSpot,
   milesTo,
   Person,
+  recent,
   Spot,
   WALK_MILES,
   whereIs,
 } from '../../lib/circle';
-import { edgeSpots, fitView, placeOn } from '../../lib/circle-map';
-import { formatMiles } from '../../lib/places-db';
+import { fitView, placeOn } from '../../lib/circle-map';
 import { AppIcon, Text } from '../ui';
 import { Face, MapFade } from './parts';
 import { Streets } from './Streets';
-
-const LABEL = { width: 118, height: 46 };
 
 export type Pin = { id: string; at: Spot; person?: Person; meet?: boolean };
 
@@ -34,6 +33,8 @@ export function CircleMap(props: {
   /** A place being offered as a meeting spot, or false to leave it off. */
   meet?: Spot | null | false;
   onPerson?: (p: Person) => void;
+  /** On a page about one person or one place: bigger pins, joined by dotted lines. */
+  lines?: boolean;
 }) {
   const { circle: c, width, height } = props;
   const people: Pin[] = (props.only ?? c.people).flatMap((person) => {
@@ -45,7 +46,6 @@ export function CircleMap(props: {
   const far = (p: Pin) => milesTo(start, p.at) ?? 0;
   const reach = people.some((p) => far(p) <= WALK_MILES) ? WALK_MILES : DRIVE_MILES;
   const near = props.only ? people : people.filter((p) => far(p) <= reach);
-  const away = props.only ? [] : people.filter((p) => !near.includes(p));
   const spot = props.meet === false ? null : (props.meet ?? meetingSpot(c)?.meet.spot ?? null);
   const pins: Pin[] = [
     ...near,
@@ -66,6 +66,8 @@ export function CircleMap(props: {
   );
   // Two people under one roof still get a pin each: the second stands beside the first.
   const stood: { x: number; y: number }[] = [];
+  const flag = pins.find((p) => p.meet);
+  const flagAt = flag && placeOn(lonLat(flag.at), view, width, height);
   const at = new Map<string, { x: number; y: number }>();
   for (const p of [...pins].sort((a, b) => Number(b.id === 'you') - Number(a.id === 'you'))) {
     const spotAt = placeOn(lonLat(p.at), view, width, height);
@@ -73,39 +75,57 @@ export function CircleMap(props: {
       at.set(p.id, spotAt);
       continue;
     }
-    // The spot itself, then just right, left and under it, then further out.
-    const tries = [0, 1, 2, 3].flatMap((far) =>
-      far
-        ? [
-            [far, 0],
-            [-far, 0],
-            [0, far],
-            [0, -far],
-          ].map(([dx, dy]) => ({ x: spotAt.x + dx * 46, y: spotAt.y + dy * 46 }))
-        : [spotAt],
-    );
+    // The spot itself, then the closest free place around it, so nobody lands far from home.
+    const tries = [
+      spotAt,
+      ...[16, 32, 48, 64, 80, 96].flatMap((r) =>
+        Array.from({ length: 12 }, (_, k) => ({
+          x: spotAt.x + r * Math.cos((k * Math.PI) / 6),
+          y: spotAt.y + r * Math.sin((k * Math.PI) / 6),
+        })),
+      ),
+    ];
     const free =
       tries.find(
         (t) =>
           t.x > 30 &&
           t.x < width - 30 &&
-          t.y < height - 50 &&
-          !stood.some((o) => Math.hypot(o.x - t.x, o.y - t.y) < 42),
+          t.y < height - 40 &&
+          t.y > props.top + 30 &&
+          !(flagAt && Math.hypot(flagAt.x - t.x, flagAt.y - 30 - t.y) < 46) &&
+          !stood.some((o) => Math.hypot(o.x - t.x, o.y - t.y) < 48),
       ) ?? spotAt;
     stood.push(free);
     at.set(p.id, free);
   }
-  const edges = edgeSpots(
-    away.map((p) => ({ id: p.id, at: lonLat(p.at) })),
-    view,
-    { width, height: height - 24 },
-    { ...LABEL, top: props.top + 58 },
-    [...at.values()],
-  );
+  // Dotted lines show who the page is about: from you to them, or from every home to one place.
+  const hub = props.lines ? (pins.find((p) => p.meet) ?? pins.find((p) => p.id === 'you')) : null;
   return (
     <View style={{ width, height, overflow: 'hidden' }}>
       <Streets dusk view={view} />
       <MapFade />
+      {!!hub && (
+        <Svg width={width} height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
+          {pins
+            .filter((p) => p !== hub)
+            .map((p) => {
+              const [a, b] = [at.get(hub.id)!, at.get(p.id)!];
+              return (
+                <Line
+                  key={p.id}
+                  x1={a.x}
+                  y1={a.y}
+                  x2={b.x}
+                  y2={b.y}
+                  stroke="#FFFFFF"
+                  strokeWidth={4}
+                  strokeLinecap="round"
+                  strokeDasharray="0.1 11"
+                />
+              );
+            })}
+        </Svg>
+      )}
       {pins.map((p) => {
         const { x, y } = at.get(p.id)!;
         const { person } = p;
@@ -130,7 +150,8 @@ export function CircleMap(props: {
             </View>
           );
         }
-        const size = person ? 48 : 56;
+        const size = props.lines && props.only?.length === 1 ? 68 : person ? 48 : 56;
+        const help = recent(person?.card?.check)?.kind === 'help';
         return (
           <Pressable
             key={p.id}
@@ -140,25 +161,20 @@ export function CircleMap(props: {
             accessibilityLabel={person ? firstName(person.name) : 'Your home'}
             style={{ position: 'absolute', left: x - size / 2, top: y - size / 2 }}
           >
-            <Face person={person} letters={person ? undefined : 'You'} size={size} style={s.pin} />
-          </Pressable>
-        );
-      })}
-      {edges.map((e) => {
-        const p = away.find((x) => x.id === e.id)!;
-        return (
-          <Pressable
-            key={e.id}
-            disabled={!props.onPerson}
-            onPress={() => props.onPerson?.(p.person!)}
-            accessibilityRole="button"
-            accessibilityLabel={`${firstName(p.person!.name)}, ${formatMiles(far(p))} away`}
-            style={[s.edge, { left: e.x, top: e.y }]}
-          >
-            <Face person={p.person} size={36} />
-            <Text maxFontSizeMultiplier={1} numberOfLines={1} style={s.edgeText}>
-              {formatMiles(far(p))}
-            </Text>
+            {help && (
+              <View
+                style={[
+                  s.halo,
+                  { left: -14, top: -14, right: -14, bottom: -14, borderRadius: size },
+                ]}
+              />
+            )}
+            <Face
+              person={person}
+              letters={person ? undefined : 'You'}
+              size={size}
+              style={[s.pin, help && { borderColor: '#FF6B57' }]}
+            />
           </Pressable>
         );
       })}
@@ -176,19 +192,7 @@ const SHADOW = {
 
 const s = StyleSheet.create({
   pin: { borderWidth: 3, borderColor: '#FFFFFF', ...SHADOW },
-  edge: {
-    position: 'absolute',
-    width: LABEL.width,
-    height: LABEL.height,
-    borderRadius: LABEL.height / 2,
-    paddingLeft: 5,
-    gap: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    ...SHADOW,
-  },
-  edgeText: { flex: 1, color: '#0B1A15', fontSize: 16, fontWeight: '800' },
+  halo: { position: 'absolute', backgroundColor: 'rgba(255,90,69,0.32)' },
   meetWrap: { position: 'absolute', width: 140, alignItems: 'center' },
   meet: {
     flexDirection: 'row',

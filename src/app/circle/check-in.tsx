@@ -2,10 +2,9 @@
 // as there is signal.
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
-import { Face, MapPage, Quiet, Says, Title } from '../../components/circle/parts';
+import { Alert, View } from 'react-native';
+import { Big, Face, MapPage, Quiet, Says, Title } from '../../components/circle/parts';
 import { Idea, PlaceDot, PlacePicker } from '../../components/circle/PlacePicker';
-import { AppIcon, IconName, Text } from '../../components/ui';
 import { CheckIn, firstName, meetingSpot, saveCircle, Spot, useCircle } from '../../lib/circle';
 import { syncCircle } from '../../lib/circle-share';
 import { locate } from '../../lib/locate';
@@ -63,7 +62,7 @@ export default function CheckInPage() {
     );
   }
   return (
-    <MapPage footer={<Says strong>This doesn’t call 911.</Says>}>
+    <MapPage middle footer={<Says strong>This doesn’t call 911.</Says>}>
       <Title>Are you OK?</Title>
       <Says>Tap one to tell your trusted circle.</Says>
       <View style={{ gap: 14, marginTop: 10 }}>
@@ -96,45 +95,3 @@ export default function CheckInPage() {
     </MapPage>
   );
 }
-
-function Big(props: {
-  color: string;
-  icon: IconName;
-  title: string;
-  sub?: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={props.onPress}
-      accessibilityRole="button"
-      style={({ pressed }) => [
-        s.big,
-        { backgroundColor: props.color },
-        pressed && { opacity: 0.85 },
-      ]}
-    >
-      <AppIcon name={props.icon} size={32} color="#FFFFFF" />
-      <View style={{ flex: 1 }}>
-        <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '800', lineHeight: 26 }}>
-          {props.title}
-        </Text>
-        {!!props.sub && (
-          <Text style={{ color: '#FFFFFF', fontSize: 16, lineHeight: 22 }}>{props.sub}</Text>
-        )}
-      </View>
-    </Pressable>
-  );
-}
-
-const s = StyleSheet.create({
-  big: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
-    minHeight: 88,
-    borderRadius: 24,
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-  },
-});
