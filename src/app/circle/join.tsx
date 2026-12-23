@@ -284,7 +284,7 @@ function Joined(props: { person: Person; first: boolean }) {
           : miles < 0.03
             ? 'You live in the same place.'
             : miles <= WALK_MILES
-              ? `You live ${formatMiles(miles)} apart, a ${walkWords(miles)}.`
+              ? `You live ${formatMiles(miles)} apart.\nThat’s ${walkWords(miles).replace(/ walk$/, ' on foot')}.`
               : `You live ${formatMiles(miles)} apart. ${farWords(null, at!) ? `${name} is in ${at!.town || at!.label}.` : ''}`
       }
       lit={home ? (at ? 'both' : 'yours') : at ? 'theirs' : 'none'}
