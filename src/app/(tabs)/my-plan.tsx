@@ -320,8 +320,8 @@ export default function Prep() {
       <Rows>
         <Row
           art="calendar"
-          title="One-year plan"
-          sub="What to do, season by season"
+          title="If it all goes down"
+          sub="What to do from hour 1 to year 1"
           onPress={() => router.push('/plan')}
         />
         <Row
