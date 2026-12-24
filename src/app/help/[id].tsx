@@ -27,6 +27,7 @@ import { openPaywall } from '../../lib/paywall';
 import { useTier } from '../../lib/purchases';
 import { DiagramId, DIAGRAMS } from '../../lib/diagrams';
 import { findQuickHelp } from '../../lib/quick-help';
+import { calmCard, readingForRating } from '../../lib/rate';
 import { cardsNamed, readNext } from '../../lib/read-next';
 import { usePicture } from '../../lib/pictures';
 import { stepPicture } from '../../lib/step-pictures';
@@ -83,6 +84,12 @@ export function HelpCard({
   useEffect(() => {
     if (id && findQuickHelp(id)) noteOpened(id);
   }, [id]);
+  // Reading a card counts toward the star rating question (see lib/rate.ts). A locked one doesn't.
+  const readable = !!h && !cardLocked(h.id);
+  useEffect(() => {
+    if (h && readable) return readingForRating(calmCard(h));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, readable]);
   const dark = useDark();
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const aside = useRef<React.ComponentRef<typeof ScrollView>>(null); // the right page, open like a book

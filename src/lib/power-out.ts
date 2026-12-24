@@ -58,6 +58,8 @@ const watch = (f: () => void) => {
   subs.add(f);
   return () => subs.delete(f);
 };
+/** The same, for code that isn't drawing anything. */
+export const outageNow = load;
 /** The blackout going on right now, or null. */
 export const useOutage = () => useSyncExternalStore(watch, load, load);
 
