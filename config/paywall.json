@@ -26,7 +26,8 @@
       "gap": 0,
       "simple": 0,
       "classic": 0,
-      "plan": 1
+      "plan": 1,
+      "camp": 1
     },
     "copy": {
       "a": 1,
@@ -44,45 +45,31 @@
     "title": "Works with no signal",
     "lead": "Maps, guides and tools\nwhen the grid goes down.",
     "lines": [
-      [
-        "All {total} guides",
-        "saved on your phone"
-      ],
-      [
-        "Offline maps",
-        "with walking directions"
-      ],
-      [
-        "First aid steps",
-        "you can do yourself"
-      ]
+      ["All {total} guides", "saved on your phone"],
+      ["Offline maps", "with walking directions"],
+      ["First aid steps", "you can do yourself"]
     ],
     "yearlyNote": "Nothing to pay today.",
     "timeline": [
-      [
-        "Today",
-        "Full access, free"
-      ],
-      [
-        "Day {remind}",
-        "We remind you"
-      ],
-      [
-        "Day {days}",
-        "{yearly} a year starts"
-      ]
+      ["Today", "Full access, free"],
+      ["Day {remind}", "We remind you"],
+      ["Day {days}", "{yearly} a year starts"]
     ],
     "lifetime": "Rather pay once?",
     "cta": "Start {days}-day free trial",
     "under": "Then {yearly} a year. Cancel anytime.",
-    "blocks": [
-      "lines",
-      "plan",
-      "lifetime"
-    ],
+    "blocks": ["lines", "plan", "lifetime"],
     "setup": {
       "title": "Before the next\n{next}",
       "lead": "You’re planning for {goal}.\nHere’s what you’d have."
+    },
+    "camp": {
+      "title": "Take all of it with you",
+      "lines": [
+        ["All {total} guides", "First aid, water, food and shelter"],
+        ["Maps that need no signal", "Save as many as you want"],
+        ["{tools} more tools", "Find your way back, make food last"]
+      ]
     },
     "again": {
       "title": "Good to see you back",
@@ -92,10 +79,7 @@
     "back": {
       "title": "Still want to try it free?",
       "lead": "Get everything for {days} days. If it’s not for you, cancel and pay nothing.",
-      "line": [
-        "All {total} guides",
-        "and unlimited maps"
-      ]
+      "line": ["All {total} guides", "and unlimited maps"]
     },
     "variants": {
       "d": {
