@@ -41,7 +41,7 @@ export function Ration() {
   const share = total ? shareFor(l) : 0;
   const length = (LENGTHS.find((x) => x.days === l.days)?.title ?? `${l.days} days`).toLowerCase();
   const enough = share >= FULL;
-  const low = !enough && share < LOW;
+  const low = total > 0 && !enough && share < LOW;
   const eat = FOODS.filter((f) => l.have[f.id]);
 
   return (
