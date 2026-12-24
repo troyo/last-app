@@ -18,7 +18,7 @@ export default function CircleMore() {
     );
   return (
     <MapPage middle>
-      <Title>More options</Title>
+      <Title>Options</Title>
       <View style={{ gap: 12, marginTop: 14 }}>
         {home && loaded && !mapped && (
           <Big

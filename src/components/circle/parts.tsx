@@ -283,28 +283,31 @@ export function MapFade() {
 
 export const goHome = () => router.dismissTo('/');
 
-/** The way out of the circle, in words. */
-function HomeButton() {
+/** A dark button in words, over the top of the map. */
+function MapButton(props: { label: string; back?: boolean; onPress: () => void }) {
   const t = useCircleTheme();
   return (
     <Pressable
-      onPress={goHome}
+      onPress={props.onPress}
       accessibilityRole="button"
-      accessibilityLabel="Home"
+      accessibilityLabel={props.label}
       hitSlop={10}
       style={({ pressed }) => [
         s.home,
         { backgroundColor: 'rgba(11,26,44,0.78)' },
+        !props.back && { paddingLeft: 18 },
         pressed && { opacity: 0.7 },
       ]}
     >
-      <Ionicons name="chevron-back" size={24} color={t.text} />
+      {props.back && <Ionicons name="chevron-back" size={24} color={t.text} />}
       <Text maxFontSizeMultiplier={1.4} style={{ color: t.text, fontSize: 18, fontWeight: '800' }}>
-        Home
+        {props.label}
       </Text>
     </Pressable>
   );
 }
+/** The way out of the circle. */
+const HomeButton = () => <MapButton back label="Home" onPress={goHome} />;
 
 /** A page about people: the map up top, what it says under it, and the buttons always in sight. */
 export function MapPage(props: Parameters<typeof Page>[0]) {
@@ -321,6 +324,8 @@ function Page(props: {
   footer?: ReactNode;
   /** The back button goes Home and says so. */
   home?: boolean;
+  /** Opens what isn't needed every day, from the top right. */
+  onOptions?: () => void;
   /** A lower map, for a page with rows of faces to fit under it. */
   snug?: boolean;
   /** For a page about one thing: the map takes all the room the words leave. */
@@ -341,8 +346,18 @@ function Page(props: {
   ) : (
     <RoundButton solid icon="chevron-back" label="Back" onPress={goBack} />
   );
+  const options = !!props.onOptions && <MapButton label="Options" onPress={props.onOptions} />;
   const back = (
-    <View style={[s.back, { top: insets.top + 8, left: 16 + insets.left }]}>{button}</View>
+    <View
+      pointerEvents="box-none"
+      style={[
+        s.back,
+        { top: insets.top + 8, left: 16 + insets.left, right: 16 + (book ? 0 : insets.right) },
+      ]}
+    >
+      {button}
+      {options}
+    </View>
   );
   const footer = !!props.footer && (
     <View
@@ -396,6 +411,7 @@ function Page(props: {
             ) : (
               <RoundButton icon="chevron-back" label="Back" onPress={goBack} />
             )}
+            {options}
           </BookPage>
         }
         right={
@@ -574,7 +590,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  back: { position: 'absolute' },
+  back: { position: 'absolute', flexDirection: 'row', justifyContent: 'space-between' },
   home: {
     flexDirection: 'row',
     alignItems: 'center',

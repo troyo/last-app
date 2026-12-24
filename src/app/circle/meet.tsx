@@ -96,10 +96,14 @@ export default function MeetPage() {
           ) : (
             <>
               <Button label="Yes, I’ll meet there" onPress={() => say(true)} />
-              {near.length > 0 && (
-                <Quiet label="Pick another place" onPress={() => setPicking(true)} />
-              )}
-              <Quiet label="No, not for me" onPress={() => say(false)} />
+              <View
+                style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-evenly' }}
+              >
+                {near.length > 0 && (
+                  <Quiet label="Pick another place" onPress={() => setPicking(true)} />
+                )}
+                <Quiet label="No, not for me" onPress={() => say(false)} />
+              </View>
             </>
           )
         }

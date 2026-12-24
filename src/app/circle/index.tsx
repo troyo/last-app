@@ -29,9 +29,7 @@ export default function CirclePage() {
   const c = useCircle();
   const signal = useSignal();
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
-  // The faces need the room more than the choices under the button do.
-  const short = height < 740;
+  const { width } = useWindowDimensions();
   const book = useBook();
   const [busy, setBusy] = useState(false);
   useFocusEffect(useCallback(() => void syncCircle(), []));
@@ -107,6 +105,7 @@ export default function CirclePage() {
   return (
     <MapPage
       home
+      onOptions={home || c.people.length ? () => router.push('/circle/more') : undefined}
       snug={here.length > 0}
       map={
         home || here.length
@@ -125,16 +124,7 @@ export default function CirclePage() {
       footer={
         <>
           <Button label={main.label} disabled={busy} onPress={main.go} />
-          <View style={short ? s.sideBySide : undefined}>
-            {here.length > 0 || (!c.people.length && home) ? (
-              <Quiet label="More options" onPress={() => router.push('/circle/more')} />
-            ) : (
-              main === done && (
-                <Quiet label="Remove someone" onPress={() => router.push('/circle/remove')} />
-              )
-            )}
-            {main !== done && <Quiet label="Go to Home" onPress={goHome} />}
-          </View>
+          {main !== done && <Quiet label="Go to Home" onPress={goHome} />}
         </>
       }
     >
@@ -158,6 +148,5 @@ export default function CirclePage() {
 }
 
 const s = StyleSheet.create({
-  sideBySide: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-evenly' },
   faces: { marginTop: 14, marginHorizontal: -8 },
 });
