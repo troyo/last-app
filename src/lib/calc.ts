@@ -10,7 +10,7 @@ type Calc = { id: CalcId; title: string; short: string; art: Art };
 export const CALCS: Calc[] = [
   { id: 'water', title: 'Water to store', short: 'Water', art: 'jug' },
   { id: 'food', title: 'Food to store', short: 'Food', art: 'cans' },
-  { id: 'bleach', title: 'Make water safe', short: 'Safe water', art: 'nowater' },
+  { id: 'bleach', title: 'Clean water with bleach', short: 'Clean water', art: 'nowater' },
   { id: 'phone', title: 'Keep phones charged', short: 'Phone power', art: 'powerbank' },
   { id: 'fuel', title: 'Cooking fuel', short: 'Cooking fuel', art: 'cook' },
 ];

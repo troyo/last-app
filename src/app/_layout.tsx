@@ -22,6 +22,7 @@ import { hasSeenWelcome } from '../lib/welcome';
 import { hasAgreed } from '../lib/agreement';
 import { askTrackingPermission, startMetaAds } from '../lib/meta-ads';
 import { syncCircle } from '../lib/circle-share';
+import { resumeWalk } from '../lib/trail';
 import { trackScreen, trackWho } from '../lib/analytics';
 import { BookHead, useBook } from '../components/Book';
 import { useTurnOnlyWhenOpen } from '../lib/turn';
@@ -122,10 +123,13 @@ export default function RootLayout() {
     refreshPaywallConfig();
     // Your trusted circle: hear what changed on everyone's phones while there is signal.
     syncCircle(false);
+    // The app was closed in the middle of recording a walk: carry on.
+    resumeWalk();
     const sub = AppState.addEventListener('change', (st) => {
       if (st !== 'active') return;
       checkStore();
       syncCircle(false);
+      resumeWalk();
     });
     return () => sub.remove();
   }, []);
