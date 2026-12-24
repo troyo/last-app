@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useEffect } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { guidePicture, Heading, PhotoRow, Picture } from '../../components/blocks';
 import { SourcesCard } from '../../components/SourcesCard';
@@ -10,6 +11,7 @@ import { cardLocked } from '../../lib/card-tiers';
 import { findHazard } from '../../lib/hazards';
 import { useTier } from '../../lib/purchases';
 import { findQuickHelp } from '../../lib/quick-help';
+import { readingForRating } from '../../lib/rate';
 import { SHOW_ME } from '../../lib/show-me';
 import { useTheme } from '../../lib/theme';
 import { useHop } from '../../lib/way-back';
@@ -24,6 +26,11 @@ export default function HazardScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   useTier(); // redraw when they unlock
   const h = findHazard(id);
+  // Counts toward the star rating question, but never asks here: it may be happening now.
+  const known = !!h;
+  useEffect(() => {
+    if (known) return readingForRating(false);
+  }, [id, known]);
   if (!h) return null;
   const show = SHOW_ME[`hazard-${h.id}`];
 

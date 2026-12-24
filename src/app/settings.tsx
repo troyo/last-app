@@ -4,7 +4,7 @@
 
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ScrollView, Switch, View } from 'react-native';
+import { Platform, ScrollView, Switch, View } from 'react-native';
 import { guidePicture, Heading, PhotoRow, Picture, Row, Rows } from '../components/blocks';
 import { Book, BookPage, useBook } from '../components/Book';
 import { switchNight } from '../components/NightMode';
@@ -15,6 +15,7 @@ import { SUPPORT_FORM_KEY } from '../lib/config';
 import { useLibrary } from '../lib/LibraryContext';
 import { invitesOn } from '../lib/paywall';
 import { getProfile, GOALS } from '../lib/place';
+import { openReviewPage } from '../lib/rate';
 import { TEXT_SCALES, useTextSize } from '../lib/text-scale';
 import { useNight, useTheme } from '../lib/theme';
 import { topicPicture } from '../lib/topic-pictures';
@@ -123,6 +124,14 @@ export default function Settings() {
         {/* Hidden until the form has somewhere to send to. */}
         {!!SUPPORT_FORM_KEY && (
           <Row art="chat" title="Support" sub="Send us a message" onPress={go('/support')} />
+        )}
+        {Platform.OS === 'ios' && (
+          <Row
+            art="starpin"
+            title="Rate Last App"
+            sub="It helps other people find it"
+            onPress={openReviewPage}
+          />
         )}
         <Row art="phone" title="How Last App works" onPress={go('/about')} />
         <Row

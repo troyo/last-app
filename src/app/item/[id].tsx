@@ -11,7 +11,7 @@ import { BookCover, BookHead, useBook, useBookPages, usePaper } from '../../comp
 import { HtmlView, HtmlViewHandle } from '../../components/HtmlView';
 import { findItem, getCatalog, Item } from '../../lib/catalog';
 import { noteGuideClosed, noteGuideOpened } from '../../lib/pack-popup';
-import { noteGuideReadForRating } from '../../lib/rate';
+import { calmTopic, readingForRating } from '../../lib/rate';
 import { trackGuideOpen, trackUse } from '../../lib/analytics';
 import { openPaywall } from '../../lib/paywall';
 import { canOpen, useTier } from '../../lib/purchases';
@@ -38,9 +38,10 @@ export default function ItemScreen() {
     if (!topic || !item) return;
     noteGuideOpened();
     trackGuideOpen(item);
+    const closed = readingForRating(calmTopic(topic) && canOpen(item.tier));
     return () => {
       noteGuideClosed(tierNow.current, { topic });
-      noteGuideReadForRating(topic);
+      closed();
     };
   }, [topic]);
 
