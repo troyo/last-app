@@ -96,6 +96,20 @@ const circle: typeof light = {
   good: '#7BE3B4',
 };
 
+// The campfire paywall's look, by day too: the dark hill its picture fades into.
+const camp: typeof light = {
+  ...dark,
+  solid: '#0C1A17',
+  card: 'rgba(255,255,255,0.08)',
+  sheet: '#17302A',
+  soft: 'rgba(255,255,255,0.14)',
+  text: '#FFFFFF',
+  muted: '#D6E4DE',
+  border: 'rgba(255,255,255,0.30)',
+  accent: '#7BE3B4',
+  accentText: '#04201A',
+};
+
 const NIGHT_FILE = new File(Paths.document, 'night-mode.json');
 let nightOn: boolean | null = null;
 const nightSubs = new Set<() => void>();
@@ -133,17 +147,23 @@ export const useNight = () => useSyncExternalStore(watchNight, isNight, isNight)
 export const CircleLook = createContext(false);
 export const useCircleTheme = () => (useNight() ? night : circle);
 
+/** Puts everything inside it in the campfire paywall's look. */
+export const CampLook = createContext(false);
+
 export function useTheme(): Theme {
   const scheme = useColorScheme();
   const inCircle = useContext(CircleLook);
-  return useNight() ? night : inCircle ? circle : scheme === 'dark' ? dark : light;
+  const inCamp = useContext(CampLook);
+  if (useNight()) return night;
+  return inCircle ? circle : inCamp ? camp : scheme === 'dark' ? dark : light;
 }
 
 /** True when the app is drawing dark: the phone is in dark mode, or night mode is on. */
 export const useDark = () => {
   const scheme = useColorScheme();
   const inCircle = useContext(CircleLook);
-  return useNight() || inCircle || scheme === 'dark';
+  const inCamp = useContext(CampLook);
+  return useNight() || inCircle || inCamp || scheme === 'dark';
 };
 
 // The soft circles behind icons, re-tuned for dark mode: a deep tint with a bright drawing.

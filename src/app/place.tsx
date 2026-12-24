@@ -406,8 +406,8 @@ export default function Place() {
 
               {step === 'goal' && (
                 <>
-                  <Text style={sceneType.title}>How long are you prepping for?</Text>
-                  <Text style={sceneType.lead}>You can change this answer later if needed.</Text>
+                  <Text style={sceneType.title}>How long do you want to be ready for?</Text>
+                  <Text style={sceneType.lead}>Pick one or skip. Change it anytime.</Text>
                   {(Object.keys(GOALS) as Goal[]).map((k) => (
                     <SceneOption
                       key={k}
@@ -415,18 +415,9 @@ export default function Place() {
                       title={GOALS[k].title}
                       sub={GOALS[k].blurb}
                       on={goal === k}
-                      onPress={() => setGoal(k)}
+                      onPress={() => setGoal(goal === k ? undefined : k)}
                     />
                   ))}
-                  <SceneButton
-                    label="Not sure yet"
-                    kind="quiet"
-                    onPress={() => {
-                      // Everyone starts with a few days: the base the longer lists build on.
-                      setGoal('3-days');
-                      go('home');
-                    }}
-                  />
                 </>
               )}
 
@@ -464,7 +455,14 @@ export default function Place() {
               )}
               {step === 'risks' && <SceneButton label="Looks right" onPress={() => go('goal')} />}
               {step === 'goal' && (
-                <SceneButton label="Next" onPress={() => go('home')} disabled={!goal} />
+                <SceneButton
+                  label={goal ? 'Next' : 'Not sure, skip this'}
+                  onPress={() => {
+                    // Skipping starts everyone with a few days: the base the longer lists build on.
+                    if (!goal) setGoal('3-days');
+                    go('home');
+                  }}
+                />
               )}
               {step === 'home' && <SceneButton label="Make it fit my home" onPress={done} />}
             </View>
