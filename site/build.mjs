@@ -706,6 +706,87 @@ function tipHtml(line) {
 const talksOfCard = (t) => !!TIP_WEB[t] || /the “[^”]+” card|the card “/.test(t);
 const linked = (t) => (talksOfCard(t) ? tipHtml(t) : esc(t));
 const plain = (t) => (talksOfCard(t) ? tipHtml(t).replace(/<a [^>]*>(.*?)<\/a>/g, '“$1”').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&') : t);
+// ---------- printable checklists ----------
+// PDFs (src/pdf, drawn by make-pdf.mjs) with the same words as the page and a code that opens the app.
+// lists.json is what make-pdf.mjs draws from. If a list changes after its PDF was drawn, the build says so.
+// A list can name `turn`, the group that starts page two. Without it the whole list goes on one page.
+// Links are no use on paper. One that stands on its own after a sentence is dropped; one inside a sentence keeps its words.
+const onPaper = (t) => t.replace(/([.!?]) <a href[^>]*>[^<]*<\/a>\.?/g, '$1').replace(/<[^>]+>/g, '');
+const asPrinted = (blocks) => blocks.map((b) => [b.h, b.items.map((t) => onPaper(Array.isArray(t) ? t[0] : t)), b.kind]);
+const printSrc = (src) => [...new Set(src.map((x) => x.by))];
+const PAPER_NOTE = 'If you can reach 911 or a doctor, do that first. This sheet is for when help can’t come. General info, not medical advice.';
+const cardSteps = (id, h) => [h, byId[id].steps.map(plain), 'steps'];
+const PRINT = Object.fromEntries([
+  ['72-hour-kit-checklist', { title: '72-hour kit checklist', sub: 'What to have at home for the first 3 days. Amounts are for one person.', url: listUrl(LISTS[0]), src: printSrc(EXTRAS['list:3-days'].src), groups: LISTS[0].groups.map((g) => [g.title, g.items.map((i) => i.text)]) }],
+  ...PREP_PAGES.filter((g) => g.pdf).map((g) => [g.pdf, { title: g.name, sub: g.sub, url: prepUrl(g), src: printSrc(g.src.map((k) => PREP_SRC[k])), groups: asPrinted(g.blocks.filter((b) => b.kind === 'check' || b.print)) }]),
+  ['storm-damage-cleanup-checklist', (() => {
+    const x = TOPIC_EXTRAS['storm-cleanup'];
+    const cards = CARDS.filter((c) => topicOf(c) === 'storm-cleanup');
+    // On paper, what to wear goes on the first page, before any work starts.
+    const wear = x.blocks.find((b) => b.h === 'What to wear');
+    const blocks = [x.blocks[0], wear, ...x.blocks.slice(1).filter((b) => b !== wear)];
+    return { title: 'Storm damage cleanup checklist', sub: 'The safe order: check for danger, take photos, stop the rain, then dry the house.', url: '/guides/storm-cleanup/', turn: 3,
+      src: printSrc(mergeSrc(x.src, ...cards.map((c) => d.sourcesFor(c.id)))),
+      groups: [...asPrinted(blocks), ['Step-by-step guides on trylastapp.com', cards.map(h1Of), 'plain']] };
+  })()],
+  ['grid-down-checklist', (() => {
+    const g = GRID_PAGES.find((p) => p.slug === 'checklist');
+    return { title: 'Grid-down checklist', sub: 'Before, first hour, first day and first week of a long blackout', url: `${GRID_HUB}${g.slug}/`, src: printSrc(g.src.map((k) => GRID_SRC[k])),
+      groups: [['The numbers to remember', g.nums.map(([n, t]) => `${n}${/^of /.test(t) ? '' : ':'} ${t}`), 'plain'], ...asPrinted(g.blocks)] };
+  })()],
+  ['first-aid-quick-reference', (() => {
+    const path_ = d.SKILL_PATHS.find((p) => p.id === 'medicine');
+    const ids = ['bleeding', 'cpr', 'choking', 'burn', 'drowning'];
+    return { title: 'First aid quick reference', sub: 'The first steps for five emergencies, in plain words', note: PAPER_NOTE, url: FIRST_AID_URL, turn: 5, src: printSrc(mergeSrc(...ids.map((id) => d.sourcesFor(id)))),
+      groups: [cardSteps('bleeding', 'Bad bleeding'), cardSteps('cpr', 'Not breathing: CPR'), cardSteps('choking', 'Choking'), cardSteps('burn', 'Burns'), cardSteps('drowning', 'Someone is drowning'),
+        ['What not to do', ['bleeding', 'burn', 'drowning'].flatMap((id) => byId[id].dont.map((t) => `${{ bleeding: 'Bleeding', burn: 'Burns', drowning: 'Drowning' }[id]}: ${lc(t)}`)), 'dont'],
+        ['Do whatever it takes to reach help if', ['bleeding', 'choking', 'burn', 'drowning'].flatMap((id) => byId[id].danger.map((t) => `${{ bleeding: 'Bleeding', choking: 'Choking', burn: 'Burns', drowning: 'Drowning' }[id]}: ${lc(plain(t)).replace(/^bleeding (?=will)/, '')}`)), 'plain'],
+        ['What to have on hand', PATH_EXTRAS.medicine.have],
+        ['Learn first aid in this order', path_.steps.filter((k) => byId[k.card]).map((k) => h1Of(byId[k.card])), 'steps']] };
+  })()],
+  ['household-paper-backup-sheet', (() => {
+    const c = byId['paper-backup'];
+    // Blank lines to write on: [heading, note, columns, rows]. The headings follow the guide's own steps.
+    return { title: 'Household paper backup sheet', sub: 'Fill it in by hand. Use it when your phone, your bank or the internet is down.', url: cardUrl(c), src: printSrc(d.sourcesFor(c.id)), turn: 3,
+      groups: [
+        ['Money', [['Bank or card', 'Phone number printed on it']], 'fill', 5],
+        ['People', [['Name (family, neighbor, school, one person far away)', 'Phone number']], 'fill', 6],
+        ['Health', [['Doctor, pharmacy, or medicine', 'Phone number, or how much you take']], 'fill', 7],
+        ['Home', [['Company', 'Phone number', 'Account number']], 'fill', 4, ['Power', 'Water', 'Phone', 'Insurance']],
+        ['Bills that get paid by themselves', [['Bill', 'Day it’s due', 'Another way to pay it']], 'fill', 5],
+        ['Pay', [['Who to ask at work if your pay doesn’t come', 'Phone number']], 'fill', 1],
+        ['Places to meet', [['Near home', 'Farther away']], 'fill', 1],
+        ['Put these with this sheet', ['The newest statement from each bank, loan and savings account', 'Cash, in a zip bag', 'Copies of your IDs', 'A map of your area']],
+        ['Keep it safe', c.dont.map(plain), 'dont'],
+      ] };
+  })()],
+]);
+const PDF_PAGES = (name) => (PRINT[name].turn ? 'two-page' : 'one-page');
+{
+  const dir = path.join(here, 'src/pdf');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'lists.json'), JSON.stringify(PRINT, null, 1) + '\n');
+  const made = fs.existsSync(path.join(dir, 'made.json')) ? JSON.parse(fs.readFileSync(path.join(dir, 'made.json'), 'utf8')) : {};
+  fs.mkdirSync(path.join(dist, 'pdf'), { recursive: true });
+  for (const [name, list] of Object.entries(PRINT)) {
+    const file = path.join(dir, `${name}.pdf`);
+    if (!fs.existsSync(file)) { console.warn(`No PDF for ${name}. Run: node make-pdf.mjs, then build again.`); continue; }
+    if (made[name]?.print !== crypto.createHash('md5').update(JSON.stringify(list)).digest('hex')) console.warn(`The ${name} list changed after its PDF was made. Run: node make-pdf.mjs, then build again.`);
+    fs.copyFileSync(file, path.join(dist, 'pdf', `${name}.pdf`));
+  }
+}
+// `label` is what people search for ("3 day survival kit checklist"), when that is not the sheet's own title.
+const printBlock = (name, label) => {
+  if (!PRINT[name]) throw new Error(`No printable list called ${name}`);
+  return `<p class="print-it"><a href="/pdf/${name}.pdf" data-pdf="${name}">${PRINTER}<span><b>${esc(label || PRINT[name].title)} (PDF)</b><small>Free ${PDF_PAGES(name)} sheet to print</small></span></a></p>`;
+};
+// How long food keeps with no power. The food checker and the power outage guide show the same table.
+const FOOD_TABLE = `<div class="block"><h2>How long food lasts with no power</h2><p class="lead">With the doors kept shut.</p>
+      <div class="amounts-wrap"><table class="amounts words"><thead><tr><th scope="col">Where</th><th scope="col">Safe for</th><th scope="col">After that</th></tr></thead>
+      <tbody><tr><th scope="row">Fridge</th><td>About 4 hours</td><td>Throw out meat, fish, milk, soft cheese, eggs and leftovers</td></tr><tr><th scope="row">Freezer, full</th><td>About 2 days</td><td>Keep only what still has ice crystals or feels fridge-cold</td></tr><tr><th scope="row">Freezer, half full</th><td>About 1 day</td><td>Keep only what still has ice crystals or feels fridge-cold</td></tr></tbody></table></div></div>`;
+// The sheet that goes with a guide.
+const GUIDE_PDF = { power: ['power-outage-checklist'], 'paper-backup': ['household-paper-backup-sheet', 'Paper backup sheet to fill in'] };
+
 // Guides where a cheery "in 8 simple steps" title would read wrong.
 const QUIET_TITLE = new Set(['death', 'elders', 'birth']);
 // Guides that pair with a calculator get a link to it right after the steps.
@@ -768,11 +849,13 @@ function guidePage(c) {
       ${med ? `<p class="note">If you can reach 911 or a doctor, do that first. This page is written for when help can’t come. General info, not medical advice.</p>` : ''}
       ${introBlock(x)}
       <div class="answer"><h2>The short answer</h2><p>${esc(answer)}</p></div>
+      ${GUIDE_PDF[c.id] ? printBlock(...GUIDE_PDF[c.id]) : ''}
       ${haveBlock(x)}
       <div class="block"><h2>${med ? 'Do this now' : 'Step by step'}</h2>
         <ol class="steps tl">${c.steps.slice(0, shown).map((s, i) => `<li id="step-${i + 1}"><div class="st">${stepText(titles[i], s)}</div>${pics[i] && i < picsShown ? `<img src="${pics[i].src}" alt="${esc(pics[i].alt || `Step ${i + 1}: ${s}`)}" width="1080" height="780" loading="${i < 1 ? 'eager' : 'lazy'}">` : ''}</li>`).join('')}</ol>
         ${moreLine(hidden, 'steps')}
       </div>
+      ${c.id === 'power' ? FOOD_TABLE : ''}
       ${toolBlock(c)}
       ${c.danger?.length ? `<div class="block"><h2>Danger signs</h2><p class="lead">This is beyond home care. Do whatever it takes to reach help.</p><ul class="danger">${c.danger.map((s) => `<li>${linked(s)}</li>`).join('')}</ul></div>` : ''}
       ${c.dont?.length ? `<div class="block"><h2>What not to do</h2><ul class="dont">${c.dont.map((s) => `<li>${tipHtml(s)}</li>`).join('')}</ul></div>` : ''}
@@ -786,7 +869,7 @@ function guidePage(c) {
       ${faqBlock(x)}
       ${nextStep && byId[nextStep.card] ? `<div class="block"><h2>Read next</h2><p class="lead">${esc(nextStep.why)}</p><div class="rows">${cardRow(byId[nextStep.card])}${row(path_.icon, path_.hue, `Skill path: ${path_.title}`, path_.goal, skillUrl(path_))}</div></div>` : ''}
       ${relBlock('Related guides', related_, 'People who need this guide often need these next.')}
-      <div class="block"><h2>More ${esc(lc(topic.title))} guides</h2><div class="rows">${near.map(cardRow).join('')}</div><a class="more-link" href="/guides/${topic.id}/">All ${esc(lc(topic.title))} guides</a></div>
+      <div class="block"><h2>More ${esc(lc(topic.title))} guides</h2><div class="rows">${near.map(cardRow).join('')}</div><a class="more-link" href="/guides/${topic.id}/">${topic.id === 'first-aid' ? `First aid guide: all ${sameTopic.length} emergencies` : `All ${esc(lc(topic.title))} guides`}</a></div>
       ${sourcesBlock(src, 'This guide follows published guidance from:')}
     </article>
     <div class="side">${appCard(hasShow(c) ? 'Last App shows these steps as big pictures and reads them out loud. No signal needed.' : 'Last App saves this guide and thousands more on your iPhone. No signal needed.', getIt)}${compareLink}</div>
@@ -838,6 +921,7 @@ CARDS.forEach(guidePage);
 // {card-id} inside a line becomes that guide's address.
 const hubLink = (html) => html.replace(/\{([a-z0-9-]+)\}/g, (all, id) => { if (!byId[id]) throw new Error(`extras.mjs links to a guide that does not exist: ${id}`); return cardUrl(byId[id]); });
 const hubBlock = (b) => `<div class="block"><h2>${esc(b.h)}</h2>${b.lead ? `<p class="lead">${hubLink(b.lead)}</p>` : ''}${b.kind === 'steps' ? `<ol class="steps gd">${b.items.map((t) => `<li>${hubLink(t)}</li>`).join('')}</ol>` : `<ul class="${b.kind === 'dont' ? 'dont gd' : 'check'}">${b.items.map((t) => `<li>${hubLink(t)}</li>`).join('')}</ul>`}</div>`;
+const HUB_PDF = { 'storm-cleanup': 'storm-damage-cleanup-checklist', 'first-aid': 'first-aid-quick-reference' };
 for (const t of TOPICS) {
   const list = CARDS.filter((c) => topicOf(c) === t.id);
   // First aid: this page also carries the "learn it in order" path that used to be a page of its own.
@@ -857,6 +941,7 @@ for (const t of TOPICS) {
       ${byline(src)}
       ${t.id === 'first-aid' ? `<p class="note" style="margin-top:22px">If you can reach 911 or a doctor, do that first. These guides are written for when help can’t come. General info, not medical advice.</p>` : ''}
       ${introBlock(x)}
+      ${HUB_PDF[t.id] ? printBlock(HUB_PDF[t.id]) : ''}
       ${(x?.blocks || []).map(hubBlock).join('')}
       ${medPath ? `<div class="block" id="learn-in-order" style="margin-top:26px"><h2>Learn first aid in this order</h2><p class="lead">${esc(medPath.goal.replace(/^You can/, 'By the end you can'))} Start with the ones that can be over in minutes.</p><ol class="steps">${medSteps.map((k) => `<li><a href="${cardUrl(byId[k.card])}">${esc(h1Of(byId[k.card]))}</a><br><span style="font-weight:500">${esc(k.why)}</span></li>`).join('')}</ol></div>${haveBlock(PATH_EXTRAS.medicine).replace('The steps below still work with what is in most homes.', 'Start anyway. Most of these guides work with what is in most homes.')}` : ''}
       </div>
@@ -885,6 +970,7 @@ page({
 });
 
 // ---------- disasters ----------
+const HAZ_PDF = { winter: ['winter-storm-checklist', 'Winter storm prep checklist'], hurricane: ['hurricane-kit-checklist'] };
 for (const h of d.HAZARDS) {
   const m = HAZ[h.id];
   const url = hazUrl(h);
@@ -903,6 +989,7 @@ for (const h of d.HAZARDS) {
     <div class="cols"><article>
       ${introBlock(HAZARD_EXTRAS[h.id])}
       <div class="answer"><h2>The short answer</h2><p>${esc(`Before: ${h.before[0]} During: ${h.during[0]} After: ${h.after[0]}`)}</p></div>
+      ${HAZ_PDF[h.id] ? printBlock(...HAZ_PDF[h.id]) : ''}
       ${sec(`How to prepare for ${m.a}`, 'Do these on a calm day.', h.before, 'check')}
       ${sec(`What to do during ${m.a}`, 'What to do right now.', h.during)}
       ${picBlock}
@@ -910,7 +997,7 @@ for (const h of d.HAZARDS) {
       ${sec('What not to do', 'These are the mistakes that hurt people.', h.dont, 'dont')}
       ${lockBox([`This ${lc(h.title)} plan saved on your phone, so it opens with no signal`, 'A prep list sized for your household and your area', 'Offline maps with walking directions, plus an arrow to the closest hospital', `${CARDS.length} built-in guides for power, water and first aid`], 'lock', 'There’s more for this in Last App')}
       ${faqBlock(HAZARD_EXTRAS[h.id])}
-      <div class="block"><h2>Guides you may need</h2><div class="rows">${['power', 'store-water', 'water', 'food-cold', 'bleeding', 'wound'].map((id) => cardRow(byId[id])).join('')}${row(LISTS[1].icon, LISTS[1].hue, LIST['2-weeks'].h1, LISTS[1].blurb, listUrl(LISTS[1]))}</div></div>
+      <div class="block"><h2>Guides you may need</h2><div class="rows">${['power', 'store-water', 'water', 'food-cold', 'bleeding', 'wound'].map((id) => cardRow(byId[id])).join('')}${LISTS.slice(0, 2).map((l) => row(l.icon, l.hue, LIST[l.id].h1, l.blurb, listUrl(l))).join('')}</div></div>
       ${relBlock('Work it out, and what comes after', HAZ_MORE[h.id])}
       <div class="block"><h2>Other disasters</h2><div class="rows">${d.HAZARDS.filter((x) => x.id !== h.id).map((x) => row(x.icon, x.hue, x.title, x.blurb, hazUrl(x))).join('')}</div></div>
       ${sourcesBlock(src, 'Official guidance to read alongside this page:')}
@@ -931,33 +1018,11 @@ page({
     <div style="height:60px"></div></div>`,
 });
 
-// ---------- printable checklists ----------
-// One-page PDFs (src/pdf, drawn by make-pdf.mjs) with the same items as the page and a code that opens the app.
-// lists.json is what make-pdf.mjs draws from. If a list changes after its PDF was drawn, the build says so.
-const onPaper = (t) => t.replace(/ <a href[^>]*>[^<]*<\/a>\.?/g, '').replace(/<[^>]+>/g, ''); // links are no use on paper
-const PRINT = Object.fromEntries([
-  ['72-hour-kit-checklist', { title: '72-hour kit checklist', sub: 'What to have at home for the first 3 days. Amounts are for one person.', url: listUrl(LISTS[0]), groups: LISTS[0].groups.map((g) => [g.title, g.items.map((i) => i.text)]) }],
-  ...PREP_PAGES.filter((g) => g.pdf).map((g) => [g.pdf, { title: g.name, sub: g.sub, url: prepUrl(g), groups: g.blocks.filter((b) => b.kind === 'check' || b.print).map((b) => [b.h, b.items.map((t) => onPaper(Array.isArray(t) ? t[0] : t)), b.kind]) }]),
-]);
-{
-  const dir = path.join(here, 'src/pdf');
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, 'lists.json'), JSON.stringify(PRINT, null, 1) + '\n');
-  const made = fs.existsSync(path.join(dir, 'made.json')) ? JSON.parse(fs.readFileSync(path.join(dir, 'made.json'), 'utf8')) : {};
-  fs.mkdirSync(path.join(dist, 'pdf'), { recursive: true });
-  for (const [name, list] of Object.entries(PRINT)) {
-    const file = path.join(dir, `${name}.pdf`);
-    if (!fs.existsSync(file)) { console.warn(`No PDF for ${name}. Run: node make-pdf.mjs, then build again.`); continue; }
-    if (made[name] !== crypto.createHash('md5').update(JSON.stringify(list)).digest('hex')) console.warn(`The ${name} list changed after its PDF was made. Run: node make-pdf.mjs, then build again.`);
-    fs.copyFileSync(file, path.join(dist, 'pdf', `${name}.pdf`));
-  }
-}
-const printBlock = (name) => {
-  if (!PRINT[name]) throw new Error(`No printable list called ${name}`);
-  return `<p class="print-it"><a href="/pdf/${name}.pdf" data-pdf="${name}">${PRINTER}<span><b>Print this checklist</b><small>Free one-page PDF</small></span></a></p>`;
-};
-
 // ---------- prep lists ----------
+// The 3-day kit by household. Worked out from the list's own per-person amounts: 1 gallon a day (1.5 in hot weather, as in the water
+// calculator), 3 meals a day, and one light and one blanket each.
+const KIT_ROWS = [['Water', (p) => `${p * 3} gallons`], ['Water in hot weather', (p) => `${p * 4.5} gallons`], ['No-cook meals, at 3 a day', (p) => `${p * 9}`], ['Flashlights', (p) => `${p}`], ['Blankets or sleeping bags', (p) => `${p}`]];
+const KIT_TABLE = `<h3 class="table-h">3-day amounts for 1, 2 and 4 people</h3><div class="amounts-wrap soft"><table class="amounts soft"><thead><tr><th scope="col">For 3 days</th>${[1, 2, 4].map((p) => `<th scope="col">${p === 1 ? '1 person' : `${p} people`}</th>`).join('')}</tr></thead><tbody>${KIT_ROWS.map(([t, f]) => `<tr><th scope="row">${t}</th>${[1, 2, 4].map((p) => `<td>${f(p)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="lead">More people, pets or days? Use the <a href="/tools/water-storage-calculator/">water storage calculator</a>.</p>`;
 for (const l of LISTS) {
   const m = LIST[l.id];
   const url = listUrl(l);
@@ -972,8 +1037,8 @@ for (const l of LISTS) {
     <div class="cols"><article>
       ${introBlock(x)}
       <div class="answer"><h2>The short answer</h2><p>${esc(`Start with ${l.groups[0].items.slice(0, 3).map((i) => lc(i.text)).join('; ')}. Then work down the list a little at a time.`)}</p></div>
-      ${l.id === '3-days' ? printBlock('72-hour-kit-checklist') : ''}
-      ${l.groups.map((g, gi) => { const keep = g.items.length; return `<div class="block"><h2>${esc(g.title)}</h2>${g.note ? `<p class="lead">${esc(g.note)}</p>` : ''}<ul class="check">${g.items.slice(0, keep).map((i) => `<li>${esc(i.text)}${i.why ? `<small>${esc(i.why)}</small>` : ''}</li>`).join('')}</ul>${moreLine(g.items.length - keep, 'items')}</div>`; }).join('')}
+      ${l.id === '3-days' ? printBlock('72-hour-kit-checklist', '3-day survival kit checklist') : ''}
+      ${l.groups.map((g, gi) => { const keep = g.items.length; return `<div class="block"><h2>${esc(g.title)}</h2>${g.note ? `<p class="lead">${esc(g.note)}</p>` : ''}<ul class="check">${g.items.slice(0, keep).map((i) => `<li>${esc(i.text)}${i.why ? `<small>${esc(i.why)}</small>` : ''}</li>`).join('')}</ul>${moreLine(g.items.length - keep, 'items')}${l.id === '3-days' && gi === 0 ? KIT_TABLE : ''}</div>`; }).join('')}
       ${lockBox(['Amounts worked out for the number of people in your home', 'Extra items for the disasters where you live', 'Tick things off as you pack, saved on your phone', 'The whole list on your phone, with no signal needed'], 'lock', 'There’s more for this list in Last App')}
       ${faqBlock(x)}
       ${relBlock('Work out your amounts', LIST_TOOLS[l.id], 'Free calculators that size this list for your household.')}
@@ -1049,7 +1114,7 @@ const prepLinks = []; // links to other pages on this site, checked once every p
       <div class="cols"><article>
         <p class="intro">${esc(g.intro)}</p>
         <div class="answer"><h2>The short answer</h2><p>${esc(g.answer)}</p></div>
-        ${g.pdf ? printBlock(g.pdf) : ''}
+        ${g.pdf ? printBlock(g.pdf, g.pdfLabel) : ''}
         ${blocks.slice(0, cut).map(blockOf).join('')}
         ${inlineApp(...(g.inline || ['Keep this list when the signal is gone', 'Last App saves its checklists, guides and your maps on your iPhone, so they open with no power, no Wi-Fi and no cell service.']))}
         ${blocks.slice(cut).map(blockOf).join('')}
@@ -1089,6 +1154,7 @@ for (const s of d.SITUATIONS) {
     <div class="cols"><article>
       ${hurt || cards.some((c) => MEDICAL.has(c.id)) ? MED_NOTE : ''}
       ${introBlock(x)}
+      ${hurt ? printBlock('first-aid-quick-reference') : s.id === 'power' ? printBlock('power-outage-checklist') : ''}
       ${s.first?.length ? `<div class="block" style="margin-top:8px"><h2>Do these first</h2><ol class="steps">${s.first.map((t) => `<li>${esc(t)}</li>`).join('')}</ol></div>` : ''}
       <div class="block"><h2>${hurt ? 'What is wrong?' : 'Then open these, in order'}</h2><div class="rows">${links.map(linkRow).join('')}</div></div>
       ${inlineApp('One tap from your home screen', `Last App opens “${s.title}” from its first screen and walks you through it, with no signal needed.`)}
@@ -1206,9 +1272,7 @@ page({
       <div class="flds">${num('r-hours', 'Hours without power', 3, 0, 500)}${sel('r-door', 'Fridge door', [[1, 'Kept shut', 1], [0, 'Opened a lot']])}${sel('r-full', 'Freezer', [[48, 'Full', 1], [24, 'About half full']])}</div>
       <div class="result" aria-live="polite"><div id="r-fridge"></div><div id="r-freezer" style="margin-top:14px"></div></div>
     </form>`,
-    extra: `<div class="block"><h2>How long food lasts with no power</h2><p class="lead">With the doors kept shut.</p>
-      <div class="amounts-wrap"><table class="amounts words"><thead><tr><th scope="col">Where</th><th scope="col">Safe for</th><th scope="col">After that</th></tr></thead>
-      <tbody><tr><th scope="row">Fridge</th><td>About 4 hours</td><td>Throw out meat, fish, milk, soft cheese, eggs and leftovers</td></tr><tr><th scope="row">Freezer, full</th><td>About 2 days</td><td>Keep only what still has ice crystals or feels fridge-cold</td></tr><tr><th scope="row">Freezer, half full</th><td>About 1 day</td><td>Keep only what still has ice crystals or feels fridge-cold</td></tr></tbody></table></div></div>`,
+    extra: FOOD_TABLE,
     how: `<p class="lead">A fridge keeps food safe for about 4 hours with the door shut. A full freezer holds for about 2 days and a half-full one for about 1 day, if the door stays shut. These are the standard food safety numbers for a power outage.</p><p class="lead">Never taste food to check it. Food can make you sick and still smell and taste fine. When in doubt, throw it out.</p>`,
     faq: [
       ['How long is food good in the fridge without power?', 'About 4 hours with the door shut. After that, throw out meat, fish, milk, soft cheese, eggs and leftovers unless you moved them onto ice.'],
@@ -1253,7 +1317,7 @@ page({
     url: '/about/', title: 'About Last App: the offline survival guide | Last App', priority: 0.6,
     desc: 'Last App is an offline survival guide for iPhone, made by a small independent team. What it is, who it is for, and how the guides are written.',
     trail: [['Home', '/'], ['About', '/about/']],
-    body: `<div class="wrap"><div class="hub-head"><h1>About Last App</h1><p>Last App is an offline survival guide for iPhone. It is the calm friend in your pocket for the day the power, the phones and the shops are all down.</p></div>
+    body: `<div class="wrap"><div class="hub-head"><h1>About Last App</h1><p>Last App: Prepper’s Survival is an offline survival guide app for iPhone. It is made for the day the power, the phones and the shops are all down.</p></div>
       <div class="prose">
       <h2>Why we made it</h2><p>Almost everything we know how to do now lives on the internet. In a hurricane, a blackout or an ice storm, the internet is the first thing to go. We wanted one app that keeps the things that matter on your phone, where no outage can take them away: first aid, disaster plans, prep lists, maps and thousands of how-to guides.</p>
       <h2>Who it is for</h2><p>Ordinary families, not experts. Every guide is written so that anyone in the house can follow it on a bad night, with short steps, plain words and a picture for each step shown.</p>
@@ -1367,11 +1431,11 @@ page({
     url: BEST_URL, title: `Best Offline Survival Apps for Preppers (${YEAR}) | Last App`, priority: 0.9,
     desc: bestDesc,
     trail: [['Home', '/'], ['Best survival apps', BEST_URL]],
-    body: `<div class="wrap"><div class="head"><h1>The best offline survival apps for preppers</h1><p class="when">Most survival apps stop working when the signal does. Here is what is worth keeping on your phone, compared side by side, and a 2-minute test you can run on any app.</p>${byline(bestSrc)}</div>
+    body: `<div class="wrap"><div class="head"><h1>Survival apps that work offline, compared</h1><p class="when">Most survival apps stop working when the signal does. Here is what is worth keeping on your phone, compared side by side, and a 2-minute test you can run on any app.</p>${byline(bestSrc)}</div>
     <div class="cols"><article>
       <p class="intro">We make Last App, so we are not neutral, and you should know that up front. We have tried to be fair: the table below says where other apps do better, and where Last App is not the right pick. Everything we say about other apps comes from their own App Store listings.</p>
       <div class="answer"><h2>The short answer</h2><p>Keep one survival app that works fully offline, such as Last App, for first aid, disaster plans, prep lists and maps. Add the free FEMA app for alerts while the network is up. Back both up with a printed first aid guide, a paper map and a weather radio.</p></div>
-      <div class="block"><h2>Our picks</h2><ol class="steps picks">${PICKS.map(([what, name, why, u]) => `<li><span class="pick-what">${esc(what)}</span><br>${u ? `<a href="${u}"${u.startsWith('http') && !u.includes('id' + APP_ID) ? ' rel="noopener nofollow"' : ' data-cta="best"'}>${esc(name)}</a>` : esc(name)}<br><span style="font-weight:500">${esc(why)}</span></li>`).join('')}</ol></div>
+      <div class="block"><h2>Our picks</h2><ol class="steps picks">${PICKS.map(([what, name, why, u]) => `<li><span class="pick-what">${esc(what)}</span><br>${u ? `<a href="${u}"${u.includes('id' + APP_ID) ? ' data-cta="best"' : u.includes('apps.apple.com') ? ' rel="noopener nofollow"' : ' rel="noopener"'}>${esc(name)}</a>` : esc(name)}<br><span style="font-weight:500">${esc(why)}</span></li>`).join('')}</ol></div>
       <div class="block"><h2>Survival apps compared</h2><p class="lead">What each one does when the power and the phones are down.<span class="swipe-hint"> Swipe the table sideways to see them all.</span></p>
         <div class="compare-wrap"${TABLE_A11Y}><table class="compare"><thead><tr><th scope="col"><span class="sr">Feature</span></th>${COLS.map((c, i) => `<th scope="col"${i === 0 ? ' class="ours"' : ''}>${esc(c)}</th>`).join('')}</tr></thead>
         <tbody>${TABLE.map(([k, ...v]) => `<tr><th scope="row">${esc(k)}</th>${v.map((x, i) => `<td${i === 0 ? ' class="ours"' : ''}>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
@@ -1390,7 +1454,7 @@ page({
     </article><div class="side">${appCard('Try it in Airplane Mode. Last App keeps working with no signal at all.')}</div></div></div>`,
     lds: [
       faqLd({ faq: chooseFaq }),
-      { '@context': 'https://schema.org', '@type': 'Article', headline: `The best offline survival apps for preppers (${YEAR})`, description: bestDesc, dateModified: TODAY, mainEntityOfPage: `${SITE}${BEST_URL}`, author: { '@type': 'Organization', name: 'Last App', url: SITE }, publisher: { '@type': 'Organization', name: 'Last App', description: WHAT, url: SITE }, citation: bestSrc.map((x) => ({ '@type': 'CreativeWork', name: `${x.by}: ${x.title}`, url: x.url })) },
+      { '@context': 'https://schema.org', '@type': 'Article', headline: `Survival apps that work offline, compared (${YEAR})`, description: bestDesc, dateModified: TODAY, mainEntityOfPage: `${SITE}${BEST_URL}`, author: { '@type': 'Organization', name: 'Last App', url: SITE }, publisher: { '@type': 'Organization', name: 'Last App', description: WHAT, url: SITE }, citation: bestSrc.map((x) => ({ '@type': 'CreativeWork', name: `${x.by}: ${x.title}`, url: x.url })) },
     ],
   });
   // ---- Offline AI survival apps ----
@@ -1588,6 +1652,7 @@ const gridRows = (except) => GRID_PAGES.filter((g) => g.slug !== except).map(gri
         ${g.med ? MED_NOTE : ''}
         <p class="intro">${esc(g.intro)}</p>
         <div class="answer"><h2>The short answer</h2><p>${esc(g.answer)}</p></div>
+        ${g.slug === 'checklist' ? printBlock('grid-down-checklist') : ''}
         ${g.blocks.slice(0, 2).map(blockOf).join('')}
         ${inlineApp('Keep this when the internet is gone', 'Last App saves its guides and your maps on your iPhone, so they open with no power, no Wi-Fi and no cell service.')}
         ${g.blocks.slice(2).map(blockOf).join('')}
@@ -1787,8 +1852,8 @@ const home = `${head({
   ${photoHTML()}
   ${topbar()}
   <div class="hero-in" role="region" aria-label="Introduction"><div class="hero-text">
-    <h1 aria-label="Are you prepared for whatever comes next?"><span class="ask" aria-hidden="true">Are you prepared for</span><span class="line" aria-hidden="true"><span class="swap" data-words='${esc(JSON.stringify(WORDS))}'>${WORDS[0]}</span>?</span></h1>
-    <p class="lede">Last App is an offline survival guide app for iPhone. First aid, disaster plans and how-to guides that work with no power and no signal.</p>
+    <p class="big-ask"><span class="sr">Are you prepared for whatever comes next?</span><span class="ask" aria-hidden="true">Are you prepared for</span><span class="line" aria-hidden="true"><span class="swap" data-words='${esc(JSON.stringify(WORDS))}'>${WORDS[0]}</span>?</span></p>
+    <div class="lede"><h1>Last App is an offline survival guide app for iPhone.</h1> <p>First aid, disaster plans and how-to guides that work with no power and no signal.</p></div>
     <div class="cta-row">${scanBadge('hero')}<span class="fine">Free to download.</span></div>
     <a class="duo-note" href="${DUO_URL}">Made for iPhone Duo: it opens like a book</a>
     <button class="scroll-cue" type="button" aria-label="Scroll down to read more"><span>Scroll</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.3 9.3a1 1 0 0 1 1.4 0l5.3 5.3 5.3-5.3a1 1 0 1 1 1.4 1.4l-6 6a1 1 0 0 1-1.4 0l-6-6a1 1 0 0 1 0-1.4z"/></svg></button>
@@ -1885,7 +1950,7 @@ write('404.html', `${head({ title: 'Page not found | Last App', desc: 'That page
 write('robots.txt', `User-agent: *\nAllow: /\n\n# AI assistants and AI search are welcome to read and cite these guides.\nUser-agent: GPTBot\nAllow: /\nUser-agent: OAI-SearchBot\nAllow: /\nUser-agent: ChatGPT-User\nAllow: /\nUser-agent: ClaudeBot\nAllow: /\nUser-agent: Claude-SearchBot\nAllow: /\nUser-agent: PerplexityBot\nAllow: /\nUser-agent: Perplexity-User\nAllow: /\nUser-agent: Claude-User\nAllow: /\nUser-agent: Applebot-Extended\nAllow: /\nUser-agent: DuckAssistBot\nAllow: /\nUser-agent: MistralAI-User\nAllow: /\nUser-agent: Meta-ExternalAgent\nAllow: /\nUser-agent: Amazonbot\nAllow: /\nUser-agent: Google-Extended\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `<url><loc>${SITE}${p.url}</loc><lastmod>${pageDates[p.url === '/' ? 'index.html' : p.url.replace(/^\//, '') + 'index.html']?.day || BUILD_DAY}</lastmod><priority>${p.priority.toFixed(1)}</priority></url>`).join('\n')}\n</urlset>\n`);
 const sect = (name, test) => `## ${name}\n\n${pages.filter((p) => test(p.url)).map((p) => `- [${p.title.replace(' | Last App', '')}](${SITE}${p.url}): ${clip(p.desc, 220)}`).join('\n')}\n`;
-write('llms.txt', `# Last App
+write('llms.txt', `# Last App: Prepper's Survival
 
 > ${WHAT.replace('’', "'")} The offline maps give walking directions, a built-in compass and an arrow to the closest US hospital, shelter, fire or police station work with no signal, and the full library holds up to ${LIB} how-to guides. Free to start, with the essential guides and one saved offline map. The optional Last App Unlimited Plan unlocks the full library. No account, no ads. Download: ${APP}
 
@@ -1901,6 +1966,10 @@ Key facts:
 ${sect('First aid and survival guides', (u) => u.startsWith('/guides/'))}
 ${sect('Disaster guides', (u) => u.startsWith('/disasters/'))}
 ${sect('Prep lists and plans', (u) => u.startsWith('/prep/'))}
+## Printable checklists (PDF)
+
+${Object.entries(PRINT).map(([name, l]) => `- [${l.title} (PDF)](${SITE}/pdf/${name}.pdf): ${dot(l.sub)} Same facts as ${SITE}${l.url}`).join('\n')}
+
 ${sect('Situations and skill paths', (u) => u.startsWith('/help/') || u.startsWith('/skills/'))}
 ${sect('Grid down, cyberattack and no internet', (u) => u.startsWith(GRID_HUB))}
 ${sect('Choosing an app, calculators and reference', (u) => ['/best-offline-survival-app/', '/offline-survival-manual/', '/offline-ai-survival-app/', '/best-offline-map-app-for-emergencies/', '/apps-to-download-before-a-hurricane/', DUO_URL, '/glossary/', '/sources/', '/how-we-write/'].includes(u) || u.startsWith('/tools/'))}

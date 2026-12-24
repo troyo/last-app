@@ -35,66 +35,90 @@ export const RELATED = {
   'money-gone': ['lock-accounts', 'grid:how-to-prepare-for-a-cyberattack', 'no-cards'],
   'lock-accounts': ['grid:how-to-prepare-for-a-cyberattack', 'paper-backup', 'money-gone'],
   'paper-backup': ['cyber-ready', 'grid:checklist', 'lock-accounts'],
-  'no-cards': ['grid:what-to-do-if-banks-and-atms-go-down', 'ration', 'cyberattack', 'store-water'],
+  'no-cards': ['grid:what-to-do-if-banks-and-atms-go-down', 'ration', 'cyberattack', 'store-water', 'fuel', 'bike-care'],
   'gas-smell': ['co-poison', 'cook', 'warm', 'haz:earthquake'],
   'tree-line': ['elec-safe', 'chainsaw', 'cpr', 'topic:storm-cleanup'],
   'well-flood': ['water', 'well', 'mold', 'haz:flood', 'tool:water'],
   bleeding: ['app:tourniquet', 'wound', 'cpr', 'broken-bone', 'sit:hurt', 'skill:medicine'],
-  cpr: ['choking', 'drowning', 'bleeding', 'sit:hurt', 'skill:medicine'],
+  cpr: ['choking', 'drowning', 'bleeding', 'sit:hurt', 'skill:medicine', 'topic:first-aid', 'stroke'],
   choking: ['cpr', 'allergy', 'baby-care', 'sit:hurt'],
   drowning: ['cpr', 'cold', 'camp-stream', 'haz:flood'],
   burn: ['wound', 'fire', 'cook', 'sit:hurt'],
-  'broken-bone': ['bleeding', 'wound', 'snake-bite', 'sit:hurt'],
+  'broken-bone': ['bleeding', 'wound', 'snake-bite', 'sit:hurt', 'app:tourniquet'],
   heat: ['cool', 'dehydration', 'haz:heat', 'sit:temp'],
   cold: ['warm', 'camp-sleep', 'fire', 'haz:winter', 'sit:temp'],
   'snake-bite': ['cpr', 'broken-bone', 'wound', 'allergy', 'camp-ticks', 'topic:camping'],
   seizure: ['cpr', 'heat', 'sit:hurt'],
   dehydration: ['water', 'sick', 'heat', 'germs', 'tool:water'],
-  wound: ['bleeding', 'burn', 'germs', 'sick', 'skill:medicine'],
-  allergy: ['cpr', 'choking', 'snake-bite', 'camp-ticks'],
+  wound: ['bleeding', 'burn', 'germs', 'sick', 'skill:medicine', 'app:tourniquet'],
+  allergy: ['cpr', 'choking', 'snake-bite', 'camp-ticks', 'asthma'],
   sick: ['dehydration', 'germs', 'remedies', 'pandemic'],
   // water
   water: ['find-water', 'store-water', 'dehydration', 'tool:water', 'skill:water', 'sit:water'],
   'find-water': ['water', 'store-water', 'well', 'tool:water', 'sit:water'],
-  'store-water': ['water', 'find-water', 'toilet', 'list:3-days', 'haz:hurricane', 'sit:water'],
-  toilet: ['store-water', 'latrine', 'germs', 'sit:water', 'grid:what-to-do-if-the-power-grid-goes-down'],
+  'store-water': ['water', 'find-water', 'toilet', 'list:3-days', 'haz:hurricane', 'sit:water', 'sit:storm'],
+  toilet: ['store-water', 'latrine', 'germs', 'sit:water', 'grid:what-to-do-if-the-power-grid-goes-down', 'camp-toilet'],
   // power outage
-  power: ['food-cold', 'light', 'phone', 'generator', 'grid:what-to-do-if-the-power-grid-goes-down', 'sit:power'],
-  'food-cold': ['power', 'cook', 'keep-food', 'ration', 'haz:hurricane'],
-  light: ['power', 'flashlight', 'phone', 'elec-safe'],
-  warm: ['cold', 'fire', 'firewood', 'haz:winter', 'sit:temp'],
+  power: ['food-cold', 'light', 'phone', 'generator', 'grid:what-to-do-if-the-power-grid-goes-down', 'sit:power', 'grid:what-to-do-when-cell-service-is-down', 'tree-line'],
+  'food-cold': ['power', 'cook', 'keep-food', 'ration', 'haz:hurricane', 'insulin'],
+  light: ['power', 'flashlight', 'phone', 'elec-safe', 'battery-test', 'wire-join'],
+  warm: ['cold', 'fire', 'firewood', 'haz:winter', 'sit:temp', 'camp-sleep'],
   cool: ['heat', 'dehydration', 'haz:heat', 'sit:temp'],
   cook: ['food-cold', 'fire', 'burn', 'generator'],
-  phone: ['app:storm', 'car-charge', 'solar-phone', 'radio-listen', 'grid:what-to-do-when-cell-service-is-down'],
+  phone: ['app:storm', 'car-charge', 'solar-phone', 'radio-listen', 'grid:what-to-do-when-cell-service-is-down', 'inverter', 'battery-test'],
   generator: ['prep:what-size-generator-do-i-need', 'prep:generator-for-power-outage', 'elec-safe', 'power', 'fuel', 'food-cold', 'topic:storm-cleanup'],
   'elec-safe': ['generator', 'power', 'chainsaw', 'topic:storm-cleanup'],
   'radio-listen': ['walkie', 'phone', 'grid:what-to-do-if-the-internet-goes-down', 'grid:what-to-do-when-cell-service-is-down'],
   // food
   ration: ['prep:mre-guide', 'keep-food', 'food-cold', 'forage', 'list:3-months', 'list:1-year', 'skill:food'],
   'keep-food': ['prep:mre-shelf-life', 'ration', 'meat', 'food-cold', 'tool:food', 'list:1-year'],
-  forage: ['trap', 'ration', 'water', 'skill:food'],
-  trap: ['forage', 'meat', 'fire', 'skill:food'],
+  forage: ['trap', 'ration', 'water', 'skill:food', 'camp-animals'],
+  trap: ['forage', 'meat', 'fire', 'skill:food', 'camp-animals'],
   // outdoors
   fire: ['cook', 'warm', 'burn', 'firewood', 'skill:fire'],
-  shelter: ['fire', 'cold', 'lost', 'camp-site', 'skill:shelter'],
-  lost: ['app:maps', 'signal', 'find-way', 'shelter', 'camp-plan', 'cold'],
+  shelter: ['fire', 'cold', 'lost', 'camp-site', 'skill:shelter', 'camp-long'],
+  lost: ['app:maps', 'signal', 'find-way', 'shelter', 'camp-plan', 'cold', 'camp-start'],
   signal: ['lost', 'find-way', 'walkie', 'camp-plan'],
-  'find-way': ['app:maps', 'lost', 'signal', 'camp-plan', 'skill:shelter'],
+  'find-way': ['app:maps', 'lost', 'signal', 'camp-plan', 'skill:shelter', 'camp-start'],
+  // vehicles: only the jump-start guide and the hub were in Google in December 2026, so the rest get links from there and from
+  // the pages a driver would come from.
+  'jump-start': ['car-battery', 'car-no-start', 'battery-test', 'car-layup', 'inverter', 'overheat', 'car-stuck'],
+  'car-no-start': ['jump-start', 'car-battery', 'battery-test', 'car-check'],
+  'car-battery': ['jump-start', 'battery-test', 'car-layup', 'car-charge'],
+  'car-check': ['flat-tire', 'overheat', 'car-battery', 'sit:leave'],
+  'flat-tire': ['car-check', 'car-stuck', 'bike-flat', 'sit:leave'],
+  fuel: ['siphon', 'generator', 'car-layup', 'grid:what-to-do-if-banks-and-atms-go-down'],
+  // power and batteries
+  'solar-phone': ['solar-12v', 'car-charge', 'battery-test', 'phone'],
+  'car-charge': ['inverter', 'solar-phone', 'car-battery', 'phone'],
+  // rebuild and long-term
+  mend: ['bike-flat', 'bike-care', 'wire-join', 'cloth'],
+  latrine: ['camp-toilet', 'toilet', 'germs', 'well'],
+  meeting: ['morale', 'watch', 'camp-long'],
+  // big emergencies
+  nuclear: ['fallout-clean', 'radio-listen', 'store-water', 'grid:what-to-do-when-cell-service-is-down'],
+  // camping
+  'camp-food': ['camp-animals', 'camp-site', 'camp-start', 'trap'],
+  'camp-plan': ['camp-start', 'camp-pack', 'camp-site', 'lost'],
+  'camp-pack': ['camp-start', 'camp-feet', 'camp-sleep', 'camp-site'],
+  'camp-lightning': ['camp-site', 'camp-sleep', 'camp-start', 'elec-safe'],
   // storm cleanup
-  chainsaw: ['bleeding', 'elec-safe', 'roof-tarp', 'haz:hurricane', 'haz:tornado'],
-  'roof-tarp': ['mold', 'chainsaw', 'broken-bone', 'haz:hurricane', 'haz:tornado'],
-  mold: ['roof-tarp', 'generator', 'water', 'wound', 'haz:flood', 'haz:hurricane'],
+  chainsaw: ['bleeding', 'elec-safe', 'roof-tarp', 'haz:hurricane', 'haz:tornado', 'app:tourniquet', 'fuel', 'siphon', 'sit:storm'],
+  'roof-tarp': ['mold', 'chainsaw', 'broken-bone', 'haz:hurricane', 'haz:tornado', 'sit:storm'],
+  mold: ['roof-tarp', 'generator', 'water', 'wound', 'haz:flood', 'haz:hurricane', 'well-flood'],
 };
 
 /** Topic pages: where else to go. Shown as "Related pages" on /guides/<topic>/. */
 export const TOPIC_SEE = {
+  rebuild: ['bike-care', 'solar-12v', 'wire-join', 'topic:long-term-survival'],
+  vehicles: ['sit:leave', 'prep:bug-out-bag-list', 'topic:power-radio', 'haz:winter'],
   'first-aid': ['app:tourniquet', 'sit:hurt', 'list:3-days', 'prep:emergency-preparedness-checklist', 'topic:camping'],
   'outdoor-survival': ['app:manual', 'topic:camping', 'skill:water', 'skill:fire', 'skill:shelter', 'tool:water'],
   camping: ['app:maps', 'topic:outdoor-survival', 'topic:first-aid', 'skill:shelter'],
-  'power-outage': ['prep:power-outage-checklist', 'prep:generator-for-power-outage', 'prep:what-size-generator-do-i-need', 'grid:', 'grid:checklist', 'grid:what-to-do-if-the-internet-goes-down', 'sit:power', 'tool:fridge', 'tool:water', 'haz:winter'],
+  'power-outage': ['prep:power-outage-checklist', 'prep:generator-for-power-outage', 'prep:what-size-generator-do-i-need', 'grid:', 'grid:checklist', 'grid:what-to-do-if-the-internet-goes-down', 'sit:power', 'tool:fridge', 'tool:water', 'haz:winter', 'grid:what-to-do-when-cell-service-is-down'],
   'storm-cleanup': ['haz:hurricane', 'haz:tornado', 'haz:flood', 'generator', 'elec-safe', 'food-cold', 'water', 'wound', 'sit:storm'],
   'power-radio': ['app:ai', 'topic:power-outage', 'grid:', 'grid:what-to-do-when-cell-service-is-down'],
-  'long-term-survival': ['app:manual', 'list:1-year', 'tool:food', 'skill:food', 'topic:rebuild'],
+  'long-term-survival': ['app:manual', 'list:1-year', 'tool:food', 'skill:food', 'topic:rebuild', 'birth', 'morale', 'solar-12v', 'bike-care'],
 };
 
 /** Skill paths: guides in the same subject that are not steps on the path. */
@@ -106,18 +130,18 @@ export const PATH_MORE = {
 
 /** Disaster pages: the calculators and clean-up pages that go with each one. */
 export const HAZ_MORE = {
-  hurricane: ['prep:hurricane-kit-checklist', 'app:storm', 'prep:bug-out-bag-list', 'prep:generator-for-power-outage', 'tool:water', 'tool:fridge', 'topic:storm-cleanup', 'generator', 'grid:what-to-do-if-the-power-grid-goes-down'],
-  tornado: ['app:storm', 'topic:storm-cleanup', 'chainsaw', 'roof-tarp', 'tool:water'],
-  earthquake: ['tool:water', 'broken-bone', 'find-water'],
-  wildfire: ['app:maps', 'prep:bug-out-bag-list', 'burn', 'tool:water', 'pets'],
-  flood: ['prep:bug-out-bag-list', 'topic:storm-cleanup', 'mold', 'tool:water', 'tool:fridge'],
-  winter: ['prep:winter-storm-checklist', 'app:storm', 'prep:generator-for-power-outage', 'cold', 'warm', 'tool:fridge', 'generator', 'grid:what-to-do-if-the-power-grid-goes-down'],
-  heat: ['heat', 'cool', 'dehydration', 'tool:water'],
+  hurricane: ['prep:hurricane-kit-checklist', 'app:storm', 'prep:bug-out-bag-list', 'prep:generator-for-power-outage', 'tool:water', 'tool:fridge', 'topic:storm-cleanup', 'generator', 'grid:what-to-do-if-the-power-grid-goes-down', 'sit:storm', 'grid:what-to-do-when-cell-service-is-down', 'fuel'],
+  tornado: ['app:storm', 'topic:storm-cleanup', 'chainsaw', 'roof-tarp', 'tool:water', 'sit:storm', 'tree-line'],
+  earthquake: ['tool:water', 'broken-bone', 'find-water', 'gas-smell', 'grid:what-to-do-when-cell-service-is-down'],
+  wildfire: ['app:maps', 'prep:bug-out-bag-list', 'burn', 'tool:water', 'pets', 'car-check', 'flat-tire', 'eye-injury'],
+  flood: ['prep:bug-out-bag-list', 'topic:storm-cleanup', 'mold', 'tool:water', 'tool:fridge', 'sit:storm', 'car-water', 'well-flood'],
+  winter: ['prep:winter-storm-checklist', 'app:storm', 'prep:generator-for-power-outage', 'cold', 'warm', 'tool:fridge', 'generator', 'grid:what-to-do-if-the-power-grid-goes-down', 'sit:storm', 'car-stuck', 'car-battery'],
+  heat: ['heat', 'cool', 'dehydration', 'tool:water', 'overheat', 'insulin'],
 };
 
 /** Prep lists and "what's happening" pages: the calculator that sizes the job. */
 export const LIST_TOOLS = { '3-days': ['tool:water', 'prep:bug-out-bag-list', 'prep:hurricane-kit-checklist', 'prep:winter-storm-checklist', 'prep:mre-guide'], '2-weeks': ['tool:water', 'tool:food', 'prep:mre-guide', 'prep:what-size-generator-do-i-need'], '3-months': ['tool:food', 'tool:water'], '1-year': ['tool:food', 'tool:water'] };
-export const SIT_TOOLS = { water: ['tool:water'], storm: ['prep:hurricane-kit-checklist', 'prep:winter-storm-checklist', 'app:storm', 'tool:water', 'tool:fridge', 'topic:storm-cleanup'], power: ['prep:power-outage-checklist', 'tool:fridge', 'grid:what-to-do-if-the-power-grid-goes-down'], leave: ['app:maps', 'prep:bug-out-bag-list'] };
+export const SIT_TOOLS = { hurt: ['app:tourniquet', 'topic:first-aid'], water: ['tool:water'], storm: ['prep:hurricane-kit-checklist', 'prep:winter-storm-checklist', 'app:storm', 'tool:water', 'tool:fridge', 'topic:storm-cleanup'], power: ['prep:power-outage-checklist', 'tool:fridge', 'grid:what-to-do-if-the-power-grid-goes-down', 'grid:what-to-do-when-cell-service-is-down', 'solar-12v'], leave: ['app:maps', 'prep:bug-out-bag-list', 'car-check', 'flat-tire', 'fuel', 'bike-care'] };
 
 // Questions people type into Google about each first-aid guide. Only the question is written here.
 // The answer is always the guide's own words: its first steps, its "what not to do" list and its
