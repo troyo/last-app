@@ -51,6 +51,9 @@ export function trackScreen(path: string) {
   send((a) => logScreenView(a, { screen_name: cut(path), screen_class: cut(path) }));
 }
 
+/** The screen in view now, for things that must not pop up just anywhere. */
+export const currentScreen = () => lastScreen;
+
 /** A downloaded guide was opened. */
 export function trackGuideOpen(guide: {
   id: string;

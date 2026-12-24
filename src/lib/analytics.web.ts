@@ -1,7 +1,11 @@
 // Web preview only: nothing is measured in the browser preview. Same shape as analytics.ts.
 import type { Use } from './analytics-events';
 
-export function trackScreen(_path: string) {}
+let lastScreen = '';
+export function trackScreen(path: string) {
+  if (path) lastScreen = path;
+}
+export const currentScreen = () => lastScreen;
 export function trackGuideOpen(_guide: {
   id: string;
   title: string;

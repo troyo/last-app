@@ -34,6 +34,7 @@ export type Use = {
   power_out: { status: 'started' | 'ended' };
   /** Night mode or a text size was changed. */
   setting_change: { setting: 'night_mode' | 'text_size' | 'guide_text_size'; choice: string };
-  /** We asked iPhone to show its rating question (Apple decides if it appears). */
-  rating_prompt: { status: 'asked' };
+  /** We asked iPhone to show its rating question (Apple decides if it appears), or "Rate Last
+   * App" was tapped in Settings. Never the rating: Apple doesn't tell us. */
+  rating_prompt: { status: 'asked' | 'button' };
 };
