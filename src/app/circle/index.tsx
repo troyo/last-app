@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBook } from '../../components/Book';
 import { CircleMap } from '../../components/circle/CircleMap';
 import { Faces } from '../../components/circle/Faces';
-import { MapPage, Quiet, Says, Title } from '../../components/circle/parts';
+import { goHome, MapPage, Quiet, Says, Title } from '../../components/circle/parts';
 import { Button } from '../../components/ui';
 import {
   byDistance,
@@ -29,7 +29,9 @@ export default function CirclePage() {
   const c = useCircle();
   const signal = useSignal();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  // The faces need the room more than the choices under the button do.
+  const short = height < 740;
   const book = useBook();
   const [busy, setBusy] = useState(false);
   useFocusEffect(useCallback(() => void syncCircle(), []));
@@ -61,7 +63,9 @@ export default function CirclePage() {
       Alert.alert('No internet right now', 'They’re saved. Try again when you’re online.');
   };
   const addMore = () => router.push('/circle/start?at=people');
-  // The button is whatever comes next: people first, then a place to meet the ones close by.
+  // The button is whatever comes next: people first, then a place to meet the ones close by. With
+  // nothing left to do it goes Home, so nobody has to find the small button up top to get out.
+  const done = { label: 'Go to Home', go: goHome };
   const spot = () => router.push('/circle/meet');
   const main = here.length
     ? offer
@@ -70,7 +74,7 @@ export default function CirclePage() {
         ? { label: 'See our meeting spot', go: spot }
         : walkable(c).length
           ? { label: 'Pick a meeting spot', go: spot }
-          : { label: 'Add someone', go: addMore }
+          : done
     : fresh.length
       ? {
           label: busy
@@ -80,7 +84,9 @@ export default function CirclePage() {
         }
       : c.people.length && !home
         ? { label: 'Add my home', go: () => router.push('/circle/start?at=home') }
-        : { label: 'Add someone', go: addMore };
+        : c.people.length
+          ? done
+          : { label: 'Add someone', go: addMore };
   // One line, about whatever matters most right now.
   const line = !c.people.length
     ? 'Add friends and family,\nso you can find each other.'
@@ -119,13 +125,16 @@ export default function CirclePage() {
       footer={
         <>
           <Button label={main.label} disabled={busy} onPress={main.go} />
-          {here.length > 0 || (!c.people.length && home) ? (
-            <Quiet label="More options" onPress={() => router.push('/circle/more')} />
-          ) : (
-            c.people.length > 0 && (
-              <Quiet label="Remove someone" onPress={() => router.push('/circle/remove')} />
-            )
-          )}
+          <View style={short ? s.sideBySide : undefined}>
+            {here.length > 0 || (!c.people.length && home) ? (
+              <Quiet label="More options" onPress={() => router.push('/circle/more')} />
+            ) : (
+              main === done && (
+                <Quiet label="Remove someone" onPress={() => router.push('/circle/remove')} />
+              )
+            )}
+            {main !== done && <Quiet label="Go to Home" onPress={goHome} />}
+          </View>
         </>
       }
     >
@@ -149,5 +158,6 @@ export default function CirclePage() {
 }
 
 const s = StyleSheet.create({
+  sideBySide: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-evenly' },
   faces: { marginTop: 14, marginHorizontal: -8 },
 });
