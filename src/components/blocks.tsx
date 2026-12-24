@@ -348,6 +348,8 @@ export function PhotoRow(props: {
   title: string;
   sub?: string;
   onPress: () => void;
+  /** For a row on its own: the words are never cut, and it may be a little taller. */
+  whole?: boolean;
   /** Green outline, for something waiting for you. */
   strong?: boolean;
   /** Puts an X where the arrow was, for a row someone can clear away. */
@@ -380,7 +382,7 @@ export function PhotoRow(props: {
         </Text>
         {!!props.sub && !tight && (
           <Text
-            numberOfLines={long ? 1 : 2}
+            numberOfLines={props.whole ? undefined : long ? 1 : 2}
             style={{ color: t.muted, fontSize: 15, lineHeight: 20 }}
           >
             {props.sub}

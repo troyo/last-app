@@ -318,6 +318,7 @@ export default function Home() {
             picture={guidePicture(todayCard.id)}
             title={todayCard.title}
             sub={today.step.why}
+            whole
             onPress={() => router.push(`/help/${todayCard.id}`)}
           />
         </View>

@@ -3,7 +3,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Href, router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import type { Art } from '../lib/art';
 import { PATH_PICTURE } from '../lib/path-picture';
 import { usePicture } from '../lib/pictures';
@@ -59,17 +59,18 @@ export function Needs(props: { ask: ReactNode }) {
 }
 
 const TOOLS: [Art, string, Href][] = [
-  ['torch', 'Light', '/tools/light'],
   ['sos', 'SOS', '/tools/sos'],
-  ['compass', 'Compass', '/tools/compass'],
+  ['where', 'Where am I', '/tools/where'],
+  ['starpin', 'Mark a spot', '/tools/mark'],
   ['tools', 'All tools', '/tools'],
 ];
 
 /** The tools people reach for most, in one slim box. */
 export function ToolRow() {
   const t = useTheme();
-  // Four across; with bigger text (Settings) two, so no name is cut.
-  const width = useTextScale() > 1.2 ? '50%' : '25%';
+  // Four across; with bigger text (Settings) or a very small phone two, so no name is cut.
+  const narrow = useWindowDimensions().width < 350;
+  const big = useTextScale() > 1.2 || narrow;
   return (
     <Card style={s.box}>
       {TOOLS.map(([art, title, href]) => (
@@ -80,7 +81,8 @@ export function ToolRow() {
           accessibilityLabel={title}
           style={({ pressed }) => [
             s.item,
-            { width },
+            // Longer names get more of the row, so all four stay the same size.
+            big ? { width: '50%' } : { flexGrow: 1 },
             pressed && { opacity: 0.6, transform: [{ scale: 0.96 }] },
           ]}
         >

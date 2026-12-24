@@ -55,6 +55,7 @@ export type PaywallSource =
   | 'topic'
   | 'guide'
   | 'map'
+  | 'tools'
   | 'popup'
   | 'packs'
   | 'more'

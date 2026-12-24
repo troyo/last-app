@@ -65,6 +65,7 @@ import {
 import { GOALS, getProfile } from '../lib/place';
 import { loadWelcomeArt } from '../lib/welcome-art';
 import { useTheme } from '../lib/theme';
+import { PAID_TOOLS } from '../lib/tools';
 import { whatPackAdds } from '../lib/upgrade';
 
 const TERMS_URL = 'https://trylastapp.com/terms/';
@@ -498,17 +499,19 @@ export default function Paywall() {
           ? `Free keeps one map. Unlimited keeps${short ? ' ' : '\n'}home, work and family.`
           : guide
             ? guide.title
-            : moment === 'plan'
-              ? text.setup.lead
-              : lean
-                ? text.lead
-                : offer === 'setup'
-                  ? setupLead(profile?.goal)
-                  : offer === 'gap'
-                    ? 'Save the rest while you still have internet. Once the power is out, you can’t download.'
-                    : offer === 'simple'
-                      ? `All ${total.toLocaleString()} guides and unlimited offline maps, saved on your phone.`
-                      : copy.lead}
+            : source === 'tools'
+              ? `All ${total.toLocaleString()} guides, unlimited offline maps and ${PAID_TOOLS.length} more tools.`
+              : moment === 'plan'
+                ? text.setup.lead
+                : lean
+                  ? text.lead
+                  : offer === 'setup'
+                    ? setupLead(profile?.goal)
+                    : offer === 'gap'
+                      ? 'Save the rest while you still have internet. Once the power is out, you can’t download.'
+                      : offer === 'simple'
+                        ? `All ${total.toLocaleString()} guides and unlimited offline maps, saved on your phone.`
+                        : copy.lead}
       </Text>
     </>
   );
