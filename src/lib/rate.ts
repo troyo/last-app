@@ -1,11 +1,10 @@
 // Asks for a star rating with Apple's own pop-up (tap the stars, done, never leaves the app).
 //
-// Apple's rule (guideline 5.6.3, and it got 1.0.6 rejected): never ask on first launch or during
-// setup. People must have used the app enough to know whether they like it. So:
+// Apple's rule (guideline 5.6.3, and it got 1.0.6 rejected): never ask during setup.
 //
-// - It comes as early as that allows (Troy): the first guide someone finishes once setup is an
-//   hour behind them, so in practice the second time they use the app. Downloaded guides,
-//   built-in cards and disaster guides all count, if open long enough to have been read.
+// - It comes when someone closes their first guide (Troy, 2026-12-23: go by use, not by time).
+//   Downloaded guides, built-in cards and disaster guides all count. Apple advises against
+//   asking on a first launch, which this can be: if App Review objects, raise FIRST_READS.
 // - It shows on a quiet page a moment after a guide is closed. Never after first aid or anything
 //   someone may be living through right now, never while the power is out, and never on top of
 //   one of our own pop-ups. When the moment is wrong nothing is used up: the next one gets a try.
@@ -17,7 +16,6 @@
 // want its pop-up tied to a button.
 import * as StoreReview from 'expo-store-review';
 import { AppState, Linking } from 'react-native';
-import { agreedAt } from './agreement';
 import { currentScreen, trackUse } from './analytics';
 import { File, Paths } from './fs';
 import { lastPackPopupAt } from './pack-popup';
@@ -29,15 +27,13 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** Reads before the first ask, and before each later one. */
 export const FIRST_READS = 1;
 export const MORE_READS = 3;
-/** How long after setup before we may ask, so it's never part of someone's first look around. */
-export const AFTER_SETUP_MS = 60 * 60 * 1000;
 /** Days between asks, and how many in a year (Apple's own limit). */
 export const GAP_DAYS = 14;
 export const MAX_A_YEAR = 3;
 // Old versions asked during setup, before anyone could have an opinion. Those get a shorter wait.
 const SETUP_GAP_DAYS = 7;
-// Open for less than this and it was a peek, not a read.
-const READ_MS = 10 * 1000;
+// Open for less than this and it was a wrong tap.
+const READ_MS = 3 * 1000;
 // Never right on top of one of our own pop-ups.
 const AFTER_POPUP_MS = 60 * 1000;
 // Long enough for the page to settle and for someone to move on to the next thing.
@@ -51,6 +47,8 @@ const QUIET_CARDS = new Set(
     'tree-line car-stuck camp-animals camp-feet camp-lightning camp-ticks'
   ).split(' '),
 );
+// First aid cards have no group. Neither do these everyday ones, which are fine.
+const CALM_CARDS = new Set(['fire', 'water', 'find-water', 'shelter', 'signal']);
 // The pages people browse from. Anywhere else (Emergency, a map, the plans page) we stay out.
 const CALM_PAGES =
   /^\/($|(search|my-plan|prep|plan|cards|topic|skills|checklist|calc|tools)(\/|$))/;
@@ -119,20 +117,17 @@ function save(): boolean {
 }
 
 /** Whether this person has used the app enough, and long enough since the last ask. */
-export function readyToAsk(st: State, now: number, setupAt: number): boolean {
+export function readyToAsk(st: State, now: number): boolean {
   if (st.guides < (st.asks.length ? MORE_READS : FIRST_READS)) return false;
-  if (now - setupAt < AFTER_SETUP_MS) return false;
   if (st.setupAskAt && now - st.setupAskAt < SETUP_GAP_DAYS * DAY_MS) return false;
   const year = st.asks.filter((at) => now - at < 365 * DAY_MS);
   if (year.length >= MAX_A_YEAR) return false;
   return year.every((at) => now - at >= GAP_DAYS * DAY_MS);
 }
 
-// The terms are accepted during setup. No date saved: count from the first read instead.
-const setupTime = (st: State) => Date.parse(agreedAt()) || st.firstAt;
-
 /** Whether a built-in card is about something people read calmly, ahead of time. */
 export function calmCard(card: Pick<QuickHelp, 'id' | 'group'>): boolean {
+  if (CALM_CARDS.has(card.id)) return true;
   return !!card.group && card.group !== 'crisis' && !QUIET_CARDS.has(card.id);
 }
 export const calmTopic = (topic: string) => !QUIET_TOPICS.has(topic);
@@ -154,7 +149,7 @@ export function readingForRating(calm: boolean): () => void {
     const st = load(now);
     st.guides += 1;
     save();
-    if (calm && readyToAsk(st, now, setupTime(st))) setTimeout(ask, PAUSE_MS);
+    if (calm && readyToAsk(st, now)) setTimeout(ask, PAUSE_MS);
   };
 }
 
@@ -170,7 +165,7 @@ async function ask() {
     if (wrongMoment() || !(await StoreReview.isAvailableAsync()) || wrongMoment()) return;
     const now = Date.now();
     const st = load(now);
-    if (!readyToAsk(st, now, setupTime(st))) return;
+    if (!readyToAsk(st, now)) return;
     noteAsked(st, now);
     // Couldn't remember it, so don't risk asking again and again.
     if (!save()) return;
