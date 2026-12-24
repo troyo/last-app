@@ -3,20 +3,21 @@
 // Apple's rule (guideline 5.6.3, and it got 1.0.6 rejected): never ask on first launch or during
 // setup. People must have used the app enough to know whether they like it. So:
 //
-// - It waits for 3 finished reads: downloaded guides, built-in cards and disaster guides all
-//   count, but only when the page was open long enough to have been read.
-// - It waits a day after the first of those.
+// - It comes as early as that allows (Troy): the first guide someone finishes once setup is an
+//   hour behind them, so in practice the second time they use the app. Downloaded guides,
+//   built-in cards and disaster guides all count, if open long enough to have been read.
 // - It shows on a quiet page a moment after a guide is closed. Never after first aid or anything
 //   someone may be living through right now, never while the power is out, and never on top of
 //   one of our own pop-ups. When the moment is wrong nothing is used up: the next one gets a try.
 // - Apple shows it at most 3 times a year per person, stays silent for people who already rated,
-//   and never tells us which happened. So we ask again after a month and 3 more reads, up to
-//   3 times a year. (It never shows in TestFlight.)
+//   and never tells us which happened. So we ask again after two weeks and 3 more reads, up
+//   to 3 times a year. (It never shows in TestFlight.)
 //
 // "Rate Last App" in Settings goes to the App Store's review page instead, because Apple doesn't
 // want its pop-up tied to a button.
 import * as StoreReview from 'expo-store-review';
 import { AppState, Linking } from 'react-native';
+import { agreedAt } from './agreement';
 import { currentScreen, trackUse } from './analytics';
 import { File, Paths } from './fs';
 import { lastPackPopupAt } from './pack-popup';
@@ -25,12 +26,13 @@ import type { QuickHelp } from './quick-help';
 import { APP_LINK } from './share';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** Reads before we ask, and again before each later ask. */
-export const MIN_READS = 3;
-/** Days since the first read before we ask. */
-export const MIN_DAYS = 1;
+/** Reads before the first ask, and before each later one. */
+export const FIRST_READS = 1;
+export const MORE_READS = 3;
+/** How long after setup before we may ask, so it's never part of someone's first look around. */
+export const AFTER_SETUP_MS = 60 * 60 * 1000;
 /** Days between asks, and how many in a year (Apple's own limit). */
-export const GAP_DAYS = 30;
+export const GAP_DAYS = 14;
 export const MAX_A_YEAR = 3;
 // Old versions asked during setup, before anyone could have an opinion. Those get a shorter wait.
 const SETUP_GAP_DAYS = 7;
@@ -117,14 +119,17 @@ function save(): boolean {
 }
 
 /** Whether this person has used the app enough, and long enough since the last ask. */
-export function readyToAsk(st: State, now: number): boolean {
-  if (st.guides < MIN_READS) return false;
-  if (now - st.firstAt < MIN_DAYS * DAY_MS) return false;
+export function readyToAsk(st: State, now: number, setupAt: number): boolean {
+  if (st.guides < (st.asks.length ? MORE_READS : FIRST_READS)) return false;
+  if (now - setupAt < AFTER_SETUP_MS) return false;
   if (st.setupAskAt && now - st.setupAskAt < SETUP_GAP_DAYS * DAY_MS) return false;
   const year = st.asks.filter((at) => now - at < 365 * DAY_MS);
   if (year.length >= MAX_A_YEAR) return false;
   return year.every((at) => now - at >= GAP_DAYS * DAY_MS);
 }
+
+// The terms are accepted during setup. No date saved: count from the first read instead.
+const setupTime = (st: State) => Date.parse(agreedAt()) || st.firstAt;
 
 /** Whether a built-in card is about something people read calmly, ahead of time. */
 export function calmCard(card: Pick<QuickHelp, 'id' | 'group'>): boolean {
@@ -149,7 +154,7 @@ export function readingForRating(calm: boolean): () => void {
     const st = load(now);
     st.guides += 1;
     save();
-    if (calm && readyToAsk(st, now)) setTimeout(ask, PAUSE_MS);
+    if (calm && readyToAsk(st, now, setupTime(st))) setTimeout(ask, PAUSE_MS);
   };
 }
 
@@ -165,7 +170,7 @@ async function ask() {
     if (wrongMoment() || !(await StoreReview.isAvailableAsync()) || wrongMoment()) return;
     const now = Date.now();
     const st = load(now);
-    if (!readyToAsk(st, now)) return;
+    if (!readyToAsk(st, now, setupTime(st))) return;
     noteAsked(st, now);
     // Couldn't remember it, so don't risk asking again and again.
     if (!save()) return;
