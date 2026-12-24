@@ -334,6 +334,12 @@ function searchMeta(url, title, desc) {
   return { title, desc };
 }
 
+// The Meta Pixel (in Tag Manager) only runs where ad_storage is granted. We have no cookie banner, so it is
+// denied in the EU, EEA, UK and Switzerland, where ad pixels need consent first. Google Analytics is not affected.
+const NO_AD_PIXEL = 'AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE IS LI NO GB CH'.split(' ');
+const AD_CONSENT = `gtag('consent', 'default', { ad_storage: 'granted' });
+  gtag('consent', 'default', { ad_storage: 'denied', region: ${JSON.stringify(NO_AD_PIXEL)} });`;
+
 function head({ title, desc, url, image = '/img/og.jpg', type = 'website', extra = '' }) {
   ({ title, desc } = searchMeta(url, title, desc));
   metaSeen.push({ url, title, desc });
@@ -345,6 +351,7 @@ function head({ title, desc, url, image = '/img/og.jpg', type = 'website', extra
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
+  ${AD_CONSENT}
   gtag('js', new Date());
   document.documentElement.className = 'js';
 </script>
@@ -544,6 +551,7 @@ for (const f of ['styles.css', 'site.js', 'tools.js']) fs.writeFileSync(path.joi
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
+  ${AD_CONSENT}
   gtag('js', new Date());
   var gone = false, go = function () { if (gone) return; gone = true; location.replace(${JSON.stringify(store)}); };
   gtag('event', 'qr_scan', { link_url: ${JSON.stringify(store)}, link_area: 'qr code', page_path: '/get/', transport_type: 'beacon', event_callback: go });
@@ -1692,7 +1700,7 @@ page({
 for (const [name, title] of [['privacy', 'Privacy Policy'], ['support', 'Support']]) {
   let html = fs.readFileSync(path.join(root, 'docs', `${name}.html`), 'utf8');
   html = html.slice(html.indexOf('</nav>') + 6, html.indexOf('</main>')).replace(/href="privacy\.html"/g, 'href="/privacy/"').replace(/href="support\.html"/g, 'href="/support/"').replace(/href="\.\/"/g, 'href="/"');
-  if (name === 'privacy') html += '<h2>This website</h2><p>This website (trylastapp.com) uses Google Analytics to count visits and see which pages and links people use, such as taps on the App Store button, and that search, a calculator or a checklist was used. What you type or tick is never sent. Google may set cookies in your browser to do this. The one place we ask for your email is the message form on our <a href="/accessibility/">Accessibility page</a>. A company called Web3Forms passes that message to our inbox, and we use your email only to answer you. This does not change how the app works: what you read and save in the app stays on your phone. You can block this with your browser settings or Google’s Analytics opt-out add-on.</p>';
+  if (name === 'privacy') html += '<h2>This website</h2><p>This website (trylastapp.com) uses Google Analytics to count visits and see which pages and links people use, such as taps on the App Store button, and that search, a calculator or a checklist was used. What you type or tick is never sent. Google may set cookies in your browser to do this. The one place we ask for your email is the message form on our <a href="/accessibility/">Accessibility page</a>. A company called Web3Forms passes that message to our inbox, and we use your email only to answer you. This does not change how the app works: what you read and save in the app stays on your phone. You can block this with your browser settings or Google’s Analytics opt-out add-on.</p><p>We also use the Meta Pixel on this website, to see whether our Facebook and Instagram ads work and to show ads to people who are likely to want the app. It tells Meta which pages you visit here and that you tapped an App Store button, along with your IP address and basic details about your browser. Meta may set cookies, and may connect the visit to your Facebook or Instagram account if you have one. We never send Meta anything you type or tick. The Meta Pixel is turned off for visitors in the European Union, Iceland, Liechtenstein, Norway, the United Kingdom and Switzerland. You can limit this in your Facebook or Instagram settings under Ad preferences, or block it in your browser. Meta handles what it receives under its own <a href="https://www.facebook.com/privacy/policy/">privacy policy</a>.</p>';
   page({ url: `/${name}/`, title: `${title} | Last App`, desc: name === 'privacy' ? 'How Last App handles your information. No account, no ads in the app, and what you read and save stays on your phone.' : 'Help with Last App: restoring purchases, upgrades, downloads and using it offline.', trail: [['Home', '/'], [title, `/${name}/`]], body: `<div class="wrap"><div class="prose">${html}</div></div>`, priority: 0.3 });
 }
 
