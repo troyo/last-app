@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b1a2c">
+<title>Join a trusted circle | Last App</title>
+<meta property="og:title" content="Join my trusted circle">
+<meta property="og:description" content="If phones go down, we can still find each other.">
+<meta property="og:image" content="https://trylastapp.com/circle-invite.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.png">
+<link rel="preload" href="/fonts/InterDisplay-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face { font-family: 'Inter Display'; src: url('/fonts/InterDisplay-ExtraBold.woff2') format('woff2'); font-weight: 800; font-display: swap; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; background: #0b1a2c; }
+  body { margin: 0; font: 19px/1.45 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif; color: #fff; background: #0b1a2c; -webkit-font-smoothing: antialiased; }
+  h1, h2 { font-family: 'Inter Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-weight: 800; letter-spacing: -.022em; margin: 0; text-wrap: balance; }
+  h1 { font-size: clamp(34px, 10.4vw, 46px); line-height: 1.06; }
+  h2 { font-size: clamp(26px, 7.4vw, 32px); line-height: 1.14; }
+  p { margin: 0; text-wrap: balance; }
+
+  /* The first screen: the picture, what this is, and one button. */
+  .top { position: relative; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; overflow: hidden; }
+  .scene { position: relative; flex: 1 0 clamp(236px, 47svh, 430px); }
+  .pic { position: absolute; top: 0; left: 50%; width: max(118vw, 60svh); aspect-ratio: 1200 / 1329; transform: translateX(-50%); background: url(/circle-night.webp) center / cover; }
+  .pic svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .road { fill: none; stroke: #7be3b4; stroke-width: 1.15; stroke-linecap: round; stroke-dasharray: .1 2.5; filter: drop-shadow(0 0 1.2px rgba(123, 227, 180, .9)); }
+  .cover { fill: none; stroke: #fff; stroke-width: 5; stroke-dasharray: 100; stroke-dashoffset: 0; }
+  .pin { position: absolute; transform: translate(-50%, -100%); display: grid; justify-items: center; }
+  .pin b { display: grid; place-items: center; min-width: 54px; height: 54px; padding: 0 6px; border-radius: 27px; border: 4px solid #fff; background: #c94f12; color: #fff; font: 800 23px/1 'Inter Display', -apple-system, sans-serif; box-shadow: 0 6px 22px rgba(0, 0, 0, .5); }
+  .pin i { width: 4px; height: 14px; background: #fff; border-radius: 0 0 3px 3px; }
+  .you b { background: #1f7f5c; font-size: 18px; }
+  .them { left: 26%; top: 26.1%; }
+  .you { left: 72%; top: 40.9%; }
+  .fade { position: absolute; inset: auto 0 0; height: 36%; background: linear-gradient(rgba(11, 26, 44, 0), rgba(11, 26, 44, .82) 62%, #0b1a2c); }
+  .brand { position: absolute; z-index: 1; left: 0; right: 0; justify-content: center; top: max(18px, env(safe-area-inset-top)); display: flex; align-items: center; gap: 10px; font: 800 18px/1 'Inter Display', -apple-system, sans-serif; text-shadow: 0 1px 8px rgba(0, 0, 0, .6); }
+  .brand img { width: 38px; height: 38px; border-radius: 9px; }
+  .words { position: relative; width: min(460px, 100%); margin: 0 auto; padding: 0 22px max(16px, env(safe-area-inset-bottom)); text-align: center; background: #0b1a2c; }
+  .words p { margin-top: 12px; font-size: 20px; line-height: 1.4; }
+  .words .home { font-weight: 800; font-size: 23px; user-select: text; -webkit-user-select: text; }
+  .btn { display: block; margin-top: 24px; padding: 19px 20px; border-radius: 999px; background: #fff; color: #0b2a20; font: 800 20px/1.2 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; text-align: center; text-decoration: none; }
+  .quiet { display: block; width: 100%; margin-top: 4px; padding: 14px; border: 0; background: none; color: #d5e0ea; font: 400 16px/1.2 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; text-align: center; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+
+  /* What else is in it, for anyone who wants to look first. */
+  .more { padding: 44px 0 max(48px, env(safe-area-inset-bottom)); text-align: center; }
+  .more h2, .more p { padding: 0 22px; }
+  .shots { display: flex; gap: 14px; margin: 24px 0 52px; padding: 0 22px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 22px; scrollbar-width: none; }
+  .shots::-webkit-scrollbar { display: none; }
+  .shots img { flex: none; width: min(62vw, 260px); height: auto; aspect-ratio: 520 / 1131; border-radius: 26px; scroll-snap-align: start; background: #14324a; }
+  .more p { max-width: 460px; margin: 12px auto 0; }
+  .more .btn { width: min(416px, calc(100% - 44px)); margin: 28px auto 0; }
+
+  @media (max-width: 350px) { .pin b { min-width: 44px; height: 44px; border-width: 3px; font-size: 19px; } .you b { font-size: 15px; } .pin i { height: 9px; } }
+
+  .plain .pin, .plain .pic svg, .plain .more, .solo .more { display: none; }
+  :focus-visible { outline: 3px solid #7be3b4; outline-offset: 3px; }
+  [hidden] { display: none !important; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .them { animation: drop .6s .15s cubic-bezier(.2, 1.3, .4, 1) backwards; }
+    .you { animation: drop .6s .45s cubic-bezier(.2, 1.3, .4, 1) backwards; }
+    .cover { animation: draw 1.3s .9s ease-in-out backwards; }
+    @keyframes drop { from { opacity: 0; transform: translate(-50%, calc(-100% - 34px)); } }
+    @keyframes draw { from { stroke-dashoffset: 100; } }
+  }
+  /* On a computer, the picture takes the left half. */
+  @media (min-width: 860px) {
+    .top { flex-direction: row; align-items: center; min-height: min(100vh, 820px); }
+    .scene { flex: 1 1 50%; align-self: stretch; overflow: hidden; }
+    .pic { width: max(100%, 87vh); }
+    .brand { right: auto; left: 24px; }
+    .fade { inset: 0 0 0 auto; width: 20%; height: auto; background: linear-gradient(90deg, rgba(11, 26, 44, 0), #0b1a2c); }
+    .words { flex: 1 1 50%; padding: 40px; }
+    .shots { justify-content: center; }
+  }
+</style>
+</head>
+<body>
+<main id="page">
+  <section class="top">
+    <div class="brand"><img src="/circle-icon.webp" alt="" width="38" height="38">Last App</div>
+    <div class="scene" aria-hidden="true">
+      <div class="pic">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none"><defs><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><path class="cover" pathLength="100" d="M24.7 34.2C26 39.0 29 42.8 38.7 49.9C46 54.7 54 57.6 59.3 57.1C62 55.2 64 52.3 69.3 48.7"/></mask></defs><path class="road" mask="url(#m)" d="M24.7 34.2C26 39.0 29 42.8 38.7 49.9C46 54.7 54 57.6 59.3 57.1C62 55.2 64 52.3 69.3 48.7"/></svg>
+        <div class="pin them"><b id="face">?</b><i></i></div>
+        <div class="pin you"><b>You</b><i></i></div>
+      </div>
+      <div class="fade"></div>
+    </div>
+    <div class="words">
+      <h1 id="title">Join a trusted circle</h1>
+      <p id="lead">If phones go down, you can still find each other.</p>
+      <p class="home" id="home" hidden></p>
+      <a class="btn" id="get" href="https://apps.apple.com/app/apple-store/id6836123951?pt=128427043&amp;ct=trusted-circle&amp;mt=8">Get the free app</a>
+      <button class="quiet" id="have" type="button" hidden>Already have the app?</button>
+      <a class="quiet" id="open" href="#" hidden>Already updated? Open it</a>
+    </div>
+  </section>
+  <section class="more">
+    <h2>Ready for anything else, too</h2>
+    <div class="shots" tabindex="0" role="group" aria-label="Pictures of the app">
+      <img src="/circle-app-map.webp" loading="lazy" width="520" height="1131" alt="Offline maps of your town">
+      <img src="/circle-app-aid.webp" loading="lazy" width="520" height="1131" alt="First aid, step by step">
+      <img src="/circle-app-power.webp" loading="lazy" width="520" height="1131" alt="Power goes out? Know what to do.">
+      <img src="/circle-app-prep.webp" loading="lazy" width="520" height="1131" alt="See how long you can last">
+    </div>
+    <h2>Your home stays private</h2>
+    <p>Only people in your trusted circle can see it. We can’t.</p>
+    <a class="btn" id="get2" href="https://apps.apple.com/app/apple-store/id6836123951?pt=128427043&amp;ct=trusted-circle&amp;mt=8">Get the free app</a>
+  </section>
+</main>
+<script>
+// PRIVACY: never add analytics, ad tags or any outside script to this page. The part of the link
+// after "#" is the key that opens the invite, and such scripts can read it. Browsers never send
+// that part to a website: it is read here, on this phone, and handed to the app.
+(function () {
+  var el = function (id) { return document.getElementById(id); };
+  var say = function (id, words) { el(id).textContent = words; };
+  var key = (/^#([A-Za-z0-9_-]{16})$/.exec(location.hash) || [])[1];
+  var link = 'https://trylastapp.com/p#' + key;
+  var ua = navigator.userAgent || '';
+  var apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && 'ontouchend' in document);
+  var from = '';
+  var home = '';
+  var noPhone = false;
+
+  var plain = function (title, lead) {
+    say('title', title); say('lead', lead); el('page').className = 'plain';
+    el('have').hidden = el('open').hidden = true;
+  };
+  if (!key) return plain('This invite isn’t complete', 'Part of the link is missing. Ask your friend to send it again.');
+
+  el('open').href = 'lastapp:///?circle=' + key;
+  el('have').hidden = !apple;
+  // An app that knows trusted circles opens the link by itself and never shows this page. So
+  // someone here with the app most likely has an older one, which has no page to join on.
+  var updating = false;
+  el('have').addEventListener('click', function () {
+    updating = true;
+    say('title', 'Update the app first');
+    say('lead', 'Trusted circles are new. Update Last App, then tap the link in your text again.');
+    say('get', 'Update the app');
+    el('page').className = 'solo';
+    el('have').hidden = true;
+    el('open').hidden = false;
+  });
+
+  // The invite waits on the clipboard while the app installs, so its first page can pick it up.
+  var keep = function () {
+    try {
+      // Marked as a link, which lets the iPhone tell the app one is there without reading it.
+      var item = { 'text/plain': new Blob([link], { type: 'text/plain' }) };
+      if (window.ClipboardItem && ClipboardItem.supports && ClipboardItem.supports('text/uri-list')) item['text/uri-list'] = new Blob([link], { type: 'text/uri-list' });
+      navigator.clipboard.write([new ClipboardItem(item)]).catch(function () { return navigator.clipboard.writeText(link); }).catch(function () {});
+    } catch (e) {
+      try { navigator.clipboard.writeText(link).catch(function () {}); } catch (e2) {}
+    }
+  };
+  el('get').addEventListener('click', keep);
+  el('get2').addEventListener('click', keep);
+
+  var forOthers = function () {
+    noPhone = true;
+    el('page').className = 'solo';
+    var who = from || 'your friend';
+    say('title', home ? 'Keep ' + from + '’s home handy' : 'Swap addresses with ' + who);
+    say('lead', 'Last App is only on iPhone for now. ' + (home ? 'Write this down, so you can find ' + from + ' if phones go down.' : 'Write them down on paper, so you can still find each other.'));
+    say('home', home); el('home').hidden = !home;
+    el('get').hidden = el('have').hidden = el('open').hidden = true;
+  };
+  // Last App is iPhone only, so an Android phone gets something it can use instead of a dead end.
+  if (/Android/.test(ua)) forOthers();
+
+  var bytes = function (d) {
+    var b = atob(d.replace(/-/g, '+').replace(/_/g, '/')), out = new Uint8Array(b.length);
+    for (var i = 0; i < b.length; i++) out[i] = b.charCodeAt(i);
+    return out;
+  };
+  // Without these the page still works, it just can't say whose circle it is.
+  if (!window.crypto || !crypto.subtle || !window.fetch) return;
+  // One-way sums of the key: where the locked invite waits, and what unlocks it. Same as the app.
+  var sum = function (what) {
+    var a = new TextEncoder().encode('last-app plan v1 ' + what + ':'), k = bytes(key), all = new Uint8Array(a.length + k.length);
+    all.set(a); all.set(k, a.length);
+    return crypto.subtle.digest('SHA-256', all);
+  };
+  var spot = '';
+  sum('spot')
+    .then(function (s) {
+      spot = btoa(String.fromCharCode.apply(null, new Uint8Array(s))).replace(/\+/g, '-').replace(/\//g, '_').slice(0, 22);
+      return fetch('https://last-app-codes.vercel.app/api/plan?code=' + spot);
+    })
+    .then(function (r) { if (r.status === 404) throw 'gone'; if (!r.ok) throw 0; return r.json(); })
+    .then(function (j) {
+      var b = bytes(String(j.d || ''));
+      if (b[0] !== 1) throw 0;
+      return sum('lock')
+        .then(function (k) { return crypto.subtle.importKey('raw', k, 'AES-GCM', false, ['decrypt']); })
+        .then(function (k) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(1, 13), additionalData: new TextEncoder().encode(spot) }, k, b.slice(13)); });
+    })
+    .then(function (b) {
+      var note = JSON.parse(new TextDecoder().decode(b));
+      if (note.t === 'taken') throw 'used';
+      var card = note.card || {};
+      from = String(card.name || '').slice(0, 40).trim();
+      if (!from) return;
+      if (card.home) home = [card.home.label, card.home.town].filter(Boolean).join(', ').slice(0, 160);
+      say('face', from.charAt(0).toUpperCase());
+      if (!updating && !noPhone) {
+        say('title', 'Join ' + from + '’s trusted circle');
+        say('lead', 'If phones go down, you and ' + from + ' can still find each other.');
+      }
+      document.title = 'Join ' + from + '’s trusted circle | Last App';
+      if (noPhone) forOthers();
+    })
+    .catch(function (why) {
+      if (why === 'gone') plain('This invite has run out', 'Ask your friend to send you a new one.');
+      if (why === 'used') plain('This invite was already used', 'Each invite is for one person. Ask your friend for a new one.');
+    });
+})();
+</script>
+</body>
+</html>
