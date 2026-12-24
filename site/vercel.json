@@ -6,7 +6,17 @@
   "outputDirectory": "dist",
   "cleanUrls": true,
   "trailingSlash": true,
+  "rewrites": [{ "source": "/p", "destination": "/plan/" }, { "source": "/p/", "destination": "/plan/" }],
   "headers": [
+    {
+      "source": "/.well-known/apple-app-site-association",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json"
+        }
+      ]
+    },
     {
       "source": "/(fonts|img)/(.*)",
       "headers": [
