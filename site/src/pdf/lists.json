@@ -3,6 +3,10 @@
   "title": "72-hour kit checklist",
   "sub": "What to have at home for the first 3 days. Amounts are for one person.",
   "url": "/prep/3-day-emergency-kit/",
+  "src": [
+   "Ready.gov (FEMA)",
+   "American Red Cross"
+  ],
   "groups": [
    [
     "Water and food",
@@ -56,6 +60,10 @@
   "title": "Bug out bag list",
   "sub": "What to pack in a go bag you can grab and carry",
   "url": "/prep/bug-out-bag-list/",
+  "src": [
+   "American Red Cross",
+   "Ready.gov (FEMA)"
+  ],
   "groups": [
    [
     "Water and food",
@@ -134,6 +142,11 @@
   "title": "Power outage checklist",
   "sub": "Before, during and after a blackout",
   "url": "/prep/power-outage-checklist/",
+  "src": [
+   "Ready.gov (FEMA)",
+   "Centers for Disease Control and Prevention (CDC)",
+   "FoodSafety.gov"
+  ],
   "groups": [
    [
     "Get these ready now",
@@ -180,6 +193,12 @@
   "title": "Winter storm checklist",
   "sub": "Home, car and what to do when the heat goes out",
   "url": "/prep/winter-storm-checklist/",
+  "src": [
+   "Centers for Disease Control and Prevention (CDC)",
+   "FEMA",
+   "National Weather Service",
+   "American Red Cross"
+  ],
   "groups": [
    [
     "Staying warm with no power",
@@ -252,6 +271,11 @@
   "title": "Hurricane kit checklist",
   "sub": "Supplies for staying home and for leaving early",
   "url": "/prep/hurricane-kit-checklist/",
+  "src": [
+   "American Red Cross",
+   "National Weather Service",
+   "Ready.gov (FEMA)"
+  ],
   "groups": [
    [
     "Water and food",
@@ -306,6 +330,444 @@
      "Baby supplies, and pet food, a leash and a carrier"
     ],
     "check"
+   ]
+  ]
+ },
+ "storm-damage-cleanup-checklist": {
+  "title": "Storm damage cleanup checklist",
+  "sub": "The safe order: check for danger, take photos, stop the rain, then dry the house.",
+  "url": "/guides/storm-cleanup/",
+  "turn": 3,
+  "src": [
+   "FloodSmart (FEMA, National Flood Insurance Program)",
+   "US Department of Transportation (PHMSA)",
+   "California Public Utilities Commission",
+   "SoCalGas",
+   "Propane Education and Research Council",
+   "Centers for Disease Control and Prevention (CDC)",
+   "Electrical Safety Foundation (ESFI)",
+   "Occupational Safety and Health Administration (OSHA)",
+   "Manitoba Hydro",
+   "National Grid",
+   "South Carolina OSHA",
+   "US Department of Energy (Building America)"
+  ],
+  "groups": [
+   [
+    "Before you touch anything: the safety check",
+    [
+     "Stay at least 35 feet, about three car lengths, from any power line that is down or sagging, and from anything it touches.",
+     "Treat every wire as live, even in a blackout. Power can come back with no warning, or from a neighbor’s generator.",
+     "Smell gas or hear hissing? Get out, and shut it off at the meter if you can.",
+     "Stay out of floodwater. It hides holes, live wires, sewage and snakes.",
+     "Roof sagging, cracking or creaking? Stay off it, and keep everyone out of the rooms below.",
+     "Go inside by daylight. Leave at once if you hear cracking or creaking.",
+     "Wet wires or outlets? Turn the power off at the main switch first, but only if you can reach it without standing in water.",
+     "Put on sturdy shoes or boots and heavy gloves before you move anything. There will be glass and nails, and small cuts get infected fast in floodwater."
+    ],
+    "check"
+   ],
+   [
+    "What to wear",
+    [
+     "For wet, moldy rooms: an N95 mask, rubber or nitrile gloves, goggles that seal around your eyes, and rubber boots.",
+     "For a chainsaw: hard hat, safety glasses, ear protection, heavy gloves, boots that cover the ankle, and chainsaw chaps if you have them.",
+     "For a roof: soft, grippy shoes, and a helper to hold the ladder."
+    ],
+    "check"
+   ],
+   [
+    "Take photos for insurance before you clean",
+    [
+     "Take clear photos and videos of everything damaged before you clean it, fix it or throw it out. Take wide shots of each room, then close-ups.",
+     "Photograph the water lines on walls, furniture and appliances, and any damage to floors, ceilings and the foundation.",
+     "Write down the serial numbers of damaged electronics and appliances.",
+     "Keep small samples of damaged carpet, drywall and insulation to show the insurance agent.",
+     "Once it is photographed, throw away anything that is a health risk right away, like spoiled food and moldy clothes, cushions and pillows.",
+     "Contact your insurance company as soon as you can.",
+     "Save every receipt for repairs and for things you buy to replace what was lost.",
+     "Talk to your insurer before you sign a contract with a repair company or pay one."
+    ],
+    "check"
+   ],
+   [
+    "Storm damage cleanup, in order",
+    [
+     "Clear only what blocks your way. Leave trees resting on wires, or big trees on the house, alone: they can fall or shift without warning. For the rest, see how to use a chainsaw safely after a storm. Never cut alone, above your shoulders or from a ladder.",
+     "Stop more rain getting in. If you can stop a leak from inside the attic or from the ground, do that. If not, wait for a dry, calm day and cover the damaged roof with a tarp. Never work on a roof alone.",
+     "Running a generator? Put it outside, at least 20 feet from the house, with the exhaust pointing away from every window, door and vent.",
+     "Start drying the house within 1 to 2 days. Mold starts growing that fast. Open the doors and windows, and run fans that blow out a window if you have power.",
+     "Throw out what can’t be cleaned and dried fast: mattresses, carpet and its pad, rugs, couches, pillows, stuffed toys, books and paper.",
+     "Cut out wet drywall and insulation that floodwater touched.",
+     "Scrub hard surfaces with soap and water. For mold, use no more than 1 cup of bleach in 1 gallon of water. Then rinse and let everything dry completely.",
+     "Check your food. A closed fridge keeps food safe for about 4 hours, a full freezer for about 2 days. Throw out any food that touched floodwater.",
+     "Treat tap water as unsafe until you know the supply is clean. Boil it for 1 minute or use bleach.",
+     "Look after yourself. Take breaks, because tired hands slip. Wash your hands when you finish, and clean any cuts with soap and water and keep them covered."
+    ],
+    "steps"
+   ],
+   [
+    "What not to do",
+    [
+     "Don’t run a generator, pressure washer or grill inside, in a garage or near windows.",
+     "Don’t mix bleach with ammonia or any other cleaner. It makes a poison gas.",
+     "Don’t cut near power lines or anything touching them.",
+     "Don’t go up on a roof in rain or wind, or onto a wet or sagging roof.",
+     "Don’t switch the power back on if wiring got wet.",
+     "Don’t taste food to check it. When in doubt, throw it out.",
+     "Don’t clean mold if you have asthma, allergies, lung disease or a weak immune system. Let someone else do it.",
+     "Don’t lift more than 50 pounds on your own. Lift heavy things with a partner."
+    ],
+    "dont"
+   ],
+   [
+    "Step-by-step guides on trylastapp.com",
+    [
+     "Gas smell in the house: what to do",
+     "How to clean up a flooded house and stop mold",
+     "Tree or wire down on a power line: what to do",
+     "How to use a chainsaw safely after a storm",
+     "How to cover a damaged roof with a tarp safely",
+     "How to clean a well after a flood"
+    ],
+    "plain"
+   ]
+  ]
+ },
+ "grid-down-checklist": {
+  "title": "Grid-down checklist",
+  "sub": "Before, first hour, first day and first week of a long blackout",
+  "url": "/grid-down/checklist/",
+  "src": [
+   "Ready.gov (FEMA)",
+   "Centers for Disease Control and Prevention (CDC)"
+  ],
+  "groups": [
+   [
+    "The numbers to remember",
+    [
+     "1 gallon of water per person, per day",
+     "3 days of supplies to start, then build to 2 weeks",
+     "4 hours: a closed fridge keeps food safe",
+     "20 feet: keep a generator this far from the house"
+    ],
+    "plain"
+   ],
+   [
+    "Before: what to have at home",
+    [
+     "Water: 1 gallon per person per day, for at least 3 days",
+     "Food for 3 days that needs no cooking, and a can opener that works by hand",
+     "A flashlight for each person, with spare batteries",
+     "A battery or hand-crank radio",
+     "A charged power bank and a car charger for your phone",
+     "A small amount of cash, mostly in small bills",
+     "A first aid kit and at least a few days of medicine",
+     "Smoke and carbon monoxide alarms with battery backup",
+     "Phone numbers and key papers on paper",
+     "Guides and a map of your town saved on your phone, with an app like Last App",
+     "Gas tank at least half full",
+     "A family meeting place"
+    ],
+    "check"
+   ],
+   [
+    "First hour",
+    [
+     "Fill every clean pot, bottle and jug with water, then the bathtub",
+     "Keep the fridge and freezer shut",
+     "Get out the flashlights. No candles",
+     "Unplug TVs and computers",
+     "Put phones on Low Power Mode",
+     "Turn on a radio and find out how big the outage is"
+    ],
+    "check"
+   ],
+   [
+    "First day",
+    [
+     "Eat fridge food first. Move milk, meat and eggs to a cooler with ice before 4 hours are up",
+     "Count your water, food, medicine, cash and fuel",
+     "Pick one room to live in and keep it warm or cool",
+     "Check on neighbors who are old, sick or alone",
+     "Sort out cold-stored medicine and powered medical devices",
+     "Set check-in times with family"
+    ],
+    "check"
+   ],
+   [
+    "First week",
+    [
+     "Treat drinking water: boil for 1 minute, or use plain bleach",
+     "Cook outside, away from doors and windows",
+     "Set up a bucket toilet if the water has stopped",
+     "Plan meals so your food lasts",
+     "Charge phones from a car, engine off, and run the engine outside now and then",
+     "Wash hands every time, to keep everyone well",
+     "Share news, tools and cooking with your street",
+     "Look up what you don’t know in the guides saved on your phone"
+    ],
+    "check"
+   ],
+   [
+    "Never",
+    [
+     "Never run a generator, grill or camp stove indoors or in a garage. The fumes can kill.",
+     "Never heat the house with a gas oven or stove.",
+     "Never plug a generator into a wall socket.",
+     "Don’t eat meat, milk, eggs or leftovers from a fridge that has been off for more than 4 hours and is no longer cold."
+    ],
+    "dont"
+   ]
+  ]
+ },
+ "first-aid-quick-reference": {
+  "title": "First aid quick reference",
+  "sub": "The first steps for five emergencies, in plain words",
+  "note": "If you can reach 911 or a doctor, do that first. This sheet is for when help can’t come. General info, not medical advice.",
+  "url": "/guides/first-aid/",
+  "turn": 5,
+  "src": [
+   "American College of Surgeons",
+   "Cleveland Clinic",
+   "American Red Cross",
+   "MedlinePlus, US National Library of Medicine",
+   "American Heart Association",
+   "US Army",
+   "World Health Organization and Red Cross (ICRC)",
+   "Palm Beach County Drowning Prevention Coalition",
+   "Canadian Red Cross",
+   "Ready.gov (FEMA)"
+  ],
+  "groups": [
+   [
+    "Bad bleeding",
+    [
+     "Press hard, right on the wound, with a clean cloth or your bare hand.",
+     "Keep pressing for at least 10 minutes. Do not lift to peek.",
+     "If blood soaks through, put more cloth on top and press harder.",
+     "Arm or leg still pouring blood? Tie a strong strip of cloth, about 2 inches wide, 2 to 3 inches above the wound, not on a joint. Twist it tight with a stick until the bleeding stops, then tie the stick in place. Write down the time.",
+     "Lay them down and keep them warm."
+    ],
+    "steps"
+   ],
+   [
+    "Not breathing: CPR",
+    [
+     "Shout for anyone nearby to come and help you.",
+     "Lay them on their back on a hard, flat surface.",
+     "Kneel beside them. Put one hand on top of the other in the center of the chest.",
+     "Push hard and fast, about 2 inches deep, around 2 pushes every second.",
+     "Let the chest come all the way back up between pushes.",
+     "After every 30 pushes, tilt the head back, pinch the nose and give 2 breaths, if you are able. If not, just keep pushing.",
+     "Swap with another person every 2 minutes so you don’t tire out."
+    ],
+    "steps"
+   ],
+   [
+    "Choking",
+    [
+     "If they can cough or talk, let them keep coughing.",
+     "If they can’t: lean them forward and give 5 firm slaps between the shoulder blades.",
+     "Still stuck? Stand behind them. Make a fist just above the belly button, grab it with your other hand, and pull sharply in and up 5 times.",
+     "Keep switching: 5 back slaps, 5 pulls, until it comes out.",
+     "If they pass out, lay them down and start CPR. Look in the mouth before each breath and remove anything you can see."
+    ],
+    "steps"
+   ],
+   [
+    "Burns",
+    [
+     "Cool the burn with cool, clean water for 20 minutes. No running water? Pour it slowly from a jug or soak a clean cloth and keep re-wetting it.",
+     "Take off rings, watches or tight clothes near it, unless they’re stuck to the skin.",
+     "Cover loosely with plastic wrap or a clean, non-fluffy cloth.",
+     "Give plenty of water to drink and keep the rest of them warm."
+    ],
+    "steps"
+   ],
+   [
+    "Someone is drowning",
+    [
+     "Shout for help. Don’t jump in. A panicking person can grab you and pull you under.",
+     "Reach. Lie flat on your stomach at the edge so you don’t get pulled in. Hold out a pole, branch, rope or towel for them to grab, then pull them in.",
+     "Throw. Too far to reach? Throw them anything that floats: a life ring, a cooler, a ball, or an empty jug with the lid on.",
+     "Only go in if you can swim and you take something that floats. Hand them the float, never your body.",
+     "Once they are out, check: are they awake and breathing normally?",
+     "Not breathing normally? Tilt the head back, lift the chin and give 2 rescue breaths. Then push hard and fast in the middle of the chest 30 times, then 2 breaths. Keep going. See “How to do CPR when someone is not breathing”.",
+     "Can’t give breaths? Chest pushes alone still help. Don’t stop.",
+     "Breathing? Roll them onto their side so water can run out of the mouth. Stay with them."
+    ],
+    "steps"
+   ],
+   [
+    "What not to do",
+    [
+     "Bleeding: don’t remove the first cloth.",
+     "Bleeding: don’t pull out anything stuck deep in the wound. Pad around it.",
+     "Bleeding: don’t use a belt, wire or cord as a tourniquet. It isn’t likely to work.",
+     "Bleeding: don’t loosen a tourniquet once the bleeding has stopped.",
+     "Burns: no ice.",
+     "Burns: no butter, oil or toothpaste.",
+     "Burns: don’t pop blisters.",
+     "Drowning: don’t jump in to grab someone without something that floats.",
+     "Drowning: don’t press on the belly or try to drain water out first. Start breaths and chest pushes right away.",
+     "Drowning: don’t walk or drive into floodwater. Six inches of moving water can knock you down."
+    ],
+    "dont"
+   ],
+   [
+    "Do whatever it takes to reach help if",
+    [
+     "Bleeding: a tourniquet was needed",
+     "Bleeding: will not stop after 20 minutes of hard pressure",
+     "Bleeding: later: spreading redness, pus, a bad smell or fever",
+     "Choking: belly pain, trouble swallowing or a cough that won’t stop afterwards",
+     "Burns: bigger than their hand, or on the face, hands, feet or groin",
+     "Burns: skin looks white, leathery or charred",
+     "Burns: later: spreading redness, pus or fever",
+     "Drowning: they needed breaths or CPR, even if they woke up",
+     "Drowning: a cough that won’t stop, fast breathing or chest pain in the hours after",
+     "Drowning: very sleepy, confused or acting strange"
+    ],
+    "plain"
+   ],
+   [
+    "What to have on hand",
+    [
+     "Clean cloths or gauze",
+     "Soap and clean water",
+     "Gloves",
+     "Sugar and salt, for a rehydration drink",
+     "Something stiff for a splint, such as a rolled magazine"
+    ]
+   ],
+   [
+    "Learn first aid in this order",
+    [
+     "How to stop bad bleeding",
+     "How to do CPR when someone is not breathing",
+     "What to do when someone is choking",
+     "How to clean and cover a cut",
+     "How to treat a burn",
+     "How to treat a broken bone or bad sprain",
+     "How to care for someone who is sick"
+    ],
+    "steps"
+   ]
+  ]
+ },
+ "household-paper-backup-sheet": {
+  "title": "Household paper backup sheet",
+  "sub": "Fill it in by hand. Use it when your phone, your bank or the internet is down.",
+  "url": "/guides/make-a-paper-backup-sheet-for-your-household/",
+  "src": [
+   "Canadian Centre for Cyber Security",
+   "Ready.gov (FEMA)"
+  ],
+  "turn": 3,
+  "groups": [
+   [
+    "Money",
+    [
+     [
+      "Bank or card",
+      "Phone number printed on it"
+     ]
+    ],
+    "fill",
+    5
+   ],
+   [
+    "People",
+    [
+     [
+      "Name (family, neighbor, school, one person far away)",
+      "Phone number"
+     ]
+    ],
+    "fill",
+    6
+   ],
+   [
+    "Health",
+    [
+     [
+      "Doctor, pharmacy, or medicine",
+      "Phone number, or how much you take"
+     ]
+    ],
+    "fill",
+    7
+   ],
+   [
+    "Home",
+    [
+     [
+      "Company",
+      "Phone number",
+      "Account number"
+     ]
+    ],
+    "fill",
+    4,
+    [
+     "Power",
+     "Water",
+     "Phone",
+     "Insurance"
+    ]
+   ],
+   [
+    "Bills that get paid by themselves",
+    [
+     [
+      "Bill",
+      "Day it’s due",
+      "Another way to pay it"
+     ]
+    ],
+    "fill",
+    5
+   ],
+   [
+    "Pay",
+    [
+     [
+      "Who to ask at work if your pay doesn’t come",
+      "Phone number"
+     ]
+    ],
+    "fill",
+    1
+   ],
+   [
+    "Places to meet",
+    [
+     [
+      "Near home",
+      "Farther away"
+     ]
+    ],
+    "fill",
+    1
+   ],
+   [
+    "Put these with this sheet",
+    [
+     "The newest statement from each bank, loan and savings account",
+     "Cash, in a zip bag",
+     "Copies of your IDs",
+     "A map of your area"
+    ]
+   ],
+   [
+    "Keep it safe",
+    [
+     "Don’t write passwords, PINs or your family safe word on it. Anyone who finds it could use them.",
+     "Don’t carry the full sheet in your wallet. Keep it at home, somewhere safe and dry.",
+     "Don’t share a photo of it."
+    ],
+    "dont"
    ]
   ]
  }

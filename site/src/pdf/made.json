@@ -1,7 +1,29 @@
 {
- "72-hour-kit-checklist": "3c423f8ad4cebc32deb8a3fb929faff8",
- "bug-out-bag-checklist": "98ca419f1a8fcb767e13b6bd64bc5263",
- "power-outage-checklist": "aa7dd9d71f4252bd2fbc80d1ec48fbad",
- "winter-storm-checklist": "0ec4d9b126877e10a586a3bf374506b3",
- "hurricane-kit-checklist": "3af0402e255694c0efc7eb5849693a31"
+ "72-hour-kit-checklist": {
+  "print": "858a2d83c6cb8fe82ce7df97cc4269ca"
+ },
+ "bug-out-bag-checklist": {
+  "print": "f4183221c08be6fc3702940e2635b440"
+ },
+ "power-outage-checklist": {
+  "print": "fb98095e2ef7a9cb56549da0445a4bd5"
+ },
+ "winter-storm-checklist": {
+  "print": "da7c93ca6e41fa848756a0320d0c24c8"
+ },
+ "hurricane-kit-checklist": {
+  "print": "bda6a13f939784c1cf36ca51074ad4e2"
+ },
+ "storm-damage-cleanup-checklist": {
+  "print": "790eb7735f8feca8bf941ed0cd658c5e"
+ },
+ "grid-down-checklist": {
+  "print": "c5b59785d8bc969f6284855c2527fbe7"
+ },
+ "first-aid-quick-reference": {
+  "print": "7b65bb0d02c1340bfe0d7c2a43203fb3"
+ },
+ "household-paper-backup-sheet": {
+  "print": "641fce06e1a88ab1192f841b451e52e8"
+ }
 }
