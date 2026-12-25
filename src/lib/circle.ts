@@ -7,7 +7,7 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { File, Paths } from './fs';
 import { MyPlace, useMyPlaces } from './my-places';
-import { formatMiles, milesBetween, Place, placeName, placesInBox, boxAround } from './places-db';
+import { formatMiles, milesBetween } from './places-db';
 
 /** `label` is the street or the name of the place, and is empty when nobody typed one. */
 /** `area` is the town with its state and ZIP, to tell apart two streets with the same name. */
@@ -18,10 +18,11 @@ export type Meet = { id: string; at: number; spot: Spot };
 export type Card = {
   name: string;
   home: Spot | null;
-  /** A meeting spot they are offering to the person reading this. */
+  /** The meeting spot they picked for their whole circle. */
   meet?: Meet | null;
-  /** The offer from the person reading this that they said yes to. */
+  /** The spot from the person reading this that they said yes to, or no. */
   yes?: string;
+  no?: string;
 };
 
 /** The keys two phones share. Made on the phones, and never sent anywhere. */
@@ -53,8 +54,8 @@ export type Circle = {
   name: string;
   home: Spot | null;
   people: Person[];
-  /** The meeting spot you offered, and who to. */
-  meet: (Meet & { to: string[] }) | null;
+  /** The meeting spot you picked. It's for everyone here, and for whoever joins later. */
+  meet: Meet | null;
   /** The offer from someone else that you said yes to. */
   yes: { from: string; id: string } | null;
   /** Offers you'd rather not, so they don't come back. */
@@ -155,23 +156,29 @@ export function removePerson(id: string) {
   if (p.link.invite) clear.push({ key: p.link.invite });
   if (p.link.out) clear.push({ key: p.link.out, gone: true });
   if (p.link.in) clear.push({ key: p.link.in });
-  const to = c.meet?.to.filter((x) => x !== id) ?? [];
+  const people = c.people.filter((x) => x.id !== id);
   saveCircle({
-    people: c.people.filter((x) => x.id !== id),
+    people,
     clear,
-    meet: c.meet && to.length ? { ...c.meet, to } : null,
+    meet: meetFor(people, c.meet),
     yes: c.yes?.from === id ? null : c.yes,
   });
 }
 
-/** What this phone tells one person. */
+/** A meeting spot needs someone to meet: it goes when the last person does. */
+export const meetFor = (people: Person[], meet: Meet | null) =>
+  people.some((p) => p.state === 'in') ? meet : null;
+
+/** What this phone tells one person. Everyone who has joined hears about the meeting spot. */
 export function cardFor(p: Person, c = getCircle()): Card {
   const { meet } = c;
+  const theirs = p.card?.meet?.id;
   return {
     name: c.name,
     home: c.home,
-    ...(meet?.to.includes(p.id) && { meet: { id: meet.id, at: meet.at, spot: meet.spot } }),
+    ...(meet && p.state === 'in' && { meet: { id: meet.id, at: meet.at, spot: meet.spot } }),
     ...(c.yes?.from === p.id && { yes: c.yes.id }),
+    ...(theirs && c.no.includes(theirs) && { no: theirs }),
   };
 }
 
@@ -191,10 +198,13 @@ export const walkMinutes = (miles: number) => {
   return min > 20 ? Math.round(min / 5) * 5 : Math.max(1, Math.round(min));
 };
 export const walkWords = (miles: number) => {
-  const min = walkMinutes(miles);
-  if (min < 60) return `${min} min walk`;
+  return `${minuteWords(walkMinutes(miles))} walk`;
+};
+/** "35 min", or "1 hr 10 min". */
+export const minuteWords = (min: number) => {
+  if (min < 60) return `${min} min`;
   const h = Math.floor(min / 60);
-  return min % 60 ? `${h} hr ${min % 60} min walk` : `${h} hr walk`;
+  return min % 60 ? `${h} hr ${min % 60} min` : `${h} hr`;
 };
 /** "8 min walk", or "Atlanta, 605 mi". */
 export function farWords(from: Spot | null, to: Spot): string {
@@ -249,8 +259,9 @@ export type Spotted = {
   from?: Person;
   /** Everyone who agreed, not counting you. */
   yes: Person[];
-  /** Still to answer, when it's yours. */
+  /** Still to answer, and who can't make it, when it's yours. */
   waiting: Person[];
+  no: Person[];
   /** You're in: you offered it, or said yes. */
   mine: boolean;
 };
@@ -264,48 +275,20 @@ export function meetingSpot(c: Circle): Spotted | null {
   const [offer] = offers;
   if (offer && (!c.meet || offer.meet.at > c.meet.at)) {
     const mine = c.yes?.from === offer.from.id && c.yes.id === offer.meet.id;
-    return { ...offer, yes: [offer.from], waiting: [], mine };
+    return { ...offer, yes: [offer.from], waiting: [], no: [], mine };
   }
   if (!c.meet) return null;
   const { meet } = c;
-  const asked = c.people.filter((p) => meet.to.includes(p.id));
+  const asked = c.people.filter((p) => p.state === 'in');
   const yes = asked.filter((p) => p.card?.yes === meet.id);
-  return { meet, yes, waiting: asked.filter((p) => !yes.includes(p)), mine: true };
+  const no = asked.filter((p) => p.card?.no === meet.id);
+  const waiting = asked.filter((p) => !yes.includes(p) && !no.includes(p));
+  return { meet, yes, no, waiting, mine: true };
 }
 
-/** People close enough to walk to one place. */
-export const walkable = (c: Circle) =>
-  c.people.filter((p) => {
-    const miles = p.state === 'in' ? milesTo(c.home, p.card?.home ?? null) : null;
-    return miles !== null && miles <= WALK_MILES;
-  });
-
-/**
- * Places in the app that make a good meeting spot, best first: easy to find, close to the middle
- * of everyone's homes. Never a hospital or a clinic, which fill up when things go wrong.
- */
-export function spotIdeas(homes: Spot[]): Spot[] {
-  if (!homes.length) return [];
-  const lat = homes.reduce((n, h) => n + h.lat, 0) / homes.length;
-  const lon = homes.reduce((n, h) => n + h.lon, 0) / homes.length;
-  const near = placesInBox(boxAround([lon, lat], WALK_MILES)).filter(
-    (p) => p.name && (p.kind === 'fire' || p.kind === 'shelter' || p.kind === 'police'),
-  );
-  // The longest walk anyone would have. A real landmark beats one that is a few steps closer.
-  const worst = (p: Place) =>
-    Math.max(...homes.map((h) => milesBetween(lonLat(h), [p.lon, p.lat]))) +
-    (p.kind === 'police' ? 0.5 : 0);
-  const names = new Set<string>();
-  return near
-    .map((p) => ({ p, far: worst(p) }))
-    .sort((a, b) => a.far - b.far)
-    .filter(({ p }) => !names.has(p.name) && names.add(p.name))
-    .slice(0, 6)
-    .map(({ p }) => ({ lat: p.lat, lon: p.lon, label: placeName(p) }));
-}
-
-export function offerMeet(spot: Spot, to: string[]): boolean {
-  return saveCircle({ meet: { id: freshId(), at: Date.now(), spot, to }, yes: null });
+/** Everyone in the circle is asked, and so is anyone who joins later. */
+export function offerMeet(spot: Spot): boolean {
+  return saveCircle({ meet: { id: freshId(), at: Date.now(), spot }, yes: null });
 }
 export function answerMeet(from: Person, meet: Meet, yes: boolean): boolean {
   const c = getCircle();

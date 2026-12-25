@@ -1,7 +1,7 @@
 // Your trusted circle: everyone on one map, with their faces under it, closest first. All of it is
 // saved on this phone, so it reads the same with no signal.
 import { Redirect, router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBook } from '../../components/Book';
@@ -17,8 +17,8 @@ import {
   MOST_PEOPLE,
   Person,
   useCircle,
-  walkable,
 } from '../../lib/circle';
+import { canMeet, findMiddle } from '../../lib/circle-middle';
 import { syncCircle, useSignal } from '../../lib/circle-share';
 import { invitePeople } from '../../lib/circle-text';
 import { formatMiles } from '../../lib/places-db';
@@ -33,6 +33,13 @@ export default function CirclePage() {
   const book = useBook();
   const [busy, setBusy] = useState(false);
   useFocusEffect(useCallback(() => void syncCircle(), []));
+  // The streets between everyone are fetched while there's internet, so the fair place to meet is
+  // ready when they ask for it, and still there with no signal.
+  useEffect(() => {
+    if (!canMeet(c)) return;
+    const t = setTimeout(() => findMiddle(c).catch(() => {}), 1500);
+    return () => clearTimeout(t);
+  }, [c]);
   if (!c.seen || !c.name) return <Redirect href="/circle/start" />;
 
   const { home } = c;
@@ -61,7 +68,7 @@ export default function CirclePage() {
       Alert.alert('No internet right now', 'They’re saved. Try again when you’re online.');
   };
   const addMore = () => router.push('/circle/start?at=people');
-  // The button is whatever comes next: people first, then a place to meet the ones close by. With
+  // The button is whatever comes next: people first, then a place for everyone to meet. With
   // nothing left to do it goes Home, so nobody has to find the small button up top to get out.
   const done = { label: 'Go to Home', go: goHome };
   const spot = () => router.push('/circle/meet');
@@ -70,7 +77,7 @@ export default function CirclePage() {
       ? { label: `See where ${firstName(offer.name)} wants to meet`, go: spot }
       : meet
         ? { label: 'See our meeting spot', go: spot }
-        : walkable(c).length
+        : canMeet(c)
           ? { label: 'Pick a meeting spot', go: spot }
           : done
     : fresh.length

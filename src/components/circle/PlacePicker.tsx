@@ -3,13 +3,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
-import { milesTo, Spot, farWords, useCircle } from '../../lib/circle';
+import { Spot, farWords, useCircle } from '../../lib/circle';
 import { useCircleTheme } from '../../lib/theme';
 import { AppIcon } from '../ui';
 import { spotFrom, useFound } from './HomeSteps';
 import { MapPage, PersonRow, Says, Title } from './parts';
 
-export type Idea = { spot: Spot; title: string };
+export type Idea = { spot: Spot; title: string; sub?: string };
 
 const PlaceDot = () => {
   const t = useCircleTheme();
@@ -23,6 +23,7 @@ const PlaceDot = () => {
 export function PlacePicker(props: {
   title: string;
   lead?: string;
+  /** The best one first. */
   ideas: Idea[];
   onPick: (at: Spot) => void;
 }) {
@@ -31,9 +32,6 @@ export function PlacePicker(props: {
   const [q, setQ] = useState('');
   const { found, busy } = useFound(q);
   const typing = q.trim().length >= 3;
-  const ideas = [...props.ideas].sort(
-    (a, b) => (milesTo(c.home, a.spot) ?? 0) - (milesTo(c.home, b.spot) ?? 0),
-  );
   return (
     <MapPage>
       <Title>{props.title}</Title>
@@ -67,12 +65,12 @@ export function PlacePicker(props: {
         </>
       ) : (
         <>
-          {ideas.map((i) => (
+          {props.ideas.map((i) => (
             <PersonRow
               key={`${i.title}${i.spot.lat}`}
               lead={<PlaceDot />}
               title={i.title}
-              sub={c.home ? farWords(c.home, i.spot) : i.spot.town}
+              sub={i.sub ?? (c.home ? farWords(c.home, i.spot) : i.spot.town)}
               onPress={() => props.onPick(i.spot)}
             />
           ))}

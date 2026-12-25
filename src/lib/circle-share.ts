@@ -30,6 +30,7 @@ import {
   freshId,
   getCircle,
   Meet,
+  meetFor,
   Person,
   saveCircle,
   Spot,
@@ -225,11 +226,13 @@ export function asCard(x: unknown): Card | null {
   if (!name) return null;
   const meet = asMeet(x.meet);
   const yes = words(x.yes, 24);
+  const no = words(x.no, 24);
   return {
     name,
     home: asSpot(x.home),
     ...(meet && { meet }),
     ...(yes && { yes }),
+    ...(no && { no }),
   };
 }
 const HALF_OK = /^[A-Za-z0-9_-]{43}$/;
@@ -374,10 +377,11 @@ async function keepUp(p: Person) {
   if (got.ok && isObject(got.note) && got.note.t === 'gone') {
     // They took us out of their circle, so their home comes off this phone too.
     const c = getCircle();
+    const people = c.people.filter((x) => x.id !== p.id);
     saveCircle({
-      people: c.people.filter((x) => x.id !== p.id),
+      people,
       yes: c.yes?.from === p.id ? null : c.yes,
-      meet: c.meet && { ...c.meet, to: c.meet.to.filter((x) => x !== p.id) },
+      meet: meetFor(people, c.meet),
       clear: [...c.clear, { key: out }, { key: from }],
     });
     return;

@@ -83,8 +83,15 @@ export function readTile(
       const f = roads.feature(i);
       if (f.type !== 2) continue; // lines only
       const p = f.properties;
-      const way = wayCode(String(p.class ?? ''), p.subclass as string, p.access as string);
-      if (!way) continue;
+      // A road closed to cars can still have a path open to people, which is how many bridges work.
+      const open = p.foot === 'yes' || p.foot === 'designated';
+      const way = wayCode(
+        String(p.class ?? ''),
+        p.subclass as string,
+        open ? undefined : (p.access as string),
+      );
+      // Nobody can walk where walking is banned, or through a highway tunnel under a river.
+      if (!way || p.foot === 'no' || (way === 'x' && p.brunnel === 'tunnel')) continue;
       const bridge = p.brunnel === 'bridge' || p.brunnel === 'tunnel';
       for (const line of f.loadGeometry())
         if (line.length > 1)

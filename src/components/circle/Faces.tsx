@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { firstName, Person } from '../../lib/circle';
 import { ON } from '../Scene';
 import { Text } from '../ui';
-import { Face } from './parts';
+import { Face, YOU } from './parts';
 
 /** Whoever still needs an invite comes first, where they can't be missed. */
 export const inOrder = (people: Person[]) =>
@@ -25,6 +25,8 @@ export function Faces(props: {
   tap?: boolean;
   /** A word or two under the name, like how far away they are. */
   sub?: (p: Person) => string;
+  /** Puts you first, with this under it. */
+  you?: string;
   /** Puts a red minus on every face, on the page for taking someone out. */
   minus?: boolean;
 }) {
@@ -32,6 +34,17 @@ export function Faces(props: {
   const round = { width: size, height: size, borderRadius: size / 2 };
   return (
     <View style={s.faces}>
+      {props.you !== undefined && (
+        <View style={[s.tile, { width: tile }]} accessible accessibilityLabel={`You, ${props.you}`}>
+          <Face letters="You" color={YOU} size={size} style={s.ring} />
+          <Text maxFontSizeMultiplier={1.2} style={s.name}>
+            You
+          </Text>
+          <Text maxFontSizeMultiplier={1.2} numberOfLines={2} style={s.sub}>
+            {props.you}
+          </Text>
+        </View>
+      )}
       {props.people.map((p) => {
         const waiting = p.state === 'new';
         const name = firstName(p.name);
