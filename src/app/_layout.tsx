@@ -7,6 +7,7 @@ import { checkStore, usePlan } from '../lib/purchases';
 import { StatusBar } from 'expo-status-bar';
 import { LaunchAnimation } from '../components/LaunchAnimation';
 import { BatteryPrompt, NightBar, NightWash } from '../components/NightMode';
+import { GiftHost } from '../components/Gift';
 import { ComeBackHost } from '../components/ComeBack';
 import { Floats } from '../components/Floats';
 import { PowerOutProvider } from '../components/PowerOut';
@@ -41,6 +42,7 @@ startMetaAds();
 // Full-screen pages with no back arrow and title at the top.
 const NO_TITLE_BAR = new Set([
   'paywall',
+  'gift',
   'unlocked',
   '(tabs)',
   'welcome',
@@ -60,6 +62,7 @@ const WIDE = new Set([
   'map-view',
   'map-download',
   'paywall',
+  'gift',
   'unlocked',
   'power-out',
   // Setup draws its scene edge to edge and keeps its words clear on its own (SceneSafe).
@@ -133,7 +136,9 @@ export default function RootLayout() {
                 }
               >
                 {/* Prices and plan names sit on one line, so they stop at "Extra large". */}
-                <MostText.Provider value={route.name === 'paywall' ? 1.25 : Infinity}>
+                <MostText.Provider
+                  value={['paywall', 'gift'].includes(route.name) ? 1.25 : Infinity}
+                >
                   {children}
                 </MostText.Provider>
               </ScreenFrame>
@@ -147,7 +152,11 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Home' }} />
             <Stack.Screen
               name="welcome"
-              options={{ headerShown: false, gestureEnabled: false, animation: 'none' }}
+              options={{
+                headerShown: false,
+                gestureEnabled: false,
+                animation: 'none',
+              }}
             />
             <Stack.Screen name="agree" options={{ headerShown: false, gestureEnabled: false }} />
             <Stack.Screen name="ask" options={{ title: 'Ask' }} />
@@ -175,7 +184,17 @@ export default function RootLayout() {
             {/* Open like a book, the paywall takes the whole spread instead of floating as a small card. */}
             <Stack.Screen
               name="paywall"
-              options={{ headerShown: false, presentation: book ? 'fullScreenModal' : 'modal' }}
+              options={{
+                headerShown: false,
+                presentation: book ? 'fullScreenModal' : 'modal',
+              }}
+            />
+            <Stack.Screen
+              name="gift"
+              options={{
+                headerShown: false,
+                presentation: book ? 'fullScreenModal' : 'modal',
+              }}
             />
             <Stack.Screen name="about" options={{ title: 'How Last App works' }} />
             <Stack.Screen name="legal" options={{ title: 'Safety and terms' }} />
@@ -198,6 +217,7 @@ export default function RootLayout() {
       {/* Now and then, after someone leaves a guide: "there's more in the library". */}
       <PackPopupHost />
       <ComeBackHost />
+      <GiftHost />
       <SharePopupHost />
       {/* Night mode's red wash goes over everything; the low-battery offer over that. */}
       <NightWash />

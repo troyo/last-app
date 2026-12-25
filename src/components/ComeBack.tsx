@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import { Image, Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { guideCount } from '../lib/card-tiers';
+import { giftForSale } from '../lib/gift';
 import { useLibrary } from '../lib/LibraryContext';
 import {
   comeBackDue,
@@ -41,10 +42,11 @@ export function ComeBackHost() {
   const [text, setText] = useState<PaywallText | null>(null);
 
   useEffect(() => {
-    if (!ready || !comeBackDue()) return;
+    // The holiday offer has the floor while it runs (lib/gift.ts).
+    if (!ready || giftForSale() || !comeBackDue()) return;
     const timer = setTimeout(() => {
       // Asked again: they may have bought in the meantime.
-      if (!comeBackDue()) return;
+      if (giftForSale() || !comeBackDue()) return;
       setText(
         paywallText('comeback', {
           total: guideCount('large'),

@@ -18,6 +18,8 @@ export const PAYWALL_CONFIG_URL =
 export const CODES_URL = 'https://last-app-codes.vercel.app/api/codes';
 /** Invite a friend: codes, who joined, free months earned (server/api/invite.js). */
 export const INVITE_URL = 'https://last-app-codes.vercel.app/api/invite';
+/** Buy Lifetime, gift Lifetime: one gift link per buyer (server/api/gift.js). */
+export const GIFT_URL = 'https://last-app-codes.vercel.app/api/gift';
 /** The page a friend opens from an invite link: add the invite code to the end. */
 export const INVITE_PAGE = 'https://last-app-codes.vercel.app/i/';
 

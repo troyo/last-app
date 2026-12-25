@@ -18,6 +18,7 @@ import {
   Tiles,
 } from '../../components/blocks';
 import { Book, BOOK_EDGE, BookPage, SPINE, useBook, useBookPages } from '../../components/Book';
+import { GiftCard } from '../../components/Gift';
 import { HomeScene, sceneNow } from '../../components/HomeScene';
 import { ItemPicture, needTitle, nextNeeds, useNeedSheet } from '../../components/NextUp';
 import { PickUp } from '../../components/PickUp';
@@ -446,6 +447,7 @@ export default function Home() {
       {library}
       {banners}
       {nextUp}
+      <GiftCard />
     </>
   );
 

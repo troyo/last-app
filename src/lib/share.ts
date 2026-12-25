@@ -51,7 +51,7 @@ export function openRedeem(code?: string) {
   const sub = AppState.addEventListener('change', (state) => {
     if (state !== 'active') return;
     sub.remove();
-    checkStore();
+    checkStore(true);
   });
 }
 

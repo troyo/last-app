@@ -30,3 +30,20 @@ the phone. `/i/<CODE>` is the page an invite link opens (get the app, then use t
 - `FRIEND_TRIAL_CODE` (Vercel env, optional): an Apple offer code for `unlimited_yearly`
   (new subscribers, free for 1 month). When set, a friend who joins is offered it and the app
   says "Your friend gets 30 days free". Leave it unset until the code exists in App Store Connect.
+
+## Buy Lifetime, gift Lifetime (`api/gift.js`, `api/g.js`)
+
+Everyone who paid for Lifetime until January 10, 2027 gets one link with a free Lifetime for a
+friend. `/g/<token>` is the friend's page: get the app, then open the gift. The gift is an Apple
+one-time offer code (free, on `unlimited_lifetime`).
+
+To turn it on, in this order:
+
+1. App Store Connect: make the free offer and its one-time codes. New codes can fail for the first
+   two or three days, so make them early.
+2. RevenueCat: a secret **v2** key that can only read customer purchases and product configuration.
+   Vercel env: `RC_V2_KEY`, and `RC_PROJECT` (`proj...`).
+3. Load the codes: `ADMIN_KEY=... node tools/upload-pool.mjs <file> <expiry> --gift`
+4. Test with `GIFT_ON=1` and `GIFT_SANDBOX=1` (accepts TestFlight purchases, each uses a real
+   code). Check that a redeemed gift answers `no gift`. Then remove `GIFT_SANDBOX`.
+5. The app: `"features": { "gift": 1 }` in `config/paywall.json`.

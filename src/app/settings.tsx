@@ -12,6 +12,7 @@ import { sharePitch } from '../components/SharePrompt';
 import { Button, Card, Text } from '../components/ui';
 import { UpgradeHero } from '../components/UpgradeCard';
 import { SUPPORT_FORM_KEY } from '../lib/config';
+import { hasGift, useGift } from '../lib/gift';
 import { useLibrary } from '../lib/LibraryContext';
 import { invitesOn } from '../lib/paywall';
 import { getProfile, GOALS } from '../lib/place';
@@ -29,6 +30,7 @@ export default function Settings() {
   // An answer may have changed on the page we just came back from.
   const [, refresh] = useState(0);
   useFocusEffect(useCallback(() => refresh((n) => n + 1), []));
+  const gift = useGift();
   const profile = getProfile();
   const { state, downloading } = useLibrary();
   const go = (to: string) => () => router.push(to as never);
@@ -159,6 +161,14 @@ export default function Settings() {
         </View>
       </Card>
       <Rows>
+        {hasGift() && (
+          <Row
+            art="gift"
+            title="Your Lifetime gift"
+            sub={gift.sentAt ? 'Sent. Tap to send it again.' : 'Ready to send to a friend'}
+            onPress={go('/gift?from=settings')}
+          />
+        )}
         <Row
           art="gift"
           title={invitesOn() ? 'Invite friends' : 'Share, or use a code'}

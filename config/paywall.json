@@ -38,6 +38,11 @@
     "plans": {
       "link": 1,
       "rows": 0
+    },
+    "gift": {
+      "deal": 1,
+      "ticket": 1,
+      "list": 1
     }
   },
   "text": {
@@ -104,6 +109,7 @@
     }
   },
   "features": {
-    "invites": 0
+    "invites": 0,
+    "gift": 0
   }
 }

@@ -618,9 +618,11 @@ export async function restore(): Promise<'restored' | 'nothing' | 'offline'> {
  * Quietly ask the store again what this account owns (no sign-in prompt). Used when the app
  * comes back to the front, and after redeeming an offer code in the App Store.
  */
-export async function checkStore(): Promise<void> {
+export async function checkStore(afterCode = false): Promise<void> {
   if (TEST_MODE) return refresh();
   if (!(await initPurchases())) return refresh();
+  // A code redeemed in the App Store only reaches RevenueCat once the phone passes it on.
+  if (afterCode) await Store.Purchases.syncPurchases().catch(() => {});
   await syncOwned();
 }
 

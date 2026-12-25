@@ -37,7 +37,7 @@ export function say(text: string, undo?: () => void) {
 
 const TABS = ['/', '/search', '/emergency', '/maps', '/my-plan'];
 // Full-picture pages: nothing should float over buying, setup or a flashing signal.
-const QUIET = ['/paywall', '/welcome', '/agree', '/place', '/ready'];
+const QUIET = ['/paywall', '/gift', '/welcome', '/agree', '/place', '/ready'];
 
 export function Floats() {
   const t = useTheme();
