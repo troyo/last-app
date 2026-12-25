@@ -99,7 +99,9 @@ export default function MeetPage() {
           />
         </View>
         {cut.length > 0 && <Says>{`We found no way to walk there for ${namesOf(cut)}.`}</Says>}
-        {!!middle && !middle.real && <Says>No internet, so these walks are a guess.</Says>}
+        {!!middle && !middle.real && (
+          <Says>We couldn’t get the streets,{'\n'}so these walks are a guess.</Says>
+        )}
       </>
     );
   };
@@ -123,7 +125,7 @@ export default function MeetPage() {
     return (
       <PlacePicker
         title={'Where should\neveryone meet?'}
-        lead="The first one is the fairest walk."
+        lead={'Our pick is first: a fair walk,\nand easy to find.'}
         ideas={(middle?.ideas ?? []).map((spot) => ({
           spot,
           title: spot.label,

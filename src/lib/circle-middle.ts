@@ -77,6 +77,16 @@ const holds = (b: Bounds | null, inner: Bounds) =>
 
 const breathe = () => new Promise<void>((r) => setTimeout(r, 0));
 
+// One fetch at a time: a second one waits, since the first may already bring what it needs.
+let fetching: Promise<unknown> = Promise.resolve();
+function fetchStreets(need: Bounds, box: Bounds): Promise<boolean> {
+  const job = fetching.then(
+    async () => holds(walkBounds(STREETS), need) || (await getWalkRoutes(STREETS, box)),
+  );
+  fetching = job.catch(() => {});
+  return job;
+}
+
 async function streetsFor(homes: Home[]): Promise<ReadyGraph | null> {
   const need = boxOf(homes, 0.5);
   if (!getAreas().length) await refreshAreas();
@@ -86,8 +96,8 @@ async function streetsFor(homes: Home[]): Promise<ReadyGraph | null> {
   const apart = Math.max(...homes.map((h) => milesTo(homes[0].at, h.at)!));
   const box = boxOf(homes, Math.max(1.2, apart * 0.4));
   if (tilesAt(box, Z) > MOST_TILES) return null;
-  const late = new Promise<false>((r) => setTimeout(() => r(false), 25000));
-  return (await Promise.race([getWalkRoutes(STREETS, box), late])) ? graphFor(STREETS) : null;
+  const late = new Promise<false>((r) => setTimeout(() => r(false), 40000));
+  return (await Promise.race([fetchStreets(need, box), late])) ? graphFor(STREETS) : null;
 }
 
 // The landmarks saved with the streets have names only, so go by how they end.
