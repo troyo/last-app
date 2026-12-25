@@ -2,5 +2,6 @@
   "rewrites": [
     { "source": "/i/:code", "destination": "/api/i?code=:code" },
     { "source": "/g/:token", "destination": "/api/g?token=:token" }
-  ]
+  ],
+  "crons": [{ "path": "/api/plan-sweep", "schedule": "20 9 * * *" }]
 }
