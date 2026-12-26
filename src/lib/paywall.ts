@@ -44,7 +44,7 @@ import { guideCount } from './card-tiers';
 import { PAYWALL_CONFIG_URL } from './config';
 import { File, Paths } from './fs';
 import { agreedAt } from './agreement';
-import { logPopup, metaAnonymousId } from './meta-ads';
+import { logPaywallView, logPopup, metaAnonymousId } from './meta-ads';
 import { getProfile, GOALS, nextEmergency } from './place';
 import { getPlan, onSale, PlanKey, setSaleTags } from './purchases';
 import { linkMetaId, tagCustomer } from './store-iap';
@@ -296,6 +296,7 @@ export function notePaywallShown(source: PaywallSource) {
   const t = tags(source);
   setSaleTags(t);
   log('paywall_view', t);
+  logPaywallView(source);
   tagInRevenueCat(t, 'last_paywall_');
   metaAnonymousId().then(linkMetaId);
 }
