@@ -31,6 +31,8 @@
 //               timeline (classic). Only the setup paywall uses it.
 //               "plan" (Dec 2026) is being tested half and half against "trial": their own next
 //               emergency and goal, free next to Unlimited by topic, both plans side by side.
+//   gift        the holiday page (lib/gift.ts): just the deal, a ticket, or a list. Its own
+//               page, so it doesn't mix with the test above.
 //
 // Some moments have a screen of their own, whatever version the phone was dealt: a second map
 // (the map they just picked), a locked guide (that guide's steps), backing out of Apple's
@@ -74,6 +76,8 @@ export const TESTS = {
   // How Lifetime is offered on the lean paywall: a quiet text link under Yearly, or both plans
   // as full rows (Yearly still picked first). New in 1.0.9; older apps never deal it.
   plans: ['link', 'rows'],
+  // Buy Lifetime, gift Lifetime (lib/gift.ts).
+  gift: ['deal', 'ticket', 'list'],
 } as const;
 export type TestName = keyof typeof TESTS;
 type Odds = Partial<Record<TestName, Record<string, number>>>;
@@ -89,6 +93,7 @@ const DEFAULT_ODDS: Odds = {
   copy: { a: 1, b: 0, c: 0, d: 0, e: 0 },
   // Paused while "plan" against "trial" runs: one test at a time.
   plans: { link: 1, rows: 0 },
+  gift: { deal: 1, ticket: 1, list: 1 },
 };
 
 type State = {
@@ -97,7 +102,7 @@ type State = {
   /** The odds last read from GitHub. */
   odds?: Odds;
   /** Features switched on from GitHub (config/paywall.json "features"). Off unless listed. */
-  features?: { invites?: boolean };
+  features?: { invites?: boolean; gift?: boolean };
   /** Words and layout for the paywall, last read from GitHub (config/paywall.json "text"). */
   text?: RemoteText;
   /** When the paywall was last closed without buying, for the one come-back offer. */
@@ -177,7 +182,8 @@ export async function refreshPaywallConfig() {
     load().odds = odds;
     // Switches for features that ship turned off. Anything missing or not plainly on stays off.
     const f = json.features && typeof json.features === 'object' ? json.features : {};
-    load().features = { invites: f.invites === true || f.invites === 1 };
+    const on = (v: unknown) => v === true || v === 1;
+    load().features = { invites: on(f.invites), gift: on(f.gift) };
     // The paywall's words and layout. A missing or broken part falls back to the built-in one.
     load().text = json.text && typeof json.text === 'object' ? json.text : undefined;
     save();
@@ -192,6 +198,9 @@ export async function refreshPaywallConfig() {
  * config/paywall.json on GitHub: phones pick it up the next time they open with internet.
  */
 export const invitesOn = (): boolean => load().features?.invites === true;
+
+/** The holiday offer's switch, same file ("features": { "gift": 1 }). See lib/gift.ts. */
+export const giftSwitch = (): boolean => load().features?.gift === true;
 
 /** What gets attached to every logged event, so results can be split by place and version. */
 function tags(source: PaywallSource): Record<string, string | number> {
@@ -215,7 +224,7 @@ function tags(source: PaywallSource): Record<string, string | number> {
 }
 
 /** Whole days since this phone accepted the terms (-1 when unknown). */
-function daysInApp(): number {
+export function daysInApp(): number {
   const at = Date.parse(agreedAt());
   return Number.isFinite(at) ? Math.max(0, Math.floor((Date.now() - at) / 86400000)) : -1;
 }
@@ -224,7 +233,17 @@ function daysInApp(): number {
 function tagInRevenueCat(t: Record<string, string | number>, prefix = 'paywall_') {
   tagCustomer(
     Object.fromEntries(
-      ['source', 'offer', 'copy', 'look', 'lead', 'seen_total', 'first_source', 'days_in_app']
+      [
+        'source',
+        'offer',
+        'copy',
+        'look',
+        'lead',
+        'gift',
+        'seen_total',
+        'first_source',
+        'days_in_app',
+      ]
         .filter((k) => t[k] !== undefined)
         .map((k) => [prefix + k, t[k]]),
     ),
@@ -355,6 +374,12 @@ export function noteCancelOfferShown(source: PaywallSource, now = Date.now()) {
 /** On the second map's paywall they chose to swap their one free map instead. */
 export function noteMapReplaced() {
   log('paywall_map_replaced', tags('map'));
+}
+
+/** Something else (the holiday offer) just asked them to buy. */
+export function noteAsked(now = Date.now()) {
+  load().askedAt = now;
+  save();
 }
 
 const VISIT_MS = 2 * 3600 * 1000;

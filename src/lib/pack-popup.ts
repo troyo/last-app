@@ -28,6 +28,7 @@ import { POPUP_CONFIG_URL } from './config';
 import { File, Paths } from './fs';
 import { logPopup as metaPopup } from './meta-ads';
 import { trackPopup } from './analytics';
+import { askGift, giftDue, giftForSale, giftShownAt } from './gift';
 import { askedThisVisit } from './paywall';
 import { Tier } from './purchases';
 import { whatPackAdds } from './upgrade';
@@ -207,6 +208,11 @@ export function canShow(tier: Tier, item: Pick<Item, 'topic'>, now = Date.now())
 export function noteGuideClosed(tier: Tier, item: Pick<Item, 'topic'>, now = Date.now()) {
   openGuides = Math.max(0, openGuides - 1);
   if (openGuides > 0) return;
+  // The holiday offer takes this pop-up's place while it runs, so nobody gets both.
+  if (giftForSale()) {
+    if (!QUIET_TOPICS.has(item.topic) && giftDue(now)) askGift();
+    return;
+  }
   if (!canShow(tier, item, now) || listeners.size === 0) return;
   const st = load();
   const look = pick(LOOKS, config().looks, Math.random());
@@ -246,9 +252,9 @@ export function noteBought(tier: Tier, now = Date.now()) {
   save();
 }
 
-/** When the pack pop-up last showed, so the share pop-up never lands right after it. */
+/** When a pop-up about buying last showed, so the share pop-up never lands right after it. */
 export function lastPackPopupAt(): number {
-  return load().lastShownAt;
+  return Math.max(load().lastShownAt, giftShownAt());
 }
 
 /** For testing on a phone: forget everything. */
