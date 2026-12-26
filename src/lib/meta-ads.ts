@@ -60,12 +60,13 @@ function turnLoggingOn() {
 
 const onIPhone = () => Platform.OS === 'ios' && Tracking.isAvailable();
 
-// On iPhone, Meta's SDK logs free trial starts by itself ("Log in-app events automatically"
-// is on and locked for the Last App Meta app; Events Manager shows Start trial with no code
-// of ours sending it), so StartTrial is only sent here on Android. Paid sales are still sent
-// on both: it isn't proven yet that the automatic logging catches every Lifetime and
-// trial-to-paid sale, and a missing sale hurts ads more than a doubled one. Once a
-// TestFlight test shows it does, switch logPurchase/logSubscribe off on iPhone too.
+// On iPhone, Meta's SDK (v18, "Log in-app events automatically", locked on for this app) logs
+// App Store sales itself: Purchase for Lifetime, StartTrial or Subscribe for the yearly plan,
+// and Subscribe again for later charges it sees when the app opens. The SDK also drops a
+// manual Purchase/Subscribe/StartTrial that matches one of its own within 60 seconds (same
+// event, amount, currency and product id in fb_content_id), so the sale events below are
+// counted once even though both send them. Keep amount, currency and fb_content_id on them,
+// or that matching fails. StartTrial is skipped on iPhone anyway (nothing to add to Meta's).
 const storeLogsTrials = () => Platform.OS === 'ios';
 
 /**
