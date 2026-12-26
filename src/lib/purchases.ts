@@ -32,7 +32,7 @@
 import { useSyncExternalStore } from 'react';
 import { PackId } from './catalog';
 import { File, Paths } from './fs';
-import { logCheckoutStarted, logPurchase } from './meta-ads';
+import { logCheckoutStarted, logPurchase, logStartTrial, logSubscribe } from './meta-ads';
 import { trackCheckoutStarted, trackPurchase } from './analytics';
 import * as Store from './store-iap';
 
@@ -346,6 +346,14 @@ function takeIn(info: CustomerInfo | null | undefined) {
   const expires = Date.parse(detail?.expiresDate ?? info.allExpirationDates?.[id] ?? '');
   if (active) {
     const trial = detail?.periodType === 'TRIAL';
+    // The free trial on this phone just rolled into its first paid year: tell Meta once.
+    // (Only seen when the app is opened after the charge.)
+    if (!trial && sub?.trial && !sub.ended && !everPaid && !detail?.refundedAt) {
+      const p = prices.yearly;
+      const amount = p?.amount ?? FALLBACK_AMOUNT.yearly ?? null;
+      logSubscribe(id, amount, p?.currency, true);
+      logPurchase(id, amount, p?.currency);
+    }
     setSub(
       {
         product: id,
@@ -400,7 +408,13 @@ function reportSale(productId: string) {
   // would overstate revenue for everyone who cancels in the first week.
   const freeToday = key === 'yearly' && !!sub?.trial;
   const amount = freeToday ? 0 : (price?.amount ?? FALLBACK_AMOUNT[key] ?? null);
-  logPurchase(productId, amount, price?.currency);
+  // Meta: a trial is a StartTrial (not a $0 Purchase); a paid year is a Subscribe plus a
+  // Purchase for the money; Lifetime is a Purchase.
+  if (freeToday) logStartTrial(productId, price?.amount ?? FALLBACK_AMOUNT[key] ?? null, price?.currency);
+  else {
+    if (key === 'yearly') logSubscribe(productId, amount, price?.currency);
+    logPurchase(productId, amount, price?.currency);
+  }
   trackPurchase(productId, amount, price?.currency);
   saleListeners.forEach((fn) => fn(key, saleTags));
 }
@@ -574,7 +588,7 @@ async function checkout(key: PlanKey): Promise<BuyResult> {
   if (!products[key] && !(await loadPrices())) return 'offline';
   const product = products[key];
   if (!product) return 'failed';
-  logCheckoutStarted(sku, prices[key]?.amount, prices[key]?.currency);
+  logCheckoutStarted(sku, prices[key]?.amount, prices[key]?.currency, key === 'yearly' && trialDays() > 0);
   trackCheckoutStarted(sku, prices[key]?.amount, prices[key]?.currency);
   const isNew = isSub(sku) ? !subActive() : !owned.has(sku);
   try {
