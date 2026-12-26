@@ -60,11 +60,13 @@ function turnLoggingOn() {
 
 const onIPhone = () => Platform.OS === 'ios' && Tracking.isAvailable();
 
-// On iPhone, Meta's SDK logs App Store purchases, subscriptions (incl. renewals) and free
-// trial starts by itself: "Log in-app events automatically" is on for the Last App Meta app
-// and Meta keeps it locked on for iOS. Logging them here as well would count every sale
-// twice, so on iPhone the sale events below send nothing. Android still needs them.
-const storeLogsSales = () => Platform.OS === 'ios';
+// On iPhone, Meta's SDK logs free trial starts by itself ("Log in-app events automatically"
+// is on and locked for the Last App Meta app; Events Manager shows Start trial with no code
+// of ours sending it), so StartTrial is only sent here on Android. Paid sales are still sent
+// on both: it isn't proven yet that the automatic logging catches every Lifetime and
+// trial-to-paid sale, and a missing sale hurts ads more than a doubled one. Once a
+// TestFlight test shows it does, switch logPurchase/logSubscribe off on iPhone too.
+const storeLogsTrials = () => Platform.OS === 'ios';
 
 /**
  * Call once at launch. On iPhone, people who already answered the tracking question (every
@@ -170,7 +172,6 @@ export function logCheckoutStarted(
  * phone hasn't heard back from the store yet, the sale is still counted, just without a value.
  */
 export function logPurchase(productId: string, price?: number | null, currency?: string | null) {
-  if (storeLogsSales()) return;
   log(() => {
     const params = { [PARAM.contentId]: productId, [PARAM.contentType]: 'product', [PARAM.numItems]: 1 };
     if (typeof price === 'number' && currency) AppEventsLogger.logPurchase(price, currency, params);
@@ -184,7 +185,7 @@ export function logPurchase(productId: string, price?: number | null, currency?:
  * yearly price the trial turns into, for Meta's value-based bidding.
  */
 export function logStartTrial(productId: string, price?: number | null, currency?: string | null) {
-  if (storeLogsSales()) return;
+  if (storeLogsTrials()) return;
   log(() => {
     const params: Record<string, string | number> = {
       [PARAM.contentId]: productId,
@@ -206,7 +207,6 @@ export function logSubscribe(
   currency?: string | null,
   converted = false,
 ) {
-  if (storeLogsSales()) return;
   log(() => {
     const params: Record<string, string | number> = {
       [PARAM.contentId]: productId,

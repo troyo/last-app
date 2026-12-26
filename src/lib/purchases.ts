@@ -347,7 +347,7 @@ function takeIn(info: CustomerInfo | null | undefined) {
   if (active) {
     const trial = detail?.periodType === 'TRIAL';
     // The free trial on this phone just rolled into its first paid year: tell Meta once.
-    // (Android only in practice: on iPhone Meta's SDK logs App Store renewals itself.)
+    // (Only seen when the app is opened after the charge.)
     if (!trial && sub?.trial && !sub.ended && !everPaid && !detail?.refundedAt) {
       const p = prices.yearly;
       const amount = p?.amount ?? FALLBACK_AMOUNT.yearly ?? null;
