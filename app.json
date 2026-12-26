@@ -20,7 +20,7 @@
         "UIViewControllerBasedStatusBarAppearance": false,
         "ITSAppUsesNonExemptEncryption": false
       },
-      "buildNumber": "39"
+      "buildNumber": "40"
     },
     "android": {
       "adaptiveIcon": {
@@ -88,7 +88,7 @@
       [
         "expo-tracking-transparency",
         {
-          "userTrackingPermission": "Last App uses this only to measure whether our ads bring people to the app. What you read, save or set up stays on your phone."
+          "userTrackingPermission": "Last App uses this only to measure whether our ads bring people to the app. What you read, save or set up is never part of it."
         }
       ]
     ],
