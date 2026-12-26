@@ -175,7 +175,7 @@ export function Explainer(props: { onDone: () => void; onSkip: () => void }) {
       <Animated.View
         style={[
           s.far,
-          { top: Math.max(insets.top, 14) + 6 },
+          { top: Math.max(insets.top, 14) + 6, marginLeft: insets.left },
           {
             opacity: step(a, 2.8, 3.2),
             transform: [{ translateX: step(a, 2.8, 3.4, [-50, 0]) }],
@@ -230,7 +230,12 @@ export function Explainer(props: { onDone: () => void; onSkip: () => void }) {
     <View
       style={[
         s.words,
-        { paddingBottom: Math.max(insets.bottom, 14) + 4 },
+        {
+          paddingBottom: Math.max(insets.bottom, 14) + 4,
+          // Clear of the clock and camera down the side of a folding phone.
+          paddingLeft: 22 + (book ? 0 : insets.left),
+          paddingRight: 22 + insets.right,
+        },
         book && { justifyContent: 'center' },
       ]}
     >
@@ -345,5 +350,5 @@ const s = StyleSheet.create({
   },
   bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 3 },
   bar: { width: 5, borderRadius: 2, backgroundColor: '#0B1A15' },
-  words: { flex: 1, justifyContent: 'space-between', paddingHorizontal: 22, paddingTop: 6 },
+  words: { flex: 1, justifyContent: 'space-between', paddingTop: 6 },
 });

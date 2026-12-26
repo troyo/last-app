@@ -12,6 +12,7 @@ import { router } from 'expo-router';
 import { ComponentRef, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Heading, Picture, RoundButton } from '../components/blocks';
 import { Book, BOOK_EDGE, BookPage, SPINE, useBook, useBookPages } from '../components/Book';
 import { goBack } from '../components/ScenePage';
@@ -99,6 +100,9 @@ export default function PlanScreen() {
   // Turned sideways there is little height, so only the sky shows, clear of the title.
   const low = !book && win.width > win.height;
   const clear = book ? 0 : insets.top;
+  const paper = night ? '#000000' : dark ? PICTURE_DARK : PAPER;
+  // On a wide screen the picture grows tall enough to reach the title, so its sky fades out there.
+  const veil = !book && !low && win.width > 500 ? clear + 130 : 0;
   const head = (
     <View
       style={[
@@ -106,7 +110,7 @@ export default function PlanScreen() {
         {
           height: (low ? 100 : 178) + clear,
           width: book ? pages.left - BOOK_EDGE - SPINE : undefined,
-          backgroundColor: night ? '#000000' : dark ? PICTURE_DARK : PAPER,
+          backgroundColor: paper,
         },
       ]}
     >
@@ -117,6 +121,20 @@ export default function PlanScreen() {
           accessibilityIgnoresInvertColors
         />
       </View>
+      {veil > 0 && (
+        <View style={[s.veil, { height: veil }]} pointerEvents="none">
+          <Svg width="100%" height="100%">
+            <Defs>
+              <LinearGradient id="plan-veil" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset={0} stopColor={paper} stopOpacity={1} />
+                <Stop offset={(clear + 56) / veil} stopColor={paper} stopOpacity={0.94} />
+                <Stop offset={1} stopColor={paper} stopOpacity={0} />
+              </LinearGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill="url(#plan-veil)" />
+          </Svg>
+        </View>
+      )}
       <View
         style={[
           s.title,
@@ -320,6 +338,7 @@ const PAPER = '#ECE7E1';
 const s = StyleSheet.create({
   head: { overflow: 'hidden' },
   art: { position: 'absolute', left: 0, bottom: 0, width: '100%', aspectRatio: 1400 / 600 },
+  veil: { position: 'absolute', top: 0, left: 0, right: 0 },
   title: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   titleWords: {
     flex: 1,

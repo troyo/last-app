@@ -70,7 +70,7 @@ const LAST = PAGES.length - 1;
 
 // The first-launch explainer: four pages over one continuous film (see Film.tsx).
 export default function Welcome() {
-  const { height } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const book = useBook();
   const [page, setPage] = useState(0);
@@ -111,7 +111,8 @@ export default function Welcome() {
   }, [page]);
 
   return (
-    <Scene page={page}>
+    // Turned sideways there is no dark ground left for the words, so the whole film goes darker.
+    <Scene page={page} dim={!book && width > height ? 0.6 : 0}>
       <SceneSpread bare>
         <View style={{ flex: 1 }} {...swipe.panHandlers}>
           {page < LAST && (
@@ -140,6 +141,7 @@ export default function Welcome() {
                 // The film keeps its bottom third dark for the words. If they need more room
                 // (bigger text), they grow upward instead of being cut off.
                 paddingBottom: Math.max(insets.bottom, 18),
+                paddingLeft: 24 + (book ? 0 : insets.left),
                 paddingRight: 24 + (book ? 0 : insets.right),
               },
               book
