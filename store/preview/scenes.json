@@ -3,9 +3,9 @@
  "end": 26.5,
  "scenes": [
   {
-   "clip": "01-opening",
+   "clip": "9-01-opening",
    "start": 0,
-   "offset": 1.4,
+   "offset": 1.1,
    "head": "No power. No signal.<br>No problem."
   },
   {
@@ -22,88 +22,88 @@
   },
   {
    "clip": "7-11-arrow",
-   "start": 6.7,
-   "offset": 2.7,
+   "start": 6.5,
+   "offset": 2.9,
    "head": "Follow the arrow.<br>No signal needed."
   },
   {
    "clip": "7-12-arrow-place",
-   "start": 9.0,
-   "offset": 2.7,
+   "start": 8.4,
+   "offset": 2.8,
    "head": "Save your places.<br>Find your way back."
   },
   {
+   "clip": "9-13-meet",
+   "start": 10.4,
+   "offset": 0.5,
+   "head": "Phones down?<br>Find your family."
+  },
+  {
    "clip": "04-emergency",
-   "start": 11.3,
+   "start": 12.7,
    "offset": 2.5,
    "head": "First aid,<br>step by step"
   },
   {
    "clip": "04-emergency",
-   "start": 12.3,
+   "start": 13.6,
    "offset": 4.8,
    "head": null
   },
   {
    "clip": "04-emergency",
-   "start": 13.2,
+   "start": 14.4,
    "offset": 7.4,
    "head": null
   },
   {
    "clip": "05-burns",
-   "start": 14.2,
+   "start": 15.2,
    "offset": 1.6,
    "head": "Pictures that<br>show you how"
   },
   {
    "clip": "06-ask",
-   "start": 15.9,
+   "start": 16.8,
    "offset": 6.0,
    "head": "Ask anything.<br>Get clear steps."
   },
   {
    "clip": "06-ask",
-   "start": 17.6,
+   "start": 18.0,
    "offset": 8.9,
    "head": null
   },
   {
    "clip": "07-guides",
-   "start": 18.7,
+   "start": 18.9,
    "offset": 1.4,
    "head": "Thousands of guides,<br>all offline"
   },
   {
    "clip": "08-power-out",
-   "start": 20.5,
+   "start": 20.6,
    "offset": 0.6,
    "head": "Power goes out?<br>Know what to do."
   },
   {
-   "clip": "09-prep",
+   "clip": "9-09-prep",
    "start": 22.3,
    "offset": 0.5,
    "head": "See how long<br>you can last"
   },
   {
-   "clip": "09-prep",
+   "clip": "9-09-prep",
    "start": 23.4,
-   "offset": 5.4,
+   "offset": 4.6,
    "head": null,
    "speed": 2
   },
   {
-   "clip": "10-tools",
+   "clip": "9-10-tools",
    "start": 24.9,
-   "offset": 3.4,
+   "offset": 7.2,
    "head": "Tools that work<br>off the grid"
-  },
-  {
-   "clip": "10-tools",
-   "start": 25.5,
-   "offset": 8.6,
-   "head": null
   }
  ]
 }
