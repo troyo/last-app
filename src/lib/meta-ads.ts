@@ -68,6 +68,10 @@ const onIPhone = () => Platform.OS === 'ios' && Tracking.isAvailable();
 // counted once even though both send them. Keep amount, currency and fb_content_id on them,
 // or that matching fails. StartTrial is skipped on iPhone anyway (nothing to add to Meta's).
 const storeLogsTrials = () => Platform.OS === 'ios';
+// Without the store's own amount and currency, a manual sale can't be matched to Meta's, so on
+// iPhone it is left to Meta's automatic logging alone.
+const cantDedupe = (price?: number | null, currency?: string | null) =>
+  Platform.OS === 'ios' && (typeof price !== 'number' || !currency);
 
 /**
  * Call once at launch. On iPhone, people who already answered the tracking question (every
@@ -173,6 +177,7 @@ export function logCheckoutStarted(
  * phone hasn't heard back from the store yet, the sale is still counted, just without a value.
  */
 export function logPurchase(productId: string, price?: number | null, currency?: string | null) {
+  if (cantDedupe(price, currency)) return;
   log(() => {
     const params = { [PARAM.contentId]: productId, [PARAM.contentType]: 'product', [PARAM.numItems]: 1 };
     if (typeof price === 'number' && currency) AppEventsLogger.logPurchase(price, currency, params);
@@ -208,6 +213,7 @@ export function logSubscribe(
   currency?: string | null,
   converted = false,
 ) {
+  if (cantDedupe(price, currency)) return;
   log(() => {
     const params: Record<string, string | number> = {
       [PARAM.contentId]: productId,
