@@ -164,6 +164,7 @@
     var data = { link_url: url, link_text: text, link_area: where(a), page_path: location.pathname, transport_type: 'beacon' };
     if (/apps\.apple\.com/.test(url)) send('app_store_click', data);
     else if (a.host && a.host !== location.host) { data.outbound = true; send('outbound_click', data); }
+    else if (a.getAttribute('data-pdf')) { data.pdf_name = a.getAttribute('data-pdf'); send('pdf_download', data); }
     else send('link_click', data);
   }, true);
 

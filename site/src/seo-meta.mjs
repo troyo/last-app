@@ -108,6 +108,12 @@ export const SEO = {
     title: 'First Aid Guide: What to Do First, With Pictures',
     desc: 'A plain first aid guide for when help can’t come: bleeding, CPR, choking, cuts, burns and broken bones, one action per step, in the order to learn them.',
   },
+  '/guides/big-emergencies/': {
+    title: 'Fire, Cyberattack, Fallout or Riot: What to Do',
+  },
+  '/guides/get-your-home-ready-for-a-cyberattack-8-steps/': {
+    title: 'Get Your Home Ready for a Cyberattack: {steps} Steps',
+  },
   '/guides/storm-cleanup/': {
     title: 'Storm Damage Cleanup: Safety Checklist, Step by Step',
     desc: 'Storm damage cleanup in a safe order: check for live wires and gas, take photos for insurance, tarp the roof, then dry the house in 1 to 2 days.',

@@ -23,4 +23,4 @@ Each page shows the day its own content last changed (the "Updated" line, `dateM
 
 ## Printable checklists
 
-The one-page PDFs in `src/pdf` are drawn from the same lists as the pages. After changing a list that has one, run `npm run build && node make-pdf.mjs && npm run build`. The build warns when a PDF is out of date.
+The PDFs in `src/pdf` are drawn from the same lists as the pages. After changing a list that has one, run `npm run build && node make-pdf.mjs && npm run build`. The build warns when a PDF is out of date.

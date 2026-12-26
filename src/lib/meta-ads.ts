@@ -25,10 +25,17 @@ import { AppEventsLogger, Settings } from 'react-native-fbsdk-next';
 
 // Meta's standard event and parameter names, so the dashboard understands them.
 // https://developers.facebook.com/docs/app-events/reference
+// Meta's standard event names (what Ads Manager can optimize for). The SDK's own constants are
+// used when it has them; these strings are the same values, for when it doesn't.
 const EVENT = {
   setupDone: 'fb_mobile_tutorial_completion',
   checkoutStarted: 'fb_mobile_initiated_checkout',
+  contentView: 'fb_mobile_content_view',
+  startTrial: 'StartTrial',
+  subscribe: 'Subscribe',
 } as const;
+const std = (name: 'StartTrial' | 'Subscribe' | 'ViewedContent', fallback: string): string =>
+  (AppEventsLogger.AppEvents as Record<string, string> | undefined)?.[name] ?? fallback;
 const PARAM = {
   contentId: 'fb_content_id',
   contentType: 'fb_content_type',
@@ -52,6 +59,19 @@ function turnLoggingOn() {
 }
 
 const onIPhone = () => Platform.OS === 'ios' && Tracking.isAvailable();
+
+// On iPhone, Meta's SDK (v18, "Log in-app events automatically", locked on for this app) logs
+// App Store sales itself: Purchase for Lifetime, StartTrial or Subscribe for the yearly plan,
+// and Subscribe again for later charges it sees when the app opens. The SDK also drops a
+// manual Purchase/Subscribe/StartTrial that matches one of its own within 60 seconds (same
+// event, amount, currency and product id in fb_content_id), so the sale events below are
+// counted once even though both send them. Keep amount, currency and fb_content_id on them,
+// or that matching fails. StartTrial is skipped on iPhone anyway (nothing to add to Meta's).
+const storeLogsTrials = () => Platform.OS === 'ios';
+// Without the store's own amount and currency, a manual sale can't be matched to Meta's, so on
+// iPhone it is left to Meta's automatic logging alone.
+const cantDedupe = (price?: number | null, currency?: string | null) =>
+  Platform.OS === 'ios' && (typeof price !== 'number' || !currency);
 
 /**
  * Call once at launch. On iPhone, people who already answered the tracking question (every
@@ -128,14 +148,24 @@ export function logSetupDone(savedFreeGuides: boolean) {
   );
 }
 
-/** The App Store / Google Play payment sheet is about to open. */
-export function logCheckoutStarted(productId: string, price?: number | null, currency?: string | null) {
+/**
+ * The App Store / Google Play payment sheet is about to open. When it opens on a free trial,
+ * nothing is charged today, so no amount is sent (trial: 'yes' tells the two apart).
+ */
+export function logCheckoutStarted(
+  productId: string,
+  price?: number | null,
+  currency?: string | null,
+  trial = false,
+) {
   log(() => {
     const params: Record<string, string | number> = {
       [PARAM.contentId]: productId,
       [PARAM.contentType]: 'product',
       [PARAM.numItems]: 1,
+      trial: trial ? 'yes' : 'no',
     };
+    if (trial) price = 0;
     if (currency) params[PARAM.currency] = currency;
     if (typeof price === 'number') AppEventsLogger.logEvent(EVENT.checkoutStarted, price, params);
     else AppEventsLogger.logEvent(EVENT.checkoutStarted, params);
@@ -147,11 +177,63 @@ export function logCheckoutStarted(productId: string, price?: number | null, cur
  * phone hasn't heard back from the store yet, the sale is still counted, just without a value.
  */
 export function logPurchase(productId: string, price?: number | null, currency?: string | null) {
+  if (cantDedupe(price, currency)) return;
   log(() => {
     const params = { [PARAM.contentId]: productId, [PARAM.contentType]: 'product', [PARAM.numItems]: 1 };
     if (typeof price === 'number' && currency) AppEventsLogger.logPurchase(price, currency, params);
     else AppEventsLogger.logEvent(AppEventsLogger.AppEvents?.Purchased ?? 'fb_mobile_purchase', params);
   });
+}
+
+/**
+ * A free trial of the yearly plan started (Meta's standard StartTrial, the event to optimize
+ * trial ads for). Nothing is charged today, so the value is 0; predicted_ltv carries the
+ * yearly price the trial turns into, for Meta's value-based bidding.
+ */
+export function logStartTrial(productId: string, price?: number | null, currency?: string | null) {
+  if (storeLogsTrials()) return;
+  log(() => {
+    const params: Record<string, string | number> = {
+      [PARAM.contentId]: productId,
+      [PARAM.contentType]: 'subscription',
+    };
+    if (currency) params[PARAM.currency] = currency;
+    if (typeof price === 'number') params.predicted_ltv = price;
+    AppEventsLogger.logEvent(std('StartTrial', EVENT.startTrial), 0, params);
+  });
+}
+
+/**
+ * A paid yearly subscription began: bought straight away, or a free trial that rolled into
+ * its first paid year (`converted`). Meta's standard Subscribe, with the amount charged.
+ */
+export function logSubscribe(
+  productId: string,
+  price?: number | null,
+  currency?: string | null,
+  converted = false,
+) {
+  if (cantDedupe(price, currency)) return;
+  log(() => {
+    const params: Record<string, string | number> = {
+      [PARAM.contentId]: productId,
+      [PARAM.contentType]: 'subscription',
+      from_trial: converted ? 'yes' : 'no',
+    };
+    if (currency) params[PARAM.currency] = currency;
+    if (typeof price === 'number') AppEventsLogger.logEvent(std('Subscribe', EVENT.subscribe), price, params);
+    else AppEventsLogger.logEvent(std('Subscribe', EVENT.subscribe), params);
+  });
+}
+
+/** The paywall came into view (Meta's standard ViewContent, content type 'paywall'). */
+export function logPaywallView(source: string) {
+  log(() =>
+    AppEventsLogger.logEvent(std('ViewedContent', EVENT.contentView), {
+      [PARAM.contentType]: 'paywall',
+      [PARAM.contentId]: source,
+    }),
+  );
 }
 
 /**
