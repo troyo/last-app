@@ -25,10 +25,17 @@ import { AppEventsLogger, Settings } from 'react-native-fbsdk-next';
 
 // Meta's standard event and parameter names, so the dashboard understands them.
 // https://developers.facebook.com/docs/app-events/reference
+// Meta's standard event names (what Ads Manager can optimize for). The SDK's own constants are
+// used when it has them; these strings are the same values, for when it doesn't.
 const EVENT = {
   setupDone: 'fb_mobile_tutorial_completion',
   checkoutStarted: 'fb_mobile_initiated_checkout',
+  contentView: 'fb_mobile_content_view',
+  startTrial: 'StartTrial',
+  subscribe: 'Subscribe',
 } as const;
+const std = (name: 'StartTrial' | 'Subscribe' | 'ViewedContent', fallback: string): string =>
+  (AppEventsLogger.AppEvents as Record<string, string> | undefined)?.[name] ?? fallback;
 const PARAM = {
   contentId: 'fb_content_id',
   contentType: 'fb_content_type',
@@ -128,14 +135,24 @@ export function logSetupDone(savedFreeGuides: boolean) {
   );
 }
 
-/** The App Store / Google Play payment sheet is about to open. */
-export function logCheckoutStarted(productId: string, price?: number | null, currency?: string | null) {
+/**
+ * The App Store / Google Play payment sheet is about to open. When it opens on a free trial,
+ * nothing is charged today, so no amount is sent (trial: 'yes' tells the two apart).
+ */
+export function logCheckoutStarted(
+  productId: string,
+  price?: number | null,
+  currency?: string | null,
+  trial = false,
+) {
   log(() => {
     const params: Record<string, string | number> = {
       [PARAM.contentId]: productId,
       [PARAM.contentType]: 'product',
       [PARAM.numItems]: 1,
+      trial: trial ? 'yes' : 'no',
     };
+    if (trial) price = 0;
     if (currency) params[PARAM.currency] = currency;
     if (typeof price === 'number') AppEventsLogger.logEvent(EVENT.checkoutStarted, price, params);
     else AppEventsLogger.logEvent(EVENT.checkoutStarted, params);
@@ -152,6 +169,55 @@ export function logPurchase(productId: string, price?: number | null, currency?:
     if (typeof price === 'number' && currency) AppEventsLogger.logPurchase(price, currency, params);
     else AppEventsLogger.logEvent(AppEventsLogger.AppEvents?.Purchased ?? 'fb_mobile_purchase', params);
   });
+}
+
+/**
+ * A free trial of the yearly plan started (Meta's standard StartTrial, the event to optimize
+ * trial ads for). Nothing is charged today, so the value is 0; predicted_ltv carries the
+ * yearly price the trial turns into, for Meta's value-based bidding.
+ */
+export function logStartTrial(productId: string, price?: number | null, currency?: string | null) {
+  log(() => {
+    const params: Record<string, string | number> = {
+      [PARAM.contentId]: productId,
+      [PARAM.contentType]: 'subscription',
+    };
+    if (currency) params[PARAM.currency] = currency;
+    if (typeof price === 'number') params.predicted_ltv = price;
+    AppEventsLogger.logEvent(std('StartTrial', EVENT.startTrial), 0, params);
+  });
+}
+
+/**
+ * A paid yearly subscription began: bought straight away, or a free trial that rolled into
+ * its first paid year (`converted`). Meta's standard Subscribe, with the amount charged.
+ */
+export function logSubscribe(
+  productId: string,
+  price?: number | null,
+  currency?: string | null,
+  converted = false,
+) {
+  log(() => {
+    const params: Record<string, string | number> = {
+      [PARAM.contentId]: productId,
+      [PARAM.contentType]: 'subscription',
+      from_trial: converted ? 'yes' : 'no',
+    };
+    if (currency) params[PARAM.currency] = currency;
+    if (typeof price === 'number') AppEventsLogger.logEvent(std('Subscribe', EVENT.subscribe), price, params);
+    else AppEventsLogger.logEvent(std('Subscribe', EVENT.subscribe), params);
+  });
+}
+
+/** The paywall came into view (Meta's standard ViewContent, content type 'paywall'). */
+export function logPaywallView(source: string) {
+  log(() =>
+    AppEventsLogger.logEvent(std('ViewedContent', EVENT.contentView), {
+      [PARAM.contentType]: 'paywall',
+      [PARAM.contentId]: source,
+    }),
+  );
 }
 
 /**
