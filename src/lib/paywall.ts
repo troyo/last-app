@@ -29,8 +29,11 @@
 //               (setup), free next to Unlimited with a meter (gap), just a headline, one line and
 //               the plans (simple), or the older trial
 //               timeline (classic). Only the setup paywall uses it.
-//               "plan" (Dec 2026) is being tested half and half against "trial": their own next
+//               "plan" (Dec 2026) is being tested evenly against "trial": their own next
 //               emergency and goal, free next to Unlimited by topic, both plans side by side.
+//               "camp" (Dec 24 2026, from 1.0.10) joins that test as the third page: the family by
+//               the fire, what you get with pictures, both plans. Apps before 1.0.10 don't know it
+//               and never deal it, so compare the three only on phones that began on 1.0.10 or later.
 //
 // Some moments have a screen of their own, whatever version the phone was dealt: a second map
 // (the map they just picked), a locked guide (that guide's steps), backing out of Apple's
@@ -46,6 +49,7 @@ import { logPaywallView, logPopup, metaAnonymousId } from './meta-ads';
 import { getProfile, GOALS, nextEmergency } from './place';
 import { getPlan, onSale, PlanKey, setSaleTags } from './purchases';
 import { linkMetaId, tagCustomer } from './store-iap';
+import { PAID_TOOLS } from './tools';
 
 /** Where the paywall was opened from. */
 export type PaywallSource =
@@ -55,6 +59,7 @@ export type PaywallSource =
   | 'topic'
   | 'guide'
   | 'map'
+  | 'tools'
   | 'popup'
   | 'packs'
   | 'more'
@@ -67,7 +72,7 @@ export const TESTS = {
   layout: ['timeline', 'benefits'],
   second: ['on', 'off'],
   look: ['plain', 'cabin'],
-  offer: ['trial', 'setup', 'gap', 'simple', 'classic', 'plan'],
+  offer: ['trial', 'setup', 'gap', 'simple', 'classic', 'plan', 'camp'],
   // d and e only exist from PR 86 on: older app code never deals them, so their words may use
   // newer blanks like {next} without old phones showing the raw blank.
   copy: ['a', 'b', 'c', 'd', 'e'],
@@ -85,7 +90,7 @@ const DEFAULT_ODDS: Odds = {
   layout: { timeline: 1, benefits: 0 },
   second: { on: 0, off: 1 },
   look: { plain: 0, cabin: 1 },
-  offer: { trial: 1, setup: 0, gap: 0, simple: 0, classic: 0, plan: 1 },
+  offer: { trial: 1, setup: 0, gap: 0, simple: 0, classic: 0, plan: 1, camp: 1 },
   copy: { a: 1, b: 0, c: 0, d: 0, e: 0 },
   // Paused while "plan" against "trial" runs: one test at a time.
   plans: { link: 1, rows: 0 },
@@ -421,7 +426,8 @@ export function copyFor(source: PaywallSource, n: { extra: number; medium: boole
 // Blanks you can use in any line: {total} guides in Unlimited, {more} guides Unlimited adds,
 // {days} trial days, {remind} the reminder day, {yearly} and {lifetime} prices,
 // {next} their next likely emergency ("hurricane in Florida", or "big emergency"),
-// {goal} how long they said they are planning for ("a few weeks"), {have} guides in Free.
+// {goal} how long they said they are planning for ("a few weeks"), {have} guides in Free,
+// {tools} the number of tools only Unlimited has.
 
 type Pair = [string, string];
 export type PaywallText = {
@@ -443,6 +449,8 @@ export type PaywallText = {
   blocks: ('lines' | 'plan' | 'timeline' | 'lifetime')[];
   /** The "plan" version: the headline and the line over the free next to Unlimited table. */
   setup: { title: string; lead: string };
+  /** The "camp" version: its headline, and three things you get (a title and a line each). */
+  camp: { title: string; lines: Pair[] };
   /** The come-back sheet on a later day. No price on it (Troy: no prices on pop-ups). */
   again: { title: string; lead: string; cta: string };
 };
@@ -472,6 +480,14 @@ const DEFAULT_TEXT: PaywallText = {
   setup: {
     title: 'Before the next\n{next}',
     lead: 'You’re planning for {goal}.\nHere’s what you’d have.',
+  },
+  camp: {
+    title: 'Take all of it with you',
+    lines: [
+      ['All {total} guides', 'First aid, water, food and shelter'],
+      ['Maps that need no signal', 'Save as many as you want'],
+      ['{tools} more tools', 'Find your way back, make food last'],
+    ],
   },
   again: {
     title: 'Good to see you back',
@@ -515,6 +531,7 @@ export function paywallText(
       .replaceAll('{remind}', String(Math.max(n.days - 2, 1)))
       .replaceAll('{yearly}', n.yearly)
       .replaceAll('{lifetime}', n.lifetime)
+      .replaceAll('{tools}', String(PAID_TOOLS.length))
       .replaceAll('{next}', nextEmergency())
       .replaceAll('{goal}', goal)
       .replaceAll('{have}', guideCount('small').toLocaleString());
@@ -526,6 +543,7 @@ export function paywallText(
     ? (r.blocks.filter((b) => BLOCKS.includes(b as string)) as PaywallText['blocks'])
     : d.blocks;
   const setup = (r.setup ?? {}) as Partial<PaywallText['setup']>;
+  const camp = (r.camp ?? {}) as Partial<PaywallText['camp']>;
   const again = (r.again ?? {}) as Partial<PaywallText['again']>;
   return {
     title: fill(str(here.title, own?.title ?? str(r.title, d.title))),
@@ -541,6 +559,10 @@ export function paywallText(
     setup: {
       title: twoLines(fill(str(here.title, own?.title ?? str(setup.title, d.setup.title)))),
       lead: fill(str(here.lead, own?.lead ?? str(setup.lead, d.setup.lead))),
+    },
+    camp: {
+      title: twoLines(fill(str(here.title, own?.title ?? str(camp.title, d.camp.title)))),
+      lines: fillPairs(pairs(camp.lines, d.camp.lines)).slice(0, 3),
     },
     again: {
       title: fill(str(again.title, d.again.title)),

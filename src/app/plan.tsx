@@ -1,18 +1,59 @@
-// The React Compiler skips this file: it reads the ticks straight from storage while
-// drawing, and the compiler would keep showing the first answer. See docs/react-compiler.md.
+// "If it all goes down": what to do and when, from the first hour to the first year. Five stops
+// along the top; the last one, Year 1, opens into seasons. It starts at the first stop with
+// something left to do, and the checks are saved on the phone.
+//
+// The React Compiler skips this file: it reads the checks straight from storage while drawing,
+// and the compiler would keep showing the first answer. See docs/react-compiler.md.
 'use no memo';
 
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { Heading } from '../components/blocks';
+import { router } from 'expo-router';
+import { ComponentRef, useRef, useState } from 'react';
+import { Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Heading, Picture, RoundButton } from '../components/blocks';
+import { Book, BOOK_EDGE, BookPage, SPINE, useBook, useBookPages } from '../components/Book';
+import { goBack } from '../components/ScenePage';
 import { Bullets, Card, Text } from '../components/ui';
-import { useTheme } from '../lib/theme';
-import { currentPhase, doneIn, isDone, PlanJob, toggleDone, YEAR_PLAN } from '../lib/year-plan';
+import { jobPicture, PATH_PICTURE } from '../lib/path-picture';
+import { PICTURE_DARK, usePicture } from '../lib/pictures';
+import { useTextScale } from '../lib/text-scale';
+import { useDark, useNight, useTheme } from '../lib/theme';
 import { useHop } from '../lib/way-back';
-import { Book, useBook } from '../components/Book';
+import { currentPhase, doneIn, isDone, PlanJob, toggleDone, YEAR_PLAN } from '../lib/year-plan';
+
+const STOPS = [
+  { name: 'Hour 1', icon: 'flashlight', color: '#8FB4E8' },
+  { name: 'Day 1', icon: 'water', color: '#A9BFE0' },
+  { name: 'Week 1', icon: 'people', color: '#CFC6C8' },
+  { name: 'Month 1', icon: 'flame', color: '#F0BE93' },
+  { name: 'Year 1', icon: 'leaf', color: '#FFB35C' },
+] as const;
+/** The last stop holds everything from here on: the four seasons and year two. */
+const YEAR = STOPS.length - 1;
+const SEASONS = YEAR_PLAN.slice(YEAR);
+
+/** What each part is called on the Next button. */
+const NAMES = [
+  ...STOPS.slice(0, YEAR).map((s) => s.name),
+  'Spring',
+  'Summer',
+  'Fall',
+  'Winter',
+  'Year 2',
+];
+const DO_THIS = [
+  'Do this in the first hour',
+  'Do this on day 1',
+  'Do this in the first week',
+  'Do this in the first month',
+  'Do this in spring',
+  'Do this in summer',
+  'Do this in fall',
+  'Do this in winter',
+  'Do this from year 2 on',
+];
 
 // Splits "Do this. Here is how." into the job and the detail.
 const split = (text: string) => {
@@ -22,15 +63,27 @@ const split = (text: string) => {
 
 export default function PlanScreen() {
   const t = useTheme();
+  const dark = useDark();
+  const night = useNight();
   const book = useBook();
+  const pages = useBookPages();
+  const insets = useSafeAreaInsets();
   const hop = useHop();
-  const [phaseId, setPhaseId] = useState(() => currentPhase().id);
+  const big = useTextScale() > 1.2;
+  const picture = usePicture(PATH_PICTURE);
+  const [at, setAt] = useState(() => YEAR_PLAN.indexOf(currentPhase()));
   const [, bump] = useState(0);
-  const page = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const phase = YEAR_PLAN.find((p) => p.id === phaseId) ?? YEAR_PLAN[0];
+  const page = useRef<ComponentRef<typeof ScrollView>>(null);
+  const phase = YEAR_PLAN[at];
   const done = doneIn(phase);
+  const all = done === phase.jobs.length;
 
-  const tick = (job: PlanJob) => {
+  const go = (i: number) => {
+    setAt(i);
+    Haptics.selectionAsync().catch(() => {});
+    page.current?.scrollTo({ y: 0, animated: false });
+  };
+  const check = (job: PlanJob) => {
     toggleDone(phase.id, job.id);
     Haptics.selectionAsync().catch(() => {});
     bump((n) => n + 1);
@@ -39,211 +92,297 @@ export default function PlanScreen() {
     if (job.open?.href) router.push(job.open.href as never);
     else if (job.open?.search)
       hop({ pathname: '/search', params: { q: job.open.search } } as never);
+    else check(job);
   };
 
-  const chips = (
-    <View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tabs}>
-        {YEAR_PLAN.map((p) => {
-          const on = p.id === phase.id;
-          const complete = doneIn(p) === p.jobs.length;
-          return (
-            <Pressable
-              key={p.id}
-              onPress={() => {
-                setPhaseId(p.id);
-                page.current?.scrollTo({ y: 0, animated: false });
-              }}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: on }}
-              style={[
-                s.tab,
-                on
-                  ? { backgroundColor: t.accent, borderColor: t.accent }
-                  : { backgroundColor: t.card, borderColor: t.cardEdge },
-              ]}
-            >
-              {complete && (
-                <Ionicons name="checkmark-circle" size={18} color={on ? t.accentText : t.accent} />
-              )}
-              <Text style={{ color: on ? t.accentText : t.text, fontSize: 16, fontWeight: '700' }}>
-                {p.tab}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+  const win = useWindowDimensions();
+  // Turned sideways there is little height, so only the sky shows, clear of the title.
+  const low = !book && win.width > win.height;
+  const clear = book ? 0 : insets.top;
+  const head = (
+    <View
+      style={[
+        s.head,
+        {
+          height: (low ? 100 : 178) + clear,
+          width: book ? pages.left - BOOK_EDGE - SPINE : undefined,
+          backgroundColor: night ? '#000000' : dark ? PICTURE_DARK : PAPER,
+        },
+      ]}
+    >
+      <View style={[s.art, low && { top: 0, bottom: undefined }]}>
+        <Image
+          source={picture}
+          style={{ width: '100%', height: '100%', opacity: night ? 0.6 : 1 }}
+          accessibilityIgnoresInvertColors
+        />
+      </View>
+      <View
+        style={[
+          s.title,
+          {
+            paddingTop: clear + 8,
+            paddingLeft: 18 + (book ? 0 : insets.left),
+            paddingRight: 18 + (book ? 0 : insets.right),
+          },
+        ]}
+      >
+        <RoundButton solid icon="chevron-back" label="Back" onPress={goBack} />
+        <Text accessibilityRole="header" style={[s.titleWords, { color: t.text }]}>
+          If it all goes down
+        </Text>
+      </View>
     </View>
   );
-  const head = (
-    <Card style={{ gap: 6 }}>
-      <Text style={{ color: t.text, fontSize: 24, fontWeight: '800', lineHeight: 30 }}>
-        {phase.title}
-      </Text>
-      <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>{phase.goal}</Text>
-      <Text style={{ color: t.accent, fontSize: 17, fontWeight: '800', lineHeight: 24 }}>
-        {done === phase.jobs.length ? 'All done' : `${done} of ${phase.jobs.length} done`}
-      </Text>
-    </Card>
-  );
-  const list = (
-    <Card style={{ paddingVertical: 4 }}>
-      {phase.jobs.map((job, i) => {
-        const [lead, rest] = split(job.text);
-        const ticked = isDone(phase.id, job.id);
+
+  const stops = (
+    <Card
+      style={[
+        s.stops,
+        { backgroundColor: dark ? 'rgba(27,33,31,0.86)' : 'rgba(255,255,255,0.86)' },
+      ]}
+    >
+      <View style={[s.rail, { backgroundColor: t.border }]} />
+      {STOPS.map((stop, i) => {
+        const on = i === Math.min(at, YEAR);
+        const parts = i === YEAR ? SEASONS : [YEAR_PLAN[i]];
+        const finished = parts.every((p) => doneIn(p) === p.jobs.length);
         return (
-          <View
-            key={job.id}
-            style={[
-              s.job,
-              i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.border },
-            ]}
+          <Pressable
+            key={stop.name}
+            onPress={() => go(i)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={finished ? `${stop.name}, all done` : stop.name}
+            style={({ pressed }) => [s.stop, pressed && { opacity: 0.6 }]}
           >
-            <Pressable
-              onPress={() => tick(job)}
-              hitSlop={10}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: ticked }}
-              accessibilityLabel={lead}
-              style={[
-                s.box,
-                ticked
-                  ? { backgroundColor: t.accent, borderColor: t.accent }
-                  : { borderColor: t.text },
-              ]}
-            >
-              {ticked && <Ionicons name="checkmark" size={20} color={t.accentText} />}
-            </Pressable>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Pressable onPress={() => tick(job)}>
-                <Text
-                  style={{
-                    color: t.text,
-                    fontSize: 17,
-                    lineHeight: 24,
-                    fontWeight: '700',
-                    textDecorationLine: ticked ? 'line-through' : 'none',
-                  }}
-                >
-                  {lead}
-                </Text>
-                {!!rest && (
-                  <Text style={{ color: t.text, fontSize: 16, lineHeight: 23 }}>{rest}</Text>
-                )}
-              </Pressable>
-              {job.open && (
-                <Pressable
-                  onPress={() => open(job)}
-                  accessibilityRole="button"
-                  hitSlop={6}
-                  style={({ pressed }) => [
-                    s.open,
-                    { backgroundColor: t.soft },
-                    pressed && { opacity: 0.7 },
-                  ]}
-                >
-                  <Ionicons name={job.open.search ? 'search' : 'book'} size={16} color={t.accent} />
-                  <Text
-                    style={{ color: t.accent, fontSize: 15, fontWeight: '700', flex: 1 }}
-                    numberOfLines={1}
-                  >
-                    {job.open.label}
-                  </Text>
-                  <Ionicons name="chevron-forward" size={16} color={t.accent} />
-                </Pressable>
-              )}
+            {on && <View style={[s.lens, { backgroundColor: t.solid, borderColor: t.accent }]} />}
+            <View style={[s.dot, { backgroundColor: stop.color }]}>
+              <Ionicons name={finished ? 'checkmark' : stop.icon} size={21} color="#0B1A2C" />
             </View>
-          </View>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}
+              style={[s.stopName, { color: t.text }]}
+            >
+              {stop.name}
+            </Text>
+          </Pressable>
         );
       })}
     </Card>
   );
-  const notes = (
-    <>
-      {phase.notes && (
-        <>
-          <Heading>{phase.notesTitle}</Heading>
-          <Bullets items={phase.notes} kind="note" />
-        </>
-      )}
-    </>
+
+  const seasons = at >= YEAR && (
+    <View style={[s.seasons, big && { flexWrap: 'wrap' }]}>
+      {SEASONS.map((p, i) => {
+        const on = p.id === phase.id;
+        return (
+          <Pressable
+            key={p.id}
+            onPress={() => go(YEAR + i)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            style={[
+              s.season,
+              on
+                ? { backgroundColor: t.accent, borderColor: t.accent }
+                : { backgroundColor: t.card, borderColor: t.cardEdge },
+            ]}
+          >
+            <Text style={{ color: on ? t.accentText : t.text, fontSize: 15, fontWeight: '700' }}>
+              {NAMES[YEAR + i]}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 
-  return (
-    <>
-      <View style={{ flex: 1, backgroundColor: t.bg }}>
-        {book ? (
-          // Open like a book: when and why on the left page, the things to do on the right.
-          <Book
-            left={
-              <View style={{ flex: 1 }}>
-                {chips}
-                <ScrollView
-                  bounces={false}
-                  contentContainerStyle={s.wrap}
-                  showsVerticalScrollIndicator={false}
-                >
-                  {head}
-                  {notes}
-                </ScrollView>
+  const jobs = (
+    <View style={{ gap: 10 }}>
+      <Heading action={all ? 'All done' : `${done} of ${phase.jobs.length} done`}>
+        {DO_THIS[at]}
+      </Heading>
+      {phase.jobs.map((job) => {
+        const [lead, rest] = split(job.text);
+        // A guide says the how by itself. Without one, the how has to be here.
+        const how = !job.open?.href?.startsWith('/help/') && rest;
+        const checked = isDone(phase.id, job.id);
+        return (
+          <View key={job.id}>
+            <Card
+              onPress={() => open(job)}
+              label={`${lead} ${rest}${job.open ? ` Opens: ${job.open.label}` : ''}`}
+              style={s.job}
+            >
+              {!big && <Picture source={jobPicture(phase.id, job)} style={s.jobArt} />}
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={[s.jobName, { color: t.text }]}>{lead.replace(/\.$/, '')}</Text>
+                {!!how && (
+                  <Text style={{ color: t.muted, fontSize: 15, lineHeight: 20 }}>{how}</Text>
+                )}
               </View>
-            }
-            right={
-              <ScrollView
-                bounces={false}
-                ref={page}
-                contentContainerStyle={[s.wrap, { paddingTop: 12 }]}
+              <View style={s.checkRoom} />
+            </Card>
+            {/* Beside the card, not inside it, so a screen reader finds it as its own button. */}
+            <Pressable
+              onPress={() => check(job)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked }}
+              accessibilityLabel={`Done: ${lead}`}
+              style={s.checkHit}
+            >
+              <View
+                style={[
+                  s.check,
+                  checked
+                    ? { backgroundColor: t.accent, borderColor: t.accent }
+                    : { borderColor: t.text },
+                ]}
               >
-                {list}
-              </ScrollView>
-            }
-          />
-        ) : (
-          <>
-            {chips}
-            <ScrollView bounces={false} ref={page} contentContainerStyle={s.wrap}>
-              {head}
-              {list}
+                {checked && <Ionicons name="checkmark" size={20} color={t.accentText} />}
+              </View>
+            </Pressable>
+          </View>
+        );
+      })}
+      {at < YEAR_PLAN.length - 1 && (
+        <Pressable
+          onPress={() => go(at + 1)}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            s.next,
+            { backgroundColor: t.accent },
+            pressed && { opacity: 0.85 },
+          ]}
+        >
+          <Text style={{ color: t.accentText, fontSize: 18, fontWeight: '800' }}>
+            {`Next: ${NAMES[at + 1]}`}
+          </Text>
+          <Ionicons name="arrow-forward" size={22} color={t.accentText} />
+        </Pressable>
+      )}
+    </View>
+  );
+
+  const notes = !!phase.notes && (
+    <View style={{ gap: 10 }}>
+      <Heading>{phase.notesTitle}</Heading>
+      <Bullets items={phase.notes} kind="note" />
+    </View>
+  );
+
+  if (book)
+    // Open like a book: when and why on the left page, the things to do on the right.
+    return (
+      <Book
+        left={
+          <BookPage pad={0} safe={false} contentContainerStyle={{ paddingTop: 0 }}>
+            {head}
+            <View style={s.stopsWrap}>{stops}</View>
+            <View style={s.page}>
+              {seasons}
+              <Text style={{ color: t.text, fontSize: 18, lineHeight: 26 }}>{phase.goal}</Text>
               {notes}
-            </ScrollView>
-          </>
-        )}
+            </View>
+          </BookPage>
+        }
+        right={<BookPage ref={page}>{jobs}</BookPage>}
+      />
+    );
+
+  return (
+    <ScrollView
+      ref={page}
+      bounces={false}
+      style={{ flex: 1, backgroundColor: t.solid }}
+      contentInsetAdjustmentBehavior="never"
+      contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
+    >
+      {head}
+      <View style={[s.stopsWrap, { marginLeft: 14 + insets.left, marginRight: 14 + insets.right }]}>
+        {stops}
       </View>
-    </>
+      <View style={[s.page, { paddingLeft: 18 + insets.left, paddingRight: 18 + insets.right }]}>
+        {seasons}
+        {jobs}
+        {notes}
+      </View>
+    </ScrollView>
   );
 }
 
+/** The color of the picture's paper, carried on above it behind the clock. */
+const PAPER = '#ECE7E1';
+
 const s = StyleSheet.create({
-  tabs: { paddingHorizontal: 18, paddingVertical: 8, gap: 8 },
-  tab: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    height: 44,
-    paddingHorizontal: 16,
+  head: { overflow: 'hidden' },
+  art: { position: 'absolute', left: 0, bottom: 0, width: '100%', aspectRatio: 1400 / 600 },
+  title: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  titleWords: {
+    flex: 1,
+    fontSize: 25,
+    fontWeight: '800',
+    lineHeight: 31,
+    letterSpacing: -0.5,
+  },
+  stopsWrap: { marginHorizontal: 14, marginTop: -24 },
+  stops: { flexDirection: 'row', paddingVertical: 14, paddingHorizontal: 4 },
+  rail: { position: 'absolute', left: '12%', right: '12%', top: 32, height: 3 },
+  stop: { flex: 1, alignItems: 'center', gap: 5, paddingHorizontal: 1 },
+  // A ring around the stop you are on.
+  lens: {
+    position: 'absolute',
+    top: -8,
+    bottom: -7,
+    left: 0,
+    right: 0,
+    borderRadius: 18,
+    borderWidth: 2,
+  },
+  dot: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  stopName: { fontSize: 15, lineHeight: 19, fontWeight: '700', letterSpacing: -0.3 },
+  page: { paddingHorizontal: 18, paddingTop: 18, gap: 16 },
+  seasons: { flexDirection: 'row', gap: 5 },
+  season: {
+    flexGrow: 1,
+    minHeight: 44,
+    paddingHorizontal: 7,
     borderRadius: 22,
     borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  wrap: { paddingHorizontal: 18, paddingTop: 4, gap: 12, paddingBottom: 40 },
-  job: { flexDirection: 'row', gap: 12, paddingVertical: 14 },
-  box: {
+  job: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 9, minHeight: 86 },
+  jobArt: { width: 92, borderRadius: 14 },
+  jobName: { fontSize: 17, lineHeight: 22, fontWeight: '800' },
+  checkRoom: { width: 36 },
+  checkHit: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    bottom: 0,
+    width: 56,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  check: {
     width: 30,
     height: 30,
-    borderRadius: 9,
+    borderRadius: 15,
     borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 1,
   },
-  open: {
+  next: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    alignSelf: 'flex-start',
-    maxWidth: '100%',
-    minHeight: 36,
-    paddingHorizontal: 12,
-    borderRadius: 18,
+    justifyContent: 'center',
+    gap: 8,
+    minHeight: 56,
+    borderRadius: 28,
     marginTop: 4,
   },
 });

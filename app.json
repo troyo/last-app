@@ -2,22 +2,25 @@
   "expo": {
     "name": "Last App",
     "slug": "troy",
-    "version": "1.0.9",
+    "version": "1.0.10",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.troyo.lastapp",
+      "associatedDomains": ["applinks:trylastapp.com", "applinks:www.trylastapp.com"],
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "Last App uses your location to show where you are on the map and to fit its guides to your area. It stays on your phone.",
+        "NSLocationWhenInUseUsageDescription": "Last App uses your location to show where you are on the map and to fit its guides to your area. If you record a walk, it keeps going while your screen is locked. It stays on your phone.",
+        "UIBackgroundModes": ["location"],
+        "NSCameraUsageDescription": "Last App only turns on the flashlight for SOS. It never takes pictures.",
         "NSMotionUsageDescription": "Last App reads your phone's air pressure sensor to warn you when a storm may be coming. It stays on your phone.",
         "NSPhotoLibraryAddUsageDescription": "Last App saves a guide picture to your photos only when you tap Save Image while sharing.",
         "NSPhotoLibraryUsageDescription": "Last App only needs this to copy a photo you pick yourself. It never looks through your photos.",
         "UIViewControllerBasedStatusBarAppearance": false,
         "ITSAppUsesNonExemptEncryption": false
       },
-      "buildNumber": "31"
+      "buildNumber": "40"
     },
     "android": {
       "adaptiveIcon": {
@@ -64,6 +67,12 @@
       ],
       "@maplibre/maplibre-react-native",
       [
+        "expo-contacts",
+        {
+          "contactsPermission": "Last App uses your contacts only so you can pick people for your trusted circle. Your contacts stay on your phone."
+        }
+      ],
+      [
         "expo-screen-orientation",
         {
           "initialOrientation": "PORTRAIT_UP"
@@ -79,7 +88,7 @@
       [
         "expo-tracking-transparency",
         {
-          "userTrackingPermission": "Last App uses this only to measure whether our ads bring people to the app. What you read, save or set up stays on your phone."
+          "userTrackingPermission": "Last App uses this only to measure whether our ads bring people to the app. What you read, save or set up is never part of it."
         }
       ]
     ],

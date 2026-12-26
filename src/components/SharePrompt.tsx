@@ -52,7 +52,7 @@ export function ShareAppCard() {
 }
 
 // Pages where a pop-up must never appear: emergencies and the setup steps.
-const QUIET = /^\/(help|show|hazard|situation|agree|welcome|place|first-pack|ready)\b/;
+const QUIET = /^\/(help|show|hazard|situation|agree|welcome|place|first-pack|ready|circle)\b/;
 
 /** Put once in the root layout. */
 export function SharePopupHost() {

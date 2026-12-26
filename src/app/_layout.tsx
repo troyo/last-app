@@ -21,6 +21,8 @@ import { useTheme } from '../lib/theme';
 import { hasSeenWelcome } from '../lib/welcome';
 import { hasAgreed } from '../lib/agreement';
 import { askTrackingPermission, startMetaAds } from '../lib/meta-ads';
+import { syncCircle } from '../lib/circle-share';
+import { resumeWalk } from '../lib/trail';
 import { trackScreen, trackWho } from '../lib/analytics';
 import { BookHead, useBook } from '../components/Book';
 import { useTurnOnlyWhenOpen } from '../lib/turn';
@@ -51,6 +53,17 @@ const NO_TITLE_BAR = new Set([
   'map-download',
   'map-view',
   'power-out',
+  'plan',
+  'circle/index',
+  'circle/start',
+  'circle/join',
+  'circle/[id]',
+  'circle/remove',
+  'circle/meet',
+  'circle/paper',
+  'circle/more',
+  'circle/way',
+  '+not-found',
 ]);
 
 // Pages that fill the screen edge to edge and keep clear of the camera and clock themselves:
@@ -62,11 +75,23 @@ const WIDE = new Set([
   'paywall',
   'unlocked',
   'power-out',
+  'plan',
   // Setup draws its scene edge to edge and keeps its words clear on its own (SceneSafe).
   'welcome',
   'agree',
   'place',
   'ready',
+  // A map or the night sky, edge to edge.
+  'circle/index',
+  'circle/start',
+  'circle/join',
+  'circle/[id]',
+  'circle/remove',
+  'circle/meet',
+  'circle/paper',
+  'circle/more',
+  'circle/way',
+  '+not-found',
 ]);
 
 export default function RootLayout() {
@@ -96,8 +121,15 @@ export default function RootLayout() {
   // again whenever the app comes back to the front (a trial may have ended meanwhile).
   useEffect(() => {
     refreshPaywallConfig();
+    // Your trusted circle: hear what changed on everyone's phones while there is signal.
+    syncCircle(false);
+    // The app was closed in the middle of recording a walk: carry on.
+    resumeWalk();
     const sub = AppState.addEventListener('change', (st) => {
-      if (st === 'active') checkStore();
+      if (st !== 'active') return;
+      checkStore();
+      syncCircle(false);
+      resumeWalk();
     });
     return () => sub.remove();
   }, []);
@@ -155,7 +187,10 @@ export default function RootLayout() {
             <Stack.Screen name="ready" options={{ headerShown: false, gestureEnabled: false }} />
             <Stack.Screen name="hazard/[id]" options={{ title: '' }} />
             <Stack.Screen name="prep" options={{ title: 'Get ready' }} />
-            <Stack.Screen name="plan" options={{ title: 'One-year plan' }} />
+            <Stack.Screen
+              name="plan"
+              options={{ headerShown: false, title: 'If it all goes down' }}
+            />
             <Stack.Screen name="our-plan" options={{ title: 'Stay or leave?' }} />
             <Stack.Screen name="plan-make" options={{ title: 'My home' }} />
             <Stack.Screen name="count" options={{ title: 'Water and food' }} />
@@ -169,6 +204,15 @@ export default function RootLayout() {
             <Stack.Screen name="power-out" options={{ headerShown: false, title: 'Power’s out' }} />
             <Stack.Screen name="closest" options={{ title: 'Closest help' }} />
             <Stack.Screen name="save-place" options={{ title: 'Save a place' }} />
+            <Stack.Screen name="circle/index" options={{ title: 'My trusted circle' }} />
+            <Stack.Screen name="circle/start" options={{ title: 'Trusted circle' }} />
+            <Stack.Screen name="circle/join" options={{ title: 'Join a trusted circle' }} />
+            <Stack.Screen name="circle/[id]" options={{ title: '' }} />
+            <Stack.Screen name="circle/remove" options={{ title: 'Remove someone' }} />
+            <Stack.Screen name="circle/meet" options={{ title: 'Our meeting spot' }} />
+            <Stack.Screen name="circle/paper" options={{ title: 'Take it on paper' }} />
+            <Stack.Screen name="circle/more" options={{ title: 'Options' }} />
+            <Stack.Screen name="circle/way" options={{ title: 'Show me the way' }} />
             <Stack.Screen name="tools/index" options={{ title: 'Tools' }} />
             <Stack.Screen name="tools/[id]" options={{ title: 'Tools' }} />
             <Stack.Screen name="packs" options={{ title: 'My library' }} />
@@ -241,7 +285,11 @@ function FirstCover(props: { onElsewhere: () => void }) {
  */
 function ScreenTracker() {
   const path = usePathname();
-  useEffect(() => trackScreen(path), [path]);
+  // People in someone's circle stay out of it: only that a person's page was open.
+  useEffect(
+    () => trackScreen(/^\/circle\/[a-z0-9]{8,}$/.test(path) ? '/circle/person' : path),
+    [path],
+  );
   // Which plan and which guide library, so we can see what paying people use most.
   const plan = usePlan();
   const { state } = useLibrary();

@@ -42,7 +42,8 @@ import {
   PlaceKind,
   placeName,
 } from '../../lib/places-db';
-import { artOf, MyPlace, setPickedSpot, useMyPlaces } from '../../lib/my-places';
+import { useMapPlaces } from '../../lib/circle';
+import { artOf, MyPlace, setPickedSpot } from '../../lib/my-places';
 import { useTheme } from '../../lib/theme';
 import { WalkRoute, walkTime } from '../../lib/walk-graph';
 import { useWalkState, useWarmWalk, walkRoute } from '../../lib/walk-routes';
@@ -166,7 +167,7 @@ export function AreaMap() {
     return nearest(point, kind, 1, 2)[0]?.id ?? null;
   });
 
-  const myPlaces = useMyPlaces();
+  const myPlaces = useMapPlaces();
   const [mineId, setMineId] = useState(params.my);
   const mine = myPlaces.find((p) => p.id === mineId);
 

@@ -83,6 +83,12 @@ function stateOf(id: string): WalkState {
   return st;
 }
 
+/** What a map's saved streets cover, or null when it has none. */
+export function walkBounds(id: string): Bounds | null {
+  const st = stateOf(id);
+  return st.state === 'ready' ? st.bounds : null;
+}
+
 /** Whether a map has walking routes yet. Updates as they're fetched. */
 export function useWalkState(id: string | undefined): WalkState {
   // stateOf() reads module state; the React Compiler would cache its first answer.
@@ -224,7 +230,7 @@ export function removeWalkRoutes(id: string) {
 // One map's network kept in memory: they're a few MB, so only the one in use.
 let loaded: { id: string; graph: ReadyGraph } | null = null;
 
-function graphFor(id: string): ReadyGraph | null {
+export function graphFor(id: string): ReadyGraph | null {
   if (loaded?.id === id) return loaded.graph;
   try {
     const f = fileFor(id);
