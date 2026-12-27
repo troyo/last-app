@@ -149,6 +149,29 @@ export function NightSky() {
   );
 }
 
+/** Open like a book, a question is the right page. Everyone's map, or some streets, is the left. */
+function LeftMap(props: { width: number; height: number }) {
+  const c = useCircle();
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      style={{ position: 'absolute', left: 0, top: 0, ...props, overflow: 'hidden' }}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      {c.home ? (
+        <CircleMap circle={c} {...props} top={insets.top} meet={false} />
+      ) : (
+        <Image
+          source={require('../../../assets/circle/map.jpg')}
+          style={{ width: '100%', height: '100%' }}
+          resizeMode="cover"
+        />
+      )}
+    </View>
+  );
+}
+
 /** One question on the night sky: what it asks up top, the answer in the buttons at the bottom. */
 export function NightPage(props: {
   title: string;
@@ -165,7 +188,8 @@ export function NightPage(props: {
   const { width, height } = useWindowDimensions();
   const short = height < 700;
   // On a phone on its side the picture goes beside the words, or they'd be off the screen.
-  const beside = !useBook() && !!props.art && width > height;
+  const book = useBook();
+  const beside = !book && !!props.art && width > height;
   const art = !!props.art && (
     <View style={{ alignItems: 'center', marginBottom: beside ? 0 : 22 }}>{props.art}</View>
   );
@@ -186,7 +210,8 @@ export function NightPage(props: {
     <View style={{ flex: 1 }}>
       {focused && <StatusBar style="light" />}
       <NightSky />
-      <SceneSpread>
+      {book && <LeftMap width={width / 2} height={height} />}
+      <SceneSpread bare>
         <SceneSafe>
           <KeyboardAvoidingView
             style={{ flex: 1 }}

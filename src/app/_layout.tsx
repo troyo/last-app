@@ -25,7 +25,7 @@ import { syncCircle } from '../lib/circle-share';
 import { resumeWalk } from '../lib/trail';
 import { trackScreen, trackWho } from '../lib/analytics';
 import { BookHead, useBook } from '../components/Book';
-import { useTurnOnlyWhenOpen } from '../lib/turn';
+import { isFolding, useTurnOnlyWhenOpen } from '../lib/turn';
 // These files set things up the moment they load: the saved guide list and the store
 // (LibraryContext), sale listeners for paywall results and friend invites, and the map
 // downloader's settings. With inline requires (metro.config.js) a file only loads when
@@ -95,7 +95,6 @@ const WIDE = new Set([
 ]);
 
 export default function RootLayout() {
-  const book = useBook();
   useTurnOnlyWhenOpen();
   const t = useTheme();
   // On the very first launch the welcome film is the opening; two in a row is too much.
@@ -216,10 +215,14 @@ export default function RootLayout() {
             <Stack.Screen name="tools/index" options={{ title: 'Tools' }} />
             <Stack.Screen name="tools/[id]" options={{ title: 'Tools' }} />
             <Stack.Screen name="packs" options={{ title: 'My library' }} />
-            {/* Open like a book, the paywall takes the whole spread instead of floating as a small card. */}
+            {/* On a folding phone the paywall always takes the whole screen. The usual floating card
+                keeps its size when the phone is opened, and the words on it broke in pieces. */}
             <Stack.Screen
               name="paywall"
-              options={{ headerShown: false, presentation: book ? 'fullScreenModal' : 'modal' }}
+              options={{
+                headerShown: false,
+                presentation: isFolding() ? 'fullScreenModal' : 'modal',
+              }}
             />
             <Stack.Screen name="about" options={{ title: 'How Last App works' }} />
             <Stack.Screen name="legal" options={{ title: 'Safety and terms' }} />

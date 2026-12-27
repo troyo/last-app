@@ -127,8 +127,14 @@ export default function Welcome() {
                 s.skip,
                 {
                   top: Math.max(insets.top, 14) + 4,
-                  right: (book ? 0 : insets.right) + 18,
                 },
+                // A closed folding phone keeps its clock on the right. Moved in from there, Skip
+                // would sit on the water drop in the picture, so it goes on the left.
+                !book && insets.right > 0
+                  ? { left: insets.left + 18 }
+                  : {
+                      right: 18,
+                    },
               ]}
             >
               <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '700' }}>Skip</Text>
