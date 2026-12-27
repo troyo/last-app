@@ -2,7 +2,7 @@
 // help takes you back to it with no signal and no map.
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { ComponentRef, useEffect, useRef, useState } from 'react';
-import { Alert, Linking, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { Choice, FLOAT_BAR, FloatBar, Heading, Rows, Tiles } from '../components/blocks';
 import { Book, BookPage, useBook } from '../components/Book';
 import { KeyboardPage, useBoxInView } from '../components/KeyboardPage';
@@ -22,6 +22,7 @@ import {
 } from '../lib/my-places';
 import { useAreas } from '../lib/offline-maps';
 import { useTheme } from '../lib/theme';
+import { TypeBox } from '../components/TypeBox';
 
 type LonLat = [number, number];
 type Where = 'here' | 'map' | 'same';
@@ -169,7 +170,7 @@ export default function SavePlace() {
       {kind === 'other' && (
         <>
           <Heading>What do you call it?</Heading>
-          <TextInput
+          <TypeBox
             value={name}
             onChangeText={setName}
             maxLength={28}

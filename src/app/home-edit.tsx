@@ -5,7 +5,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Choice, Counter, FormPage, Heading, Row, Rows } from '../components/blocks';
 import { Spread } from '../components/Book';
 import { Text } from '../components/ui';
@@ -32,6 +32,7 @@ import {
   WINTERS,
 } from '../lib/place';
 import { useTheme } from '../lib/theme';
+import { TypeBox } from '../components/TypeBox';
 
 type What = 'place' | 'people' | 'goal' | 'state' | 'weather';
 const TITLE: Record<What, string> = {
@@ -254,7 +255,7 @@ function StatePick({ p }: { p: Profile }) {
       <Heading>All states</Heading>
       <View style={[s.find, { backgroundColor: t.card, borderColor: t.cardEdge }]}>
         <Ionicons name="search" size={20} color={t.text} />
-        <TextInput
+        <TypeBox
           value={filter}
           onChangeText={setFilter}
           placeholder="Type your state"

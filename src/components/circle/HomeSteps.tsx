@@ -2,7 +2,7 @@
 // you start a circle, when you join one, and when you move.
 import { Ionicons } from '@expo/vector-icons';
 import { ReactNode, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useWindowDimensions } from 'react-native';
@@ -18,6 +18,7 @@ import { ON, SceneButton, sceneType } from '../Scene';
 import { AppIcon, Text } from '../ui';
 import { Face, Guess, MapWindow, NightPage, NightSky } from './parts';
 import { Streets } from './Streets';
+import { TypeBox } from '../TypeBox';
 
 /** Good enough to put a pin on the right house, or the one next door, in meters. */
 const SHARP = 40;
@@ -184,7 +185,7 @@ function TypeIt(props: { onBack: () => void; onPick: (at: Spot) => void }) {
     <NightPage list title="What’s your address?" onBack={props.onBack} footer={null}>
       <View style={s.box}>
         <Ionicons name="search" size={22} color={ON.ink} />
-        <TextInput
+        <TypeBox
           value={q}
           onChangeText={setQ}
           autoFocus

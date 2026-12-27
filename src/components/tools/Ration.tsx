@@ -1,7 +1,7 @@
 // "Make food last": what they have, how long it has to last, and what that is a day.
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { LENGTHS } from '../../lib/calc';
 import { getProfile } from '../../lib/place';
 import {
@@ -21,6 +21,7 @@ import { useTheme } from '../../lib/theme';
 import { Counter, Heading, Row, Rows } from '../blocks';
 import { BigAnswer, ToolPage, Tips } from '../ToolPage';
 import { Text } from '../ui';
+import { TypeBox } from '../TypeBox';
 
 /** Room for the longest answer on a regular phone. */
 const ANSWER = 236;
@@ -177,7 +178,7 @@ function Have(props: { food: Food; value: number; onChange: (n: number) => void 
           {food.size ?? `${food.unit[1][0].toUpperCase()}${food.unit[1].slice(1)}`}
         </Text>
       </View>
-      <TextInput
+      <TypeBox
         value={value ? String(value) : ''}
         onChangeText={(text) => props.onChange(Number(text.replace(/\D/g, '').slice(0, 4)) || 0)}
         placeholder="0"

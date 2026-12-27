@@ -3,16 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { ComponentRef, ReactNode, useRef, useState } from 'react';
-import {
-  Alert,
-  Linking,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  View,
-} from 'react-native';
+import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Choice, FLOAT_BAR, FloatBar, Heading, Row, Rows } from '../components/blocks';
 import { Spread, useBook } from '../components/Book';
 import { KeyboardPage, useBoxInView } from '../components/KeyboardPage';
@@ -21,6 +12,7 @@ import type { Art } from '../lib/art';
 import { SUPPORT_FORM_KEY, SUPPORT_FORM_URL } from '../lib/config';
 import { restore, useTier } from '../lib/purchases';
 import { useTheme } from '../lib/theme';
+import { TypeBox } from '../components/TypeBox';
 
 // Support: the answers people need most, then a short form that emails the team. No address is
 // shown anywhere (Troy): the form posts to SUPPORT_FORM_URL, which forwards it to the inbox.
@@ -203,7 +195,7 @@ function Write() {
             ))}
           </Rows>
           <Heading>Tell us more</Heading>
-          <TextInput
+          <TypeBox
             value={message}
             onChangeText={setMessage}
             onFocus={boxes.onFocus}
@@ -222,7 +214,7 @@ function Write() {
             accessibilityLabel="Your message"
           />
           <Heading>Your email</Heading>
-          <TextInput
+          <TypeBox
             value={email}
             onChangeText={setEmail}
             onFocus={boxes.onFocus}

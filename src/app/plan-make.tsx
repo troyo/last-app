@@ -3,14 +3,12 @@
 'use no memo';
 
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { ReactNode, useRef, useState } from 'react';
+import { ComponentProps, ReactNode, useRef, useState } from 'react';
 import {
   Pressable,
   Keyboard,
   ScrollView,
   StyleSheet,
-  TextInput,
-  TextInputProps,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -23,6 +21,7 @@ import type { Art } from '../lib/art';
 import { getOurPlan, Helped, HELPED, OurPlan, PlanPage, saveOurPlan } from '../lib/our-plan';
 import { getProfile } from '../lib/place';
 import { useTheme } from '../lib/theme';
+import { TypeBox } from '../components/TypeBox';
 
 type Shutoff = 'water' | 'power' | 'gas';
 
@@ -33,10 +32,10 @@ const HELP_ART: Record<Helped, Art> = {
   walking: 'walker',
 };
 
-function Input(props: TextInputProps) {
+function Input(props: ComponentProps<typeof TypeBox>) {
   const t = useTheme();
   return (
-    <TextInput
+    <TypeBox
       placeholderTextColor={t.muted}
       maxLength={120}
       {...props}

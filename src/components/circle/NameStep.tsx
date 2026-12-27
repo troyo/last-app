@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { StyleSheet, TextInput } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { getCircle } from '../../lib/circle';
 import { SceneButton } from '../Scene';
 import { NightPage } from './parts';
+import { TypeBox } from '../TypeBox';
 
 /** "What’s your first name?" It's what everyone else sees, on their map and in their invite. */
 export function NameStep(props: {
@@ -20,7 +21,7 @@ export function NameStep(props: {
       onBack={props.onBack}
       footer={<SceneButton label="Next" disabled={!good} onPress={done} />}
     >
-      <TextInput
+      <TypeBox
         value={name}
         onChangeText={setName}
         autoFocus

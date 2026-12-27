@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { KeyboardPage } from '../../components/KeyboardPage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Text } from '../../components/ui';
@@ -22,6 +22,7 @@ import { getTextSize, stepTextSize, TEXT_SIZE_NAMES, TEXT_SIZES } from '../../li
 import { useTheme, useDark } from '../../lib/theme';
 import { blurbOf, useSharePicture } from '../../components/ShareCard';
 import { APP_LINK } from '../../lib/share';
+import { TypeBox } from '../../components/TypeBox';
 
 export default function ItemScreen() {
   const t = useTheme();
@@ -321,7 +322,7 @@ function Article({ item }: { item: Item }) {
         >
           <View style={[s.findBox, { backgroundColor: t.bg }]}>
             <Ionicons name="search" size={18} color={t.text} />
-            <TextInput
+            <TypeBox
               value={query}
               onChangeText={setQuery}
               placeholder="Find in this guide"

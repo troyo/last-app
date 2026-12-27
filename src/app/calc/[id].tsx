@@ -5,7 +5,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { ComponentRef, ReactNode, useRef, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Spread, useBook } from '../../components/Book';
 import { Choice, Counter, Heading, Row, Rows } from '../../components/blocks';
@@ -37,6 +37,7 @@ import {
 import { usePicture } from '../../lib/pictures';
 import { getProfile } from '../../lib/place';
 import { useTheme } from '../../lib/theme';
+import { TypeBox } from '../../components/TypeBox';
 
 // One calculator: the answer on top, big, and under it the few things that change it. It starts
 // from what they told us about their home, so it is useful before anything is touched.
@@ -656,7 +657,7 @@ function AddYourOwn(props: { onAdd: (title: string, run: number, motor: boolean)
   return (
     <Card style={{ gap: 12 }}>
       <Text style={[s.label, { color: t.text }]}>What is it?</Text>
-      <TextInput
+      <TypeBox
         value={title}
         onChangeText={setTitle}
         maxLength={30}
@@ -666,7 +667,7 @@ function AddYourOwn(props: { onAdd: (title: string, run: number, motor: boolean)
         style={field}
       />
       <Text style={[s.label, { color: t.text }]}>How many watts does it use?</Text>
-      <TextInput
+      <TypeBox
         value={watts}
         onChangeText={(w) => setWatts(w.replace(/\D/g, ''))}
         keyboardType="number-pad"
