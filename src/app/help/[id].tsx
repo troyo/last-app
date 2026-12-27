@@ -586,7 +586,9 @@ function Walk(props: {
   const [at, setAt] = useState(0);
   const now = useRef(0);
   const tops = useRef<number[]>([]);
+  const ends = useRef<number[]>([]);
   const page = useRef(0);
+  const y = useRef(0);
   /** Until when the page is moving by itself, so scrolling past steps doesn't count them. */
   const moving = useRef(0);
   const [resume, setResume] = useState(() => {
@@ -603,6 +605,17 @@ function Walk(props: {
     moving.current = Date.now() + 700;
     mark(i);
     scroller.current?.scrollTo({ y: i === 0 ? 0 : (tops.current[i] ?? 0) - 10, animated: true });
+  };
+  /** The next step, but never past words that are still below the buttons (big text, small phone). */
+  const next = () => {
+    const end = (ends.current[at] ?? 0) - page.current;
+    if (at < steps && end > y.current + 12) {
+      const start = (tops.current[at] ?? 0) - 10;
+      moving.current = Date.now() + 700;
+      const to =
+        start > y.current + 12 ? start : Math.min(end + 12, y.current + page.current * 0.8);
+      scroller.current?.scrollTo({ y: to, animated: true });
+    } else jump(at + 1);
   };
   useEffect(() => () => noteStep(id, now.current, steps), [id, steps]);
 
@@ -633,8 +646,9 @@ function Walk(props: {
         onLayout={(e) => (page.current = e.nativeEvent.layout.height)}
         scrollEventThrottle={64}
         onScroll={(e) => {
-          if (Date.now() < moving.current) return;
           const { contentOffset, contentSize } = e.nativeEvent;
+          y.current = contentOffset.y;
+          if (Date.now() < moving.current) return;
           const line = contentOffset.y + page.current * 0.4;
           const end = contentOffset.y + page.current >= contentSize.height - 4;
           let i = 0;
@@ -659,7 +673,10 @@ function Walk(props: {
         {parts.map((part, i) => (
           <View
             key={i}
-            onLayout={(e) => (tops.current[i] = e.nativeEvent.layout.y)}
+            onLayout={({ nativeEvent: { layout } }) => {
+              tops.current[i] = layout.y;
+              ends.current[i] = layout.y + layout.height;
+            }}
             style={{ marginTop: i > 0 ? 18 : 4 }}
           >
             {part}
@@ -684,7 +701,7 @@ function Walk(props: {
                     ? props.detail
                     : 'What’s next'
             }
-            onPress={() => (last ? router.back() : jump(at + 1))}
+            onPress={() => (last ? router.back() : next())}
             style={{ flex: 1.7, paddingHorizontal: 8 }}
           />
         </View>

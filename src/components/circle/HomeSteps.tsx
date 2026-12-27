@@ -42,6 +42,9 @@ export function HomeSteps(props: {
   const stop = useRef<(() => void) | undefined>(undefined);
   useEffect(() => () => stop.current?.(), []);
   const mine = getMyPlaces().find((p) => p.kind === 'home');
+  // When there's something to tell them, a small phone needs the picture's room for the words.
+  const { width, height } = useWindowDimensions();
+  const crowded = !!note && height > width && height < 860;
 
   const show = (at: Spot, from: 'ask' | 'type') => {
     setSpot(at);
@@ -99,9 +102,11 @@ export function HomeSteps(props: {
       lead={props.lead}
       onBack={props.onBack}
       art={
-        <MapWindow>
-          <Guess letters="You?" />
-        </MapWindow>
+        !crowded && (
+          <MapWindow>
+            <Guess letters="You?" />
+          </MapWindow>
+        )
       }
       footer={
         <>
