@@ -268,7 +268,7 @@ export const NUMBERS = {
   seizure: [['5 minutes', 'A seizure that lasts longer than this is an emergency.']],
   dehydration: [['1 liter', 'of safe water (about 4 cups) for the rehydration drink.'], ['6 teaspoons', 'of sugar, level, and half a level teaspoon of salt.'], ['24 hours', 'then throw away what is left and make a fresh batch.']],
   allergy: [['Count of 3', 'Hold the pen in the outer thigh for a slow count of 3.'], ['5 minutes', 'No better? Use a second pen if there is one, in the other thigh.']],
-  water: [['1 minute', 'at a full rolling boil. 3 minutes high in the mountains.'], ['8 drops', 'of 6% bleach per gallon. 6 drops if it is 8.25%.'], ['Double it', 'if the water is cloudy.']],
+  water: [['1 minute', 'at a full rolling boil. 3 minutes high in the mountains.'], ['8 drops', 'of 6% bleach per gallon. 6 drops if it is 8.25%.'], ['Double it', 'if the water is cloudy or very cold.']],
   fire: [['10 feet', 'at least, from tents, trees and dry grass.'], ['Three piles', 'before you light anything: tinder, kindling and fuel.']],
   shelter: [['2 hours', 'before dark, at least, is when to start.']],
   signal: [['3 of anything', 'means “help”: 3 whistle blasts, 3 shouts, 3 flashes, 3 fires.']],

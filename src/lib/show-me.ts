@@ -507,10 +507,21 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
       minutes: 1,
     },
     {
-      say: 'Can’t boil? Add plain bleach with no scent. Check the label. 6 percent bleach: 8 drops for each gallon. 8 percent bleach: 6 drops. Double it if the water is cloudy.',
+      say: 'Can’t boil? Use a few drops of plain bleach.',
+      more: 'The EPA advises it in an emergency. Never use scented, splashless or color-safe bleach, or any with added cleaners.',
       pics: [P.waterBleach],
     },
-    { say: 'Stir it. Wait 30 minutes before you drink.', pics: [P.waterWait], minutes: 30 },
+    {
+      say: 'Check the label. 6% bleach: 8 drops a gallon. 8.25%: 6 drops.',
+      more: 'Cloudy or very cold water? Double it. Never add extra. Too much can hurt you.',
+      pics: [P.waterBleach],
+    },
+    {
+      say: 'Stir it. Wait 30 minutes before you drink.',
+      more: 'It should smell a little of bleach. No smell? Add the same drops one more time and wait 15 more minutes.',
+      pics: [P.waterWait],
+      minutes: 30,
+    },
     { say: 'Keep it in clean containers with the lids on.', pics: [P.waterStore] },
   ],
   lost: [

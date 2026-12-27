@@ -235,7 +235,7 @@ const LISTS: RawList[] = [
           i(
             'bleach',
             'Plain unscented bleach and a dropper to treat more',
-            '8 drops of plain bleach in a gallon of clear water (6 drops if the label says 8.25%), wait 30 minutes, and it’s safe to drink. Bleach loses strength after about a year, so replace it.',
+            '8 drops of plain bleach in a gallon of clear water (6 drops if the label says 8.25%), then wait 30 minutes. Count the drops: too much can hurt you. Never use scented, splashless or color-safe bleach, or bleach with added cleaners. Bleach loses strength after about a year, so replace it.',
           ),
           i(
             'filter',

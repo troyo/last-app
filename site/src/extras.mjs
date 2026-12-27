@@ -228,12 +228,12 @@ export const EXTRAS = {
     have: ['A pot and a way to boil water', 'Plain, unscented household bleach', 'A clean dropper', 'A clean cloth or coffee filter', 'Clean containers with lids'],
     faq: [
       ['How long do I boil water to make it safe?', 'Bring it to a full rolling boil for 1 minute. High in the mountains, boil it for 3 minutes. Let it cool before you drink it.'],
-      ['How much bleach makes a gallon of water safe?', 'Check the label. With 6% bleach, use 8 drops per gallon. With 8.25% bleach, use 6 drops. Double it if the water is cloudy. Stir and wait 30 minutes before drinking.'],
-      ['Can I use any bleach?', 'No. Use plain, unscented household bleach. Do not use scented, “splashless” or color-safe bleach.'],
+      ['How much bleach makes a gallon of water safe?', 'Check the label. With 6% bleach, use 8 drops per gallon. With 8.25% bleach, use 6 drops. Double it if the water is cloudy or very cold. Do not add extra: too much can hurt you. Stir and wait 30 minutes before drinking.'],
+      ['Can I use any bleach?', 'No. Use plain, unscented household bleach. Do not use scented, “splashless” or color-safe bleach, or bleach with added cleaners. Never mix bleach with any other cleaner, because it makes a poison gas.'],
       ['Does boiling remove chemicals?', 'No. Boiling and bleach kill germs. They do not remove chemicals or fuel. Do not drink flood water or water that smells of fuel.'],
       ['What if the water is cloudy?', 'Let it settle, then pour it through a clean cloth or coffee filter before you boil or treat it.'],
       ['Is rainwater safe to drink?', 'Rain you catch yourself in clean pots is the safest wild water, but treat it the same way before drinking.'],
-      ['How do I purify water with bleach?', 'Filter it first if it is cloudy. Add 8 drops of plain 6% bleach per gallon, or 6 drops of 8.25% bleach, and double that for cloudy water. Stir and wait 30 minutes before you drink it.'],
+      ['How do I purify water with bleach?', 'Filter it first if it is cloudy. Add 8 drops of plain 6% bleach per gallon, or 6 drops of 8.25% bleach, and double that for cloudy or very cold water. Stir and wait 30 minutes before you drink it.'],
     ],
   },
   'find-water': {

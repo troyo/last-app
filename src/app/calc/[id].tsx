@@ -308,13 +308,17 @@ function Bleach() {
         title="Boil it if you can"
         why="Bleach kills germs. It can’t take out fuel, chemicals or salt."
       />
+      <Warning
+        title="Plain bleach only. Count the drops."
+        why="Too much can hurt you. Never use scented, “splashless” or color-safe bleach, or bleach with added cleaners."
+      />
       <Heading>How much water?</Heading>
       <Rows>
         <Counter label="Gallons" value={gallons} min={1} max={5} onChange={setGallons} />
         <Choice
           many
-          title="The water is cloudy"
-          sub="Strain it through a clean cloth first"
+          title="The water is cloudy or very cold"
+          sub="Cloudy? Strain it through a clean cloth first"
           on={cloudy}
           onPress={() => setCloudy(!cloudy)}
         />
@@ -325,8 +329,9 @@ function Bleach() {
         <Choice title="8.25%" on={strong} onPress={() => setStrong(true)} />
       </Rows>
       <Note>
-        Use plain bleach only, never scented or “splashless”. It should smell a little of bleach
-        after 30 minutes. If it doesn’t, add the same drops again and wait 15 more. From the EPA.
+        It sounds scary, but the EPA advises these amounts in an emergency. The water should smell a
+        little of bleach after 30 minutes. If it doesn’t, add the same drops one more time and wait
+        15 more minutes.
       </Note>
       <Rows>
         <Row
