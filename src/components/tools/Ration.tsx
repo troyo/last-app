@@ -19,8 +19,11 @@ import {
 } from '../../lib/rations';
 import { useTheme } from '../../lib/theme';
 import { Counter, Heading, Row, Rows } from '../blocks';
-import { BigAnswer, Say, ToolPage, Tips } from '../ToolPage';
+import { BigAnswer, ToolPage, Tips } from '../ToolPage';
 import { Text } from '../ui';
+
+/** Room for the longest answer on a regular phone. */
+const ANSWER = 236;
 
 const START = (): Larder => ({
   have: {},
@@ -42,6 +45,7 @@ export function Ration() {
   const length = (LENGTHS.find((x) => x.days === l.days)?.title ?? `${l.days} days`).toLowerCase();
   const enough = share >= FULL;
   const low = total > 0 && !enough && share < LOW;
+  const days = lasts < 1 ? 'less than a day' : `${lasts} ${lasts === 1 ? 'day' : 'days'}`;
   const eat = FOODS.filter((f) => l.have[f.id]);
 
   return (
@@ -66,28 +70,30 @@ export function Ration() {
         </>
       }
     >
+      {/* The answer keeps its height, and the list of what to use comes after the boxes: either
+          one growing would push the box being typed in behind the keyboard. */}
       {total ? (
         <BigAnswer
+          height={ANSWER}
           over={enough ? 'You have enough for' : 'Each adult, each day'}
           big={enough ? length : `${share.toLocaleString()} calories`}
           under={
             enough
               ? `Everyone can eat full meals. It would last about ${lasts.toLocaleString()} days.`
-              : `makes it last ${length}.${l.kids ? ' Half that for a small child.' : ''} At 2,000, a full day’s food, it lasts ${lasts} ${lasts === 1 ? 'day' : 'days'}.`
+              : `makes it last ${length}.${l.kids ? ' Half that for a small child.' : ''} ${
+                  low
+                    ? `That is too little to stay strong for long: it is only ${days} of full meals. Find more food now, or plan for fewer days.`
+                    : `At 2,000, a full day’s food, it lasts ${days}.`
+                }`
           }
           bad={low}
         />
       ) : (
         <BigAnswer
+          height={ANSWER}
           big="What do you have?"
           under="Type in your food below. A rough count is fine."
         />
-      )}
-      {low && (
-        <Say>
-          That is too little to stay strong for long. Start finding more food now, or plan for fewer
-          days.
-        </Say>
       )}
       <Heading>How long must it last?</Heading>
       <View style={s.pills}>
@@ -112,6 +118,17 @@ export function Ration() {
           );
         })}
       </View>
+      <Heading>What do you have?</Heading>
+      <Rows>
+        {FOODS.map((f) => (
+          <Have
+            key={f.id}
+            food={f}
+            value={l.have[f.id] ?? 0}
+            onChange={(n) => set({ have: { ...l.have, [f.id]: n } })}
+          />
+        ))}
+      </Rows>
       {eat.length > 0 && (
         <>
           <Heading>What to use, for everyone</Heading>
@@ -127,17 +144,6 @@ export function Ration() {
           </Rows>
         </>
       )}
-      <Heading>What do you have?</Heading>
-      <Rows>
-        {FOODS.map((f) => (
-          <Have
-            key={f.id}
-            food={f}
-            value={l.have[f.id] ?? 0}
-            onChange={(n) => set({ have: { ...l.have, [f.id]: n } })}
-          />
-        ))}
-      </Rows>
       <Heading>Who’s eating?</Heading>
       <Rows>
         <Counter

@@ -30,10 +30,17 @@ export function ToolPage(props: { children: ReactNode; tips?: ReactNode }) {
 }
 
 /** The answer, big, with a line over it and a line under it. */
-export function BigAnswer(props: { over?: string; big: string; under?: string; bad?: boolean }) {
+export function BigAnswer(props: {
+  over?: string;
+  big: string;
+  under?: string;
+  bad?: boolean;
+  /** The least height, so the page below doesn't move when the answer changes. */
+  height?: number;
+}) {
   const t = useTheme();
   return (
-    <Card style={s.center}>
+    <Card style={[s.center, { minHeight: props.height, justifyContent: 'center' }]}>
       {!!props.over && (
         <Text style={{ color: t.text, fontSize: 17, fontWeight: '700', textAlign: 'center' }}>
           {props.over}
