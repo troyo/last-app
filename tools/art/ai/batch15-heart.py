@@ -1,4 +1,6 @@
 # Step pictures and the tile icon for the heart attack guide in src/lib/more-cards.ts.
+# rb-heart-attack-0 was then edited once to add shoes. A pill-under-the-tongue picture for step 6 was dropped:
+# it kept landing on top of the tongue.
 # rb-heart-attack-2 is a copy of rb-stroke-4 and rb-heart-attack-7 a copy of rb-stroke-7: same scene.
 import importlib.util, json, os
 D = os.path.dirname(os.path.abspath(__file__))
@@ -11,7 +13,7 @@ S = {
 'heart-attack-3': (2, "The blue-shirt person sits on the floor leaning back against a thick orange cushion with knees bent. The helper kneels facing them, holding one small closed orange pill bottle with a blank label in one hand, and is asking a question. One empty speech bubble with one simple question mark floats next to the helper. The bottle stays closed."),
 'heart-attack-4': (0, "Center: one small orange pill bottle with a blank label, with two round tablets lying next to it on a sage green plate. One big red 'not allowed' circle with a diagonal red slash over the bottle and the tablets together. No people, no hands."),
 'heart-attack-5': (0, "Seen from above at a slight angle: two sage green saucers side by side with a clear gap between them. The left saucer holds exactly one large round white tablet. The right saucer holds exactly four small round orange tablets, neatly in a two by two square, clearly smaller than the white one. Behind the saucers stands one small glass of water. No people, no hands."),
-'heart-attack-6': (0, "Close-up, head and shoulders of exactly one adult with dark hair and a blue t-shirt, sitting, mouth open with the tip of the tongue lifted up toward the roof of the mouth. One hand of the same person holds one very tiny round white tablet between thumb and one finger, just about to place it under the tongue. Exactly one hand visible, five fingers. Simple, calm, clear medical illustration."),
+'heart-attack-6': (2, "The blue-shirt person sits on the floor leaning back against a thick orange cushion with knees bent, holding out one open hand. The helper kneels facing them and reads the label on one very small brown glass pill bottle with a silver cap, held in one hand. The label is blank cream. The bottle is much smaller than a hand. The bottle stays closed."),
 }
 ICON = " One single small illustrated icon, centered, soft rounded 3D-like flat illustration with gentle shading, warm sunrise orange, sage green and deep navy palette, no face, no text, no letters, plain fully transparent background."
 out = {}
