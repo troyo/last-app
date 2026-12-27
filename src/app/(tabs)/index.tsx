@@ -17,7 +17,15 @@ import {
   RoundButton,
   Tiles,
 } from '../../components/blocks';
-import { Book, BOOK_EDGE, BookPage, SPINE, useBook, useBookPages } from '../../components/Book';
+import {
+  Book,
+  BOOK_EDGE,
+  BookPage,
+  SPINE,
+  useBook,
+  useBookPages,
+  useKeepPlace,
+} from '../../components/Book';
 import { CircleCard } from '../../components/circle/HomeCard';
 import { HomeScene, sceneNow } from '../../components/HomeScene';
 import { ItemPicture, needTitle, nextNeeds, useNeedSheet } from '../../components/NextUp';
@@ -96,6 +104,7 @@ export default function Home() {
   const insets = useSafeAreaInsets();
   const book = useBook();
   const pages = useBookPages();
+  const keep = useKeepPlace(book);
   const hop = useHop();
   const powerOut = usePowerOut();
   const outage = useOutage();
@@ -447,13 +456,22 @@ export default function Home() {
       <TabPage tab="index">
         <Book
           left={
-            <BookPage pad={0} safe={false} contentContainerStyle={{ paddingTop: 0 }}>
+            <BookPage
+              {...keep('left')}
+              pad={0}
+              safe={false}
+              contentContainerStyle={{ paddingTop: 0 }}
+            >
               {scene}
               <View style={s.page}>{first}</View>
             </BookPage>
           }
           right={
-            <BookPage ref={scroller} top={TAB_PAGE.top} contentContainerStyle={{ gap: 14 }}>
+            <BookPage
+              {...keep('right', {}, scroller)}
+              top={TAB_PAGE.top}
+              contentContainerStyle={{ gap: 14 }}
+            >
               {more}
             </BookPage>
           }
@@ -466,7 +484,6 @@ export default function Home() {
     <TabPage tab="index" wide>
       <ScrollView
         bounces={false}
-        ref={scroller}
         style={{ flex: 1 }}
         // iPhone adds the room for the clock and the tab bar itself. It has to be asked for because
         // the page's backdrop sits ahead of this list, and iOS only does it on its own for a
@@ -475,11 +492,16 @@ export default function Home() {
         contentInsetAdjustmentBehavior="scrollableAxes"
         // Lets the Home tab's jump to the top reach the room above zero.
         scrollToOverflowEnabled
-        onScroll={(e) => {
-          onScroll(e);
-          setBelow(e.nativeEvent.contentOffset.y - rest0 > 188 - 20);
-        }}
-        scrollEventThrottle={64}
+        {...keep(
+          'one',
+          {
+            onScroll: (e) => {
+              onScroll(e);
+              setBelow(e.nativeEvent.contentOffset.y - rest0 > 188 - 20);
+            },
+          },
+          scroller,
+        )}
       >
         {/* The room iPhone adds for the clock is taken back, so the picture reaches the top. */}
         <View style={{ marginTop: Platform.OS === 'ios' ? -insets.top : 0 }}>{scene}</View>

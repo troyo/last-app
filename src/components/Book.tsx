@@ -3,8 +3,20 @@
 // When the phone is open, the screen is wide and the fold runs down the middle. Instead of
 // stretching one phone page across it, a screen becomes two pages: one each side of the
 // fold, with nothing to read or tap on the fold itself.
-import { Children, ComponentRef, createContext, ReactNode, Ref, useContext } from 'react';
 import {
+  Children,
+  ComponentRef,
+  createContext,
+  ReactNode,
+  Ref,
+  useContext,
+  useLayoutEffect,
+  useRef,
+} from 'react';
+import {
+  LayoutChangeEvent,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
   ScrollView,
   ScrollViewProps,
   StyleProp,
@@ -27,6 +39,96 @@ export function useBook(): boolean {
   // The height check keeps an ordinary phone turned on its side (wide but very short) on
   // the one-page layout: two pages there would each be a thin strip.
   return width >= 700 && width > height && height >= 560;
+}
+
+type Scroller = ComponentRef<typeof ScrollView>;
+type Side = 'one' | 'left' | 'right';
+
+/**
+ * Keeps someone's place when the phone is opened or closed. One long page turns into two and
+ * back, so the lists are new ones and would start at the top. The left page is the start of the
+ * long page and the right page is the rest of it, so a place on one can be found on the other.
+ *
+ * Spread the result onto each list: `keep('one')` closed, `keep('left')` and `keep('right')` open.
+ */
+export function useKeepPlace(book: boolean) {
+  const views = useRef<{ [k in Side]?: Scroller | null }>({}).current;
+  // How tall each list is, and how much of it shows at once.
+  const sizes = useRef<{ [k in Side]?: number }>({}).current;
+  const rooms = useRef<{ [k in Side]?: number }>({}).current;
+  const at = useRef<{ side: Side; y: number }>({ side: 'one', y: 0 });
+  // The place they came with and the spot it was put at. Two pages may be too short to scroll at
+  // all, so someone who only opened the phone and closed it again goes back to where they were.
+  const from = useRef<{ side: Side; y: number; spot: number } | null>(null);
+  // Where to go once the new pages are drawn, counted down the one long page.
+  const want = useRef<number | null>(null);
+  // A page can be drawn in a few steps, each one longer. For a moment it is put right each time.
+  const until = useRef(0);
+  const was = useRef(book);
+
+  useLayoutEffect(() => {
+    if (was.current === book) return;
+    was.current = book;
+    const { side, y } = at.current;
+    const kept = from.current;
+    want.current =
+      kept?.side === side ? kept.y + y - kept.spot : side === 'right' ? (sizes.left ?? 0) + y : y;
+    until.current = 0;
+    delete sizes.one;
+    delete sizes.left;
+    delete sizes.right;
+    delete rooms.one;
+    delete rooms.left;
+    delete rooms.right;
+  }, [book, sizes, rooms]);
+
+  const settle = () => {
+    const y = want.current;
+    if (y === null) return;
+    if (until.current && Date.now() > until.current) {
+      want.current = null;
+      return;
+    }
+    const go = (side: Side, to: number) => {
+      const end = Math.max(0, (sizes[side] ?? 0) - (rooms[side] ?? 0));
+      const spot = Math.min(Math.max(0, to), end);
+      at.current = { side, y: spot };
+      from.current = { side, y, spot };
+      until.current ||= Date.now() + 700;
+      if (spot > 0) views[side]?.scrollTo({ y: spot, animated: false });
+    };
+    if (!book) {
+      if (sizes.one && rooms.one) go('one', y);
+    } else if (sizes.left && sizes.right && rooms.left && rooms.right) {
+      // Near the end of the left page they were really reading what now starts the right one.
+      if (y < sizes.left - 200) go('left', y);
+      else go('right', y - sizes.left);
+    }
+  };
+
+  return (side: Side, more: ScrollViewProps = {}, ref?: Ref<Scroller>) => ({
+    ref: (v: Scroller | null) => {
+      views[side] = v;
+      if (typeof ref === 'function') ref(v);
+      else if (ref) ref.current = v;
+    },
+    scrollEventThrottle: more.scrollEventThrottle ?? 64,
+    onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      if (until.current && Date.now() > until.current) want.current = null;
+      if (want.current === null) at.current = { side, y: e.nativeEvent.contentOffset.y };
+      more.onScroll?.(e);
+    },
+    onLayout: (e: LayoutChangeEvent) => {
+      rooms[side] = e.nativeEvent.layout.height;
+      settle();
+      more.onLayout?.(e);
+    },
+    onContentSizeChange: (w: number, h: number) => {
+      sizes[side] = h;
+      settle();
+      more.onContentSizeChange?.(w, h);
+    },
+  });
 }
 
 /** Open, the camera sits on the side, so the phone gives no room at the top. Keep our own. */
@@ -325,9 +427,10 @@ export function Spread({
   ref?: Ref<ComponentRef<typeof ScrollView>>;
 }) {
   const book = useBook();
+  const keep = useKeepPlace(book);
   if (!book)
     return (
-      <ScrollView bounces={false} ref={ref} style={style} {...rest}>
+      <ScrollView bounces={false} style={style} {...rest} {...keep('one', rest, ref)}>
         {children}
       </ScrollView>
     );
@@ -337,12 +440,22 @@ export function Spread({
     <Book
       style={style}
       left={
-        <ScrollView bounces={false} showsVerticalScrollIndicator={false} {...rest}>
+        <ScrollView
+          bounces={false}
+          showsVerticalScrollIndicator={false}
+          {...rest}
+          {...keep('left', rest)}
+        >
           {all.slice(0, cut)}
         </ScrollView>
       }
       right={
-        <ScrollView bounces={false} ref={ref} showsVerticalScrollIndicator={false} {...rest}>
+        <ScrollView
+          bounces={false}
+          showsVerticalScrollIndicator={false}
+          {...rest}
+          {...keep('right', rest, ref)}
+        >
           {all.slice(cut)}
         </ScrollView>
       }

@@ -56,7 +56,8 @@ const pop = (clock: Animated.Value, at: number) =>
 export function Explainer(props: { onDone: () => void; onSkip: () => void }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const book = useBook();
+  // Side by side on an open folding phone, and on a phone turned sideways.
+  const beside = useBook() || width > height;
   const calm = useCalm();
   const [page, setPage] = useState(0);
   const a = useRef(new Animated.Value(0)).current;
@@ -81,9 +82,9 @@ export function Explainer(props: { onDone: () => void; onSkip: () => void }) {
     if (page) AccessibilityInfo.announceForAccessibility(PAGES[page].says);
   }, [page]);
 
-  const wide = book ? width / 2 : width;
-  // Room for the words comes first; the map takes the rest.
-  const tall = book ? height : Math.min((wide * H) / W, height - insets.bottom - 330);
+  // Upright, room for the words comes first and the map takes the rest.
+  const wide = beside ? insets.left + (width - insets.left) / 2 : width;
+  const tall = beside ? height : Math.min((wide * H) / W, height - insets.bottom - 330);
   // A short phone sees a smaller map, so nobody is cut off by the words.
   const short = tall < (400 * wide) / W;
   const k = short ? Math.max(wide / 590, tall / 400) : Math.max(wide / W, tall / H);
@@ -142,13 +143,15 @@ export function Explainer(props: { onDone: () => void; onSkip: () => void }) {
               <Animated.View
                 style={[
                   s.name,
-                  p.letters === 'S' ? { right: 60 } : { left: 33 },
+                  p.letters === 'S' ? { right: 60, justifyContent: 'flex-end' } : { left: 33 },
                   { opacity: step(a, p.at + 0.4, p.at + 0.7) },
                 ]}
               >
-                <Text maxFontSizeMultiplier={1} numberOfLines={1} style={s.nameText}>
-                  {p.name}
-                </Text>
+                <View style={s.bubble}>
+                  <Text maxFontSizeMultiplier={1} numberOfLines={1} style={s.nameText}>
+                    {p.name}
+                  </Text>
+                </View>
               </Animated.View>
             )}
           </View>
@@ -160,7 +163,7 @@ export function Explainer(props: { onDone: () => void; onSkip: () => void }) {
         </Animated.View>
       </View>
       {/* The map melts into the night under the words. */}
-      {!book && (
+      {!beside && (
         <Svg width={wide} height={fade} style={{ position: 'absolute', bottom: 0 }}>
           <Defs>
             <LinearGradient id="circle-melt" x1="0" y1="0" x2="0" y2="1">
@@ -175,7 +178,7 @@ export function Explainer(props: { onDone: () => void; onSkip: () => void }) {
       <Animated.View
         style={[
           s.far,
-          { top: Math.max(insets.top, 14) + 6 },
+          { top: Math.max(insets.top, 14) + 6, marginLeft: insets.left },
           {
             opacity: step(a, 2.8, 3.2),
             transform: [{ translateX: step(a, 2.8, 3.4, [-50, 0]) }],
@@ -197,31 +200,36 @@ export function Explainer(props: { onDone: () => void; onSkip: () => void }) {
       </Animated.View>
       <Animated.View
         style={[
-          s.signal,
-          short && { bottom: 8 },
+          s.corner,
+          // On a small map it would cover Marcus at the bottom, so it goes up in the corner.
+          short
+            ? { top: Math.max(insets.top, 14) + 6, right: insets.right + 14 }
+            : { bottom: beside && height < 560 ? 14 : 34, left: insets.left, right: 0 },
           {
             opacity: step(b, 0.2, 0.5),
             transform: [{ translateY: step(b, 0.2, 0.6, [14, 0]) }],
           },
         ]}
       >
-        <View style={s.bars}>
-          {[8, 12, 16, 20].map((h, i) => (
-            <Animated.View
-              key={h}
-              style={[
-                s.bar,
-                {
-                  height: h,
-                  opacity: step(b, 0.7 + (3 - i) * 0.17, 0.82 + (3 - i) * 0.17, [1, 0.22]),
-                },
-              ]}
-            />
-          ))}
+        <View style={s.signal}>
+          <View style={s.bars}>
+            {[8, 12, 16, 20].map((h, i) => (
+              <Animated.View
+                key={h}
+                style={[
+                  s.bar,
+                  {
+                    height: h,
+                    opacity: step(b, 0.7 + (3 - i) * 0.17, 0.82 + (3 - i) * 0.17, [1, 0.22]),
+                  },
+                ]}
+              />
+            ))}
+          </View>
+          <Text maxFontSizeMultiplier={1} style={s.nameText}>
+            No signal
+          </Text>
         </View>
-        <Text maxFontSizeMultiplier={1} style={s.nameText}>
-          No signal
-        </Text>
       </Animated.View>
     </View>
   );
@@ -230,19 +238,31 @@ export function Explainer(props: { onDone: () => void; onSkip: () => void }) {
     <View
       style={[
         s.words,
-        { paddingBottom: Math.max(insets.bottom, 14) + 4 },
-        book && { justifyContent: 'center' },
+        {
+          paddingBottom: Math.max(insets.bottom, 14) + 4,
+          // Clear of the clock and camera down the side of a folding phone.
+          paddingLeft: 22 + (beside ? 0 : insets.left),
+          paddingRight: 22 + insets.right,
+        },
+        beside && { justifyContent: 'center' },
       ]}
     >
       <View style={{ gap: 12, alignItems: 'center' }}>
-        <Text accessibilityRole="header" style={[sceneType.title, { textAlign: 'center' }]}>
+        <Text
+          accessibilityRole="header"
+          style={[
+            sceneType.title,
+            { textAlign: 'center' },
+            beside && height < 560 && { fontSize: 27, lineHeight: 33 },
+          ]}
+        >
           {PAGES[page].title}
         </Text>
         <Text style={[sceneType.lead, { textAlign: 'center', fontSize: 19, lineHeight: 26 }]}>
           {PAGES[page].lead}
         </Text>
       </View>
-      <View style={{ gap: 4, marginTop: book ? 40 : 0 }}>
+      <View style={{ gap: 4, marginTop: beside ? (height < 560 ? 18 : 40) : 0 }}>
         <SceneDots count={2} at={page} />
         <SceneButton
           label={page ? 'Build my trusted circle' : 'Next'}
@@ -258,7 +278,7 @@ export function Explainer(props: { onDone: () => void; onSkip: () => void }) {
     </View>
   );
   return (
-    <View style={{ flex: 1, flexDirection: book ? 'row' : 'column' }}>
+    <View style={{ flex: 1, flexDirection: beside ? 'row' : 'column' }}>
       <StatusBar style="dark" />
       <NightSky />
       {map}
@@ -277,7 +297,8 @@ const SHADOW = {
 
 const s = StyleSheet.create({
   streets: { position: 'absolute', width: 598, height: 528 },
-  dark: { ...(StyleSheet.absoluteFill as object), backgroundColor: '#0B2346' },
+  // As big as the streets: a short, wide map shows more of them than the drawing is wide.
+  dark: { position: 'absolute', width: 598, height: 528, backgroundColor: '#0B2346' },
   route: {
     position: 'absolute',
     backgroundColor: '#2BC48F',
@@ -296,9 +317,9 @@ const s = StyleSheet.create({
     borderWidth: 3,
   },
   pin: { marginLeft: -27, marginTop: -27, borderWidth: 3, borderColor: '#FFFFFF', ...SHADOW },
-  name: {
-    position: 'absolute',
-    top: -16,
+  // The pin takes no room itself, so the name is given its own or it is squeezed to a sliver.
+  name: { position: 'absolute', top: -16, width: 140, flexDirection: 'row' },
+  bubble: {
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
     paddingHorizontal: 11,
@@ -331,10 +352,8 @@ const s = StyleSheet.create({
     paddingRight: 16,
     ...SHADOW,
   },
+  corner: { position: 'absolute', alignItems: 'center' },
   signal: {
-    position: 'absolute',
-    bottom: 34,
-    alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
@@ -345,5 +364,5 @@ const s = StyleSheet.create({
   },
   bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 3 },
   bar: { width: 5, borderRadius: 2, backgroundColor: '#0B1A15' },
-  words: { flex: 1, justifyContent: 'space-between', paddingHorizontal: 22, paddingTop: 6 },
+  words: { flex: 1, justifyContent: 'space-between', paddingTop: 6 },
 });
