@@ -185,6 +185,8 @@ function Have(props: { food: Food; value: number; onChange: (n: number) => void 
         placeholderTextColor={t.muted}
         keyboardType="number-pad"
         maxLength={4}
+        // Any bigger and the second digit is outside the box.
+        maxFontSizeMultiplier={1.5}
         selectTextOnFocus
         accessibilityLabel={`${food.name}, how many ${food.unit[1]}`}
         style={[s.box, { color: t.text, backgroundColor: t.soft, borderColor: t.border }]}
