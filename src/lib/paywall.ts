@@ -90,7 +90,8 @@ const DEFAULT_ODDS: Odds = {
   layout: { timeline: 1, benefits: 0 },
   second: { on: 0, off: 1 },
   look: { plain: 0, cabin: 1 },
-  offer: { trial: 1, setup: 0, gap: 0, simple: 0, classic: 0, plan: 1, camp: 1 },
+  // "camp" waits: "plan" against "trial" is still running (Dec 27 2026).
+  offer: { trial: 1, setup: 0, gap: 0, simple: 0, classic: 0, plan: 1, camp: 0 },
   copy: { a: 1, b: 0, c: 0, d: 0, e: 0 },
   // Paused while "plan" against "trial" runs: one test at a time.
   plans: { link: 1, rows: 0 },

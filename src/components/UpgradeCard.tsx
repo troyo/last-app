@@ -33,7 +33,7 @@ export function headline(p: Pitch) {
   return `Get the whole library: ${p.extra.toLocaleString()} more guides`;
 }
 
-/** "7 days free, then $39.99 a year" / "$39.99 a year, or $99.99 once" */
+/** "7 days free, then $19.99 a year" / "$19.99 a year, or $49.99 once" */
 export function priceLine() {
   const days = trialDays();
   return days > 0
