@@ -302,7 +302,7 @@ function Bleach() {
       big={`${drops} drops`}
       sub={`of plain bleach in ${plural(gallons, 'gallon')} of water. Stir, wait 30 minutes, then drink.`}
       short={`of ${strong ? '8.25%' : '6%'} bleach in ${plural(gallons, 'gallon')}`}
-      split={4}
+      split={3}
     >
       <Warning
         title="Boil it if you can"
