@@ -2,8 +2,8 @@
 //
 //   Free        the Small pack and 1 offline map
 //   Unlimited  every guide and unlimited maps, bought one of two ways:
-//                 Yearly    a subscription (about $19.99 a year, first 7 days free)
-//                 Lifetime  a one-time purchase (about $49.99)
+//                 Yearly    a subscription (about $39.99 a year, first 7 days free)
+//                 Lifetime  a one-time purchase (about $99.99)
 //
 // People who bought the old packs keep what they paid for, forever:
 //   Large owners   have Unlimited for life, nothing more to pay
@@ -57,16 +57,16 @@ const SUBSCRIPTIONS: ProductKey[] = ['yearly'];
 const isSub = (id: string) => SUBSCRIPTIONS.some((k) => PRODUCTS[k] === id);
 
 const FALLBACK_PRICE: Record<ProductKey, string> = {
-  yearly: '$19.99',
-  lifetime: '$49.99',
+  yearly: '$39.99',
+  lifetime: '$99.99',
   lifetimeUpgrade: '$34.99',
   medium: '$15',
   large: '$30',
   upgrade: '$15',
 };
 const FALLBACK_AMOUNT: Partial<Record<ProductKey, number>> = {
-  yearly: 19.99,
-  lifetime: 49.99,
+  yearly: 39.99,
+  lifetime: 99.99,
   lifetimeUpgrade: 34.99,
 };
 /** Days of free trial on the yearly plan, shown until the store answers. */
@@ -114,7 +114,7 @@ let everPaid = first.everPaid;
 let giftUntil = first.giftUntil;
 // The end date whose "your free months have ended" reminder the person closed with the X.
 let giftDismissed = first.giftDismissed;
-// What the store told us about each product: the price as shown ("$19.99"), the amount and
+// What the store told us about each product: the price as shown ("$39.99"), the amount and
 // currency behind it for the ads measurement, and the free trial if there is one.
 type Price = {
   display: string;
@@ -244,7 +244,7 @@ export function canOpen(pack: PackId): boolean {
 /** The Lifetime product for this person: Medium owners get the lower price. */
 export const lifetimeKey = (): PlanKey => (has('medium') ? 'lifetimeUpgrade' : 'lifetime');
 
-/** The store's local price, like "$19.99" or "19,99 €". */
+/** The store's local price, like "$39.99" or "39,99 €". */
 export function priceOf(key: ProductKey): string {
   return prices[key]?.display ?? FALLBACK_PRICE[key];
 }
@@ -404,7 +404,7 @@ export function onSale(fn: SaleListener) {
 function reportSale(productId: string) {
   const key = keyOf(productId) as PlanKey;
   const price = prices[key];
-  // A free trial charges nothing today, so it's logged with no amount: counting $19.99 now
+  // A free trial charges nothing today, so it's logged with no amount: counting $39.99 now
   // would overstate revenue for everyone who cancels in the first week.
   const freeToday = key === 'yearly' && !!sub?.trial;
   const amount = freeToday ? 0 : (price?.amount ?? FALLBACK_AMOUNT[key] ?? null);
