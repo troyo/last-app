@@ -1,4 +1,5 @@
 // Writes src/lib/rebuild-pictures.ts from the rb-<card>-<step>.webp files in assets/show/ai.
+// A redrawn picture may add a word at the end (rb-siphon-5-pump.webp).
 // React Native needs every picture as its own require(), so the list is generated, not globbed.
 //   node tools/art/index-rebuild.mjs
 import fs from 'node:fs';
@@ -8,10 +9,10 @@ import { fileURLToPath } from 'node:url';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const files = fs
   .readdirSync(path.join(root, 'assets/show/ai'))
-  .filter((f) => /^rb-.+-\d+\.webp$/.test(f));
+  .filter((f) => /^rb-.+-\d+(-[a-z]+)?\.webp$/.test(f));
 const byCard = {};
 for (const f of files) {
-  const [, id, i] = f.match(/^rb-(.+)-(\d+)\.webp$/);
+  const [, id, i] = f.match(/^rb-(.+?)-(\d+)(?:-[a-z]+)?\.webp$/);
   (byCard[id] ??= []).push([Number(i), f]);
 }
 let out = `// Made by tools/art/index-rebuild.mjs. Do not edit by hand.

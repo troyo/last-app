@@ -40,6 +40,7 @@ export const SITUATIONS: Situation[] = [
       'broken-bone',
       'wound',
       'seizure',
+      'heart-attack',
       'stroke',
       'head-injury',
       'asthma',

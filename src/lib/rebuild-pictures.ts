@@ -505,6 +505,10 @@ export const REBUILD_PICS: Record<string, Record<number, number>> = {
     6: require('../../assets/show/ai/rb-head-injury-6.webp'),
     7: require('../../assets/show/ai/rb-head-injury-7.webp'),
   },
+  'heart-attack': {
+    2: require('../../assets/show/ai/rb-heart-attack-2.webp'),
+    7: require('../../assets/show/ai/rb-heart-attack-7.webp'),
+  },
   'house-fire': {
     0: require('../../assets/show/ai/rb-house-fire-0.webp'),
     1: require('../../assets/show/ai/rb-house-fire-1.webp'),

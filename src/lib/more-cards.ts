@@ -1,11 +1,11 @@
 import type { QuickHelp } from './quick-help';
 
-// The guides the December 2026 audit found missing: seven first-aid cards, keeping insulin cool,
+// The guides the December 2026 audit found missing: eight first-aid cards, keeping insulin cool,
 // a fire at home, a car in the water, and three dangers around a home after a storm or quake.
 //
 // Every line was checked against the pages listed for the card in card-sources.ts. They follow
 // the app's rule: no power, no phone, maybe no help coming. Where only a hospital can really fix
-// it (stroke, carbon monoxide, a swallowed battery) the card says so and says to go.
+// it (heart attack, stroke, carbon monoxide, a swallowed battery) the card says so and says to go.
 export const MORE_FIRST_AID: QuickHelp[] = [
   {
     id: 'head-injury',
@@ -48,6 +48,47 @@ export const MORE_FIRST_AID: QuickHelp[] = [
       'A baby who won’t stop crying or won’t eat.',
     ],
     know: 'You can have a concussion without passing out. If headaches, dizziness or foggy thinking last longer than 2 to 3 weeks, see a doctor as soon as you can reach one.',
+  },
+  {
+    id: 'heart-attack',
+    icon: 'heart-pulse',
+    hue: 'red',
+    title: 'Heart attack',
+    when: 'Chest pressure, squeezing or pain that lasts more than a few minutes, or goes away and comes back.',
+    steps: [
+      'Sit them down on the floor right away. Prop up the back and head, and bend the knees. Any way that feels comfortable is fine, but no walking around.',
+      'Loosen tight clothes, like a collar or a belt. Keep them calm, and not too hot or cold.',
+      'Get them to a hospital as fast as you can. If phones work, call an ambulance. If not, someone else drives. Do the next steps on the way.',
+      'Ask these before you give aspirin. Allergic to it? Under 18? Bleeding, or ever had a bleeding ulcer or a stroke? On blood thinners? Told by a doctor not to take it? One “yes” means no aspirin.',
+      'No aspirin if the pain is sudden and ripping, or you see signs of a stroke. It can make bleeding inside the body worse. If you’re not sure, skip it.',
+      'If aspirin is safe, have them chew it, one time only. That is one regular pill (325 mg) or four low-dose pills (81 mg each). They must be wide awake and able to swallow.',
+      'Help them take their own nitroglycerin, if they have it. Sit them down first and follow the label. Not if they feel faint, or use Viagra, Cialis or a pill like them.',
+      'Stay with them and watch their breathing. If they pass out and stop breathing normally, start CPR right away. Gasping is not normal breathing. Open the “Not breathing (CPR)” card.',
+    ],
+    next: [
+      'Alone? Get someone’s attention first, by phone or by shouting. Then sit down and follow the same steps. Drive yourself only if there is no other way.',
+      'Is there a defibrillator (AED) nearby? Bring it close, but use it only if they pass out and stop breathing normally. Turn it on and follow its voice.',
+      'The pain went away? Get to a doctor anyway, as soon as you can.',
+      'No hospital to go to? Keep them resting for at least the first 2 days, with someone always near. Then let them do a little more each day.',
+      'Still no doctor the next day? If aspirin was safe for them, one low-dose pill (81 mg) a day with food is what doctors often use after a heart attack. Stop if you see any bleeding.',
+      'Take it easy for 4 to 6 weeks. No heavy lifting. If they can’t talk comfortably while doing something, it is too much. Stop and rest.',
+    ],
+    dont: [
+      'Don’t wait to see if it passes.',
+      'Don’t let them walk far, climb stairs or carry anything. Bring the car to them.',
+      'Don’t use Advil, Aleve or Tylenol instead of aspirin. They don’t do the same job.',
+      'Never give them someone else’s heart pills.',
+      'Don’t give food or drinks, only a sip of water to get a pill down.',
+      'Don’t push on the chest of someone who is awake and talking.',
+    ],
+    danger: [
+      'They pass out, or stop breathing normally. Start CPR.',
+      'Sudden, very bad pain that feels like ripping, or moves to the back. A big blood vessel may be tearing. No aspirin.',
+      'One side of the face droops, an arm is weak or speech is slurred. Open the “Stroke” card.',
+      'Gray or bluish skin, a cold sweat or a hard time breathing.',
+      'After aspirin: black poop, or vomit that is bloody or looks like coffee grounds.',
+    ],
+    know: 'Not everyone gets chest pain. Women, older people and people with diabetes may just feel short of breath, sick to the stomach, dizzy, sweaty or very tired, or hurt in the jaw, neck, back or arm. Heartburn and panic can feel the same. If you can’t tell, treat it as a heart attack.',
   },
   {
     id: 'stroke',

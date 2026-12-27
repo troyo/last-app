@@ -248,7 +248,7 @@ export const HAZARDS: Hazard[] = [
       'Don’t drink alcohol to warm up. It cools you faster.',
       'Don’t eat snow for water. Melt it first.',
     ],
-    cards: ['warm', 'cold', 'co-poison', 'tree-line', 'firewood', 'generator', 'car-no-start', 'car-stuck'],
+    cards: ['warm', 'cold', 'co-poison', 'heart-attack', 'tree-line', 'firewood', 'generator', 'car-no-start', 'car-stuck'],
     search: 'cold weather',
   },
   {
