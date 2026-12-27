@@ -82,7 +82,7 @@ export function Ration() {
               ? `Everyone can eat full meals. It would last about ${lasts.toLocaleString()} days.`
               : `makes it last ${length}.${l.kids ? ' Half that for a small child.' : ''} ${
                   low
-                    ? `That is too little to stay strong for long: it is only ${days} of full meals. Find more food now, or plan for fewer days.`
+                    ? `That is too little to stay strong for long: ${lasts < 1 ? days : `only ${days}`} of full meals. Find more food now, or plan for fewer days.`
                     : `At 2,000, a full day’s food, it lasts ${days}.`
                 }`
           }

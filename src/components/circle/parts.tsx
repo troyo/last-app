@@ -160,13 +160,17 @@ function LeftMap(props: { width: number; height: number }) {
       importantForAccessibility="no-hide-descendants"
     >
       {c.home ? (
-        <CircleMap circle={c} {...props} top={insets.top} meet={false} />
+        <CircleMap circle={c} {...props} top={insets.top} />
       ) : (
-        <Image
-          source={require('../../../assets/circle/map.jpg')}
-          style={{ width: '100%', height: '100%' }}
-          resizeMode="cover"
-        />
+        <>
+          <Image
+            source={require('../../../assets/circle/map.jpg')}
+            style={{ width: '100%', height: '100%' }}
+            resizeMode="cover"
+          />
+          {/* Streets at night, like everyone's map once there is one. */}
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: '#0B2346', opacity: 0.8 }]} />
+        </>
       )}
     </View>
   );
