@@ -6,7 +6,8 @@
 // typed, and the app only writes in it when it wants something else there: an emptied box after
 // Send, a name that was picked, or digits with the letters taken out.
 import { ComponentProps, useState } from 'react';
-import { TextInput } from 'react-native';
+import { TextInput, useWindowDimensions } from 'react-native';
+import { useTheme } from '../lib/theme';
 
 type Props = Omit<ComponentProps<typeof TextInput>, 'defaultValue' | 'value'> & { value: string };
 
@@ -16,6 +17,14 @@ export function TypeBox({ value, onChangeText, onBlur, ...rest }: Props) {
   // phone takes any change to it as an order to replace what is there.
   const [given, setGiven] = useState(value);
   const differs = value !== typed;
+  // Dark mode or a new text size in the middle of typing: the phone needs the words again to
+  // redraw them, or a long message stays dark on dark.
+  const look = `${useTheme().text} ${useWindowDimensions().fontScale}`;
+  const [drawn, setDrawn] = useState(look);
+  if (drawn !== look) {
+    setDrawn(look);
+    if (!differs) setGiven(typed);
+  }
   if (differs && given !== value) setGiven(value);
   return (
     <TextInput

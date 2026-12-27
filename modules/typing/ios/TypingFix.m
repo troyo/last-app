@@ -1,12 +1,13 @@
 // React Native (0.88) can lose a letter when the phone is busy, most often right after the first one.
 //
 // Every letter typed is sent to React Native, which hands the same text back to the box a moment
-// later. If another letter has gone in by then, but iOS hasn't announced it yet, React Native
-// thinks nothing is new and puts its older copy back: "someone" turns into "smeone".
+// later, in its own styling. Writing that takes iOS long enough for another letter to go in
+// meanwhile, and the write then puts the older copy back: "someone" turns into "smeone".
 //
-// So when the text handed back is just the copy the box itself sent last, and the box already
-// holds something newer, it is left alone. iOS announces the new letter right after. Text the
-// app really wants there (an emptied box after Send) is never the box's own last copy.
+// So when the text handed back is just the copy the box itself sent last, it isn't written. Text
+// the app really wants there (an emptied box after Send) is never the box's own last copy. A
+// one-line box gets new colors and sizes by itself; a taller one doesn't, so there the write is
+// only skipped when the box already holds something newer.
 //
 // Check this again when React Native is updated: it may be fixed there, or the names may change.
 #import "TypingFix.h"
@@ -40,7 +41,7 @@ static BOOL gOn = NO;
     id input = object_getIvar(view, field);
     if (text && sent && [input isFirstResponder] && [text.string isEqualToString:sent.string]) {
       NSString *now = [input attributedText].string ?: @"";
-      if (![now isEqualToString:sent.string]) {
+      if ([input isKindOfClass:[UITextField class]] || ![now isEqualToString:sent.string]) {
         return;
       }
     }
