@@ -3,10 +3,10 @@
 // points from your own home and says so.
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Face, NightPage } from '../../components/circle/parts';
 import { mapWithBoth, openStreets } from '../../components/circle/way';
-import { ahead, bearingTo, turnWords, WayArrow } from '../../components/HelpArrow';
+import { ahead, BOX, bearingTo, turnWords, WayArrow } from '../../components/HelpArrow';
 import { THERE } from '../../components/MyPlaces';
 import { ON, SceneButton } from '../../components/Scene';
 import { goBack } from '../../components/ScenePage';
@@ -25,6 +25,8 @@ export default function CircleWay() {
   const { to } = useLocalSearchParams<{ to: string }>();
   const c = useCircle();
   const { heading, missing } = useHeading();
+  // A short phone gets a smaller arrow, so the words under it aren't behind the button.
+  const small = useWindowDimensions().height < 720 ? 0.72 : 1;
   const { me, state, find } = useMe();
   const person = c.people.find((p) => `circle-${p.id}` === to);
   const at = to === 'circle-meet' ? meetingSpot(c)?.meet.spot : person?.card?.home;
@@ -107,23 +109,31 @@ export default function CircleWay() {
         title={title}
         onBack={goBack}
         art={
-          <View style={{ alignItems: 'center', gap: 10 }}>
+          <View style={{ alignItems: 'center', gap: small < 1 ? 4 : 10 }}>
             <Text style={s.name}>{name}</Text>
             {!same && (
-              <WayArrow
-                turn={turn}
-                heading={live ? heading : 0}
-                facing={there || (!!me && live && ahead(turn))}
-                face={
-                  person ? (
-                    <Face person={person} size={54} style={s.ring} />
-                  ) : (
-                    <View style={[s.flag, s.ring]}>
-                      <AppIcon name="flag" size={24} color="#FFFFFF" />
-                    </View>
-                  )
-                }
-              />
+              <View
+                style={{
+                  height: BOX * small,
+                  justifyContent: 'center',
+                  transform: [{ scale: small }],
+                }}
+              >
+                <WayArrow
+                  turn={turn}
+                  heading={live ? heading : 0}
+                  facing={there || (!!me && live && ahead(turn))}
+                  face={
+                    person ? (
+                      <Face person={person} size={54} style={s.ring} />
+                    ) : (
+                      <View style={[s.flag, s.ring]}>
+                        <AppIcon name="flag" size={24} color="#FFFFFF" />
+                      </View>
+                    )
+                  }
+                />
+              </View>
             )}
           </View>
         }

@@ -52,7 +52,7 @@ export function turnWords(a: number): string {
   return 'A little to your left';
 }
 
-const BOX = 252;
+export const BOX = 252;
 const MID = BOX / 2;
 const OUT = 105; // how far from the middle the letters and the place sit
 const at = (deg: number, half: number) => ({
