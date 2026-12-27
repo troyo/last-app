@@ -225,7 +225,7 @@ const MORE = {
   'car-check': ['Check the tire tread', 'Look at the belts and hoses', 'Look under the car for fresh drips', 'Check the battery clamps and lights'],
   'car-battery': ['Put the clamps back tight', 'Test it with a multimeter', 'Recharge at 12.4 volts or less'],
   fuel: ['Write the date on every can', 'Test old gasoline first', 'Look and smell', 'Mix slightly old fuel with fresh'],
-  siphon: ['Seal the filler neck', 'Blow into the short hose', 'How to stop', 'Wipe up spills'],
+  siphon: ['Seal the filler neck', 'Pump air into the short hose, never your mouth', 'How to stop', 'Wipe up spills'],
   'car-layup': ['Disconnect the battery', 'Keep mice out', 'Crack a window'],
   'bike-flat': ['Roughen the tube and spread glue', 'Wait, then press the patch on', 'Put the tube back in', 'Check for pinches and pump it up'],
   'bike-care': ['Clean the chain', 'Oil the chain', 'Check that nothing is loose'],

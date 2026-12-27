@@ -694,7 +694,8 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
   ],
   'find-water': [
     {
-      say: 'At home, drain the water heater once it is cool. Melted ice and liquid from cans are good too.',
+      say: 'At home, turn off the water heater’s power or gas. Let it cool, then drain it.',
+      more: 'Melted ice and liquid from cans are good too.',
       pics: [P.saveHeater],
     },
     {
@@ -805,7 +806,11 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
       holdMs: 800,
     },
     { say: 'Put a lid on every pot. It cooks faster and saves fuel.', pics: [P.cookLid] },
-    { say: 'Cut food small. Soak rice and beans in water first.', pics: [P.cookSoak] },
+    {
+      say: 'Cut food small. Soak rice and beans in water first.',
+      more: 'Then boil dry beans hard for 30 minutes. Undercooked beans can poison you.',
+      pics: [P.cookSoak],
+    },
     {
       say: 'Boil water for 1 minute to make it safe to drink.',
       pics: [P.waterBoilA, P.waterBoilB],
@@ -1018,7 +1023,8 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
       holdMs: 700,
     },
     {
-      say: 'Stuck in a car? Stay with it. Run the engine 10 minutes each hour, with the tailpipe clear of snow.',
+      say: 'Stuck in a car? Stay with it. Run the engine 10 minutes each hour.',
+      more: 'Clear snow off the tailpipe and open a window a little first, or the fumes can kill.',
       pics: [P.winterCar],
       minutes: 10,
     },
@@ -1044,7 +1050,11 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
       say: 'Pick a spot 200 feet from any water, and downhill from it. That is about 70 big steps.',
       pics: [P.latSpot],
     },
-    { say: 'Dig a hole 3 feet wide and at least 5 feet deep.', pics: [P.latDig] },
+    {
+      say: 'Dig a hole 3 feet wide and at least 5 feet deep.',
+      more: 'Deep holes can cave in. Slope the sides, never dig alone, and get out if the dirt cracks.',
+      pics: [P.latDig],
+    },
     {
       say: 'Lay strong boards across the top. Leave a gap 1 foot wide to squat over.',
       pics: [P.latBoards],
@@ -1211,7 +1221,11 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
     },
     { say: 'They are done when fruit bends like leather and vegetables snap.', pics: [P.keepDone] },
     { say: 'For meat, cut off all the fat. Slice it as thin as a pencil.', pics: [P.keepMeat] },
-    { say: 'Rub the strips all over with plenty of salt.', more: 'Hang them in sun and wind, or high over a small smoky fire that is warm, not hot.', pics: [P.keepSalt] },
+    {
+      say: 'Rub the strips with plenty of salt. Then boil them for 5 minutes.',
+      more: 'Drying alone does not kill every germ.',
+      pics: [P.keepSalt],
+    },
     {
       say: 'Hang them in sun and wind, or high over a small smoky fire. Warm, not hot.',
       pics: [P.keepHangA, P.keepHangB],
@@ -1304,7 +1318,11 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
       say: 'Never eat wild mushrooms, white berries, or plants with umbrella-shaped flowers.',
       pics: [P.forNo],
     },
-    { say: 'Try a small amount first, and only one new food a day.', pics: [P.forSmall] },
+    {
+      say: 'Try a small amount first, and only one new food a day.',
+      more: 'Only plants you know for sure. Never taste a strange plant to test it.',
+      pics: [P.forSmall],
+    },
   ],
   trap: [
     { say: 'Go for fish first. Traps work while you sleep.', pics: [P.trapFish] },
@@ -1400,7 +1418,8 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
   ],
   death: [
     {
-      say: 'Let people say goodbye. There is no need to rush or to be afraid.',
+      say: 'Be sure first: no breathing, no pulse. Then let people say goodbye.',
+      more: 'Found very cold? They can look dead and still be alive. Warm them and do CPR first.',
       pics: [P.deathBye],
     },
     {
@@ -1415,7 +1434,11 @@ export const SHOW_ME: Record<string, ShowStep[]> = {
       say: 'Pick a place 200 feet from any water, away from homes and gardens.',
       pics: [P.deathSpot],
     },
-    { say: 'Dig about 5 feet deep, so 3 feet of earth covers the body.', pics: [P.deathGrave] },
+    {
+      say: 'Dig about 5 feet deep, so 3 feet of earth covers the body.',
+      more: 'Slope the sides and never dig alone. Deep holes can cave in.',
+      pics: [P.deathGrave],
+    },
     {
       say: 'Mark the grave with the name and date. Say a few words together.',
       pics: [P.deathMark],
