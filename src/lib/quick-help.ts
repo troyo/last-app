@@ -1431,6 +1431,8 @@ export const QUICK_HELP: QuickHelp[] = [
 
 const WORDS: Record<string, string> = {
   'head-injury': 'concussion hit my head bump on the head knocked out skull fell on head brain injury head trauma dazed',
+  'heart-attack':
+    'heart attack chest pain chest pressure tight chest squeezing chest hurts angina heart pain left arm pain jaw pain aspirin nitroglycerin heart trouble cardiac',
   stroke: 'face drooping droop slurred speech arm weak numb one side fast mini stroke tia brain',
   poison:
     'poisoned poisoning swallowed drank ate bleach cleaner chemicals detergent pod pills overdose button battery magnet toxic mushroom berries antifreeze gasoline',
@@ -1562,7 +1564,7 @@ const WORDS: Record<string, string> = {
   elders: 'old elderly dying bedridden bed sores hospice grandparent weak frail end of life',
   morale: 'sad depressed depression hopeless grief stress fear lonely spirits mental health mood',
   bleeding: 'blood bleed cut gash wound stab knife gunshot shot tourniquet deep cut',
-  cpr: 'not breathing no pulse heart attack heart stopped collapsed unconscious passed out drowned drowning dead unresponsive',
+  cpr: 'not breathing no pulse heart stopped cardiac arrest collapsed unconscious passed out drowned drowning dead unresponsive',
   choking:
     'choke can’t breathe cant breathe something stuck in throat swallowed gagging heimlich food stuck',
   burn: 'burned burnt scald scalded hot water fire boiling blister',

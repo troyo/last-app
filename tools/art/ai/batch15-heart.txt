@@ -1,0 +1,8 @@
+# Final Higgsfield job for each picture (name, time_id). i-heart is the Emergency tile icon, cut out of its white page.
+# rb-heart-attack-2 is a copy of rb-stroke-4, rb-heart-attack-7 of rb-stroke-7.
+rb-heart-attack-1 20261227_222925_7c0f7b69-12f7-428e-b27e-607c754dc2d2
+rb-heart-attack-3 20261227_222924_35bbbb40-bdcc-479d-b3bc-e49f015630d4
+rb-heart-attack-4 20261227_222924_cc8419eb-75f0-4fad-97b9-503fc1229cfe
+rb-heart-attack-5 20261227_222922_a21dbe51-c3f7-4591-9a3e-eb7ca36554c0
+rb-heart-attack-0 20261227_223043_880e2610-3a50-49f3-a004-141409ab2a47
+rb-heart-attack-6 20261227_223214_96086d28-c577-4eb5-af20-488ff7d1ccd7

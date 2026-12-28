@@ -140,10 +140,11 @@ const RULES: Rule[] = [
   },
   {
     when: (q, has) =>
-      /\bheart attack\b/.test(q) ||
+      /\bheart attack\b|\bangina\b/.test(q) ||
+      (/\barms?\b/.test(q) && /\bjaw\b/.test(q)) ||
       (has.body.includes('chest') &&
-        (has.complaint || /\b(tight|pressure|crushing|heavy)\b/.test(q))),
-    cards: ['cpr'],
+        (has.complaint || /\b(tight|pressure|crushing|heavy|burning|squeezing)\b/.test(q))),
+    cards: ['heart-attack', 'cpr'],
     terms: ['chest pain', 'heart attack', 'myocardial infarction', 'angina', 'chest'],
     ask: [
       'What is it like?',

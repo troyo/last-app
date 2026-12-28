@@ -1459,6 +1459,9 @@ const wordsOf = (step: string): Pick<ShowStep, 'say' | 'more'> => {
 for (const card of [...REBUILD_CARDS, ...TECH_CARDS, DROWNING, ...CRISIS_CARDS, ...FAMILY_CARDS, ...CLEANUP_CARDS, ...CAMP_CARDS, ...MORE_FIRST_AID, INSULIN, ...HOME_DANGER_CARDS, ...CYBER_CARDS]) {
   const pics = REBUILD_PICS[card.id];
   if (!pics || SHOW_ME[card.id]) continue;
+  // A step with no picture would silently drop out, and it could be the one that matters most.
+  // Until every step has one, the guide shows its written steps instead.
+  if (card.steps.some((_, i) => !pics[i])) continue;
   SHOW_ME[card.id] = Object.keys(pics)
     .map(Number)
     .sort((a, b) => a - b)
