@@ -59,6 +59,61 @@ const RETIRED = new Set([
 /** True for a book (or its file) that the app must not list, open or download. */
 export const isRetired = (id: string): boolean => RETIRED.has(id);
 
+// Good books with a few lines that could kill someone. The reader lists these before the book
+// opens. Each line was checked against the page in the book it warns about.
+const VOMIT =
+  'Don’t make anyone vomit after they swallow poison or a bad plant, even if the book says to.';
+const TOURNIQUET =
+  'Don’t loosen a tourniquet once the bleeding has stopped. The book says to, but the person can bleed to death.';
+const TASTE = 'Don’t taste wild plants to test them. One bite of some plants can kill.';
+const SNAKE =
+  'Don’t tie a band around a snake bite, cut it, suck it or ice it. Keep the arm or leg still, at about heart level.';
+
+const SKIP: Record<string, string[]> = {
+  'army-atp-3-50-21-survival': [
+    TOURNIQUET,
+    VOMIT,
+    SNAKE,
+    'Don’t swallow kerosene, cigarettes or strong salt water for worms.',
+    TASTE,
+    'Don’t put bleach on your skin.',
+  ],
+  'army-fm-3-50-3-sere': [TOURNIQUET, TASTE, VOMIT],
+  'usmc-mwtc-summer-survival': [
+    TOURNIQUET,
+    VOMIT,
+    TASTE,
+    'Don’t eat moldy or spoiled meat, even if you cut off the bad part and cook it.',
+  ],
+  'usmc-mwtc-winter-survival': [
+    TOURNIQUET,
+    'Don’t eat moldy or spoiled meat, even if you cut off the bad part and cook it.',
+  ],
+  'army-survival-1-mind-medicine': [
+    'Don’t save a tourniquet for last. If an arm or leg pours blood and pressing hard doesn’t stop it, use one right away.',
+    TOURNIQUET,
+    'Don’t put urine on a wound or use it to wash out the body.',
+    'Don’t sew a dirty wound shut, and don’t cut into anyone’s neck, unless you are trained.',
+  ],
+  'army-survival-3-food-water': [TASTE],
+  'usmc-mwtc-wilderness-medicine': [TOURNIQUET, SNAKE, VOMIT],
+  'usmc-mwtc-cold-weather-medicine': [TOURNIQUET],
+  'pc-small-farm-grain-storage': [VOMIT],
+  'pc-traditional-field-crops': [VOMIT],
+  'pc-reforestation-arid-lands': [VOMIT],
+  'pc-homemaking-handbook': [
+    SNAKE,
+    'Don’t give aspirin to a child or teen.',
+    'Don’t follow its vaccine advice. It is decades old.',
+  ],
+  'pc-oral-rehydration': [
+    'Don’t use the recipe with a full teaspoon of salt. Use half a level teaspoon of salt and 6 level teaspoons of sugar in 1 liter of safe water. Too much salt can kill a small child.',
+  ],
+};
+
+/** Lines to skip in this book, to show before it opens. Undefined when there are none. */
+export const skipInBook = (itemId: string): string[] | undefined => SKIP[itemId];
+
 /** A plain warning for an older book, or undefined for everything else. */
 export function oldBookNote(itemId: string): string | undefined {
   if (OLD_CHEMICALS.has(itemId)) {
