@@ -858,13 +858,13 @@ export default function Paywall() {
         </View>
       ) : noHero ? (
         <View style={[s.floatClose, { top: insets.top + 8, right: insets.right + 14 }]}>
-          <CloseButton onPress={close} />
+          <CloseButton onPress={close} quiet />
         </View>
       ) : hero ? (
         <View>
           <Image source={art} style={[s.hero, { height: heroH }]} resizeMode="cover" />
           <View style={[s.heroClose, { top: insets.top + 8, right: insets.right + 14 }]}>
-            <CloseButton onPress={close} onPicture />
+            <CloseButton onPress={close} onPicture quiet={lean} />
           </View>
         </View>
       ) : (
@@ -988,8 +988,16 @@ function CompareRow(p: {
   );
 }
 
-/** Solid and full size on every version, so nobody has to hunt for the way out. */
-function CloseButton({ onPress, onPicture }: { onPress: () => void; onPicture?: boolean }) {
+function CloseButton({
+  onPress,
+  onPicture,
+  quiet,
+}: {
+  onPress: () => void;
+  onPicture?: boolean;
+  /** A little smaller and softer. Still there from the first moment (an Apple rule). */
+  quiet?: boolean;
+}) {
   const t = useLook();
   return (
     <Pressable
@@ -997,9 +1005,13 @@ function CloseButton({ onPress, onPicture }: { onPress: () => void; onPicture?: 
       accessibilityRole="button"
       accessibilityLabel="Close"
       hitSlop={12}
-      style={[s.close, { backgroundColor: onPicture ? '#FFFFFF' : t.soft }]}
+      style={[
+        s.close,
+        { backgroundColor: onPicture ? 'rgba(8,28,24,0.55)' : t.soft },
+        quiet && s.closeQuiet,
+      ]}
     >
-      <Ionicons name="close" size={26} color={onPicture ? '#0B1F1A' : t.text} />
+      <Ionicons name="close" size={quiet ? 18 : 22} color={onPicture ? '#FFFFFF' : t.text} />
     </Pressable>
   );
 }
@@ -1137,9 +1149,9 @@ const s = StyleSheet.create({
   wrapTight: { gap: 8, paddingBottom: 4 },
   box: { paddingVertical: 13, paddingHorizontal: 14, gap: 0 },
   close: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1192,6 +1204,7 @@ const s = StyleSheet.create({
   },
   terms: { fontSize: 15, textAlign: 'center', lineHeight: 20 },
   bold: { fontWeight: '800' },
+  closeQuiet: { width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(8,28,24,0.4)' },
   outBox: { paddingVertical: 6, paddingHorizontal: 14 },
   out: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 5 },
   tl: { flexDirection: 'row', gap: 6, paddingVertical: 10, paddingHorizontal: 8 },
