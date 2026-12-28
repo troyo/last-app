@@ -3,6 +3,7 @@ import { router, useFocusEffect, useLocalSearchParams, useScrollToTop } from 'ex
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { TypeBox } from '../../components/TypeBox';
 import { UpgradeHero } from '../../components/UpgradeCard';
 import { trackUse } from '../../lib/analytics';
 import type { Use } from '../../lib/analytics-events';
@@ -61,14 +62,6 @@ export default function Search() {
   const book = useBook();
   const { version } = useLibrary();
   const [query, setQuery] = useState('');
-  // The box keeps its own letters, so fast typing is never lost while the list
-  // catches up. `seed` only changes when the words come from somewhere else
-  // (a chip, another screen), and then the box starts again from them.
-  const [seed, setSeed] = useState({ text: '', n: 0 });
-  const fill = (text: string) => {
-    setSeed((cur) => ({ text, n: cur.n + 1 }));
-    setQuery(text);
-  };
   useEffect(() => {
     const timer = setTimeout(warmSearch, 300);
     return () => clearTimeout(timer);
@@ -77,7 +70,7 @@ export default function Search() {
   // Other screens can open Search with words already typed in.
   const { q } = useLocalSearchParams<{ q?: string }>();
   useEffect(() => {
-    if (q) fill(q);
+    if (q) setQuery(q);
   }, [q]);
   const box = useRef<React.ComponentRef<typeof TextInput>>(null);
   const hop = useHop();
@@ -150,7 +143,7 @@ export default function Search() {
   const chip = (label: string) => (
     <Pressable
       key={label}
-      onPress={() => fill(label)}
+      onPress={() => setQuery(label)}
       style={({ pressed }) => [
         s.chip,
         { backgroundColor: t.card, borderColor: t.cardEdge, borderWidth: 1 },
@@ -166,10 +159,9 @@ export default function Search() {
       <TabHead path="/search" title="Guides" />
       <View style={[s.box, { backgroundColor: t.card, borderColor: t.accent }]}>
         <AppIcon name="search" size={24} color={t.accent} />
-        <TextInput
+        <TypeBox
           ref={box}
-          key={seed.n}
-          defaultValue={seed.text}
+          value={query}
           onChangeText={setQuery}
           placeholder="Search or ask a question"
           placeholderTextColor={t.muted}
@@ -270,7 +262,7 @@ export default function Search() {
           {more.options.map((o) => (
             <Pressable
               key={o.label}
-              onPress={() => fill(o.query)}
+              onPress={() => setQuery(o.query)}
               accessibilityRole="button"
               style={({ pressed }) => [
                 s.moreRow,
@@ -303,7 +295,7 @@ export default function Search() {
             {more.options.map((o) => (
               <Pressable
                 key={o.label}
-                onPress={() => fill(o.query)}
+                onPress={() => setQuery(o.query)}
                 accessibilityRole="button"
                 accessibilityLabel={`Search for ${o.label}`}
                 style={({ pressed }) => [
