@@ -397,6 +397,9 @@ function Video({ item }: { item: Item }) {
 
 function Pdf({ item }: { item: Item }) {
   const t = useTheme();
+  // On an open folding phone the camera and clock sit at the side, over this page.
+  const book = useBook();
+  const insets = useSafeAreaInsets();
   // Hands the PDF to the phone's built-in viewer (Quick Look on iPhone,
   // the default PDF app on Android). Works offline.
   const open = () =>
@@ -412,33 +415,43 @@ function Pdf({ item }: { item: Item }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={[s.pad, { gap: 12 }]}>
-      {wait && <Text style={[s.bookTitle, { color: t.text }]}>{item.title}</Text>}
-      {skip && (
-        <>
-          <Warning
-            title="Read this first"
-            why="Most of this book is good, but parts of it could hurt or kill someone."
-          />
-          <Bullets items={skip} kind="dont" />
-        </>
-      )}
-      <Pressable
-        onPress={open}
-        accessibilityRole="button"
-        style={[s.btn, { backgroundColor: t.accent }]}
-      >
-        <Text style={{ color: t.accentText, fontWeight: '700', fontSize: 16 }}>
-          {wait ? 'Open the book' : 'Open PDF'}
-        </Text>
-      </Pressable>
-      <Credit item={item} />
+    <ScrollView
+      bounces={false}
+      style={{ backgroundColor: t.bg }}
+      contentContainerStyle={[
+        s.pad,
+        book && { paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right },
+      ]}
+    >
+      <View style={s.bookPage}>
+        {wait && <Text style={[s.bookTitle, { color: t.text }]}>{item.title}</Text>}
+        {skip && (
+          <>
+            <Warning
+              title="Read this first"
+              why="Most of this book is good, but parts of it could hurt or kill someone."
+            />
+            <Bullets items={skip} kind="dont" />
+          </>
+        )}
+        <Pressable
+          onPress={open}
+          accessibilityRole="button"
+          style={[s.btn, { backgroundColor: t.accent }]}
+        >
+          <Text style={{ color: t.accentText, fontWeight: '700', fontSize: 16 }}>
+            {wait ? 'Open the book' : 'Open PDF'}
+          </Text>
+        </Pressable>
+        <Credit item={item} />
+      </View>
     </ScrollView>
   );
 }
 
 const s = StyleSheet.create({
   pad: { padding: 16 },
+  bookPage: { width: '100%', maxWidth: 640, alignSelf: 'center', gap: 12 },
   bookTitle: { fontSize: 22, fontWeight: '800' },
   credit: { fontSize: 15, padding: 16 },
   opening: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 },
