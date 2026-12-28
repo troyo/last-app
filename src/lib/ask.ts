@@ -5,6 +5,7 @@
 // few sentences that best match the question. Because every answer is copied
 // from a guide, it can't make things up, and each one links to its source.
 
+import { fixArticle } from './article-fixes';
 import { getChecklists } from './checklists';
 import { cardsFor, coverOf, ENOUGH, unknownIn } from './card-match';
 import { fileFor, isDownloaded } from './library';
@@ -187,7 +188,7 @@ export async function ask(question: string, hints: string[] = []): Promise<Answe
   const read = await Promise.all(
     guides.map(async (item, rank) => {
       try {
-        const html = await fileFor(item).text();
+        const html = fixArticle(await fileFor(item).text());
         const ranked = passagesOf(html, words, weak).sort((a, b) => b.score - a.score);
         const best = ranked[0];
         return best ? { item, best, next: ranked[1], rank } : null;

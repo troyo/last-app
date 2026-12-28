@@ -1,12 +1,13 @@
-import { oldBookNote } from '../../lib/old-books';
+import { fixArticle } from '../../lib/article-fixes';
+import { oldBookNote, skipInBook } from '../../lib/old-books';
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { KeyboardPage } from '../../components/KeyboardPage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Text } from '../../components/ui';
+import { Bullets, Button, Text, Warning } from '../../components/ui';
 import { BookCover, BookHead, useBook, useBookPages, usePaper } from '../../components/Book';
 import { HtmlView, HtmlViewHandle } from '../../components/HtmlView';
 import { findItem, getCatalog, Item } from '../../lib/catalog';
@@ -122,7 +123,9 @@ function Article({ item }: { item: Item }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    fileFor(item).text().then(setHtml);
+    fileFor(item)
+      .text()
+      .then((saved) => setHtml(fixArticle(saved)));
   }, [item]);
 
   // Shortcuts under the title: the steps to follow right now, and the other version of this guide.
@@ -400,22 +403,43 @@ function Pdf({ item }: { item: Item }) {
     fileFor(item)
       .preview({ title: item.title })
       .catch(() => {});
+  // A book with something dangerous in it, or an old one, waits here so the warning gets read:
+  // the viewer covers this whole screen.
+  const skip = skipInBook(item.id);
+  const wait = !!skip || !!oldBookNote(item.id);
   useEffect(() => {
-    open();
+    if (!wait) open();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <View style={[s.pad, { flex: 1, backgroundColor: t.bg, gap: 12 }]}>
-      <Pressable onPress={open} style={[s.btn, { backgroundColor: t.accent }]}>
-        <Text style={{ color: t.accentText, fontWeight: '700', fontSize: 16 }}>Open PDF</Text>
+    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={[s.pad, { gap: 12 }]}>
+      {wait && <Text style={[s.bookTitle, { color: t.text }]}>{item.title}</Text>}
+      {skip && (
+        <>
+          <Warning
+            title="Read this first"
+            why="Most of this book is good, but parts of it could hurt or kill someone."
+          />
+          <Bullets items={skip} kind="dont" />
+        </>
+      )}
+      <Pressable
+        onPress={open}
+        accessibilityRole="button"
+        style={[s.btn, { backgroundColor: t.accent }]}
+      >
+        <Text style={{ color: t.accentText, fontWeight: '700', fontSize: 16 }}>
+          {wait ? 'Open the book' : 'Open PDF'}
+        </Text>
       </Pressable>
       <Credit item={item} />
-    </View>
+    </ScrollView>
   );
 }
 
 const s = StyleSheet.create({
   pad: { padding: 16 },
+  bookTitle: { fontSize: 22, fontWeight: '800' },
   credit: { fontSize: 15, padding: 16 },
   opening: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 },
   btn: { padding: 15, borderRadius: 16, alignItems: 'center' },
