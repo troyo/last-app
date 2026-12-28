@@ -70,9 +70,14 @@ const FIXES: { was: string; now: string }[] = [
     now: 'but if an arm or leg keeps pouring blood, use a tourniquet right away. Saving the life comes first.',
   },
   // Allergic reaction
+  // The pen has to be the first step in that list, so it takes the place of the first line.
+  {
+    was: 'Eliminate or minimize allergen contact.',
+    now: '<b>Use an epinephrine pen (EpiPen) right away, in the outer thigh.</b> If they are no better in 5 to 15 minutes, use a second one if you have it.</li>\n<li>Get them away from whatever caused it.',
+  },
   {
     was: 'Use a rescue inhaler with albuterol. (Preferred)',
-    now: '<b>Use an epinephrine pen (EpiPen) first, in the outer thigh.</b> If they are no better in 5 to 15 minutes, use a second one if you have it. An inhaler can help with wheezing after that, but it does not replace the pen.',
+    now: 'An inhaler can help with wheezing after the epinephrine, but it never replaces it.',
   },
   {
     was: 'To prevent the airway from closing, the preferred method is to administer albuterol. This is the base component of rescue inhalers. Albuterol is a corticosteroid that works by increasing respiration, allowing more air to be taken in to compensate for the restricted airway. After albuterol is administered to, diphenhydramine should be administered in accordance with the dosing instructions until the patient arrives at a medical facility. ANY CORTICOSTEROID OR ANTIHISTAMINE WILL WORK.',
