@@ -90,7 +90,7 @@ export const HAZARDS: Hazard[] = [
     after: [
       'Wait for the roar to pass fully. Another can follow.',
       'Put on sturdy shoes before you move. There will be glass and nails.',
-      'Smell gas? Get out and shut it off at the meter if you can.',
+      'Smell gas? Get everyone out first. Then shut it off at the outside meter, if it’s safe to reach.',
       'Stay away from fallen wires. Treat every one as live.',
       'Check neighbors. Tap and call out to find trapped people.',
       'Trapped yourself? Tap on a pipe or blow a whistle. Shouting wears you out.',
@@ -128,7 +128,7 @@ export const HAZARDS: Hazard[] = [
     after: [
       'Near the coast and the shaking was strong or long? Walk to high ground right away. Don’t wait for a warning.',
       'Expect aftershocks. Drop and cover again each time.',
-      'Smell gas or hear hissing? Shut it off and get out.',
+      'Smell gas or hear hissing? Get everyone out first. Then shut it off at the outside meter, if it’s safe to reach.',
       'Put on shoes. Check everyone for injuries.',
       'Leave buildings with big cracks or leaning walls.',
       'Save the water in your water heater and toilet tank (not the bowl). It’s clean.',
@@ -226,7 +226,7 @@ export const HAZARDS: Hazard[] = [
       'Have a sleeping bag or 3 blankets per person, plus hats and wool socks.',
       'Store water. Pipes freeze and burst.',
       'Keep rock salt or sand, and a snow shovel.',
-      'In the car: blankets, food, water, a candle and lighter, and a shovel.',
+      'In the car: blankets, food, water, a flashlight with spare batteries, and a shovel.',
     ],
     during: [
       'Pick one small room and live in it. Close the doors. Hang blankets over windows and doorways.',

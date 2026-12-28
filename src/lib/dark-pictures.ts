@@ -820,7 +820,7 @@ export const DARK_PICTURES = new Map<number, number>([
   [require('../../assets/show/ai/rb-siphon-2.webp'), require('../../assets/show/dark/rb-siphon-2.webp')],
   [require('../../assets/show/ai/rb-siphon-3.webp'), require('../../assets/show/dark/rb-siphon-3.webp')],
   [require('../../assets/show/ai/rb-siphon-4.webp'), require('../../assets/show/dark/rb-siphon-4.webp')],
-  [require('../../assets/show/ai/rb-siphon-5.webp'), require('../../assets/show/dark/rb-siphon-5.webp')],
+  [require('../../assets/show/ai/rb-siphon-5-pump.webp'), require('../../assets/show/dark/rb-siphon-5-pump.webp')],
   [require('../../assets/show/ai/rb-siphon-6.webp'), require('../../assets/show/dark/rb-siphon-6.webp')],
   [require('../../assets/show/ai/rb-siphon-7.webp'), require('../../assets/show/dark/rb-siphon-7.webp')],
   [require('../../assets/show/ai/rb-soil-0.webp'), require('../../assets/show/dark/rb-soil-0.webp')],

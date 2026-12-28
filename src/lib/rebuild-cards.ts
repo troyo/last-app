@@ -138,7 +138,7 @@ export const REBUILD_CARDS: QuickHelp[] = [
     dont: [
       'Don’t let goats reach your garden, fruit trees or stored grain. They will eat all of it.',
       'Don’t let them eat too much grain at once. It can kill them.',
-      'Don’t drink raw milk from an animal that looks sick.',
+      'Don’t drink raw milk, even from an animal that looks healthy. Heat it first. Raw milk can carry deadly germs.',
       'Don’t let them reach rhododendron, azalea, laurel, yew, nightshade or wilted cherry leaves. These poison goats.',
     ],
     risky: {
@@ -199,7 +199,7 @@ export const REBUILD_CARDS: QuickHelp[] = [
       'Smooth the coils. Pinch and smooth each coil into the one below, inside and out. Keep the walls as thick as your little finger all the way around.',
       'Dry them slowly. Leave the pots in the shade for a week or more, turning them now and then. They must be bone dry, with no cool or damp feel.',
       'Warm them first. Warm the dry pots near a fire for an hour, turning them, and moving them closer bit by bit.',
-      'Fire them. Set the pots on the coals, build the fire up over and around them, and keep it roaring for at least an hour.',
+      'Fire them outside. Set the pots on the coals, build the fire up over and around them, and keep it roaring for at least an hour.',
       'Let the fire die and the pots cool on their own. Tap one. A clear ring means it is good. A dull thud means it is cracked.',
     ],
     next: [
@@ -362,7 +362,7 @@ export const REBUILD_CARDS: QuickHelp[] = [
     title: 'Shape steel in a forge',
     when: 'You need a tool, a blade, a hook or nails, and you have scrap steel and charcoal.',
     steps: [
-      'Build the fire bowl. Line a shallow hole or a metal tub with clay or dirt. Run a steel pipe in from the side to the bottom of the bowl.',
+      'Build the fire bowl outside. Never work in a garage or shed. Line a shallow hole or a metal tub with clay or dirt. Run a steel pipe in from the side to the bottom of the bowl.',
       'Push air through the pipe. A hand pump for air beds, a bag squeezed by hand, or a hair dryer if you have power, all work.',
       'Fill the bowl with charcoal and light it. Blow air until the middle glows bright orange.',
       'Find an anvil. Any big lump of steel will do, such as a piece of railroad track or a sledgehammer head set in a stump.',
@@ -387,8 +387,8 @@ export const REBUILD_CARDS: QuickHelp[] = [
       'Don’t take a coil spring off a car yourself. It is squeezed under huge force and can kill when it lets go.',
     ],
     risky: {
-      title: 'Treat all steel as hot',
-      why: 'It stops glowing long before it cools. Protect your eyes, tie back hair, keep water close and children far away.',
+      title: 'Outside only, and all steel is hot',
+      why: 'Charcoal fumes kill with no smell. Steel stops glowing long before it cools. Protect your eyes and keep children far away.',
     },
     know: 'Steel that glows orange is as soft as stiff clay. Everything a blacksmith does is just moving that soft metal a little at a time.',
   },
@@ -548,7 +548,7 @@ export const REBUILD_CARDS: QuickHelp[] = [
     ],
     dont: [
       'Don’t eat green potatoes, potato sprouts or potato leaves. They are poisonous.',
-      'Don’t eat dry beans raw or half cooked. Soak overnight, then boil hard for at least 10 minutes before simmering until soft.',
+      'Don’t eat dry beans raw or half cooked. Soak overnight, then boil hard for 30 minutes in fresh water before simmering until soft.',
       'Don’t plant potatoes in the same spot two years running. Disease builds up.',
     ],
     know: 'A patch 20 steps by 20 steps, half potatoes and half beans, can give one person a large share of their food for a year.',
@@ -598,7 +598,7 @@ export const REBUILD_CARDS: QuickHelp[] = [
       'Cut away all the fat. Fat does not dry and goes bad first.',
       'Slice it thin. Cut lean meat with the grain into strips as thin as a pencil. Fish: split it flat and take out the guts and backbone.',
       'Salt the strips. Rub them well with salt, or soak them for an hour in water with as much salt as will dissolve.',
-      'Heat it through. Drop the strips into boiling salty water for 1 minute, or roast them briefly until steaming hot all the way through. Drying alone does not kill every germ.',
+      'Heat it through. Boil the strips in salty water for 5 minutes, until steaming hot all the way through (160°F, or 165°F for birds). Drying alone does not kill every germ.',
       'Hang the strips. Use a rack or line so they do not touch. Keep them in moving air, out of rain, and off the ground away from animals.',
       'Keep flies off. A small, cool, smoky fire of green hardwood underneath does this and adds flavor. The meat should feel warm, never hot.',
       'Dry for 1 to 3 days. Bring it under cover at night. It is done when a strip cracks as it bends but does not snap in two.',
@@ -607,7 +607,7 @@ export const REBUILD_CARDS: QuickHelp[] = [
     next: [
       'Dried meat keeps for a few weeks to a few months. Eat it as it is, or simmer it in soup to soften it.',
       'For longer keeping, pound the dry meat to powder and mix it with an equal amount of melted clean fat. Pressed into a block, it keeps for a year or more.',
-      'Salting alone: pack pieces in a crock with salt between every layer and on top, until no meat shows. It keeps for months. Soak in fresh water before cooking.',
+      'Salting alone: pack pieces in a crock with salt between every layer and on top, until no meat shows. Only do this where it stays as cold as a fridge, under 40°F. Soak in fresh water, then cook it all the way through.',
       'Hot weather and damp air ruin drying meat. Wait for a dry, breezy spell, or dry it near a fire.',
     ],
     dont: [
@@ -618,7 +618,7 @@ export const REBUILD_CARDS: QuickHelp[] = [
     ],
     risky: {
       title: 'Not sure? Throw it out',
-      why: 'Bad meat can make you very sick. If you must eat it, boil it hard first.',
+      why: 'Bad meat can kill you. Cooking or boiling does not make spoiled meat safe.',
     },
     know: 'Salt and dry air stop germs from growing by taking away their water. That is the whole secret of every old way of keeping food.',
   },

@@ -7,7 +7,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  TextInput,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -16,6 +15,7 @@ import type { Art } from '../lib/art';
 import { daysSince, getGroup, Group, JOBS, saveGroup, supply } from '../lib/group';
 import { useTheme } from '../lib/theme';
 import { Spread } from '../components/Book';
+import { TypeBox } from '../components/TypeBox';
 
 const days = (n: number) => (n === 1 ? '1 day' : `${n} days`);
 
@@ -217,7 +217,7 @@ export default function GroupScreen() {
               </Pressable>
             </View>
           ))}
-          <TextInput
+          <TypeBox
             value={name}
             onChangeText={setName}
             placeholder="Name"
@@ -225,7 +225,7 @@ export default function GroupScreen() {
             style={input}
             accessibilityLabel="Name of the sick person"
           />
-          <TextInput
+          <TypeBox
             value={note}
             onChangeText={setNote}
             placeholder="What is wrong (fever, cut leg…)"
@@ -263,7 +263,7 @@ export default function GroupScreen() {
             <View key={j.id} style={s.jobRow}>
               <View style={{ flex: 1, gap: 4 }}>
                 <Text style={{ color: t.text, fontSize: 16, fontWeight: '700' }}>{j.title}</Text>
-                <TextInput
+                <TypeBox
                   value={g.jobs[j.id] ?? ''}
                   onChangeText={(v) => set({ jobs: { ...g.jobs, [j.id]: v } })}
                   placeholder="Who?"

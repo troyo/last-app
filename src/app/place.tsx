@@ -5,7 +5,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import {
   Glass,
   ON,
@@ -43,6 +43,7 @@ import {
   Winter,
   WINTERS,
 } from '../lib/place';
+import { TypeBox } from '../components/TypeBox';
 
 type Step = 'where' | 'near' | 'states' | 'quiz' | 'risks' | 'goal' | 'home';
 
@@ -301,7 +302,7 @@ export default function Place() {
                   <Text style={sceneType.title}>Pick your state</Text>
                   <View style={s.find}>
                     <Ionicons name="search" size={20} color="#FFFFFF" />
-                    <TextInput
+                    <TypeBox
                       value={filter}
                       onChangeText={setFilter}
                       placeholder="Type your state"

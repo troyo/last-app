@@ -7,7 +7,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  TextInput,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -26,6 +25,7 @@ import { useLibrary } from '../../lib/LibraryContext';
 import { HUES, TOPIC_LOOK, useTheme } from '../../lib/theme';
 import { usePicture } from '../../lib/pictures';
 import { topicName } from '../../lib/topic-pictures';
+import { TypeBox } from '../../components/TypeBox';
 
 // Articles are the default, so only the unusual kinds get a label.
 const TYPE_LABEL = { article: '', pdf: 'Full manual (PDF)', video: 'Video' } as const;
@@ -127,7 +127,7 @@ export default function TopicScreen() {
       {sorted.length > 12 && (
         <View style={[s.filter, { backgroundColor: t.card, borderColor: t.cardEdge }]}>
           <Ionicons name="search" size={18} color={t.text} />
-          <TextInput
+          <TypeBox
             value={filter}
             onChangeText={setFilter}
             placeholder={`Find in ${topicName(id) ?? topic?.title ?? 'this topic'}`}

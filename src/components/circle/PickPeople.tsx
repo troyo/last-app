@@ -2,21 +2,14 @@
 // picked. Someone who isn't in there can be typed in.
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  Linking,
-  Pressable,
-  StyleSheet,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, FlatList, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { getCircle, MOST_PEOPLE } from '../../lib/circle';
 import { checkTexting } from '../../lib/circle-text';
 import { ContactsResult, loadContacts, Person as Contact } from '../../lib/contacts';
 import { ON, SceneButton, sceneType } from '../Scene';
 import { Text } from '../ui';
 import { Face, NightPage } from './parts';
+import { TypeBox } from '../TypeBox';
 
 const COLORS = ['#C94F12', '#2F62C8', '#A03E8C', '#9A6A00', '#1F7F8C', '#7A4FC0', '#B23A4C'];
 const digits = (p = '') => p.replace(/\D/g, '').slice(-10);
@@ -127,7 +120,7 @@ export function PickPeople(props: {
           {all.length > 0 && (
             <View style={s.box}>
               <Ionicons name="search" size={22} color={ON.ink} />
-              <TextInput
+              <TypeBox
                 value={q}
                 onChangeText={setQ}
                 placeholder="Search your contacts"
@@ -226,7 +219,7 @@ function TypePerson(props: { start: string; onBack: () => void; onDone: (p: Cont
         />
       }
     >
-      <TextInput
+      <TypeBox
         value={name}
         onChangeText={setName}
         autoFocus={!props.start}
@@ -237,7 +230,7 @@ function TypePerson(props: { start: string; onBack: () => void; onDone: (p: Cont
         accessibilityLabel="Their name"
         style={[s.field, { marginTop: 14 }]}
       />
-      <TextInput
+      <TypeBox
         value={phone}
         onChangeText={setPhone}
         autoFocus={!!props.start}

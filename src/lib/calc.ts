@@ -80,7 +80,7 @@ export function foodFor(adults: number, kids: number, days: number) {
 export const caloriesFor = (adults: number, kids: number, days: number) =>
   Math.round((adults + kids / 2) * days * 2000);
 
-/** Drops of plain, unscented bleach (EPA: 8 a gallon at 6%, 6 at 8.25%, double if cloudy). */
+/** Drops of plain, unscented bleach (EPA: 8 a gallon at 6%, 6 at 8.25%, double if cloudy or very cold). */
 export const dropsFor = (gallons: number, strong: boolean, cloudy: boolean) =>
   gallons * (strong ? 6 : 8) * (cloudy ? 2 : 1);
 

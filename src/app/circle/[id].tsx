@@ -1,7 +1,7 @@
 // One person: where they are, how to get there, and how to take them out.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, StyleSheet, TextInput } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CircleMap } from '../../components/circle/CircleMap';
 import { FarMap, onOutline } from '../../components/circle/FarMap';
@@ -23,6 +23,7 @@ import {
 import { invitePeople } from '../../lib/circle-text';
 import { formatMiles } from '../../lib/places-db';
 import { useCircleTheme } from '../../lib/theme';
+import { TypeBox } from '../../components/TypeBox';
 
 export default function CirclePerson() {
   const t = useCircleTheme();
@@ -59,7 +60,7 @@ export default function CirclePerson() {
         }
       >
         <Title>{`What’s ${name}’s number?`}</Title>
-        <TextInput
+        <TypeBox
           value={phone}
           onChangeText={setPhone}
           autoFocus

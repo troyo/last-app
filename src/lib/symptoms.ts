@@ -393,11 +393,12 @@ const RULES: Rule[] = [
   {
     when: (q, has) =>
       /\b(headache|migraine)\b/.test(q) || (has.body.includes('head') && has.complaint),
-    cards: ['remedies'],
+    cards: ['remedies', 'co-poison'],
     terms: ['headache', 'migraine', 'concussion', 'dehydration', 'paracetamol', 'ibuprofen'],
     ask: [
       'What else is going on?',
       ['I hit my head', 'hit my head'],
+      ['A heater, stove or generator is on', 'carbon monoxide'],
       ['I’ve been in the heat or not drinking', 'dehydration'],
       ['Fever and a stiff neck', 'meningitis'],
       ['It is a bad headache, nothing else', 'migraine'],
@@ -406,7 +407,7 @@ const RULES: Rule[] = [
   },
   {
     when: (q) => /\b(dizzy|dizziness|light-?headed|woozy|faint)\b/.test(q),
-    cards: ['heat', 'dehydration'],
+    cards: ['heat', 'dehydration', 'co-poison'],
     terms: ['dizziness', 'dehydration', 'heat exhaustion', 'syncope', 'hypoglycemia'],
     also: ['dehydration', 'heat stroke', 'hypoglycemia', 'passed out'],
   },

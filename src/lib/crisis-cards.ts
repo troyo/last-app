@@ -26,7 +26,7 @@ export const DROWNING: QuickHelp = {
     'Only go in if you can swim and you take something that floats. Hand them the float, never your body.',
     'Once they are out, check: are they awake and breathing normally?',
     'Not breathing normally? Tilt the head back, lift the chin and give 2 rescue breaths. Then push hard and fast in the middle of the chest 30 times, then 2 breaths. Keep going. Open the “Not breathing (CPR)” card.',
-    'Can’t give breaths? Chest pushes alone still help. Don’t stop.',
+    'Can’t give breaths? Chest pushes alone still help. Don’t stop. In icy water, people can look dead and still come back.',
     'Breathing? Roll them onto their side so water can run out of the mouth. Stay with them.',
   ],
   next: [
@@ -232,6 +232,7 @@ export const FAMILY_CARDS: QuickHelp[] = [
     ],
     dont: [
       'Don’t make homemade formula, or add extra water to make it last. Both can make a baby very sick.',
+      'Don’t give plain water to a baby under 6 months. Even a little too much can cause seizures.',
       'Don’t use cans that are dented, rusty or puffed up, or that sat in floodwater.',
       'Don’t save leftover formula for later.',
       'Don’t warm a bottle in a microwave.',

@@ -142,7 +142,7 @@ export const VEHICLE_CARDS: QuickHelp[] = [
       'Put the cap back on tight. Start the engine and watch the needle. Drive gently, with the heater on.',
     ],
     next: [
-      'A small split in a hose can be wrapped tightly with tape or a strip of rubber and a clamp to get you home. Leave the cap slightly loose so pressure stays low, and stop often to top up.',
+      'A small split in a hose can be wrapped tightly with tape or a strip of rubber and a clamp to get you home. Leave the cap slightly loose so pressure stays low. Stop often, let the engine cool for 30 minutes, and only then top it up.',
       'Carry water in the car. A leaking engine can be nursed a long way by stopping to cool and refill.',
       'If you filled with plain water, add proper coolant before freezing weather. Water alone freezes and cracks the engine.',
       'No leak and plenty of coolant? Check that the fan behind the radiator spins and that leaves or mud are not blocking the radiator.',
@@ -303,7 +303,7 @@ export const VEHICLE_CARDS: QuickHelp[] = [
       'Best way: a hand siphon pump. Push its long hose down into the fuel, put the other hose in the can, and squeeze the bulb or work the handle until fuel flows.',
       'No pump? Use two clean hoses. Push a long one down into the fuel, with its other end in the can. Push a short one just inside the filler neck.',
       'Pack a wet rag tightly around both hoses, so the filler neck is sealed.',
-      'Blow into the short hose. The air pushes fuel up the long hose and into the can. Once it runs, it keeps running by itself.',
+      'Pump air into the short hose with a bike pump or an air-bed hand pump, never your mouth. The air pushes fuel up the long hose. Once it runs, it keeps going by itself.',
       'To stop, lift the can end of the hose higher than the tank, or pull the long hose out.',
       'Wipe up spills. Close both caps. Let wet rags dry outside, spread flat, far from the house.',
     ],
@@ -311,10 +311,10 @@ export const VEHICLE_CARDS: QuickHelp[] = [
       'Many newer cars have a screen or a valve in the filler neck that stops a hose. If the hose will not go down, do not force it. Look for fuel in older cars, lawn mowers, boats, generators and cans instead.',
       'Strain found fuel through a cloth or a coffee filter into the can, and test it. Open the “Store fuel and spot bad fuel” card.',
       'Fuel on your skin? Wash with soap and water. Fuel on clothes? Take them off and air them outside before you go near any flame.',
-      'Swallowed fuel? Do not make the person throw up. Give sips of water and keep them still and upright.',
+      'Swallowed fuel? Do not make the person throw up. If any phone works, call Poison Help: 1-800-222-1222 in the US. Coughing or trouble breathing means fuel may be in the lungs, which can kill. Get to a hospital any way you can.',
     ],
     dont: [
-      'Never suck on a hose to start fuel flowing.',
+      'Never suck or blow on a hose to move fuel, not even for a second.',
       'Don’t drill or punch a hole in a fuel tank. One spark can set it off.',
       'Don’t siphon in a garage or any closed space. The fumes build up and can catch fire or knock you out.',
     ],
@@ -339,7 +339,7 @@ export const VEHICLE_CARDS: QuickHelp[] = [
     next: [
       'Before you start it again: pull out the steel wool, reconnect the battery, check the oil, coolant and tire air, and look under the hood for nests and chewed wires.',
       'After sitting a long time, the brakes may grind for the first few stops. That is surface rust and it wears off.',
-      'If you can, run the car for 30 minutes every two weeks instead. A car that is used stays healthier than one that is stored.',
+      'If you can, drive the car for 30 minutes every two weeks instead. Never run it in a garage, even with the door open. The fumes kill. A car that is used stays healthier than one that is stored.',
     ],
     dont: [
       'Don’t store a car with a nearly empty tank. Water collects in the empty space and rusts it.',
@@ -430,9 +430,10 @@ export const POWER_CARDS: QuickHelp[] = [
       'Work with a second person nearby whenever you can, and tell them what you are doing.',
     ],
     next: [
-      'Someone is being shocked? Do not touch them. Turn the power off or pull the plug. If you cannot, push them clear with something dry that is made of wood, plastic or rope.',
+      'Someone is being shocked by something in the house? Do not touch them. Turn the power off or pull the plug. If you cannot, push them clear with something dry made of wood or plastic.',
+      'Is it a power line? Stay 35 feet back and don’t try to push them clear, not even with dry wood. Getting close can kill you too. Only the power company can make it safe.',
       'After a shock, check breathing. Not breathing? Open the “Not breathing (CPR)” card. Treat burns with the “Burns” card. Rest them for a day even if they seem fine.',
-      'If your house floods or wires are damaged, switch off the main breaker, standing on something dry, and leave it off.',
+      'If your house floods or wires are damaged, switch off the main breaker and leave it off. Do this only if you can reach it without standing in water.',
       'Smell burning or see a wire smoking? Disconnect the battery or pull the plug first. Put out a small fire with a dry powder extinguisher, sand or dirt, not water, while power is on.',
     ],
     dont: [
@@ -716,8 +717,8 @@ export const POWER_CARDS: QuickHelp[] = [
     when: 'A phone, power bank, laptop, e-bike or tool battery is swelling, very hot, hissing or smoking.',
     steps: [
       'Stop using it and stop charging it. Unplug it.',
-      'If it is not smoking, carry it outside and set it on bare dirt, concrete or stone, far from the house and from anything that burns.',
-      'Hissing, smoking or popping? Do not pick it up. Get everyone out of the room and away from the smoke. The smoke is poisonous and can catch fire.',
+      'Swollen but cool? Carry it outside and set it on bare dirt, concrete or stone, far from the house and from anything that burns.',
+      'Hot, hissing or smoking? Do not pick it up. Get everyone out of the room and away from the smoke. The smoke is poisonous and can catch fire.',
       'A small device, such as a phone or power bank, that is unplugged and in flames? Douse it with a bucket of water or a hose from a distance, or drop it in a bucket of water. Water cools it and stops the fire spreading.',
       'A big battery in flames, such as an e-bike, scooter or tool pack? Do not fight it. Get everyone out, close the door behind you and stay out. These fires spread fast and can burst.',
       'Leave it alone outside for a full day. A battery that has stopped smoking can flare up again hours later.',

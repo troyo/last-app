@@ -2,12 +2,13 @@
 // it works with no signal. With signal, any address or place can be searched too.
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Spot, farWords, useCircle } from '../../lib/circle';
 import { useCircleTheme } from '../../lib/theme';
 import { AppIcon } from '../ui';
 import { spotFrom, useFound } from './HomeSteps';
 import { MapPage, PersonRow, Says, Title } from './parts';
+import { TypeBox } from '../TypeBox';
 
 export type Idea = { spot: Spot; title: string; sub?: string };
 
@@ -38,7 +39,7 @@ export function PlacePicker(props: {
       {!!props.lead && <Says>{props.lead}</Says>}
       <View style={[s.box, { backgroundColor: t.card, borderColor: t.accent }]}>
         <Ionicons name="search" size={22} color={t.accent} />
-        <TextInput
+        <TypeBox
           value={q}
           onChangeText={setQ}
           placeholder="Search a place or address"

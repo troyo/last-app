@@ -4,6 +4,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
+  GestureResponderEvent,
   Image,
   Platform,
   Pressable,
@@ -92,6 +93,7 @@ export default function ShowMe() {
   // On the way out: how far they got. Going back a step doesn't undo having reached it.
   const total = steps?.length ?? 0;
   const reached = useRef(0);
+  const down = useRef<[number, number] | null>(null);
   reached.current = Math.max(reached.current, at + 1);
   useEffect(
     () => () => {
@@ -180,9 +182,23 @@ export default function ShowMe() {
     (Math.max(90, height - insets.top - insets.bottom - 178 - under) * 720) / 520,
   );
   const go = () => (last ? router.back() : setAt((n) => n + 1));
+  // A tap on the picture or the words goes on. A swipe there, to scroll, must not skip a step.
+  const onward = {
+    onPressIn: (e: GestureResponderEvent) => {
+      down.current = [e.nativeEvent.pageX, e.nativeEvent.pageY];
+    },
+    onPress: (e: GestureResponderEvent) => {
+      const from = down.current;
+      down.current = null;
+      const { pageX, pageY } = e.nativeEvent;
+      // VoiceOver presses without touching anywhere, so there is no place to compare.
+      if (from && pageY && Math.hypot(pageX - from[0], pageY - from[1]) > 12) return;
+      go();
+    },
+  };
   const picture = (
     <Pressable
-      onPress={go}
+      {...onward}
       accessibilityRole="button"
       accessibilityLabel={last ? 'Done' : 'Next step'}
       style={[
@@ -209,7 +225,7 @@ export default function ShowMe() {
   );
   const words = (
     <>
-      <Pressable onPress={go} style={s.words}>
+      <Pressable {...onward} style={s.words}>
         <View style={[s.num, { backgroundColor: t.accent }]}>
           <Text style={{ color: t.accentText, fontSize: 20, fontWeight: '800' }}>{at + 1}</Text>
         </View>

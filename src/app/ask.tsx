@@ -8,7 +8,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  TextInput,
   View,
 } from 'react-native';
 import { KeyboardPage } from '../components/KeyboardPage';
@@ -23,6 +22,7 @@ import { useOutage } from '../lib/power-out';
 import { useTheme } from '../lib/theme';
 import { useHop } from '../lib/way-back';
 import { Book, useBook } from '../components/Book';
+import { TypeBox } from '../components/TypeBox';
 
 // One or two sentences per paragraph, so a passage never reads as a wall of text.
 function sentences(text: string): string[] {
@@ -426,7 +426,7 @@ export default function Ask() {
         },
       ]}
     >
-      <TextInput
+      <TypeBox
         value={draft}
         onChangeText={setDraft}
         placeholder={turns.length ? 'Ask me anything else' : 'Tell me what’s happening'}

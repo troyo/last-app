@@ -228,19 +228,19 @@ export const EXTRAS = {
     have: ['A pot and a way to boil water', 'Plain, unscented household bleach', 'A clean dropper', 'A clean cloth or coffee filter', 'Clean containers with lids'],
     faq: [
       ['How long do I boil water to make it safe?', 'Bring it to a full rolling boil for 1 minute. High in the mountains, boil it for 3 minutes. Let it cool before you drink it.'],
-      ['How much bleach makes a gallon of water safe?', 'Check the label. With 6% bleach, use 8 drops per gallon. With 8.25% bleach, use 6 drops. Double it if the water is cloudy. Stir and wait 30 minutes before drinking.'],
-      ['Can I use any bleach?', 'No. Use plain, unscented household bleach. Do not use scented, “splashless” or color-safe bleach.'],
+      ['How much bleach makes a gallon of water safe?', 'Check the label. With 6% bleach, use 8 drops per gallon. With 8.25% bleach, use 6 drops. Double it if the water is cloudy or very cold. Do not add extra: too much can hurt you. Stir and wait 30 minutes before drinking.'],
+      ['Can I use any bleach?', 'No. Use plain, unscented household bleach. Do not use scented, “splashless” or color-safe bleach, or bleach with added cleaners. Never mix bleach with any other cleaner, because it makes a poison gas.'],
       ['Does boiling remove chemicals?', 'No. Boiling and bleach kill germs. They do not remove chemicals or fuel. Do not drink flood water or water that smells of fuel.'],
       ['What if the water is cloudy?', 'Let it settle, then pour it through a clean cloth or coffee filter before you boil or treat it.'],
       ['Is rainwater safe to drink?', 'Rain you catch yourself in clean pots is the safest wild water, but treat it the same way before drinking.'],
-      ['How do I purify water with bleach?', 'Filter it first if it is cloudy. Add 8 drops of plain 6% bleach per gallon, or 6 drops of 8.25% bleach, and double that for cloudy water. Stir and wait 30 minutes before you drink it.'],
+      ['How do I purify water with bleach?', 'Filter it first if it is cloudy. Add 8 drops of plain 6% bleach per gallon, or 6 drops of 8.25% bleach, and double that for cloudy or very cold water. Stir and wait 30 minutes before you drink it.'],
     ],
   },
   'find-water': {
     intro: 'A person can only go about three days without water, less in the heat, so finding it comes before finding food. Start with the water already hidden in your home. Outdoors, water runs downhill and leaves signs you can learn to read.',
     have: ['Clean pots, bottles and buckets', 'A tarp, sheet or trash bags to catch rain', 'A cloth for collecting dew and straining', 'A way to make water safe: a pot to boil it, or plain bleach', 'Something to dig with'],
     faq: [
-      ['Where can I find water in my house when the taps are dry?', 'The water heater tank (let it cool first), the toilet tank (not the bowl, and only if there is no blue cleaner or tablet in it), melted ice cubes, and the liquid from canned food.'],
+      ['Where can I find water in my house when the taps are dry?', 'The water heater tank (turn off its power or gas, then let it cool), the toilet tank (not the bowl, and only if there is no blue cleaner or tablet in it), melted ice cubes, and the liquid from canned food.'],
       ['How do I find water outdoors?', 'Walk downhill. Water collects in valleys. Look for green plants, animal trails and swarms of insects. Flowing water is better than still water, and clear is better than cloudy.'],
       ['Is it safe to drink from a stream?', 'Not without treating it. Even clear water can carry germs. Take it upstream of camps, roads and animals, then boil or treat it.'],
       ['Can I drink sea water or urine?', 'No. Never drink sea water, urine, pool water or water from a car radiator. They make you worse.'],
@@ -334,7 +334,7 @@ export const EXTRAS = {
     faq: [
       ['How much food does one person need for a year?', 'For one adult: about 400 lb of grains, 60 lb of dried beans and lentils, 60 lb of sugar or honey, 10 quarts of cooking oil, 8 lb of salt and 16 lb of powdered milk, plus canned or dried fruit, vegetables and meat. Children under 7 need about half.'],
       ['Can I store a year of water?', 'No. A year is about 365 gallons each. You need a source you can keep going back to, like a well, spring, stream or rain off your roof, plus barrels, a gravity filter and a way to boil.'],
-      ['How do I store bulk food so it keeps?', 'Dry staples keep best in food-grade buckets with mylar bags and oxygen absorbers, in a cool, dry, dark place.'],
+      ['How do I store bulk food so it keeps?', 'Dry staples keep best in food-grade buckets with mylar bags and oxygen absorbers, in a cool, dry, dark place. Only use oxygen absorbers with fully dry food. Damp food sealed without air can grow botulism, a deadly poison.'],
       ['Where do I start?', 'Start with the 3-day kit, then 2 weeks, then 3 months. Each list builds on the last.'],
       ['What matters most after food and water?', 'Skills and people. Learn first aid, learn to grow and keep food, and get to know neighbors you trust.'],
     ],
@@ -387,7 +387,7 @@ export const HAZARD_EXTRAS = {
       ['Should I stand in a doorway?', 'No. A doorway is no safer than the rest of the house, and it does not protect you from things that fall or fly.'],
       ['Should I run outside when the shaking starts?', 'No. Falling glass and bricks near the outside of buildings hurt the most people. Stay in and take cover until the shaking stops.'],
       ['What if I am in bed?', 'Stay there and cover your head with a pillow. Keep shoes and a flashlight under the bed for afterwards, because there will be broken glass.'],
-      ['What do I do after an earthquake?', 'Put on shoes, check everyone for injuries, and expect aftershocks. If you smell gas or hear hissing, shut the gas off and get out. Leave buildings with big cracks or leaning walls.'],
+      ['What do I do after an earthquake?', 'Put on shoes, check everyone for injuries, and expect aftershocks. If you smell gas or hear hissing, get everyone out first. Then shut the gas off at the outside meter, if it is safe to reach. Leave buildings with big cracks or leaning walls.'],
       ['Can an earthquake cause a tsunami?', 'Yes. If you are near the coast and the shaking was strong or went on for a long time, walk to high ground right away. Do not wait for a warning.'],
     ],
   },
@@ -481,7 +481,7 @@ export const PATH_EXTRAS = {
     faq: [
       ['How much water does one person need a day?', 'Plan on 1 gallon per person per day for drinking and cooking. A family of four needs about 12 gallons to get through 3 days. Add more for pets, hot weather and washing.'],
       ['What is the safest way to make water drinkable?', 'Boiling. Bring the water to a full rolling boil for 1 minute, or 3 minutes high in the mountains, then let it cool. If the water is cloudy, let it settle and pour it through a clean cloth first.'],
-      ['Where can I find water in my home when the taps are dry?', 'The water heater tank once it has cooled, the toilet tank (not the bowl, and only if it has no blue cleaner in it), melted ice cubes and the liquid in canned food. Rain you catch yourself is the safest water from outdoors.'],
+      ['Where can I find water in my home when the taps are dry?', 'The water heater tank (turn off its power or gas, then let it cool), the toilet tank (not the bowl, and only if it has no blue cleaner in it), melted ice cubes and the liquid in canned food. Rain you catch yourself is the safest water from outdoors.'],
       ['Why is a toilet guide on the water path?', 'Because waste is how water gets dirty. A latrine or toilet too close to your water undoes everything else. Keep it at least 200 feet from any well, stream or lake, and downhill from where you collect water.'],
     ],
     src: [S.readyWater, S.cdcWater, S.epaWater],
@@ -580,7 +580,7 @@ export const SIT_EXTRAS = {
     intro: 'If the taps are dry or the water is not safe, work through four jobs in order: save whatever still comes out, make any water safe before you drink it, find more, and keep the toilet from becoming a health problem. Plan on 1 gallon per person per day.',
     faq: [
       ['What should I do first when the water stops?', 'Save what is left. If any taps still run, fill every clean pot, bottle, jug and bowl and put lids on them. Fill the bathtub and sinks for washing and flushing.'],
-      ['Can I drink water from the water heater?', 'Yes. The water heater tank is one of the best sources in a home. Let it cool first. The toilet tank also works, but not the bowl, and only if there is no blue cleaner or tablet in it.'],
+      ['Can I drink water from the water heater?', 'Yes. The water heater tank is one of the best sources in a home. Turn off its power or gas, then let it cool. The toilet tank also works, but not the bowl, and only if there is no blue cleaner or tablet in it.'],
       ['How do I make water safe to drink?', 'Bring it to a full rolling boil for 1 minute, or 3 minutes high in the mountains, then let it cool. If it is cloudy, let it settle and pour it through a clean cloth first.'],
       ['How do I flush a toilet with no running water?', 'Pour a bucket of water that is not for drinking straight into the bowl. With no spare water, line the dry bowl or a sturdy bucket with two trash bags.'],
     ],
@@ -703,7 +703,7 @@ export const TOPIC_EXTRAS = {
       { h: 'Before you touch anything: the safety check', kind: 'check', lead: 'Walk around the outside first, in daylight. Do not start work until every line here is clear.', items: [
         'Stay at least 35 feet, about three car lengths, from any power line that is down or sagging, and from anything it touches. <a href="{elec-safe}">Electricity safety rules</a>',
         'Treat every wire as live, even in a blackout. Power can come back with no warning, or from a neighbor’s generator.',
-        'Smell gas or hear hissing? Get out, and shut it off at the meter if you can.',
+        'Smell gas or hear hissing? Get everyone out first. Then shut it off at the outside meter, if it is safe to reach.',
         'Stay out of floodwater. It hides holes, live wires, sewage and snakes.',
         'Roof sagging, cracking or creaking? Stay off it, and keep everyone out of the rooms below.',
         'Go inside by daylight. Leave at once if you hear cracking or creaking.',
