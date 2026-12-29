@@ -37,7 +37,7 @@ export default function Agree() {
     // If iOS never comes back with an answer, nobody stays trapped on this page: after a
     // minute we move on anyway, and logging still starts whenever the answer does arrive.
     await Promise.race([askTrackingPermission(), new Promise((r) => setTimeout(r, 60_000))]);
-    // Someone sent here by a friend's invite joins them first (see circle-join.ts).
+    // They may have copied a friend's invite: Home asks once setup is over (see circle-join.ts).
     await lookForInvite();
     router.replace('/');
   };

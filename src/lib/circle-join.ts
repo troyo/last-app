@@ -24,11 +24,14 @@ export async function lookForInvite() {
   }
 }
 
-/** Where a new person should go before the rest of setup, once. */
-export function inviteWaiting(): string | null {
-  if (key) return `/circle/join?first=1&k=${key}`;
-  return copied ? '/circle/join?first=1' : null;
-}
+/** Where someone who opened an invite should go before the rest of setup, once. */
+export const inviteWaiting = () => (key ? `/circle/join?first=1&k=${key}` : null);
+
+/**
+ * Some link was copied, and it may be an invite. Most new people have one from somewhere else, so
+ * they are only asked once setup is over, never on the way through it.
+ */
+export const maybeInvited = () => copied;
 export function inviteDone() {
   key = null;
   copied = false;
