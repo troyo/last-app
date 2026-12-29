@@ -235,12 +235,12 @@ const LISTS: RawList[] = [
           i(
             'bleach',
             'Plain unscented bleach and a dropper to treat more',
-            '8 drops of plain bleach in a gallon of clear water (6 drops if the label says 8.25%), wait 30 minutes, and it’s safe to drink. Bleach loses strength after about a year, so replace it.',
+            '8 drops of plain bleach in a gallon of clear water (6 drops if the label says 8.25%), then wait 30 minutes. Count the drops: too much can hurt you. Never use scented, splashless or color-safe bleach, or bleach with added cleaners. Bleach loses strength after about a year, so replace it.',
           ),
           i(
             'filter',
             'A water filter (pump, gravity or straw type)',
-            'A filter turns rain, creek or lake water into drinking water, so you’re not limited to what you stored.',
+            'A filter cleans rain, creek or lake water, so you’re not limited to what you stored. Most don’t stop viruses, so boil or bleach the water after. No filter, boiling or bleach makes water with fuel or chemicals in it safe.',
           ),
           i(
             'buckets',
@@ -402,7 +402,7 @@ const LISTS: RawList[] = [
           i(
             'shock',
             'Extra plain bleach, or pool shock (calcium hypochlorite) to make disinfectant',
-            'Liquid bleach goes weak in about a year. A small bag of dry pool shock with no additives keeps for years and treats thousands of gallons.',
+            'Liquid bleach goes weak in about a year. Dry pool shock keeps for years. Never put it straight into drinking water, and never mix it with bleach or any cleaner. First mix 1 heaping teaspoon into 2 gallons of water, outside, with eye protection. Then use 1 cup of that mix for every 6 gallons of water you treat, and wait 30 minutes. Buy the kind with no additives. Keep it dry and away from fuel.',
           ),
           i(
             'cart',
@@ -584,12 +584,12 @@ const LISTS: RawList[] = [
           i(
             'shock',
             'Pool shock (calcium hypochlorite) to make disinfectant for years',
-            'Liquid bleach goes weak in a year. One small bag of dry pool shock keeps for 10 years and treats thousands of gallons. Buy the kind with no additives.',
+            'Liquid bleach goes weak in a year. Dry pool shock keeps for years. Never put it straight into drinking water, and never mix it with bleach or any cleaner. First mix 1 heaping teaspoon into 2 gallons of water, outside, with eye protection. Then use 1 cup of that mix for every 6 gallons of water you treat, and wait 30 minutes. Buy the kind with no additives. Keep it dry and away from fuel.',
           ),
           i(
             'boil',
             'A way to boil large amounts of water',
-            'Boiling for 1 minute kills everything alive in water, with no supplies to run out.',
+            'Boiling for 1 minute (3 minutes high in the mountains) kills the germs in water, with no supplies to run out. It doesn’t remove fuel or chemicals.',
           ),
           i(
             'cart',
@@ -648,7 +648,7 @@ const LISTS: RawList[] = [
           i(
             'buckets',
             'Food-grade buckets, mylar bags and oxygen absorbers',
-            'This is what turns a 1-year shelf life into 25 years, and keeps out mice, bugs and damp.',
+            'This is what turns a 1-year shelf life into 25 years, and keeps out mice, bugs and damp. Only for fully dry food like rice and beans. Damp food sealed without air can grow a deadly poison (botulism).',
           ),
         ],
       },

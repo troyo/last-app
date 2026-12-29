@@ -13,6 +13,7 @@ import {
 } from '../components/Scene';
 import { FadeIn, Text } from '../components/ui';
 import { hasAgreed, recordAgreement } from '../lib/agreement';
+import { lookForInvite } from '../lib/circle-join';
 import { askTrackingPermission } from '../lib/meta-ads';
 
 const POINTS = [
@@ -36,6 +37,8 @@ export default function Agree() {
     // If iOS never comes back with an answer, nobody stays trapped on this page: after a
     // minute we move on anyway, and logging still starts whenever the answer does arrive.
     await Promise.race([askTrackingPermission(), new Promise((r) => setTimeout(r, 60_000))]);
+    // Someone sent here by a friend's invite joins them first (see circle-join.ts).
+    await lookForInvite();
     router.replace('/');
   };
 

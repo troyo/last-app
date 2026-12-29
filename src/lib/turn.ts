@@ -19,13 +19,17 @@ import { Dimensions, Platform } from 'react-native';
 /** A screen whose short side is at least this belongs to a folding phone (or a tablet). */
 const FOLDING = 450;
 
+/** True on a folding phone, open or closed. It is the phone's own size, so it never changes. */
+export function isFolding(): boolean {
+  const { width, height } = Dimensions.get('screen');
+  return Math.min(width, height) >= FOLDING;
+}
+
 export function useTurnOnlyWhenOpen() {
   useEffect(() => {
     if (Platform.OS === 'web') return;
-    const { width, height } = Dimensions.get('screen');
-    const folding = Math.min(width, height) >= FOLDING;
     const { PORTRAIT_UP, ALL } = ScreenOrientation.OrientationLock;
-    ScreenOrientation.lockAsync(folding ? ALL : PORTRAIT_UP).catch(() => {
+    ScreenOrientation.lockAsync(isFolding() ? ALL : PORTRAIT_UP).catch(() => {
       // A phone that can't lock just keeps turning: nothing to do about it here.
     });
   }, []);

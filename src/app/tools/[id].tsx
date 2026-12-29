@@ -1,24 +1,30 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { ReactNode, useEffect, useRef, useState } from 'react';
-import {
-  Linking,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { ComponentType, useEffect, useState } from 'react';
+import { Linking, Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
-import { guidePicture, Heading, PhotoTile, Picture, Tiles } from '../../components/blocks';
-import { Book, useBook } from '../../components/Book';
-import { Button, Card, ColorIcon, Text } from '../../components/ui';
+import { Signal } from '../../../modules/signal';
+import {
+  Choice,
+  guidePicture,
+  Heading,
+  PhotoTile,
+  Picture,
+  Rows,
+  Tiles,
+} from '../../components/blocks';
+import { ToolPage, Tips } from '../../components/ToolPage';
+import { FoodCheck } from '../../components/tools/FoodCheck';
+import { Mark } from '../../components/tools/Mark';
+import { Plant } from '../../components/tools/Plant';
+import { Ration } from '../../components/tools/Ration';
+import { Retrace } from '../../components/tools/Retrace';
+import { Solar } from '../../components/tools/Solar';
+import { Bullets, Button, Card, ColorIcon, Text } from '../../components/ui';
 import { pointWords, useHeading } from '../../lib/compass';
 import { Fix, locate } from '../../lib/locate';
-import { flashes, toMorse } from '../../lib/morse';
-import { findState, getProfile } from '../../lib/place';
+import { flashes } from '../../lib/morse';
+import { openPaywall } from '../../lib/paywall';
 import {
   addReading,
   pressureLog,
@@ -27,55 +33,69 @@ import {
   TrendKind,
   usePressure,
 } from '../../lib/pressure';
+import { trialDays, usePlan } from '../../lib/purchases';
 import { shareSheet } from '../../lib/share';
-import { clock, spanWords, sunTimes } from '../../lib/sun';
 import { useTheme } from '../../lib/theme';
-import { ToolId, toolTitle } from '../../lib/tools';
-
-// A tool's page. On a phone it is one scrolling page. Open like a book, the tool itself is
-// the left page and its tips are the right page.
-function Page(props: { children: ReactNode; tips?: ReactNode }) {
-  const book = useBook();
-  if (!book)
-    return (
-      <ScrollView
-        bounces={false}
-        contentContainerStyle={s.wrap}
-        keyboardShouldPersistTaps="handled"
-      >
-        {props.children}
-        {props.tips}
-      </ScrollView>
-    );
-  const page = (inside: ReactNode) => (
-    <ScrollView
-      bounces={false}
-      contentContainerStyle={s.wrap}
-      keyboardShouldPersistTaps="handled"
-      showsVerticalScrollIndicator={false}
-    >
-      {inside}
-    </ScrollView>
-  );
-  return <Book left={page(props.children)} right={page(props.tips)} />;
-}
+import { PAID_TOOLS, PaidTool, ToolId, toolTitle } from '../../lib/tools';
+import { useWalk } from '../../lib/trail';
 
 // One page per tool. Each does one thing, says what it is doing in plain words,
 // and has one big button.
-export default function Tool() {
+export default function ToolScreen() {
   const { id } = useLocalSearchParams<{ id: ToolId }>();
+  const plan = usePlan();
+  const walking = !!useWalk();
+  const paid = PAID_TOOLS.find((p) => p.id === id);
+  // Someone out on a recorded walk always gets the way back, whatever happened to their plan.
+  const locked = !!paid && plan.tier !== 'large' && !plan.keeps && !(id === 'retrace' && walking);
   return (
     <>
       <Stack.Screen options={{ title: toolTitle(id) }} />
-      {id === 'sos' && <Sos />}
-      {id === 'morse' && <Morse />}
-      {id === 'compass' && <Compass />}
-      {id === 'where' && <Where />}
-      {id === 'daylight' && <Daylight />}
-      {id === 'storm' && <Storm />}
-      {id === 'watch' && <Watch />}
-      {id === 'light' && <Light />}
+      {locked ? <Locked tool={paid} /> : <Tool id={id} />}
     </>
+  );
+}
+
+const PAGES: Record<ToolId, ComponentType> = {
+  sos: Sos,
+  where: Where,
+  mark: Mark,
+  compass: Compass,
+  food: FoodCheck,
+  watch: Watch,
+  light: Light,
+  retrace: Retrace,
+  ration: Ration,
+  plant: Plant,
+  solar: Solar,
+};
+function Tool({ id }: { id: ToolId }) {
+  const One = PAGES[id];
+  return One ? <One /> : null;
+}
+
+/** A tool that comes with Unlimited: what it does, and the way to get it. */
+function Locked({ tool }: { tool: PaidTool }) {
+  const t = useTheme();
+  const days = trialDays();
+  return (
+    <ToolPage>
+      <Card style={s.center}>
+        <ColorIcon name={tool.art} size={96} bare />
+        <Text style={[s.failed, { color: t.text }]}>{tool.title}</Text>
+        <Text style={[s.failedSay, { color: t.text }]}>{tool.lead}</Text>
+      </Card>
+      <Card>
+        <Bullets items={tool.points} />
+      </Card>
+      <Button
+        label={days > 0 ? `Try it free for ${days} days` : 'Get Unlimited'}
+        onPress={() => openPaywall('tools')}
+      />
+      <Text style={{ color: t.text, fontSize: 16, lineHeight: 23, textAlign: 'center' }}>
+        Part of Unlimited, with every guide and all the offline maps you want.
+      </Text>
+    </ToolPage>
   );
 }
 
@@ -83,7 +103,15 @@ export default function Tool() {
  * The whole screen as a signal lamp: white for "on", black for "off", at full size.
  * It repeats until tapped. The screen is kept awake while it runs.
  */
-function Flasher(props: { morse: string; label: string; onStop: () => void }) {
+function Flasher(props: {
+  morse: string;
+  label: string;
+  /** The flashlight and the alarm too, in time with the screen. */
+  lamp: boolean;
+  alarm: boolean;
+  onStop: () => void;
+}) {
+  const { lamp, alarm } = props;
   const [on, setOn] = useState(false);
   // The words run along the long side of the phone, so they can be as big as possible and
   // someone far away can read them. Long messages break into two lines.
@@ -121,15 +149,18 @@ function Flasher(props: { morse: string; label: string; onStop: () => void }) {
     const step = () => {
       const now = plan[i % plan.length];
       setOn(now.on);
+      if (lamp) Signal?.light(now.on);
+      if (alarm) Signal?.sound(now.on);
       i += 1;
       timer = setTimeout(step, now.ms);
     };
     step();
     return () => {
       clearTimeout(timer);
+      Signal?.end();
       deactivateKeepAwake('signal').catch(() => {});
     };
-  }, [props.morse]);
+  }, [props.morse, lamp, alarm]);
   return (
     <Modal animationType="fade" onRequestClose={props.onStop} statusBarTranslucent>
       <Pressable
@@ -187,13 +218,15 @@ function Light() {
     };
   }, [on]);
   return (
-    <Page
+    <ToolPage
       tips={
-        <Card style={{ gap: 8 }}>
-          <Tip text="Turn your screen brightness all the way up for the most light." />
-          <Tip text="Stand the phone against a clear water bottle to spread the light around a room." />
-          <Tip text="It uses battery fast. Turn it off as soon as you’re done." />
-        </Card>
+        <Tips
+          tips={[
+            'Turn your screen brightness all the way up for the most light.',
+            'Stand the phone against a clear water bottle to spread the light around a room.',
+            'It uses battery fast. Turn it off as soon as you’re done.',
+          ]}
+        />
       }
     >
       <Card style={s.center}>
@@ -218,23 +251,29 @@ function Light() {
           </Pressable>
         </Modal>
       )}
-    </Page>
+    </ToolPage>
   );
 }
 
 function Sos() {
   const t = useTheme();
   const [running, setRunning] = useState(false);
+  const [lamp, setLamp] = useState(true);
+  const [alarm, setAlarm] = useState(true);
   return (
-    <Page
+    <ToolPage
       tips={
-        <Card style={{ gap: 8 }}>
-          <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>To be seen</Text>
-          <Tip text="Turn your screen brightness all the way up." />
-          <Tip text="Hold the screen toward where help may come from: a road, the sky, open water." />
-          <Tip text="It shows best at night. In daylight, wave something bright instead." />
-          <Tip text="It uses a lot of battery. Signal when you hear or see someone, then rest." />
-        </Card>
+        <Tips
+          title="To be found"
+          tips={[
+            'Point the back of your phone toward where help may come from: a road, the sky, open water.',
+            'Light shows best at night. In daylight, wave something bright too.',
+            ...(Signal
+              ? ['Turn the volume all the way up, and hold the phone away from your ears.']
+              : ['Turn your screen brightness all the way up.']),
+            'It uses a lot of battery. Signal when you hear or see someone, then rest.',
+          ]}
+        />
       }
     >
       <Card style={s.center}>
@@ -243,55 +282,24 @@ function Sos() {
           Three short, three long, three short. It means “I need help” everywhere in the world.
         </Text>
       </Card>
-      <Button label="Start flashing SOS" onPress={() => setRunning(true)} />
-      {running && <Flasher morse="... --- ..." label="SOS" onStop={() => setRunning(false)} />}
-    </Page>
-  );
-}
-
-function Morse() {
-  const t = useTheme();
-  const [words, setWords] = useState('');
-  const [running, setRunning] = useState(false);
-  const morse = toMorse(words);
-  return (
-    <Page
-      tips={
-        <Text style={{ color: t.text, fontSize: 16, lineHeight: 23 }}>
-          Keep it short. Few people read Morse, so use SOS if you just need help.
-        </Text>
-      }
-    >
-      <Text style={{ color: t.text, fontSize: 17, lineHeight: 24 }}>
-        Type a short message. The screen will flash it in Morse code, over and over.
-      </Text>
-      <TextInput
-        value={words}
-        onChangeText={setWords}
-        placeholder="Like: NEED WATER"
-        placeholderTextColor={t.muted}
-        autoCapitalize="characters"
-        autoCorrect={false}
-        maxLength={40}
-        accessibilityLabel="Message to flash"
-        style={[s.input, { color: t.text, backgroundColor: t.card, borderColor: t.cardEdge }]}
-      />
-      {!!morse && (
-        <Card>
-          <Text style={{ color: t.text, fontSize: 22, lineHeight: 32, letterSpacing: 2 }}>
-            {morse.replace(/\./g, '·').replace(/-/g, '—')}
-          </Text>
-        </Card>
+      <Button label="Start SOS" onPress={() => setRunning(true)} />
+      {/* Not every build can do these two; the screen always flashes. */}
+      {!!Signal && (
+        <Rows>
+          <Choice many art="torch" title="Flashlight" on={lamp} onPress={() => setLamp(!lamp)} />
+          <Choice many art="sos" title="Loud alarm" on={alarm} onPress={() => setAlarm(!alarm)} />
+        </Rows>
       )}
-      <Button label="Start flashing" disabled={!morse} onPress={() => setRunning(true)} />
       {running && (
         <Flasher
-          morse={morse}
-          label={words.trim().toUpperCase()}
+          morse="... --- ..."
+          label="SOS"
+          lamp={lamp}
+          alarm={alarm}
           onStop={() => setRunning(false)}
         />
       )}
-    </Page>
+    </ToolPage>
   );
 }
 
@@ -310,7 +318,7 @@ function Compass() {
   const c = size / 2;
   if (missing || (waiting && slow)) {
     return (
-      <Page>
+      <ToolPage>
         <Picture source={guidePicture('find-way', 5)} style={{ borderRadius: 24 }} />
         <Text style={[s.failed, { color: t.text }]}>
           {missing ? 'This phone has no compass' : 'The compass isn’t working'}
@@ -320,19 +328,21 @@ function Compass() {
           North America it sits to the south.
         </Text>
         <Button label="Find your way without it" onPress={() => router.push('/help/find-way')} />
-      </Page>
+      </ToolPage>
     );
   }
   const deg = heading ?? 0;
   return (
-    <Page
+    <ToolPage
       tips={
-        <Card style={{ gap: 8 }}>
-          <Tip text="Hold the phone flat, like a plate." />
-          <Tip text="The red line points north. Turn until N is at the top to face north." />
-          <Tip text="Step away from cars, metal and magnets. They throw the needle off." />
-          <Tip text="If it looks wrong, wave the phone in a figure 8 a few times." />
-        </Card>
+        <Tips
+          tips={[
+            'Hold the phone flat, like a plate.',
+            'The red line points north. Turn until N is at the top to face north.',
+            'Step away from cars, metal and magnets. They throw the needle off.',
+            'If it looks wrong, wave the phone in a figure 8 a few times.',
+          ]}
+        />
       }
     >
       <View style={s.center}>
@@ -386,7 +396,7 @@ function Compass() {
           <Circle cx={c} cy={c} r={7} fill={t.text} />
         </Svg>
       </View>
-    </Page>
+    </ToolPage>
   );
 }
 
@@ -406,7 +416,7 @@ function Where() {
   };
   if (state === 'failed')
     return (
-      <Page>
+      <ToolPage>
         <Picture source={guidePicture('find-way', 5)} style={{ borderRadius: 24 }} />
         <Text style={[s.failed, { color: t.text }]}>Can’t find you yet</Text>
         <Text style={[s.failedSay, { color: t.text }]}>
@@ -432,16 +442,18 @@ function Where() {
             onPress={() => router.push('/help/find-way')}
           />
         </Tiles>
-      </Page>
+      </ToolPage>
     );
   return (
-    <Page
+    <ToolPage
       tips={
-        <Card style={{ gap: 8 }}>
-          <Tip text="It works best outside, with open sky above you." />
-          <Tip text="The first time can take a minute or two. Hold still." />
-          <Tip text="If you’re moving, check again before you tell anyone." />
-        </Card>
+        <Tips
+          tips={[
+            'It works best outside, with open sky above you.',
+            'The first time can take a minute or two. Hold still.',
+            'If you’re moving, check again before you tell anyone.',
+          ]}
+        />
       }
     >
       {fix ? (
@@ -487,114 +499,7 @@ function Where() {
         disabled={state === 'looking'}
         onPress={find}
       />
-    </Page>
-  );
-}
-
-function Daylight() {
-  const t = useTheme();
-  const profile = getProfile();
-  const home = findState(profile?.state);
-  const [fix, setFix] = useState<Fix | null>(null);
-  const [looking, setLooking] = useState(false);
-  const [now, setNow] = useState(() => new Date());
-  const tick = useRef<ReturnType<typeof setInterval> | null>(null);
-  useEffect(() => {
-    tick.current = setInterval(() => setNow(new Date()), 30000);
-    return () => {
-      if (tick.current) clearInterval(tick.current);
-    };
-  }, []);
-
-  const at = fix ?? (home ? { lat: home.lat, lon: home.lon } : null);
-  const today = at ? sunTimes(at.lat, at.lon, now) : null;
-  const useGps = () => {
-    setLooking(true);
-    locate(60000).then((f) => {
-      if (f) setFix(f);
-      setLooking(false);
-    });
-  };
-
-  if (!at || !today) {
-    return (
-      <Page>
-        <Card style={s.center}>
-          <ColorIcon name="daylight" size={64} />
-          <Text style={{ color: t.text, fontSize: 17, lineHeight: 24, textAlign: 'center' }}>
-            To work out when it gets dark, the app needs to know roughly where you are.
-          </Text>
-        </Card>
-        <Button
-          label={looking ? 'Looking…' : 'Use where I am now'}
-          disabled={looking}
-          onPress={useGps}
-        />
-      </Page>
-    );
-  }
-
-  const { rise, set } = today;
-  const up = !!rise && !!set && now >= rise && now < set;
-  const tomorrow = sunTimes(at.lat, at.lon, new Date(now.getTime() + 86400000));
-  const nextRise = rise && now < rise ? rise : tomorrow.rise;
-  return (
-    <Page
-      tips={
-        <Card style={{ gap: 8 }}>
-          <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>
-            Use the light you have
-          </Text>
-          <Tip text="Stop and set up shelter while you still have two hours of light." />
-          <Tip text="It stays light enough to see for about 30 minutes after sunset." />
-          <Tip text="No clock? Hold your hand out at arm’s length. Each finger between the sun and the horizon is about 15 minutes." />
-        </Card>
-      }
-    >
-      <Card style={s.center}>
-        {up && set ? (
-          <>
-            <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>Daylight left</Text>
-            <Text style={[s.huge, { color: t.text }]}>
-              {spanWords(set.getTime() - now.getTime())}
-            </Text>
-            <Text style={{ color: t.text, fontSize: 19 }}>The sun sets at {clock(set)}</Text>
-          </>
-        ) : nextRise ? (
-          <>
-            <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>It’s dark now</Text>
-            <Text style={[s.huge, { color: t.text }]}>
-              {spanWords(nextRise.getTime() - now.getTime())}
-            </Text>
-            <Text style={{ color: t.text, fontSize: 19 }}>until sunrise at {clock(nextRise)}</Text>
-          </>
-        ) : (
-          <Text style={{ color: t.text, fontSize: 19, textAlign: 'center' }}>
-            This far north or south, the sun doesn’t rise and set as usual today.
-          </Text>
-        )}
-      </Card>
-      {rise && set && (
-        <View style={s.times}>
-          <Time label="Sunrise" value={clock(rise)} />
-          <Time label="Sunset" value={clock(set)} />
-          <Time label="Daylight" value={spanWords(set.getTime() - rise.getTime())} />
-        </View>
-      )}
-      {!fix && (
-        <>
-          <Text style={{ color: t.text, fontSize: 16, lineHeight: 23, textAlign: 'center' }}>
-            Worked out for the middle of {home?.name}. It can be off by up to half an hour.
-          </Text>
-          <Button
-            label={looking ? 'Looking…' : 'Make it exact for where I am'}
-            kind="secondary"
-            disabled={looking}
-            onPress={useGps}
-          />
-        </>
-      )}
-    </Page>
+    </ToolPage>
   );
 }
 
@@ -607,88 +512,6 @@ function Time(p: { label: string; value: string }) {
         {p.value}
       </Text>
     </Card>
-  );
-}
-
-// Count the seconds between the flash and the thunder. Sound takes about five seconds to
-// travel a mile, so seconds / 5 = miles. Under 30 seconds is the danger zone, but thunder you
-// can hear at all means lightning can reach you, so the far answer still says to get inside.
-// (US National Weather Service lightning safety guidance.)
-function Storm() {
-  const t = useTheme();
-  const [from, setFrom] = useState<number | null>(null);
-  const [secs, setSecs] = useState<number | null>(null);
-  const [, tick] = useState(0);
-  useEffect(() => {
-    if (from === null) return;
-    const id = setInterval(() => tick((n) => n + 1), 200);
-    return () => clearInterval(id);
-  }, [from]);
-  const counting = from !== null;
-  const live = counting ? (Date.now() - from) / 1000 : 0;
-  const miles = secs === null ? null : secs / 5;
-  const close = secs !== null && secs < 30;
-  const whole = Math.round(miles ?? 0);
-  const milesWords =
-    (miles ?? 0) < 0.5
-      ? 'right on top of you'
-      : `about ${whole} ${whole === 1 ? 'mile' : 'miles'} away`;
-  return (
-    <Page
-      tips={
-        <Card style={{ gap: 8 }}>
-          <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>Staying safe</Text>
-          <Tip text="If you can hear thunder at all, lightning can reach you." />
-          <Tip text="A building or a hard-top car with the windows up is safe. A tent or a porch is not." />
-          <Tip text="Stay in for 30 minutes after the last thunder you hear." />
-          <Tip text="Caught outside? Get away from tall trees, open fields, hilltops and water. Don’t lie flat." />
-          <Text style={{ color: t.text, fontSize: 15 }}>Source: US National Weather Service</Text>
-        </Card>
-      }
-    >
-      <Card style={s.center}>
-        {secs === null ? (
-          <>
-            <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>
-              {counting ? 'Counting… tap when you hear thunder' : 'How far away is the lightning?'}
-            </Text>
-            <Text style={[s.huge, { color: t.text }]}>
-              {counting ? `${Math.floor(live)} seconds` : 'Tap at the flash'}
-            </Text>
-          </>
-        ) : (
-          <>
-            <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>The lightning is</Text>
-            <Text style={[s.huge, { color: t.text }]}>{milesWords}</Text>
-            <Text
-              style={{
-                color: close ? t.bad : t.text,
-                fontSize: 19,
-                fontWeight: '700',
-                textAlign: 'center',
-              }}
-            >
-              {close
-                ? 'Close enough to strike you. Get inside a building or a car now.'
-                : 'Lightning can still reach you this far away. Get inside now, then count again to see if it’s coming closer.'}
-            </Text>
-          </>
-        )}
-      </Card>
-      {secs === null ? (
-        <Button
-          label={counting ? 'I hear the thunder' : 'I see the flash'}
-          onPress={() => {
-            if (counting) {
-              setSecs(live);
-              setFrom(null);
-            } else setFrom(Date.now());
-          }}
-        />
-      ) : (
-        <Button label="Count again" onPress={() => setSecs(null)} />
-      )}
-    </Page>
   );
 }
 
@@ -733,7 +556,7 @@ function Watch() {
   }, [hpa === null, Math.floor(Date.now() / 600e3)]);
   if (missing) {
     return (
-      <Page>
+      <ToolPage>
         <Card style={{ gap: 8 }}>
           <Text style={{ color: t.text, fontSize: 20, fontWeight: '800' }}>
             This phone can’t read air pressure
@@ -743,18 +566,18 @@ function Watch() {
             swinging around all mean weather is coming.
           </Text>
         </Card>
-      </Page>
+      </ToolPage>
     );
   }
   if (hpa === null) {
     return (
-      <Page>
+      <ToolPage>
         <Card style={s.center}>
           <Text style={{ color: t.text, fontSize: 17, fontWeight: '700' }}>
             Checking the air pressure…
           </Text>
         </Card>
-      </Page>
+      </ToolPage>
     );
   }
   const trend = trendOf(rows, { at: Date.now(), hpa });
@@ -762,18 +585,18 @@ function Watch() {
   const change = Math.abs(trend.per3h);
   const hours = Math.round(trend.spanMin / 6) / 10;
   return (
-    <Page
+    <ToolPage
       tips={
-        <Card style={{ gap: 8 }}>
-          <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>Good to know</Text>
-          <Tip text="Works with no signal. It uses a sensor inside your phone." />
-          <Tip text="Your phone can only take a reading while Last App is open. Open the app every hour or so when the weather worries you." />
-          <Tip text="Stay at the same height. Going up a hill or a few floors drops the pressure too, and looks like a storm." />
-          <Tip text="This is a hint, not a forecast. A thunderstorm can build with no warning. Trust the sky and any official alert first." />
-          <Text style={{ color: t.text, fontSize: 15 }}>
-            Based on the 3-hour pressure bands used in marine weather forecasts (UK Met Office).
-          </Text>
-        </Card>
+        <Tips
+          title="Good to know"
+          tips={[
+            'Works with no signal. It uses a sensor inside your phone.',
+            'Your phone can only take a reading while Last App is open. Open the app every hour or so when the weather worries you.',
+            'Stay at the same height. Going up a hill or a few floors drops the pressure too, and looks like a storm.',
+            'This is a hint, not a forecast. A thunderstorm can build with no warning. Trust the sky and any official alert first.',
+          ]}
+          source="3-hour pressure bands used in marine weather forecasts (UK Met Office)"
+        />
       }
     >
       <Card style={s.center}>
@@ -796,17 +619,7 @@ function Watch() {
           }
         />
       </View>
-    </Page>
-  );
-}
-
-function Tip({ text }: { text: string }) {
-  const t = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', gap: 10 }}>
-      <Text style={{ color: t.accent, fontSize: 17, fontWeight: '800' }}>•</Text>
-      <Text style={{ color: t.text, fontSize: 17, lineHeight: 24, flex: 1 }}>{text}</Text>
-    </View>
+    </ToolPage>
   );
 }
 
@@ -819,13 +632,5 @@ const s = StyleSheet.create({
   big: { fontSize: 30, fontWeight: '800', letterSpacing: 1, textAlign: 'center' },
   huge: { fontSize: 38, fontWeight: '800', lineHeight: 46, textAlign: 'center' },
   coords: { fontSize: 32, fontWeight: '800', lineHeight: 40, fontVariant: ['tabular-nums'] },
-  input: {
-    borderWidth: 1,
-    borderRadius: 18,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    fontSize: 20,
-    fontWeight: '700',
-  },
   flash: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
 });

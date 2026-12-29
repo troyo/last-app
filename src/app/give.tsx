@@ -4,7 +4,7 @@
 
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Row, Rows } from '../components/blocks';
 import { Button, Card, ColorIcon, Text } from '../components/ui';
 import {
@@ -20,6 +20,7 @@ import { usePlan } from '../lib/purchases';
 import { appMessage, openRedeem, shareSheet } from '../lib/share';
 import { useTheme } from '../lib/theme';
 import { Spread } from '../components/Book';
+import { TypeBox } from '../components/TypeBox';
 
 const WHY: Record<Exclude<JoinResult, { ok: true }>['why'], string> = {
   bad: 'That code doesn’t look right. Check it and try again.',
@@ -177,7 +178,7 @@ function Invites() {
         <Card style={{ gap: 10 }}>
           <Text style={[s.head, { color: t.text }]}>Got an invite from a friend?</Text>
           <>
-            <TextInput
+            <TypeBox
               value={typed}
               onChangeText={(v) => {
                 setTyped(v.toUpperCase());

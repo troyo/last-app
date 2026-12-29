@@ -30,3 +30,34 @@ the phone. `/i/<CODE>` is the page an invite link opens (get the app, then use t
 - `FRIEND_TRIAL_CODE` (Vercel env, optional): an Apple offer code for `unlimited_yearly`
   (new subscribers, free for 1 month). When set, a friend who joins is offered it and the app
   says "Your friend gets 30 days free". Leave it unset until the code exists in App Store Connect.
+
+## Trusted circle (`api/plan.js`, `api/plan-sweep.js`)
+
+Phones in a trusted circle leave each other locked notes here: an invite, or one person's home.
+The app locks each note on the phone (AES-256-GCM, `src/lib/circle-share.ts`). An
+invite link is `trylastapp.com/p#<key>`, and the part after the `#` never reaches a server, so this
+server cannot read a note. The spot a note is parked at is a one-way sum of its key.
+
+- Stored: the locked note, a hash of the write pass, and a time. No names, numbers or accounts.
+- Only a phone that holds the key can replace or wipe a note.
+- A note is wiped 90 days after it was last saved: on read, and by the daily `plan-sweep` cron
+  (see `vercel.json`). Set env `CRON_SECRET` so only Vercel can trigger the sweep.
+- Per network address per day: 120 new notes, 600 saves, 60 wrong codes.
+- The website needs its rewrite (`site/vercel.json`: `/p` to `/plan/`) published too.
+
+## One-tap invite texts (`api/text.js`)
+
+The app can ask this server to text each person their invite from Last App's own number, so nobody
+has to press Send per person. It is OFF until these env variables are set in Vercel; while off, the
+app opens the phone's own Messages.
+
+- `TEXT_PROVIDER`: `telnyx` (Troy's pick, 2026-12-22) or `twilio`
+- `TEXT_FROM`: the sending number (`+1...`), or a Twilio Messaging Service id (`MG...`)
+- `TELNYX_KEY`, or `TWILIO_SID` + `TWILIO_TOKEN`
+- `TEXT_SALT`: a long random string (phone numbers are only ever stored as a salted hash)
+- `TEXT_DAILY_MAX` (optional): most texts a day for everyone together, 300 if unset
+
+Before turning it on: verify the number with the carriers (toll-free verification, or A2P 10DLC
+brand + campaign), and turn on message redaction at the provider, because each text holds an invite
+link. The limits (one text per invite, 3 a month per number, daily caps) are at the top of
+`api/text.js`. US numbers only. The real provider calls have not been run yet: send a test first.

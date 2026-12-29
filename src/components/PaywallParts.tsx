@@ -87,13 +87,16 @@ function PlanCard(p: {
       ]}
     >
       <View style={s.badgeHold}>
-        <View style={[s.badge, { backgroundColor: p.on ? t.accent : t.soft }]}>
-          <Text
-            style={{ color: p.on ? t.accentText : t.accent, fontSize: 15, fontWeight: '800' }}
-            numberOfLines={1}
-          >
-            {p.badge}
-          </Text>
+        {/* The soft fill is see-through, so a solid one under it hides the card's border. */}
+        <View style={[s.badgeBack, { backgroundColor: t.sheet }]}>
+          <View style={[s.badge, { backgroundColor: p.on ? t.accent : t.soft }]}>
+            <Text
+              style={{ color: p.on ? t.accentText : t.accent, fontSize: 15, fontWeight: '800' }}
+              numberOfLines={1}
+            >
+              {p.badge}
+            </Text>
+          </View>
         </View>
       </View>
       <Text style={{ color: t.text, fontSize: 17, fontWeight: '800' }}>{p.name}</Text>
@@ -598,6 +601,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 4,
   },
   badgeHold: { position: 'absolute', top: -14, left: 0, right: 0, alignItems: 'center' },
+  badgeBack: { borderRadius: 999 },
   badge: { paddingHorizontal: 11, paddingVertical: 2, borderRadius: 999 },
   panel: { borderWidth: 1, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 3 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8 },

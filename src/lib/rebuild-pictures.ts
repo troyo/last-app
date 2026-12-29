@@ -798,7 +798,7 @@ export const REBUILD_PICS: Record<string, Record<number, number>> = {
     2: require('../../assets/show/ai/rb-siphon-2.webp'),
     3: require('../../assets/show/ai/rb-siphon-3.webp'),
     4: require('../../assets/show/ai/rb-siphon-4.webp'),
-    5: require('../../assets/show/ai/rb-siphon-5.webp'),
+    5: require('../../assets/show/ai/rb-siphon-5-pump.webp'),
     6: require('../../assets/show/ai/rb-siphon-6.webp'),
     7: require('../../assets/show/ai/rb-siphon-7.webp'),
   },

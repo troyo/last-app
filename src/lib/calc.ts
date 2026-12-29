@@ -10,7 +10,7 @@ type Calc = { id: CalcId; title: string; short: string; art: Art };
 export const CALCS: Calc[] = [
   { id: 'water', title: 'Water to store', short: 'Water', art: 'jug' },
   { id: 'food', title: 'Food to store', short: 'Food', art: 'cans' },
-  { id: 'bleach', title: 'Make water safe', short: 'Safe water', art: 'nowater' },
+  { id: 'bleach', title: 'Clean water with bleach', short: 'Clean water', art: 'nowater' },
   { id: 'phone', title: 'Keep phones charged', short: 'Phone power', art: 'powerbank' },
   { id: 'fuel', title: 'Cooking fuel', short: 'Cooking fuel', art: 'cook' },
 ];
@@ -80,7 +80,7 @@ export function foodFor(adults: number, kids: number, days: number) {
 export const caloriesFor = (adults: number, kids: number, days: number) =>
   Math.round((adults + kids / 2) * days * 2000);
 
-/** Drops of plain, unscented bleach (EPA: 8 a gallon at 6%, 6 at 8.25%, double if cloudy). */
+/** Drops of plain, unscented bleach (EPA: 8 a gallon at 6%, 6 at 8.25%, double if cloudy or very cold). */
 export const dropsFor = (gallons: number, strong: boolean, cloudy: boolean) =>
   gallons * (strong ? 6 : 8) * (cloudy ? 2 : 1);
 

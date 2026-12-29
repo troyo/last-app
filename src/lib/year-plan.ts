@@ -1,4 +1,4 @@
-// "Your one-year plan": what a group has to get done, in order, to last a year with no power
+// "If it all goes down": what a group has to get done, in order, to last a year with no power
 // and no outside help. It is the map over everything else in the app. Each job points at the
 // card or guides that show how. Ticks are saved on the phone.
 import { File, Paths } from './fs';

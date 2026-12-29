@@ -69,11 +69,7 @@ export function UpgradeCard(props: { onNotNow?: () => void; from?: PaywallSource
         style={({ pressed }) => pressed && { opacity: 0.9 }}
       >
         <View style={[s.art, { height: Math.round((Math.min(width, 700) - 40) * 0.56) }]}>
-          <Image
-            source={art}
-            style={{ width: '100%', height: '100%' }}
-            resizeMode="cover"
-          />
+          <Image source={art} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
         </View>
         <View style={s.body}>
           <View style={[s.pill, { backgroundColor: t.soft }]}>
@@ -350,7 +346,7 @@ const HERO_GUIDES = ['flat-tire', 'solar-phone', 'camp-sleep'];
  * out of the whole library, and one green button. Calm on purpose: no meter (the plan card
  * right under it has one) and no loud colors.
  */
-export function UpgradeHero(props: { from?: PaywallSource }) {
+export function UpgradeHero(props: { from?: PaywallSource; /** Words only. */ plain?: boolean }) {
   const t = useTheme();
   const tier = useTier();
   const waiting = useWaiting();
@@ -384,11 +380,13 @@ export function UpgradeHero(props: { from?: PaywallSource }) {
       style={{ padding: 0, overflow: 'hidden' }}
     >
       {/* A look at what is inside, from guides that really are in Unlimited. */}
-      <View style={{ flexDirection: 'row', gap: 2 }}>
-        {HERO_GUIDES.map((id) => (
-          <Picture key={id} source={guidePicture(id)} style={{ flex: 1, borderRadius: 0 }} />
-        ))}
-      </View>
+      {!props.plain && (
+        <View style={{ flexDirection: 'row', gap: 2 }}>
+          {HERO_GUIDES.map((id) => (
+            <Picture key={id} source={guidePicture(id)} style={{ flex: 1, borderRadius: 0 }} />
+          ))}
+        </View>
+      )}
       <View style={s.heroRow}>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={{ color: t.text, fontWeight: '800', fontSize: 18, lineHeight: 23 }}>

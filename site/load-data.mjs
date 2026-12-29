@@ -54,7 +54,8 @@ const stubs = {
     // Phone-only code (React Native, Expo) is never run here; it only needs to load.
     b.onResolve({ filter: /^(react|react-native|expo-.*|@expo\/.*)$/ }, () => ({ path: 'rn-stub', namespace: 'stub' }));
     b.onLoad({ filter: /rn-stub/, namespace: 'stub' }, () => ({
-      contents: `module.exports = new Proxy({}, { get: () => () => null });`,
+      // createContext is called while loading, so it has to be listed by name.
+      contents: `module.exports = new Proxy({ createContext: 0 }, { get: () => () => null });`,
     }));
     b.onLoad({ filter: /shapes-stub/, namespace: 'stub' }, () => ({
       contents: `export const STATE_SHAPES = {};`,

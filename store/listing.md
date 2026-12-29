@@ -64,7 +64,7 @@ OFFLINE MAPS
 FULLY OFFLINE
 - Works in airplane mode
 - No account and no ads inside the app
-- Your location stays on your phone
+- Your location stays on your phone, unless you share your home with your circle
 
 Start free with the essentials: first aid, water, fire and shelter, plus 1 offline map. Last App Unlimited opens the whole library and as many offline maps as you like.
 

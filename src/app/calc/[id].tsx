@@ -5,7 +5,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { ComponentRef, ReactNode, useRef, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Spread, useBook } from '../../components/Book';
 import { Choice, Counter, Heading, Row, Rows } from '../../components/blocks';
@@ -37,6 +37,7 @@ import {
 import { usePicture } from '../../lib/pictures';
 import { getProfile } from '../../lib/place';
 import { useTheme } from '../../lib/theme';
+import { TypeBox } from '../../components/TypeBox';
 
 // One calculator: the answer on top, big, and under it the few things that change it. It starts
 // from what they told us about their home, so it is useful before anything is touched.
@@ -301,19 +302,23 @@ function Bleach() {
       big={`${drops} drops`}
       sub={`of plain bleach in ${plural(gallons, 'gallon')} of water. Stir, wait 30 minutes, then drink.`}
       short={`of ${strong ? '8.25%' : '6%'} bleach in ${plural(gallons, 'gallon')}`}
-      split={4}
+      split={3}
     >
       <Warning
         title="Boil it if you can"
         why="Bleach kills germs. It can’t take out fuel, chemicals or salt."
+      />
+      <Warning
+        title="Plain bleach only. Count the drops."
+        why="Too much can hurt you. Never use scented, “splashless” or color-safe bleach, or bleach with added cleaners."
       />
       <Heading>How much water?</Heading>
       <Rows>
         <Counter label="Gallons" value={gallons} min={1} max={5} onChange={setGallons} />
         <Choice
           many
-          title="The water is cloudy"
-          sub="Strain it through a clean cloth first"
+          title="The water is cloudy or very cold"
+          sub="Cloudy? Strain it through a clean cloth first"
           on={cloudy}
           onPress={() => setCloudy(!cloudy)}
         />
@@ -324,8 +329,9 @@ function Bleach() {
         <Choice title="8.25%" on={strong} onPress={() => setStrong(true)} />
       </Rows>
       <Note>
-        Use plain bleach only, never scented or “splashless”. It should smell a little of bleach
-        after 30 minutes. If it doesn’t, add the same drops again and wait 15 more. From the EPA.
+        It sounds scary, but the EPA advises these amounts in an emergency. The water should smell a
+        little of bleach after 30 minutes. If it doesn’t, add the same drops one more time and wait
+        15 more minutes.
       </Note>
       <Rows>
         <Row
@@ -656,7 +662,7 @@ function AddYourOwn(props: { onAdd: (title: string, run: number, motor: boolean)
   return (
     <Card style={{ gap: 12 }}>
       <Text style={[s.label, { color: t.text }]}>What is it?</Text>
-      <TextInput
+      <TypeBox
         value={title}
         onChangeText={setTitle}
         maxLength={30}
@@ -666,7 +672,7 @@ function AddYourOwn(props: { onAdd: (title: string, run: number, motor: boolean)
         style={field}
       />
       <Text style={[s.label, { color: t.text }]}>How many watts does it use?</Text>
-      <TextInput
+      <TypeBox
         value={watts}
         onChangeText={(w) => setWatts(w.replace(/\D/g, ''))}
         keyboardType="number-pad"

@@ -15,7 +15,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  TextInput,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -40,6 +39,7 @@ import { findState, getProfile } from '../../lib/place';
 import { useTheme } from '../../lib/theme';
 import { useBook } from '../Book';
 import { AppIcon, Button, ColorIcon, Text } from '../ui';
+import { TypeBox } from '../TypeBox';
 
 type LonLat = [number, number];
 const USA: LonLat = [-96, 38.5];
@@ -540,7 +540,7 @@ function TownSearch(props: { onClose: () => void; onPick: (at: LonLat) => void }
         </Pressable>
         <View style={[s.search, { backgroundColor: t.sheet }]}>
           <Ionicons name="search" size={21} color={t.accent} />
-          <TextInput
+          <TypeBox
             value={typed}
             onChangeText={setTyped}
             // They tapped "Find a town" to get here, so typing is what comes next.

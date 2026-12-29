@@ -2,17 +2,16 @@
 // places ship inside the app and the arrow is the phone's own compass, so it needs no map, no
 // signal and no internet.
 import { Ionicons } from '@expo/vector-icons';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Heading, PhotoTile, Row, Rows, Tiles, guidePicture } from '../components/blocks';
 import { Spread } from '../components/Book';
-import { Arrow, bearingTo, WayArrow } from '../components/HelpArrow';
+import { ahead, Arrow, bearingTo, turnWords, WayArrow } from '../components/HelpArrow';
 import { MyPlaces, THERE } from '../components/MyPlaces';
 import { Button, Card, Text } from '../components/ui';
 import type { Art } from '../lib/art';
 import { useHeading } from '../lib/compass';
-import { JUST_NOW, canLocateQuietly, followMe, locate } from '../lib/locate';
 import {
   directionTo,
   formatMiles,
@@ -23,10 +22,12 @@ import {
   placeById,
   PlaceKind,
 } from '../lib/places-db';
-import { artOf, useMyPlaces } from '../lib/my-places';
+import { useMapPlaces } from '../lib/circle';
+import { artOf } from '../lib/my-places';
 import { useAreas } from '../lib/offline-maps';
 import { getProfile, findState } from '../lib/place';
 import { useTheme } from '../lib/theme';
+import { useMe } from '../lib/use-me';
 import { walkTime } from '../lib/walk-graph';
 import { useWalkState, walkRoute } from '../lib/walk-routes';
 
@@ -50,17 +51,6 @@ const farWords = (p: Spot) =>
     ? `${Math.max(60, Math.round((p.miles * 5280) / 10) * 10)} feet ${p.direction}`
     : `${formatMiles(p.miles)} ${p.direction}`;
 
-const ahead = (a: number) => a < 25 || a > 335;
-
-function turnWords(a: number): string {
-  if (ahead(a)) return 'Straight ahead';
-  if (a < 65) return 'A little to your right';
-  if (a <= 135) return 'Turn right';
-  if (a < 225) return 'Turn around';
-  if (a <= 295) return 'Turn left';
-  return 'A little to your left';
-}
-
 // A straight line is shorter than the streets, and people walk about 3 miles an hour.
 function walkWords(miles: number): string {
   if (miles > 5) return '';
@@ -75,42 +65,22 @@ const inside = (b: number[], p: { lon: number; lat: number }) =>
   p.lon >= b[0] && p.lon <= b[2] && p.lat >= b[1] && p.lat <= b[3];
 
 export default function Closest() {
+  // Someone in your circle has an arrow page of their own.
+  const { my } = useLocalSearchParams<{ my?: string }>();
+  if (my?.startsWith('circle-'))
+    return <Redirect href={{ pathname: '/circle/way', params: { to: my } }} />;
+  return <ClosestHelp />;
+}
+
+function ClosestHelp() {
   const t = useTheme();
   const { heading, missing, trueNorth } = useHeading();
-  const [me, setMe] = useState<LonLat | null>(null);
-  const [state, setState] = useState<'idle' | 'looking' | 'failed'>(() =>
-    canLocateQuietly() ? 'looking' : 'idle',
-  );
+  const { me, state, find } = useMe();
   const [picked, setPicked] = useState<PlaceKind | null>(null);
   // One place picked on a map, by its id. Otherwise the closest hospital.
   const { to, my } = useLocalSearchParams<{ to?: string; my?: string }>();
-  const saved = useMyPlaces().find((p) => p.id === my);
+  const saved = useMapPlaces().find((p) => p.id === my);
   const { areas } = useAreas();
-
-  const find = () => {
-    setState('looking');
-    locate(60000, JUST_NOW).then((fix) => {
-      if (fix) setMe([fix.lon, fix.lat]);
-      setState(fix ? 'idle' : 'failed');
-    });
-  };
-  useEffect(() => {
-    // Only on its own if they've said yes before, so the phone's question never pops up unasked.
-    if (canLocateQuietly()) find();
-  }, []);
-
-  // The arrow and the miles keep up as they walk. Moves under about 10 yards are only GPS jitter.
-  const found = !!me;
-  useEffect(() => {
-    if (!found) return;
-    return followMe(({ lon, lat }) =>
-      setMe((was) =>
-        was && Math.abs(was[0] - lon) < 0.0001 && Math.abs(was[1] - lat) < 0.0001
-          ? was
-          : [lon, lat],
-      ),
-    );
-  }, [found]);
 
   // Until the phone finds them, the middle of their state is too rough to point an arrow from.
   const spots = useMemo<Spot[]>(() => {

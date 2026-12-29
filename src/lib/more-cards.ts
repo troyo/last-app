@@ -104,6 +104,7 @@ export const MORE_FIRST_AID: QuickHelp[] = [
       'On the way, give 2 teaspoons of honey every 10 minutes, up to 6 times. Only if they are over 1 year old, can swallow, and swallowed the battery less than 12 hours ago. Give nothing else.',
     ],
     next: [
+      'Pain pills or street drugs? Slow breathing, blue lips and tiny pupils mean an overdose. Give naloxone (Narcan) if anyone has it, lay them on their side and stay. Not breathing? Start CPR.',
       'Write down what it was, how much, and when.',
       'Get to a doctor or a clinic even if they seem fine. Some pills and wild mushrooms do their damage hours or days later.',
       'If they throw up, clear the mouth and keep them on their side.',
@@ -243,7 +244,7 @@ export const MORE_FIRST_AID: QuickHelp[] = [
     steps: [
       'Get everyone outside into fresh air right now. Pets too.',
       'Count heads. Is anyone still inside?',
-      'Someone can’t walk out? The gas can knock you out too. Tell someone first, open the doors and windows, take a few deep breaths outside, and only then go in fast to pull them out.',
+      'Someone can’t walk out? The gas can knock you out too. Tell someone first. Open the doors and windows, take a few deep breaths outside, then go in fast and pull them out. Feel dizzy? Get out at once.',
       'Check that they are breathing. If they are not, start CPR. Open the “Not breathing (CPR)” card.',
       'Sleepy but breathing? Roll them onto one side and keep watching them.',
       'Get to a hospital, even if they feel better outside. Oxygen is the treatment, and only they have it.',
@@ -322,7 +323,7 @@ export const HOME_DANGER_CARDS: QuickHelp[] = [
     steps: [
       'Shout “Fire!” and get everyone moving now. Leave your things behind.',
       'Get low and crawl under the smoke. The air is cleaner near the floor.',
-      'Feel each closed door before you open it. Hot, or smoke coming around it? Leave it shut and use another way out.',
+      'Feel each closed door with the back of your hand before you open it. Hot, or smoke coming around it? Leave it shut and use another way out.',
       'Not hot? Open it slowly, and be ready to shut it. Close every door behind you to hold back the smoke.',
       'Clothes on fire? Stop, drop to the ground and roll over and over until the flames are out. Don’t run.',
       'Can’t get out? Shut yourself in a room with a window. Stuff wet towels or sheets into the cracks around the door and into any vents.',
@@ -412,10 +413,11 @@ export const HOME_DANGER_CARDS: QuickHelp[] = [
       'Warn the neighbors. Knock, don’t ring the bell.',
       'No help coming? If the meter is outside and it is safe to reach, turn the valve on the pipe a quarter turn with a long wrench, until it sits across the pipe.',
       'Propane tank? Turn the knob on top to the right until it stops. Leave it alone if the leak is at the tank.',
-      'Stay out until someone who knows gas has checked it, or the smell is completely gone.',
+      'Stay out until someone who knows gas has checked it. Don’t trust your nose: the smell can fade while the gas is still there.',
     ],
     next: [
       'Leave the gas off. Only the gas company or someone trained should turn it back on and relight things.',
+      'Nobody coming to check? Only go back once the gas is shut off outside. Open every door and window and let it air out for hours. No flames and no switches.',
       'Need to eat or stay warm without gas? Open the “Cook with no power” card or the “Stay warm with no heat” card.',
       'After an earthquake or a flood, smell for gas before you light anything.',
       'Keep a wrench at least 12 inches long near the meter.',

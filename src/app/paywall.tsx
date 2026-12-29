@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Book, BookPage, useBook } from '../components/Book';
+import { CampPaywall } from '../components/PaywallCamp';
 import {
   CABIN,
   CancelSheet,
@@ -64,7 +65,8 @@ import {
 } from '../lib/purchases';
 import { GOALS, getProfile } from '../lib/place';
 import { loadWelcomeArt } from '../lib/welcome-art';
-import { useTheme } from '../lib/theme';
+import { CampLook, useTheme } from '../lib/theme';
+import { PAID_TOOLS } from '../lib/tools';
 import { whatPackAdds } from '../lib/upgrade';
 
 const TERMS_URL = 'https://trylastapp.com/terms/';
@@ -74,6 +76,9 @@ const PRIVACY_URL = 'https://trylastapp.com/privacy/';
 // cabin picture from the welcome film across the top. Which one a phone gets is an A/B test
 // (lib/paywall.ts).
 const useLook = useTheme;
+
+/** The versions being tested against each other. They show wherever the paywall opens from. */
+const LEAN: string[] = ['trial', 'plan', 'camp'];
 
 /** A panel: frosted glass on the plain look, dark glass on the film. */
 function Box(props: { children: ReactNode; style?: object }) {
@@ -139,9 +144,10 @@ export default function Paywall() {
   const days = trialDays();
 
   const [picked, setPicked] = useState<'yearly' | 'lifetime'>(() =>
-    guide || wanted || ['trial', 'plan'].includes(variant('offer')) ? 'yearly' : variant('lead'),
+    guide || wanted || LEAN.includes(variant('offer')) ? 'yearly' : variant('lead'),
   );
   const [busy, setBusy] = useState(false);
+  const buying = useRef(false); // set at once, so a fast double tap can't buy or count twice
   // The "before you go" step: one more look at the other plan when someone closes.
   const [second, setSecond] = useState(false);
   // The page after a purchase, and the "you weren't charged" sheet (the plan they tried).
@@ -190,12 +196,13 @@ export default function Paywall() {
   const dealt = variant('offer');
   const offer = medium
     ? 'classic'
-    : dealt === 'trial' || dealt === 'plan' || source === 'onboarding'
+    : LEAN.includes(dealt) || source === 'onboarding'
       ? dealt
       : 'classic';
   // Screens with both plans side by side: a second map, a locked guide, and the "plan" version.
   const moment = wanted ? 'map' : guide ? 'guide' : offer === 'plan' ? 'plan' : null;
-  const lean = offer === 'trial' || !!moment;
+  const camp = offer === 'camp' && !moment;
+  const lean = offer === 'trial' || camp || !!moment;
   // Test: Lifetime as a full row next to Yearly, instead of the text link.
   const rows = lean && variant('plans') === 'rows';
   const fresh = offer !== 'classic' || !!moment;
@@ -227,13 +234,14 @@ export default function Paywall() {
   };
 
   const purchase = async (key: PlanKey, step: BuyStep = 'first') => {
-    if (busy) return;
+    if (buying.current) return;
+    buying.current = true;
     noteBuyTapped(source, key, step);
     setBusy(true);
     bought.current = true;
     loadWelcomeArt().catch(() => {}); // so the welcome starts right away
     const trial = trialDays(); // asked before buying: afterwards there is none left to offer
-    const r = await buy(key);
+    const r = await buy(key).finally(() => (buying.current = false));
     setBusy(false);
     if (r === 'bought') return done(key, trial);
     bought.current = false;
@@ -498,17 +506,19 @@ export default function Paywall() {
           ? `Free keeps one map. Unlimited keeps${short ? ' ' : '\n'}home, work and family.`
           : guide
             ? guide.title
-            : moment === 'plan'
-              ? text.setup.lead
-              : lean
-                ? text.lead
-                : offer === 'setup'
-                  ? setupLead(profile?.goal)
-                  : offer === 'gap'
-                    ? 'Save the rest while you still have internet. Once the power is out, you can’t download.'
-                    : offer === 'simple'
-                      ? `All ${total.toLocaleString()} guides and unlimited offline maps, saved on your phone.`
-                      : copy.lead}
+            : source === 'tools'
+              ? `All ${total.toLocaleString()} guides, unlimited offline maps and ${PAID_TOOLS.length} more tools.`
+              : moment === 'plan'
+                ? text.setup.lead
+                : lean
+                  ? text.lead
+                  : offer === 'setup'
+                    ? setupLead(profile?.goal)
+                    : offer === 'gap'
+                      ? 'Save the rest while you still have internet. Once the power is out, you can’t download.'
+                      : offer === 'simple'
+                        ? `All ${total.toLocaleString()} guides and unlimited offline maps, saved on your phone.`
+                        : copy.lead}
       </Text>
     </>
   );
@@ -639,6 +649,13 @@ export default function Paywall() {
       </View>
     </>
   );
+  const links = (
+    <View style={s.links}>
+      <Link label="Restore" onPress={restorePurchase} />
+      <Link label="Terms" onPress={() => Linking.openURL(TERMS_URL)} />
+      <Link label="Privacy" onPress={() => Linking.openURL(PRIVACY_URL)} />
+    </View>
+  );
   const fine = (
     <>
       {lean ? null : fresh ? (
@@ -652,11 +669,7 @@ export default function Paywall() {
         <KeepPromise />
       )}
 
-      <View style={s.links}>
-        <Link label="Restore" onPress={restorePurchase} />
-        <Link label="Terms" onPress={() => Linking.openURL(TERMS_URL)} />
-        <Link label="Privacy" onPress={() => Linking.openURL(PRIVACY_URL)} />
-      </View>
+      {links}
       {TEST_MODE && (
         <Text style={{ color: t.warn, fontSize: 15, textAlign: 'center' }}>
           Test mode (web preview): nobody is charged.
@@ -720,6 +733,34 @@ export default function Paywall() {
       onKeepFree={close}
     />
   );
+  if (camp)
+    return (
+      <CampLook.Provider value={true}>
+        <CampPaywall
+          title={text.camp.title}
+          lines={text.camp.lines}
+          picked={picked}
+          onPick={pick}
+          yearly={yearly}
+          lifetime={lifetime}
+          days={days}
+          cta={
+            picked === 'lifetime'
+              ? `Get Lifetime · ${lifetime}`
+              : trial
+                ? text.cta
+                : `Start Yearly · ${yearly}`
+          }
+          under={picked === 'lifetime' ? 'One payment. No subscription.' : yearlyUnder}
+          busy={busy}
+          onBuy={() => purchase(key)}
+          close={<CloseButton onPress={close} onPicture />}
+          links={links}
+        />
+        {sheet}
+      </CampLook.Provider>
+    );
+
   // The guide's own picture when there is one, the cabin otherwise.
   const art = guide?.picture ?? CABIN;
   // As tall as the room left over allows, so nothing has to scroll on a small phone.

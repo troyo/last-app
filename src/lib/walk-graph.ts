@@ -717,6 +717,79 @@ export function findRoute(g: ReadyGraph, from: LonLat, to: LonLat): WalkRoute | 
   return { line, meters, steps, offStart: s.off, offEnd: e.off };
 }
 
+// ---------- From one place to everywhere ----------
+
+/** The closest point that belongs to the real street network, not to a cut-off courtyard path. */
+function doorTo(g: ReadyGraph, at: LonLat, reach: number) {
+  const [x, y] = g.proj.to(at);
+  const sizes = pieceSizes(g);
+  const close = closePoints(g, x, y, reach, 24);
+  return close.find((p) => sizes[g.comp[p.id]] >= g.x.length * 0.02);
+}
+const sizesOf = new WeakMap<ReadyGraph, Int32Array>();
+function pieceSizes(g: ReadyGraph) {
+  let sizes = sizesOf.get(g);
+  if (!sizes) {
+    sizes = new Int32Array(g.x.length);
+    for (const c of g.comp) sizes[c]++;
+    sizesOf.set(g, sizes);
+  }
+  return sizes;
+}
+
+/** How to walk to a spot: how far, and the line it follows. Null when there is no way. */
+export type WalkTo = (to: LonLat) => { meters: number; line: () => LonLat[] } | null;
+
+/**
+ * How far it really is to walk from one place to anywhere on the network, over its streets, paths
+ * and bridges. The answer is in meters with the line it follows, or null where there is no way.
+ */
+export async function walksFrom(
+  g: ReadyGraph,
+  from: LonLat,
+  breathe: () => Promise<void> = async () => {},
+): Promise<WalkTo> {
+  const door = doorTo(g, from, 800);
+  if (!door) return () => null;
+  const N = g.x.length;
+  const cost = new Float64Array(N).fill(Infinity);
+  const meters = new Float32Array(N).fill(Infinity);
+  const prev = new Int32Array(N).fill(-1);
+  const done = new Uint8Array(N);
+  const heap = new Heap();
+  cost[door.id] = meters[door.id] = door.d;
+  heap.push(door.id, door.d);
+  let work = 0;
+  while (heap.size) {
+    const p = heap.pop();
+    if (done[p]) continue;
+    done[p] = 1;
+    if ((++work & 8191) === 0) await breathe();
+    for (let s = g.first[p]; s < g.first[p + 1]; s++) {
+      const q = g.next[s];
+      if (done[q]) continue;
+      const len = Math.hypot(g.x[q] - g.x[p], g.y[q] - g.y[p]);
+      const c = cost[p] + len * WAY[g.w[g.edge[s]] as WayCode].cost;
+      if (c < cost[q]) {
+        cost[q] = c;
+        meters[q] = meters[p] + len;
+        prev[q] = p;
+        heap.push(q, c);
+      }
+    }
+  }
+  return (to) => {
+    const end = doorTo(g, to, 400);
+    if (!end || meters[end.id] === Infinity) return null;
+    const line = () => {
+      const out: LonLat[] = [to];
+      for (let p = end.id; p >= 0; p = prev[p]) out.push([g.lon[p] / 1e6, g.lat[p] / 1e6]);
+      return [...out, from].reverse();
+    };
+    return { meters: meters[end.id] + end.d, line };
+  };
+}
+
 // ---------- Turn-by-turn steps ----------
 
 const COMPASS = [
