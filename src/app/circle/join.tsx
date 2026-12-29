@@ -24,6 +24,7 @@ import {
 } from '../../lib/circle';
 import { holdInvite, inviteDone, keyIn } from '../../lib/circle-join';
 import { Invite, joinCircle, openInvite } from '../../lib/circle-share';
+import { setupDone } from '../../lib/first-pack';
 import { formatMiles } from '../../lib/places-db';
 
 type Step = 'paste' | 'opening' | 'hello' | 'home' | 'name' | 'joining' | 'done' | 'stuck';
@@ -37,6 +38,8 @@ export default function JoinCircle() {
   const [person, setPerson] = useState<Person | null>(null);
   const [wrong, setWrong] = useState(false);
   const last = useRef(k ?? '');
+  // Joining in the middle of setup leads back to it. After setup it leads to the circle.
+  const midway = !!first && !setupDone();
   const agreed = hasAgreed();
 
   const stuck = (reason: Trouble) => {
@@ -181,7 +184,7 @@ export default function JoinCircle() {
         }}
       />
     );
-  if (step === 'done' && person) return <Joined person={person} first={!!first} />;
+  if (step === 'done' && person) return <Joined person={person} first={midway} />;
   if (step === 'stuck') {
     // The invite you sent someone, tapped on your own phone: it says whose it is.
     const mine = why === 'mine' && getCircle().people.find((p) => p.link.invite === last.current);
@@ -219,7 +222,7 @@ export default function JoinCircle() {
               }}
             />
           ) : (
-            <SceneButton label={first ? 'Keep going' : 'OK'} onPress={leave} />
+            <SceneButton label={midway ? 'Keep going' : 'OK'} onPress={leave} />
           )
         }
       />
