@@ -51,7 +51,7 @@ import {
 } from '../../components/UpgradeCard';
 import { hasAgreed } from '../../lib/agreement';
 import { HAZARD_ART } from '../../lib/art';
-import { inviteWaiting } from '../../lib/circle-join';
+import { inviteWaiting, maybeInvited } from '../../lib/circle-join';
 import { cardTotal } from '../../lib/card-tiers';
 import { formatBytes, itemsForPack } from '../../lib/catalog';
 import { progressOf } from '../../lib/checklists';
@@ -133,7 +133,15 @@ export default function Home() {
       setFocused(true);
       // Storm watch needs a reading now and then; opening the app is when it can take one.
       logPressure();
-      return () => setFocused(false);
+      // A moment after setup is over. The plans page opens on top of Home right then, and leaving
+      // Home stops this, so it waits until that page is closed.
+      const ask = setTimeout(() => {
+        if (setupDone() && maybeInvited()) router.replace('/circle/join?first=1');
+      }, 1200);
+      return () => {
+        clearTimeout(ask);
+        setFocused(false);
+      };
     }, []),
   );
 
