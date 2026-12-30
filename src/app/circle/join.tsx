@@ -1,7 +1,7 @@
 // Joining someone's trusted circle: from the link in their text, or by pasting it after getting
 // the app. Your home, your first name, and you can find each other.
 import * as Clipboard from 'expo-clipboard';
-import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { HomeSteps } from '../../components/circle/HomeSteps';
@@ -10,6 +10,7 @@ import { Face } from '../../components/circle/parts';
 import { Blank, TwoHomes } from '../../components/circle/TwoHomes';
 import { ON, SceneButton } from '../../components/Scene';
 import { goBack } from '../../components/ScenePage';
+import { SendTo } from '../../components/SendTo';
 import { hasAgreed } from '../../lib/agreement';
 import { trackUse } from '../../lib/analytics';
 import {
@@ -69,7 +70,7 @@ export default function JoinCircle() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [k]);
   // Setup first: Home sends them through the terms, then straight back here.
-  if (!agreed) return <Redirect href="/" />;
+  if (!agreed) return <SendTo href="/" />;
 
   const leave = () => {
     inviteDone();
