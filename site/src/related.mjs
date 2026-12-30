@@ -23,6 +23,7 @@ export const RELATED = {
   stroke: ['cpr', 'low-sugar', 'elders', 'sit:hurt'],
   poison: ['cpr', 'eye-injury', 'co-poison', 'sit:hurt'],
   'eye-injury': ['wound', 'poison', 'tear-gas', 'sit:hurt'],
+  'heart-attack': ['cpr', 'stroke', 'co-poison', 'sit:hurt'],
   asthma: ['allergy', 'cpr', 'co-poison', 'sit:hurt'],
   'low-sugar': ['insulin', 'seizure', 'stroke', 'cpr'],
   'co-poison': ['generator', 'cpr', 'warm', 'topic:power-outage'],
@@ -153,6 +154,10 @@ export const FAQ_ASK = {
     ['Can I do CPR without mouth-to-mouth?', 'Yes. If you can’t or don’t want to give breaths, just keep pushing hard and fast in the center of the chest. Pushing alone is far better than doing nothing. Breaths matter most for children and anyone who nearly drowned.'],
     ['How is CPR different for a child or a baby?', 'For a child 1 to 8, use one hand and push about 2 inches deep. For a baby under 1, wrap both hands around the chest and push with both thumbs side by side on the center of the chest, about 1.5 inches deep. Cover the nose and mouth with your mouth for small puffs of breath.'],
     ['When should I use an AED?', 'As soon as one arrives. If there is a defibrillator (AED) in the building, send someone for it while you keep pushing. Turn it on and follow its voice.'],
+  ] },
+  'heart-attack': { first: 'What do you do first for a heart attack?', dont: 'What should you not do during a heart attack?', danger: 'What are the danger signs with chest pain?', more: [
+    ['Can you have a heart attack without chest pain?', 'Yes. Women, older people and people with diabetes may just feel short of breath, sick to the stomach, dizzy, sweaty or very tired, or hurt in the jaw, neck, back or arm. Heartburn and panic can feel the same. If you can’t tell, treat it as a heart attack.'],
+    ['Who should not take aspirin for a heart attack?', 'Anyone who is allergic to it, under 18, bleeding, on blood thinners, has ever had a bleeding ulcer or a stroke, or was told by a doctor not to take it. Skip it too if the pain is sudden and ripping, or if there are signs of a stroke. If you’re not sure, skip it.'],
   ] },
   choking: { first: 'What do you do first when someone is choking?', danger: 'When is choking still an emergency after it clears?' },
   drowning: { first: 'What do you do first when someone is drowning?', dont: 'What should you not do when someone is drowning?', danger: 'What are the danger signs after someone nearly drowns?' },

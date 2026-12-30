@@ -72,6 +72,7 @@ const TIERS: Record<string, { tier: PackId; section: CardSection }> = {
   'camp-long': { tier: 'large', section: 'camp' },
   // The gaps the December 2026 audit found. All free: every one is about staying alive.
   'head-injury': { tier: 'small', section: 'health' },
+  'heart-attack': { tier: 'small', section: 'health' },
   stroke: { tier: 'small', section: 'health' },
   poison: { tier: 'small', section: 'health' },
   'eye-injury': { tier: 'small', section: 'health' },
@@ -125,7 +126,7 @@ export const CARD_SECTION_LOOK: Record<
   crisis: { title: 'Disasters & cyberattacks', icon: 'radioactive', hue: 'coral' },
   family: { title: 'Babies & pets', icon: 'paw', hue: 'brown' },
   cleanup: { title: 'Storm cleanup', icon: 'home-roof', hue: 'teal' },
-  health: { title: 'Stroke, asthma & poison', icon: 'medical-bag', hue: 'red' },
+  health: { title: 'Heart attack, stroke & poison', icon: 'medical-bag', hue: 'red' },
   camp: { title: 'Camping with no signal', icon: 'tent', hue: 'green' },
 };
 

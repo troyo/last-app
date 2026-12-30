@@ -1,6 +1,7 @@
 // Getting an invite to someone. If our server can text it for you, one tap sends them all
 // (server/api/text.js). It is an extra, never the only way: when texting isn't set up, or a number
 // isn't one it can text, the phone's own Messages opens with the words filled in.
+import { trackUse } from './analytics';
 import { Person, changePerson, firstName, getCircle } from './circle';
 import { makeInvites } from './circle-share';
 import { CIRCLE_TEXT_URL } from './config';
@@ -81,6 +82,9 @@ export async function invitePeople(ids: string[]): Promise<Sent> {
     // They closed the text without sending: don't push the next one at them.
     else break;
   }
-  for (const id of done) changePerson(id, { state: 'sent' });
+  for (const id of done) {
+    changePerson(id, { state: 'sent' });
+    trackUse('circle_invite_sent', {});
+  }
   return { sent: all.filter((p) => done.has(p.id)), left: all.filter((p) => !done.has(p.id)) };
 }

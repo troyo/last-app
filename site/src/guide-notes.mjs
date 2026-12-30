@@ -117,6 +117,7 @@ export const STEP_TITLES = {
 const MORE = {
   // ----- the guides the December 2026 audit found missing -----
   'head-injury': ['Keep them still', 'Check that they are breathing', 'Bleeding? Press a clean cloth on it', 'About to throw up? Roll them onto one side', 'Put something cold on the swelling', 'Ask easy questions', 'Look at both eyes', 'Stay with them for the next two days'],
+  'heart-attack': ['Sit them down with the back propped up', 'Loosen tight clothes', 'Get them to a hospital fast', 'Ask these before you give aspirin', 'Ripping pain or signs of a stroke? No aspirin', 'Safe? Have them chew aspirin once', 'Help with their own nitroglycerin', 'If they stop breathing normally, start CPR'],
   stroke: ['Ask them to smile', 'Ask them to raise both arms', 'Ask them to say a short sentence', 'One “yes” is enough. Write down the time', 'Get them to a hospital fast', 'Can’t swallow? Roll them onto one side', 'Awake? Keep them comfortable and warm', 'Keep checking their breathing'],
   poison: ['Take away what is left', 'Check that they are breathing', 'If any phone works, call Poison Help', 'No phone? Read the label', 'Does it burn? A small drink of water or milk', 'On their skin too? Rinse for 15 minutes', 'Sleepy? Lay them on their left side', 'Button battery? Go to a hospital right now', 'Honey on the way, for a button battery only'],
   'eye-injury': ['Chemical splash? Rinse for 20 minutes', 'Take contact lenses out after rinsing', 'Dust or sand? Look at the eye', 'Rinse the speck out', 'Something stuck in the eye? Leave it there', 'Cover the other eye too', 'Hit or cut? A cool, wet cloth'],
@@ -245,6 +246,7 @@ const MORE = {
 for (const [id, names] of Object.entries(MORE)) STEP_TITLES[id] = [...(STEP_TITLES[id] || []), ...names];
 
 export const NUMBERS = {
+  'heart-attack': [['325 mg', 'of aspirin, chewed once, if it is safe for them.'], ['2 days', 'of rest at least, if there is no hospital.'], ['4 to 6 weeks', 'of taking it easy after that.']],
   'head-injury': [['2 days', 'of staying with them. Trouble can start hours after the hit.']],
   poison: [['1-800-222-1222', 'is Poison Help in the US, free, day and night.'], ['15 minutes', 'of running water on skin the poison touched.'], ['2 hours', 'is about how fast a button battery can burn a hole inside.']],
   'eye-injury': [['20 minutes', 'of clean, cool water for a chemical splash.']],

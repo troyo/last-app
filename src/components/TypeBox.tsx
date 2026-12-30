@@ -1,4 +1,4 @@
-// The box people type in, everywhere but Search (which works the same way by itself).
+// The box people type in, everywhere in the app.
 //
 // React Native's own way is to send every letter to the app and have the app write the whole
 // text back into the box. Someone typing fast is a letter or two ahead of that answer, and the

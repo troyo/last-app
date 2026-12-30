@@ -4,7 +4,7 @@
 'use no memo';
 
 import { Ionicons } from '@expo/vector-icons';
-import { Href, Redirect, router, useFocusEffect, useScrollToTop } from 'expo-router';
+import { router, useFocusEffect, useScrollToTop } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -32,6 +32,7 @@ import { ItemPicture, needTitle, nextNeeds, useNeedSheet } from '../../component
 import { Needs, PathRow, ToolRow } from '../../components/HomeNeeds';
 import { PickUp } from '../../components/PickUp';
 import { sinceWords, usePowerOut } from '../../components/PowerOut';
+import { SendTo } from '../../components/SendTo';
 import {
   AppIcon,
   Button,
@@ -51,7 +52,7 @@ import {
 } from '../../components/UpgradeCard';
 import { hasAgreed } from '../../lib/agreement';
 import { HAZARD_ART } from '../../lib/art';
-import { inviteWaiting } from '../../lib/circle-join';
+import { inviteWaiting, maybeInvited } from '../../lib/circle-join';
 import { cardTotal } from '../../lib/card-tiers';
 import { formatBytes, itemsForPack } from '../../lib/catalog';
 import { progressOf } from '../../lib/checklists';
@@ -133,7 +134,15 @@ export default function Home() {
       setFocused(true);
       // Storm watch needs a reading now and then; opening the app is when it can take one.
       logPressure();
-      return () => setFocused(false);
+      // A moment after setup is over. The plans page opens on top of Home right then, and leaving
+      // Home stops this, so it waits until that page is closed.
+      const ask = setTimeout(() => {
+        if (setupDone() && maybeInvited()) router.replace('/circle/join?first=1');
+      }, 1200);
+      return () => {
+        clearTimeout(ask);
+        setFocused(false);
+      };
     }, []),
   );
 
@@ -144,14 +153,14 @@ export default function Home() {
     [state.pack, version],
   );
 
-  if (!hasSeenWelcome()) return <Redirect href="/welcome" />;
-  if (!hasAgreed()) return <Redirect href="/agree" />;
+  if (!hasSeenWelcome()) return <SendTo href="/welcome" />;
+  if (!hasAgreed()) return <SendTo href="/agree" />;
   // Invited by a friend: join them, then carry on with setup.
   const invited = placeAsked() ? null : inviteWaiting();
-  if (invited) return <Redirect href={invited as Href} />;
-  if (!placeAsked()) return <Redirect href="/place" />;
+  if (invited) return <SendTo href={invited} />;
+  if (!placeAsked()) return <SendTo href="/place" />;
   // The last pages of setup: "you're all set", a rating, and a look at the bigger packs.
-  if (!setupDone()) return <Redirect href="/ready" />;
+  if (!setupDone()) return <SendTo href="/ready" />;
 
   const profile = getProfile();
   const hazards = profile ? HAZARDS.filter((h) => profile.hazards.includes(h.id)) : [];

@@ -12,6 +12,7 @@ export const URGENT: EmergencyTile[] = [
 ];
 
 export const HURT: EmergencyTile[] = [
+  { id: 'heart-attack', title: 'Chest pain' },
   { id: 'burn', title: 'Burn' },
   { id: 'broken-bone', title: 'Broken bone' },
   { id: 'wound', title: 'Cut or scrape' },

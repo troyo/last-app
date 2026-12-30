@@ -1,7 +1,7 @@
 // Joining someone's trusted circle: from the link in their text, or by pasting it after getting
 // the app. Your home, your first name, and you can find each other.
 import * as Clipboard from 'expo-clipboard';
-import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { HomeSteps } from '../../components/circle/HomeSteps';
@@ -10,7 +10,9 @@ import { Face } from '../../components/circle/parts';
 import { Blank, TwoHomes } from '../../components/circle/TwoHomes';
 import { ON, SceneButton } from '../../components/Scene';
 import { goBack } from '../../components/ScenePage';
+import { SendTo } from '../../components/SendTo';
 import { hasAgreed } from '../../lib/agreement';
+import { trackUse } from '../../lib/analytics';
 import {
   farWords,
   firstName,
@@ -24,6 +26,7 @@ import {
 } from '../../lib/circle';
 import { holdInvite, inviteDone, keyIn } from '../../lib/circle-join';
 import { Invite, joinCircle, openInvite } from '../../lib/circle-share';
+import { setupDone } from '../../lib/first-pack';
 import { formatMiles } from '../../lib/places-db';
 
 type Step = 'paste' | 'opening' | 'hello' | 'home' | 'name' | 'joining' | 'done' | 'stuck';
@@ -37,7 +40,11 @@ export default function JoinCircle() {
   const [person, setPerson] = useState<Person | null>(null);
   const [wrong, setWrong] = useState(false);
   const last = useRef(k ?? '');
+  // Joining in the middle of setup leads back to it. After setup it leads to the circle.
+  const midway = !!first && !setupDone();
   const agreed = hasAgreed();
+  // Only for counting: this invite is how they came to the app.
+  const newHere = first || !setupDone() ? 'yes' : 'no';
 
   const stuck = (reason: Trouble) => {
     setWhy(reason);
@@ -49,6 +56,7 @@ export default function JoinCircle() {
     const got = await openInvite(key);
     if (!got.ok) return stuck(got.why);
     if (getCircle().people.length >= MOST_PEOPLE) return stuck('full');
+    trackUse('circle_invite_opened', { new_here: newHere });
     setInvite(got.invite);
     // The web page they pasted from has already said whose circle this is.
     setStep(pasted ? 'home' : 'hello');
@@ -62,7 +70,7 @@ export default function JoinCircle() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [k]);
   // Setup first: Home sends them through the terms, then straight back here.
-  if (!agreed) return <Redirect href="/" />;
+  if (!agreed) return <SendTo href="/" />;
 
   const leave = () => {
     inviteDone();
@@ -79,6 +87,7 @@ export default function JoinCircle() {
     setStep('joining');
     const who = await joinCircle(invite);
     if (!who) return stuck('send');
+    trackUse('circle_invite_accepted', { new_here: newHere });
     saveCircle({ seen: true });
     inviteDone();
     setPerson(who);
@@ -181,7 +190,7 @@ export default function JoinCircle() {
         }}
       />
     );
-  if (step === 'done' && person) return <Joined person={person} first={!!first} />;
+  if (step === 'done' && person) return <Joined person={person} first={midway} />;
   if (step === 'stuck') {
     // The invite you sent someone, tapped on your own phone: it says whose it is.
     const mine = why === 'mine' && getCircle().people.find((p) => p.link.invite === last.current);
@@ -219,7 +228,7 @@ export default function JoinCircle() {
               }}
             />
           ) : (
-            <SceneButton label={first ? 'Keep going' : 'OK'} onPress={leave} />
+            <SceneButton label={midway ? 'Keep going' : 'OK'} onPress={leave} />
           )
         }
       />

@@ -74,6 +74,11 @@ const PHRASES: [when: RegExp, ...cards: string[]][] = [
   ],
   [/\binsulin\b/, 'insulin', 'low-sugar'],
   [/\b(low|blood) (blood )?sugar\b|\bhypoglyc\w*|\bdiabetic (shaking|shaky|passed out|confused)\b/, 'low-sugar', 'insulin'],
+  [
+    /\bheart attack\b|\bangina\b|\bchest (pains?|pressure|tightness|hurts?|is tight|feels tight)\b|\b(pain|pressure|tightness|tight) in (my|his|her|their|the) chest\b/,
+    'heart-attack',
+    'cpr',
+  ],
   [/^(?!.*\bheat\b).*\bstroke\b|\bface (is )?droop\w*|\bslurr\w*/, 'stroke'],
   [/\bconcussion\b|\b(hit|bumped|banged|cracked|fell on|landed on) (my|his|her|their|the|your) head\b|\bhead injur\w*/, 'head-injury'],
   [/\basthma\b|\binhaler\b/, 'asthma', 'allergy'],

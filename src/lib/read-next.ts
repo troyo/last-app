@@ -16,6 +16,7 @@ type Next = { cards: string[]; find: string };
 
 const NEXT: Record<string, Next> = {
   'head-injury': { cards: ['bleeding', 'seizure', 'cpr'], find: 'concussion head injury' },
+  'heart-attack': { cards: ['cpr', 'stroke', 'co-poison'], find: 'heart attack chest pain' },
   stroke: { cards: ['low-sugar', 'cpr', 'elders'], find: 'stroke' },
   poison: { cards: ['cpr', 'eye-injury', 'co-poison'], find: 'poisoning' },
   'eye-injury': { cards: ['wound', 'poison', 'head-injury'], find: 'eye injury' },
@@ -49,7 +50,7 @@ const NEXT: Record<string, Next> = {
   'camp-toilet': { cards: ['latrine', 'soap', 'water'], find: 'sanitation latrine' },
   'camp-long': { cards: ['camp-site', 'firewood', 'latrine'], find: 'wilderness survival camp' },
   bleeding: { cards: ['wound', 'sick', 'cpr'], find: 'bleeding wound first aid' },
-  cpr: { cards: ['drowning', 'choking', 'bleeding'], find: 'cardiopulmonary resuscitation' },
+  cpr: { cards: ['drowning', 'choking', 'heart-attack', 'bleeding'], find: 'cardiopulmonary resuscitation' },
   choking: { cards: ['cpr', 'allergy', 'seizure'], find: 'choking' },
   burn: { cards: ['wound', 'sick', 'house-fire'], find: 'burn' },
   'broken-bone': { cards: ['warm', 'wound', 'sick'], find: 'splint bone fracture' },

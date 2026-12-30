@@ -6,6 +6,7 @@ import { findQuickHelp } from './quick-help';
 
 const LINES: Record<string, string> = {
   'head-injury': 'Dazed or sick after a hit to the head.',
+  'heart-attack': 'Chest pain or pressure that won’t go away.',
   stroke: 'Face droops, weak arm, slurred speech.',
   poison: 'Cleaner, pills, a plant or a battery.',
   'eye-injury': 'Something in it, splashed it or hit it.',

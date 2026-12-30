@@ -467,6 +467,61 @@ const S = {
     title: 'Head trauma: first aid',
     url: 'https://www.mayoclinic.org/health/first-aid-head-trauma/FA00008',
   },
+  medHeartAttack: {
+    by: 'MedlinePlus, US National Library of Medicine',
+    title: 'Heart attack first aid',
+    url: 'https://medlineplus.gov/ency/article/000063.htm',
+  },
+  redcrossHeartAttack: {
+    by: 'American Red Cross',
+    title: 'Heart attack: signs and first aid',
+    url: 'https://www.redcross.org/take-a-class/resources/learn-first-aid/heart-attack',
+  },
+  mayoHeartAttack: {
+    by: 'Mayo Clinic',
+    title: 'Heart attack: first aid',
+    url: 'https://www.mayoclinic.org/first-aid/first-aid-heart-attack/basics/art-20056679',
+  },
+  sjaHeartAttack: {
+    by: 'St John Ambulance',
+    title: 'Heart attack: first aid advice',
+    url: 'https://www.sja.org.uk/first-aid-advice/heart-attack/',
+  },
+  cdcHeartAttack: {
+    by: 'Centers for Disease Control and Prevention (CDC)',
+    title: 'Heart attack symptoms, risk and recovery',
+    url: 'https://www.cdc.gov/heart-disease/about/heart-attack.html',
+  },
+  dailymedNitro: {
+    by: 'DailyMed, US National Library of Medicine',
+    title: 'Nitroglycerin tablets: label',
+    url: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=84739085-81df-4a43-8456-c9edfbf971e9',
+  },
+  medAorta: {
+    by: 'MedlinePlus, US National Library of Medicine',
+    title: 'Aortic dissection (a tear in the big blood vessel)',
+    url: 'https://medlineplus.gov/ency/article/000181.htm',
+  },
+  harvardAspirin: {
+    by: 'Harvard Health Publishing',
+    title: 'Should I take an aspirin if I think I’m having a heart attack?',
+    url: 'https://www.health.harvard.edu/heart-health/should-i-take-an-aspirin-if-i-think-im-having-a-heart-attack',
+  },
+  medAspirin: {
+    by: 'MedlinePlus, US National Library of Medicine',
+    title: 'Aspirin and heart disease',
+    url: 'https://medlineplus.gov/ency/patientinstructions/000092.htm',
+  },
+  medHeartHome: {
+    by: 'MedlinePlus, US National Library of Medicine',
+    title: 'Heart attack: going home',
+    url: 'https://medlineplus.gov/ency/patientinstructions/000090.htm',
+  },
+  cochraneBedRest: {
+    by: 'Cochrane',
+    title: 'Bed rest after a heart attack',
+    url: 'https://www.cochrane.org/evidence/CD003836_bed-rest-acute-uncomplicated-myocardial-infarction',
+  },
   cdcStroke: {
     by: 'Centers for Disease Control and Prevention (CDC)',
     title: 'Signs and symptoms of stroke',
@@ -1034,6 +1089,7 @@ const CARDS: Record<string, Key[]> = {
   wound: ['medWounds', 'cdcRabies', 'hesperianDoctor', 'armyFirstAid'],
   allergy: ['medAnaphylaxis', 'redcrossFirstAid'],
   'head-injury': ['medHeadInjury', 'mayoHead', 'cdcConcussion', 'cdcAfterConcussion'],
+  'heart-attack': ['ahaFirstAid2024', 'redcrossHeartAttack', 'medHeartAttack', 'mayoHeartAttack', 'sjaHeartAttack', 'cdcHeartAttack', 'dailymedNitro', 'medAorta', 'harvardAspirin', 'medAspirin', 'medHeartHome', 'cochraneBedRest', 'ahaCpr'],
   stroke: ['cdcStroke', 'redcrossStroke', 'mgbStroke', 'ahaFirstAid2024'],
   poison: ['poisonFirstAid', 'poisonBattery', 'cdcOverdose', 'medPoison', 'mayoPoison'],
   'eye-injury': ['medEye', 'poisonFirstAid', 'mayoPoison'],
