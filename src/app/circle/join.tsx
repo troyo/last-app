@@ -11,6 +11,7 @@ import { Blank, TwoHomes } from '../../components/circle/TwoHomes';
 import { ON, SceneButton } from '../../components/Scene';
 import { goBack } from '../../components/ScenePage';
 import { hasAgreed } from '../../lib/agreement';
+import { trackUse } from '../../lib/analytics';
 import {
   farWords,
   firstName,
@@ -41,6 +42,8 @@ export default function JoinCircle() {
   // Joining in the middle of setup leads back to it. After setup it leads to the circle.
   const midway = !!first && !setupDone();
   const agreed = hasAgreed();
+  // Only for counting: this invite is how they came to the app.
+  const newHere = first || !setupDone() ? 'yes' : 'no';
 
   const stuck = (reason: Trouble) => {
     setWhy(reason);
@@ -52,6 +55,7 @@ export default function JoinCircle() {
     const got = await openInvite(key);
     if (!got.ok) return stuck(got.why);
     if (getCircle().people.length >= MOST_PEOPLE) return stuck('full');
+    trackUse('circle_invite_opened', { new_here: newHere });
     setInvite(got.invite);
     // The web page they pasted from has already said whose circle this is.
     setStep(pasted ? 'home' : 'hello');
@@ -82,6 +86,7 @@ export default function JoinCircle() {
     setStep('joining');
     const who = await joinCircle(invite);
     if (!who) return stuck('send');
+    trackUse('circle_invite_accepted', { new_here: newHere });
     saveCircle({ seen: true });
     inviteDone();
     setPerson(who);

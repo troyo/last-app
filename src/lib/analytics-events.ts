@@ -37,4 +37,11 @@ export type Use = {
   /** We asked iPhone to show its rating question (Apple decides if it appears), or "Rate Last
    * App" was tapped in Settings. Never the rating: Apple doesn't tell us. */
   rating_prompt: { status: 'asked' | 'button' };
+  /** One trusted-circle invite was sent. Once per invite, never to whom. */
+  circle_invite_sent: Record<string, never>;
+  /** Someone's invite was opened in the app. Never whose. `new_here`: they came to the app with
+   * it, so we can see if invites bring new people. */
+  circle_invite_opened: { new_here: YesNo };
+  /** They joined that person's circle. */
+  circle_invite_accepted: { new_here: YesNo };
 };
